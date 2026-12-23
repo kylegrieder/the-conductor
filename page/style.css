@@ -1,0 +1,137 @@
+:root {
+    color-scheme: dark;
+    --bg: #070d24;
+    --panel: #0e1738;
+    --ink: #fff3d9;
+    --dim: #c6cbe0;
+    --amber: #ffc35c;
+    --line: #2e3a68;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 24px 16px;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+        400 1rem/1.45 'Josefin Sans',
+        Futura,
+        sans-serif;
+}
+
+h1 {
+    margin: 0;
+    color: var(--amber);
+    font:
+        400 clamp(2rem, 8vw, 3.25rem) / 1.05 Limelight,
+        Georgia,
+        serif;
+}
+
+header p {
+    color: var(--dim);
+}
+
+#status,
+#busiest {
+    margin: 8px 0;
+}
+
+#busiest {
+    color: var(--amber);
+    font-weight: 600;
+}
+
+table {
+    width: 100%;
+    margin-top: 16px;
+    border-collapse: collapse;
+    background: var(--panel);
+}
+
+caption {
+    padding: 0 0 8px;
+    color: var(--dim);
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+th,
+td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+thead th {
+    color: var(--amber);
+    font-weight: 600;
+}
+
+tbody th {
+    font-weight: 400;
+}
+
+tbody th span {
+    display: none;
+    color: var(--dim);
+    font-size: 0.875rem;
+}
+
+.now {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+footer {
+    margin-top: 24px;
+    color: var(--dim);
+    font-size: 0.875rem;
+}
+
+a {
+    color: var(--ink);
+}
+
+a:focus-visible {
+    outline: 3px solid var(--amber);
+    outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 16px 12px;
+    }
+
+    table {
+        font-size: 0.875rem;
+    }
+
+    th,
+    td {
+        padding: 8px 4px;
+        overflow-wrap: anywhere;
+    }
+
+    thead th {
+        overflow-wrap: normal;
+    }
+
+    .park {
+        display: none;
+    }
+
+    tbody th span {
+        display: block;
+    }
+}

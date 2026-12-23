@@ -26,7 +26,7 @@ Firestore -- one document of state, one ready-made snapshot
 ```sh
 npm ci && npm ci --prefix functions
 npm test
-npm run dev
+npm run local    # live data and the page on http://localhost:8787
 ```
 
 Test data is invented. Recorded park data is never committed, because its terms do not allow republishing it.

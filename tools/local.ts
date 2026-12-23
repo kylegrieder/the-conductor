@@ -1,0 +1,61 @@
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join, normalize } from 'node:path';
+
+import type { ParkSnapshot } from '../shared/contract';
+import { handleApi } from '../functions/src/api';
+import { createFeedClient } from '../functions/src/feed/client';
+import type { ParkState } from '../functions/src/park-state';
+import { poll, type Store } from '../functions/src/poll';
+import config from '../firebase.json';
+
+let saved: { state: ParkState; snapshot: ParkSnapshot } | null = null;
+const store: Store = {
+    load: async () => saved?.state ?? null,
+    save: async (state, snapshot) => {
+        saved = { state, snapshot };
+    },
+    snapshot: async () => saved && JSON.stringify(saved.snapshot),
+};
+const run = () =>
+    poll(createFeedClient(), store, Date.now()).catch((err: unknown) => {
+        process.stderr.write(`${String(err)}\n`);
+    });
+
+const TYPES: Readonly<Record<string, string>> = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+};
+// The same headers as production, so a blocked script or font shows up before a deploy.
+const siteHeaders = Object.fromEntries(
+    config.hosting.headers
+        .filter(({ source }) => source === '**')
+        .flatMap(({ headers }) => headers.map(({ key, value }) => [key, value])),
+);
+
+async function handleFile(pathname: string) {
+    const file = normalize(pathname === '/' ? '/index.html' : pathname);
+    const type = TYPES[extname(file)];
+    if (!type) return { status: 404, headers: siteHeaders, body: '' };
+    try {
+        const body = await readFile(join('dist', file));
+        return { status: 200, headers: { ...siteHeaders, 'Content-Type': type }, body };
+    } catch {
+        return { status: 404, headers: siteHeaders, body: '' };
+    }
+}
+
+createServer(async (request, response) => {
+    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+    const result = pathname.startsWith('/api/')
+        ? await handleApi({ method: request.method ?? 'GET', path: pathname }, store)
+        : await handleFile(pathname);
+    response.writeHead(result.status, result.headers).end(result.body);
+}).listen(8787, '127.0.0.1');
+
+setInterval(run, 300_000);
+await run();
