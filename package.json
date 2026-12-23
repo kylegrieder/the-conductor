@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "api": "esbuild tools/local-api.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/local-api.js && node functions/lib/local-api.js",
         "build": "npm run build:page && npm run build:functions",
         "build:page": "vite build",
         "build:functions": "esbuild functions/src/index.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/index.js --external:firebase-admin --external:firebase-functions --external:zod",
@@ -13,6 +14,8 @@
         "test": "vitest run"
     },
     "devDependencies": {
+        "@fontsource/josefin-sans": "^5.3.1",
+        "@fontsource/limelight": "^5.3.1",
         "@types/node": "^22.20.8",
         "esbuild": "^0.28.2",
         "firebase-admin": "^14.7.0",
