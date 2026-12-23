@@ -1,8 +1,10 @@
 import type { Park, ParkSnapshot } from '../../shared/contract';
+import { RIDES } from '../../shared/rides';
 
 import type { FeedClient } from './feed/client';
 import { toShows } from './feed/shows';
 import { parseHistory, parseLive } from './feed/themeparks';
+import { FeedError, type LiveResult } from './feed/types';
 import { parseWeather } from './feed/weather';
 import { log } from './log';
 import {
@@ -35,7 +37,7 @@ export async function poll(client: FeedClient, store: Store, now: number): Promi
         client.live('dl'),
         client.live('dca'),
     ]);
-    const live = { dl: parseLive(dl, now), dca: parseLive(dca, now) };
+    const live = { dl: readPark('dl', dl, now), dca: readPark('dca', dca, now) };
     let state = applyLive(previous ?? EMPTY_STATE, live, now);
     const [weather, history] = await Promise.all([
         now - state.weatherAt >= WEATHER_EVERY_MS
@@ -51,6 +53,16 @@ export async function poll(client: FeedClient, store: Store, now: number): Promi
         readings: live.dl.readings.length + live.dca.readings.length,
         backfilled: history !== null,
     });
+}
+
+// Saving an empty answer would blank a whole park and call it up to date.
+function readPark(park: Park, payload: unknown, now: number): LiveResult {
+    const result = parseLive(payload, now);
+    const reported = new Set(result.readings.map((reading) => reading.rideId));
+    if (!RIDES.some((ride) => ride.park === park && reported.has(ride.id))) {
+        throw new FeedError(`No known rides in the live data for ${park}`);
+    }
+    return result;
 }
 
 async function readHistory(client: FeedClient, now: number): Promise<HistoryInput> {

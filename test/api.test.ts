@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { handleApi } from '../functions/src/api';
+import { handleApi, rememberSnapshot } from '../functions/src/api';
 
 const full = { snapshot: async () => '{"version":1}' };
 const empty = { snapshot: async () => null };
@@ -21,6 +21,12 @@ describe('handleApi', () => {
         });
     });
 
+    it('refuses a query string, which would get past the CDN', async () => {
+        const request = { method: 'GET', path: '/api/park', hasQuery: true };
+        const response = await handleApi(request, full);
+        expect(response).toMatchObject({ status: 400, body: '{"error":"no_query_allowed"}' });
+    });
+
     it('refuses other methods', async () => {
         const response = await handleApi({ method: 'POST', path: '/api/park' }, full);
         expect(response.status).toBe(405);
@@ -37,5 +43,32 @@ describe('handleApi', () => {
         expect(headers['X-Content-Type-Options']).toBe('nosniff');
         expect(headers['Cross-Origin-Resource-Policy']).toBe('same-origin');
         expect(Object.keys(headers).join()).not.toMatch(/access-control/i);
+    });
+});
+
+describe('rememberSnapshot', () => {
+    it('reads storage again only after 30 seconds', async () => {
+        let now = 0;
+        const snapshot = vi.fn(async () => 'data');
+        const store = rememberSnapshot({ snapshot }, () => now);
+        await Promise.all([store.snapshot(), store.snapshot()]);
+        now = 29_999;
+        expect(await store.snapshot()).toBe('data');
+        expect(snapshot).toHaveBeenCalledTimes(1);
+        now = 30_000;
+        await store.snapshot();
+        expect(snapshot).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not remember missing data or a failure', async () => {
+        const snapshot = vi
+            .fn<() => Promise<string | null>>()
+            .mockResolvedValueOnce(null)
+            .mockRejectedValueOnce(new Error('down'))
+            .mockResolvedValue('data');
+        const store = rememberSnapshot({ snapshot }, () => 0);
+        expect(await store.snapshot()).toBeNull();
+        await expect(store.snapshot()).rejects.toThrow('down');
+        expect(await store.snapshot()).toBe('data');
     });
 });

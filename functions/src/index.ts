@@ -3,18 +3,21 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
-import { handleApi } from './api';
+import { handleApi, rememberSnapshot } from './api';
 import { createFeedClient } from './feed/client';
 import { poll as runPoll } from './poll';
 import { createStore } from './store';
 
 const REGION = 'us-central1';
 const store = createStore(getFirestore(initializeApp()));
+const remembered = rememberSnapshot(store);
 
 export const api = onRequest(
     { region: REGION, maxInstances: 3, memory: '256MiB', timeoutSeconds: 10 },
     async (request, response) => {
-        const { status, headers, body } = await handleApi(request, store);
+        const { method, path, url } = request;
+        const hasQuery = url.includes('?');
+        const { status, headers, body } = await handleApi({ method, path, hasQuery }, remembered);
         response.status(status).set(headers).send(body);
     },
 );

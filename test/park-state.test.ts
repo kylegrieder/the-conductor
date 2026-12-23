@@ -141,6 +141,42 @@ describe('applyHistory', () => {
         expect(series(state).at(-1)).toBe(40);
     });
 
+    it.each([0, 40])('keeps live waits when filled %i minutes after a long outage', (minutes) => {
+        const before = watch(EMPTY_STATE, NOW - 25 * HOUR, NOW - 3 * HOUR, 40);
+        const now = NOW + minutes * MINUTE;
+        const back = watch(before, NOW, now, 40);
+        const filled = applyHistory(back, history(15, NOW - 2.5 * HOUR), now);
+        expect(sampleAt(filled, NOW - 2 * HOUR)).toBe(15);
+        expect(series(filled).slice(288 - minutes / 5)).toEqual(Array(minutes / 5 + 1).fill(40));
+    });
+
+    it('never changes a sample it already had, whatever the order of outages', () => {
+        let seed = 7;
+        const random = (below: number) => {
+            seed = (seed * 48271) % 2147483647;
+            return seed % below;
+        };
+        for (let round = 0; round < 150; round += 1) {
+            let state = EMPTY_STATE;
+            for (let at = NOW - 26 * HOUR; at <= NOW; at += STEP_MS) {
+                if (random(20) === 0) at += random(50) * STEP_MS;
+                state = applyLive(state, live(at, random(3) * 10), at);
+                if (random(12) > 0) continue;
+                const from = at - random(20) * HOUR;
+                const readings = Array.from({ length: 30 }, (_, index) => ({
+                    rideId: RIDE,
+                    at: at - (30 - index) * HOUR,
+                    value: 100 + random(3) * 10,
+                }));
+                const gaps = random(2) ? [{ from, to: from + 2 * HOUR }] : [];
+                const known = series(state);
+                state = applyHistory(state, { readings, shows: [], gaps }, at);
+                const kept = series(state).filter((_, index) => known[index] !== NOT_OBSERVED);
+                expect(kept).toEqual(known.filter((value) => value !== NOT_OBSERVED));
+            }
+        }
+    });
+
     it('does not trust the last hour, and fills it later', () => {
         const first = applyLive(EMPTY_STATE, live(NOW, 40), NOW);
         const filled = applyHistory(first, history(15, NOW - 30 * HOUR), NOW);

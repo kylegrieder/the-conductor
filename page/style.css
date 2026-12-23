@@ -90,6 +90,7 @@ tbody th span {
 
 .now {
     font-weight: 600;
+    white-space: nowrap;
 }
 
 footer {

@@ -168,3 +168,27 @@ describe('busiestHour', () => {
         expect(busiestHour(snapshot)).toBeNull();
     });
 });
+
+describe('old and late-night data', () => {
+    const HOUR = 3_600_000;
+    const id = RIDES[0]?.id ?? '';
+
+    it('does not show a wait from over two hours ago as now', () => {
+        const snapshot = makeSnapshot({ rides: [{ id, series: flatSeries(45) }] });
+        expect(rideRows(snapshot, NOW + 2 * HOUR)[0]?.now).toBe('45 min');
+        expect(rideRows(snapshot, NOW + 2 * HOUR + 1)[0]).toMatchObject({
+            now: 'No data',
+            high: '45 min',
+        });
+    });
+
+    it('shows a forecast after midnight on a late night', () => {
+        const late = NOW + 9.5 * HOUR;
+        const snapshot = makeSnapshot({
+            updatedAt: late,
+            rides: [{ id, series: flatSeries(45) }],
+            forecast: [{ id, points: [{ at: NOW + 11 * HOUR, wait: 20 }] }],
+        });
+        expect(rideRows(snapshot, late)[0]?.next).toBe('1 am: 20 min');
+    });
+});

@@ -4,14 +4,14 @@ import { createFeedClient, type FeedClient } from '../functions/src/feed/client'
 import { FeedError } from '../functions/src/feed/types';
 import type { ParkState } from '../functions/src/park-state';
 import { poll, type Store } from '../functions/src/poll';
-import type { ParkSnapshot } from '../shared/contract';
+import type { Park, ParkSnapshot } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 
 import { historyPayload, livePayload, liveRide } from './fixtures';
 
 const NOW = Date.parse('2026-07-15T21:00:00Z');
 const MINUTE = 60_000;
-const RIDE = RIDES[0]?.id ?? '';
+const rideIn = (park: Park) => RIDES.find((ride) => ride.park === park)?.id ?? '';
 const WEATHER = {
     hourly: {
         time: [NOW / 1000],
@@ -23,7 +23,7 @@ const WEATHER = {
 
 function makeClient(over: Partial<FeedClient> = {}): FeedClient {
     return {
-        live: vi.fn(async () => livePayload([liveRide({ id: RIDE, wait: 25 })])),
+        live: vi.fn(async (park) => livePayload([liveRide({ id: rideIn(park), wait: 25 })])),
         history: vi.fn(async () => historyPayload([])),
         knownGaps: vi.fn(async () => []),
         weather: vi.fn(async () => WEATHER),
@@ -62,6 +62,17 @@ describe('poll', () => {
         const { saved, store } = makeStore();
         await expect(poll(makeClient({ live: fail }), store, NOW)).rejects.toThrow(FeedError);
         expect(saved.state).toBeNull();
+    });
+
+    it('keeps the last good data when a park comes back empty', async () => {
+        const { saved, store } = makeStore();
+        await poll(makeClient(), store, NOW);
+        const unknown = livePayload([liveRide({ id: 'renamed' })]);
+        for (const payload of [livePayload([]), unknown]) {
+            const client = makeClient({ live: async () => payload });
+            await expect(poll(client, store, NOW + 5 * MINUTE)).rejects.toThrow(FeedError);
+        }
+        expect(saved.snapshot?.updatedAt).toBe(NOW);
     });
 
     it('saves live waits when history fails, and waits before trying again', async () => {

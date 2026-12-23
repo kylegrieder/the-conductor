@@ -151,13 +151,12 @@ function fillHoles(
     const added = holes.flatMap((hole) => {
         const start = seen(hole.from) ? hole.from + 1 : hole.from;
         const inside = recorded.filter(([at]) => at > start && at < hole.to);
-        const filled: TimedValue[] = [[start, valueAt(recorded, start)], ...inside];
-        // Unchanged live waits aren't stored again after an outage, so the live value is restored.
-        if (seen(hole.to)) filled.push([hole.to, valueAt(live, hole.to)]);
-        return filled;
+        return [[start, valueAt(recorded, start)] as const, ...inside];
     });
-    const replaced = new Set(added.map(([at]) => at));
-    return [...live.filter(([at]) => !replaced.has(at)), ...added].sort((a, b) => a[0] - b[0]);
+    // An unchanged wait isn't stored again after an outage, so old history would run on into it.
+    const resumed = spans.map(({ from }) => [from, valueAt(live, from)] as const);
+    const byTime = new Map([...added, ...live, ...resumed]);
+    return [...byTime].sort((a, b) => a[0] - b[0]);
 }
 
 function valueAt(readings: readonly TimedValue[], at: number): number {

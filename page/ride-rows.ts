@@ -18,6 +18,7 @@ export interface RideRow {
 }
 
 const MINUTE = 60_000;
+const STALE_MS = 120 * MINUTE;
 const PARK_NAMES: Readonly<Record<Park, string>> = {
     dl: 'Disneyland',
     dca: 'California Adventure',
@@ -58,10 +59,15 @@ function highText(series: readonly number[]): string {
     return waits.length === 0 ? '–' : `${Math.max(...waits)} min`;
 }
 
+// Late nights belong to the day before, so a park day runs from 4 am to 4 am.
+function parkDay(at: number): string {
+    return dayFormat.format(at - 4 * 60 * MINUTE);
+}
+
 function laterToday(points: readonly ForecastPoint[], now: number): ForecastPoint[] {
-    const today = dayFormat.format(now);
+    const today = parkDay(now);
     return points.filter(
-        (point) => point.at > now && isWait(point.wait) && dayFormat.format(point.at) === today,
+        (point) => point.at > now && isWait(point.wait) && parkDay(point.at) === today,
     );
 }
 
@@ -75,7 +81,7 @@ export function rideRows(snapshot: ParkSnapshot, now: number = snapshot.updatedA
     const ranked = snapshot.rides.flatMap(({ id, series }) => {
         const ride = RIDES_BY_ID.get(id);
         if (!ride) return [];
-        const current = series.at(-1);
+        const current = now - snapshot.updatedAt > STALE_MS ? NOT_OBSERVED : series.at(-1);
         const row: RideRow = {
             name: ride.name,
             park: PARK_NAMES[ride.park],
@@ -95,7 +101,7 @@ export function freshness(updatedAt: number, now: number): string {
     const minutes = Math.floor(age / MINUTE);
     if (age < MINUTE) return 'Updated just now';
     if (age <= 15 * MINUTE) return `Updated ${minutes} min ago`;
-    if (age <= 120 * MINUTE) return `Data from ${minutes} min ago`;
+    if (age <= STALE_MS) return `Data from ${minutes} min ago`;
     return 'Live data is unavailable';
 }
 
