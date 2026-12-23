@@ -3,8 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "vite",
-        "api": "esbuild tools/local-api.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/local-api.js && node functions/lib/local-api.js",
+        "local": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/local.js && node functions/lib/local.js",
         "build": "npm run build:page && npm run build:functions",
         "build:page": "vite build",
         "build:functions": "esbuild functions/src/index.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/index.js --external:firebase-admin --external:firebase-functions --external:zod",
