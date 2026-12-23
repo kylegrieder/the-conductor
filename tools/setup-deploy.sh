@@ -7,6 +7,8 @@ PROJECT_NUMBER=725733300710
 REPOSITORY_ID=1509158828 # kylegrieder/the-conductor, by id so a renamed copy cannot take its place
 ACCOUNT="github-deploy@${PROJECT}.iam.gserviceaccount.com"
 RUNTIME_ACCOUNT="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+# The Firebase CLI refuses to deploy functions without access to this account, even though they don't run as it.
+APP_ENGINE_ACCOUNT="${PROJECT}@appspot.gserviceaccount.com"
 POOL="projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github"
 
 gcloud config set project "$PROJECT" --quiet
@@ -42,8 +44,10 @@ retry gcloud iam service-accounts add-iam-policy-binding "$ACCOUNT" \
     --role=roles/iam.workloadIdentityUser \
     --member="principalSet://iam.googleapis.com/${POOL}/attribute.repository_id/${REPOSITORY_ID}"
 
-retry gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_ACCOUNT" \
-    --role=roles/iam.serviceAccountUser --member="serviceAccount:${ACCOUNT}"
+for account in "$RUNTIME_ACCOUNT" "$APP_ENGINE_ACCOUNT"; do
+    retry gcloud iam service-accounts add-iam-policy-binding "$account" \
+        --role=roles/iam.serviceAccountUser --member="serviceAccount:${ACCOUNT}"
+done
 
 for role in cloudfunctions.admin run.admin cloudscheduler.admin firebasehosting.admin firebaserules.admin \
     datastore.indexAdmin firebase.viewer serviceusage.serviceUsageConsumer artifactregistry.reader; do
