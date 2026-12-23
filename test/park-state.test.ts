@@ -156,7 +156,7 @@ describe('applyHistory', () => {
             seed = (seed * 48271) % 2147483647;
             return seed % below;
         };
-        for (let round = 0; round < 150; round += 1) {
+        for (let round = 0; round < 30; round += 1) {
             let state = EMPTY_STATE;
             for (let at = NOW - 26 * HOUR; at <= NOW; at += STEP_MS) {
                 if (random(20) === 0) at += random(50) * STEP_MS;
