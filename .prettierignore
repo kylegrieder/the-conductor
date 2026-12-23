@@ -1,0 +1,4 @@
+dist/
+functions/lib/
+package-lock.json
+*.md

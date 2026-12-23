@@ -1,0 +1,38 @@
+# The Conductor
+
+A living map of the Disneyland Resort in Anaheim, conducted by a 1930-style cartoon mouse. Live ride waits, the last 24 hours, and the rest of today's forecast.
+
+**Status:** milestone 1 of 6. This version records the data and shows it as a table. The 3D park comes next.
+
+## How it works
+
+```
+Browser
+   |  GET /api/park        cached by the CDN for 60 s
+   v
+Firebase Hosting -- static files; passes /api to the functions
+   |-- api    returns the ready-made snapshot
+   |-- poll   every five minutes: reads the feeds, updates the day
+   v
+Firestore -- one document of state, one ready-made snapshot
+```
+
+- **Nothing is invented.** A ride that is open with no posted wait, a ride that is down, and a time the server was not watching are three different things, and the page says which.
+- **The logic is pure.** Each run takes the old state and one set of readings, and returns the new state. The network and database sit at the edges, so tests need neither.
+- **Visitors never reach the data source.** One scheduled job does, every five minutes.
+
+## Run it
+
+```sh
+npm ci && npm ci --prefix functions
+npm test
+npm run dev
+```
+
+Test data is invented. Recorded park data is never committed, because its terms do not allow republishing it.
+
+## Credits
+
+[Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+
+Unofficial. Not affiliated with Disney.

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+functions/lib/
+.firebase/
+*.log
+*.local
+.env*
+/samples/
+.claude/worktrees/
+.superpowers/
