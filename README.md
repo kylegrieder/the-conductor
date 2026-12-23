@@ -31,6 +31,10 @@ npm run local    # live data and the page on http://localhost:8787
 
 Test data is invented. Recorded park data is never committed, because its terms do not allow republishing it.
 
+## Deploy
+
+Merging to `main` runs the checks, deploys to Firebase and confirms the live data is fresh. GitHub signs in to Google without a stored key. `tools/setup-deploy.sh` holds the one-time setup, run by a project owner in Google Cloud Shell.
+
 ## Credits
 
 [Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0).

@@ -1,4 +1,4 @@
-name: Check
+name: Check and deploy
 
 on:
     pull_request:
@@ -23,3 +23,41 @@ jobs:
             - run: npm run typecheck
             - run: npm test
             - run: npm run build
+
+    deploy:
+        if: github.event_name == 'push'
+        needs: check
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        environment:
+            name: production
+            url: https://disneyland.kyleg.net
+        permissions:
+            contents: read
+            id-token: write
+        concurrency:
+            group: deploy
+            # Stopping a deploy partway could leave the page and the functions on different versions.
+            cancel-in-progress: false
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+                with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: npm ci --prefix functions
+            # Google trusts pushes to this repository's main branch, so there is no key to store.
+            - uses: google-github-actions/auth@v3
+                with:
+                  workload_identity_provider: projects/725733300710/locations/global/workloadIdentityPools/github/providers/the-conductor
+                  service_account: github-deploy@the-conductor-kyleg.iam.gserviceaccount.com
+            - run: npx --yes firebase-tools@16.0.1 deploy --non-interactive
+            - name: Check the live site
+                run: |
+                  site=https://the-conductor-kyleg.web.app
+                  curl -fsS --retry 5 --retry-all-errors --max-time 15 -o /dev/null "$site/"
+                  updated=$(curl -fsS --retry 5 --retry-all-errors --max-time 15 "$site/api/park" | jq .updatedAt)
+                  age=$(( $(date +%s) - updated / 1000 ))
+                  echo "Live data is ${age} s old"
+                  test "$age" -lt 900
