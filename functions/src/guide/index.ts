@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Firestore } from 'firebase-admin/firestore';
-import { z } from 'zod';
 
 import type { ParkSnapshot } from '../../../shared/contract';
 import type { GuideStatus } from '../../../shared/guide';
@@ -10,12 +9,13 @@ import type { Store } from '../poll';
 import { askGuide } from './ask';
 import { usedToday } from './budget';
 import type { GuideDeps } from './http';
-import { createModel } from './model';
+import { createModel, type Model } from './model';
 import { firestoreRecords, type Records } from './records';
 import { createSecrets } from './secrets';
+import { readSettings, statusOf, type GuideSettings } from './settings';
+import { googleSignIn } from './sign-in';
 import { isHuman } from './turnstile';
 
-const Settings = z.object({ open: z.literal(true), siteKey: z.string().min(1) });
 const REMEMBER_MS = 30_000;
 
 async function shareUsed(records: Records): Promise<Pick<GuideStatus, 'usedToday'>> {
@@ -29,16 +29,30 @@ async function shareUsed(records: Records): Promise<Pick<GuideStatus, 'usedToday
 }
 
 // Closed unless the settings document says otherwise, so it can be shut without a deploy.
-function createStatus(db: Firestore, records: Records): () => Promise<GuideStatus> {
+function createStatus(
+    settings: () => Promise<GuideSettings | undefined>,
+    records: Records,
+): () => Promise<GuideStatus> {
     let held: { readonly at: number; readonly status: GuideStatus } | undefined;
     return async () => {
         if (held && Date.now() - held.at < REMEMBER_MS) return held.status;
-        const found = Settings.safeParse((await db.doc('guide/settings').get()).data());
-        const status: GuideStatus = found.success
-            ? { ...found.data, ...(await shareUsed(records)) }
-            : { open: false };
+        const told = statusOf(await settings());
+        const status = told.open ? { ...told, ...(await shareUsed(records)) } : told;
         held = { at: Date.now(), status };
         return held.status;
+    };
+}
+
+// Kept between questions, because the client holds a sign-in that lasts several minutes.
+function createSignedIn(settings: () => Promise<GuideSettings | undefined>): () => Promise<Model> {
+    let held: { readonly ids: string; readonly model: Model } | undefined;
+    return async () => {
+        const claude = (await settings())?.claude;
+        if (!claude) throw new Error('The guide closed');
+        const ids = JSON.stringify(claude);
+        if (held?.ids !== ids)
+            held = { ids, model: createModel({ credentials: googleSignIn(claude) }) };
+        return held.model;
     };
 }
 
@@ -49,18 +63,25 @@ export function createGuide(
 ): GuideDeps & { sweep(): Promise<void> } {
     const secret = createSecrets(project);
     const records = firestoreRecords(db);
+    const settings = async () => readSettings((await db.doc('guide/settings').get()).data());
+    const signedIn = createSignedIn(settings);
     const snapshot = async () => {
         const json = await store.snapshot();
         return json === null ? null : (JSON.parse(json) as ParkSnapshot);
     };
     return {
-        status: createStatus(db, records),
+        status: createStatus(settings, records),
         sessionSecret: () => secret('guide-session-secret'),
         isHuman: async (token, address) =>
             isHuman(token, address, await secret('guide-turnstile-secret')),
         async ask(asked, send, left) {
-            const model = createModel(await secret('guide-anthropic-key'));
-            const deps = { model, records, snapshot, now: Date.now, newId: randomUUID };
+            const deps = {
+                model: await signedIn(),
+                records,
+                snapshot,
+                now: Date.now,
+                newId: randomUUID,
+            };
             const outcome = await askGuide(asked, deps, send, left);
             log('info', 'guide.answered', { ...outcome });
         },

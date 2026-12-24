@@ -1,10 +1,11 @@
-import Anthropic from '@anthropic-ai/sdk';
+import Anthropic, { type ClientOptions } from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
 import { costOf, GUIDE_MODEL, LIMITS, TOPIC_MODEL } from './limits';
 import { GUIDE_RULES, TOPIC_RULES } from './prompt';
 import { UnknownReference } from './references';
+import { SignInFailed } from './sign-in';
 import { TOOLS } from './tools';
 
 export type Message = Anthropic.MessageParam;
@@ -53,22 +54,30 @@ export const tokensIn = (value: unknown): number => Math.ceil(JSON.stringify(val
 const HIDDEN_TOKENS = 300;
 export const FIXED_TOKENS = tokensIn([GUIDE_RULES, TOOL_LIST]) + HIDDEN_TOKENS;
 
+// The SDK wraps errors thrown while it signs in or hands over text, sometimes more than once.
+function* causesOf(err: unknown): Generator<unknown> {
+    for (let at = err; at instanceof Error; at = at.cause) yield at;
+}
+
 // A refused request costs nothing, but one that broke off part way may have been billed.
 function failure(err: unknown, most: number): ModelFailure {
     const refused = err instanceof Anthropic.APIError && typeof err.status === 'number';
-    // The SDK wraps errors thrown while it hands over text.
-    const cause = err instanceof Error ? (err.cause ?? err) : err;
-    if (cause instanceof UnknownReference) {
-        return new ModelFailure(most, 'unknown reference', { cause: err });
+    for (const cause of causesOf(err)) {
+        if (cause instanceof UnknownReference) {
+            return new ModelFailure(most, 'unknown reference', { cause: err });
+        }
+        if (cause instanceof SignInFailed) return new ModelFailure(0, cause.reason, { cause: err });
     }
     const reason = refused ? `${err.status} ${err.type ?? ''}`.trim() : 'connection';
     return new ModelFailure(refused ? 0 : most, reason, { cause: err });
 }
 
-export function createModel(apiKey: string, fetcher?: typeof fetch): Model {
+export type ClaudeAuth = Pick<ClientOptions, 'apiKey' | 'credentials'>;
+
+export function createModel(auth: ClaudeAuth, fetcher?: typeof fetch): Model {
     // The SDK's own retries could bill one round twice.
     const client = new Anthropic({
-        apiKey,
+        ...auth,
         maxRetries: 0,
         timeout: LIMITS.answerMs,
         fetch: fetcher,

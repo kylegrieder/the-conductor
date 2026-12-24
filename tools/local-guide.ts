@@ -74,7 +74,7 @@ export function localGuide(snapshot: () => Promise<string | null>): GuideDeps {
         sessionSecret: async () => 'local only',
         isHuman: async () => true,
         async ask(asked, send, left) {
-            const model = key ? createModel(key) : scriptedModel();
+            const model = key ? createModel({ apiKey: key }) : scriptedModel();
             const outcome = await askGuide(asked, { ...deps, model }, send, left);
             process.stdout.write(`${JSON.stringify(outcome)}\n`);
         },
