@@ -52,12 +52,13 @@ export interface Row {
     readonly fronts: readonly Front[];
 }
 
+export const SHOP_DEPTH = 0.36;
 const STOREY = 0.44;
 // Bright sun turns brick orange, so walls are painted a little greyer than they photograph.
-function weathered(wall: string): Color {
+function weathered(wall: string): string {
     const colour = new Color(wall);
     const { h, s, l } = colour.getHSL({ h: 0, s: 0, l: 0 });
-    return colour.setHSL(h, s * 0.84, l);
+    return `#${colour.setHSL(h, s * 0.84, l).getHexString()}`;
 }
 
 const TAR = '#cfccc4';
@@ -243,7 +244,7 @@ function addTurret(place: Place, { at, top, colour }: Turret, front: Front, alon
 function addFront(place: Place, front: Front, along: number): void {
     const { put, x, width, depth, eaves } = place;
     const { trim, pattern = WALL.victorian, awning, turret, balcony } = front;
-    const wall = weathered(front.wall);
+    const { wall } = front;
     put(new BoxGeometry(width, eaves, depth), wall, [x, eaves / 2, -depth / 2], undefined, pattern);
     // Shop windows, in a frame that hides the upstairs pattern on the ground floor.
     const shop = [x, STOREY * 0.46, 0.012] as const;
@@ -275,7 +276,8 @@ export function addRow(pieces: Pieces, { from, to, side = 'left', depth, fronts 
         const width = (front.width / total) * length;
         const x = along * (walked + width / 2);
         const eaves = front.storeys * STOREY + 0.04;
-        addFront({ put, x, width, depth, eaves }, front, along);
+        const painted = { ...front, wall: weathered(front.wall) };
+        addFront({ put, x, width, depth, eaves }, painted, along);
         walked += width;
     }
 }

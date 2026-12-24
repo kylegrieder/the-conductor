@@ -1,4 +1,4 @@
-import { ShapeUtils, Vector2 } from 'three';
+import { Line3, ShapeUtils, Vector2, Vector3 } from 'three';
 
 import type { Flat } from '../map/types';
 
@@ -58,4 +58,15 @@ export function extent(corners: Ring) {
     const xs = corners.map(({ x }) => x);
     const zs = corners.map(({ y }) => y);
     return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+}
+
+export function edgeDistance(corners: Ring, x: number, z: number): number {
+    const point = new Vector3(x, z, 0);
+    const nearest = new Vector3();
+    const gaps = corners.map((from, i) => {
+        const to = corners[(i + 1) % corners.length] ?? from;
+        const edge = new Line3(new Vector3(from.x, from.y, 0), new Vector3(to.x, to.y, 0));
+        return edge.closestPointToPoint(point, true, nearest).distanceTo(point);
+    });
+    return Math.min(...gaps);
 }

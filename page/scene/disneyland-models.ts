@@ -48,8 +48,9 @@ export function station(put: Put): void {
         }
         // The platforms are open sheds on posts.
         put(slopes(1.5, 0.16, 0.66, 0.4), '#9a8467', [side * 1.74, 0.5, 0]);
-        for (let i = 0; i < 4; i++) {
-            const at = [side * (1.12 + i * 0.4), 0.21, 0.22] as const;
+        for (let i = 0; i < 8; i++) {
+            const z = i % 2 ? 0.22 : -0.22;
+            const at = [side * (1.12 + Math.floor(i / 2) * 0.4), 0.21, z] as const;
             put(new CylinderGeometry(0.02, 0.02, 0.42, 5), cream, at);
         }
     }

@@ -3,9 +3,10 @@ import { Color, type Vector2 } from 'three';
 import type { ResortMap } from '../map/types';
 import { kitFor, KITS, WALL, type Kit, type Palette } from './architecture';
 import { mesaTriangles, type Hill } from './mesa-mesh';
-import { ring, ringArea, ringCentre, triangles, type Ring } from './outline';
+import { edgeDistance, ring, ringArea, ringCentre, triangles, type Ring } from './outline';
 import { between, createRandom, pick, type Random } from './random';
 import { addLid, addRoof, addSlope, hasSlopedRoof, shade } from './roofs';
+import { SHOP_DEPTH } from './storefronts';
 import { createTriangleList, type Mesh3, type TriangleList } from './triangle-list';
 import { addFronts, addWalls } from './walls';
 import { createZones, type Zone } from './zones';
@@ -79,8 +80,12 @@ const heightOf = ({ height }: Pick<Building, 'height'>, { tallest = Infinity }: 
     Math.min(height, tallest) * HEIGHT_SCALE;
 
 // Each building has its own dice, so changing one never repaints the rest of the park.
-const diceFor = ({ outline: [x = 0, z = 0] }: Building): Random =>
-    createRandom(Math.round((x + 100) * 10) * 4096 + Math.round((z + 100) * 10));
+function diceFor({ outline: [x = 0, z = 0] }: Building): Random {
+    const dice = createRandom(Math.round((x + 100) * 10) * 4096 + Math.round((z + 100) * 10));
+    // The first throw barely differs between neighbours.
+    dice();
+    return dice;
+}
 
 function addCanopy(list: TriangleList, building: Building, kit: Kit, random: Random): void {
     const corners = ring(building.outline);
@@ -165,7 +170,7 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
         if (size <= 5 || hasSlopedRoof(corners) || insideLandmark(map, centre)) return [];
         const [first, ...rest] = triangles(corners, holes.map(ring));
         if (!first) return [];
-        return Array.from({ length: Math.ceil(Math.min(16, size / 3.5)) }, (): Box => {
+        const units = Array.from({ length: Math.ceil(Math.min(16, size / 3.5)) }, (): Box => {
             const [a, b, c] = pick(random, [first, ...rest]);
             const [r, s] = [random(), random()];
             const [u, v] = r + s > 1 ? [1 - r, 1 - s] : [r, s];
@@ -176,6 +181,10 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
                 at: [x, heightOf({ height }, kit), z],
                 size: [width(), between(random, 0.08, 0.22), width()],
             };
+        });
+        if (style !== 'backlot') return units;
+        return units.filter(({ at, size: [width, , depth] }) => {
+            return edgeDistance(corners, at[0], at[2]) > SHOP_DEPTH + Math.max(width, depth) / 2;
         });
     });
 }

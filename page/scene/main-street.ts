@@ -3,7 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, type Mesh } from 'three';
 import { WALL } from './architecture';
 import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
-import { addRow, slopes, wedge, type Front, type Row } from './storefronts';
+import { addRow, SHOP_DEPTH, slopes, wedge, type Front, type Row } from './storefronts';
 
 const CREAM = '#efe2c4';
 const WHITE = '#faf7ef';
@@ -74,8 +74,12 @@ const jolly = {
     roof: { kind: 'hip', colour: '#5f5c66' },
 } as const;
 
-const DEPTH = 0.36;
-const row = (from: Row['from'], to: Row['to'], fronts: readonly Front[], depth = DEPTH): Row => ({
+const row = (
+    from: Row['from'],
+    to: Row['to'],
+    fronts: readonly Front[],
+    depth = SHOP_DEPTH,
+): Row => ({
     from,
     to,
     depth,
@@ -795,7 +799,7 @@ function addFlagpole(put: Put): void {
 
 // Parasols over the café tables: where they stand, how many, and their two colours.
 const TERRACES = [
-    { x: -1.5, z: -26.5, across: 4, down: 2, colours: ['#c5282f', WHITE] },
+    { x: -1.7, z: -26.5, across: 4, down: 2, colours: ['#c5282f', WHITE] },
     { x: -1.5, z: -21, across: 3, down: 1, colours: ['#c5282f', WHITE] },
     { x: -1.6, z: -27.9, across: 2, down: 3, colours: ['#f0c43c', WHITE] },
     { x: 3.4, z: -28.9, across: 3, down: 3, colours: ['#e89aa8', WHITE] },
