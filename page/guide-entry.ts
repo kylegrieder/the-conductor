@@ -1,4 +1,5 @@
 import type { Entry } from './guide-conversation';
+import { createReveal } from './reveal';
 
 const SOURCE = 'https://themeparks.wiki';
 
@@ -21,49 +22,121 @@ function attribution(): HTMLElement {
     return line;
 }
 
-// The log is not live, so a finished answer is read out once through `said`.
-export function addEntry(log: HTMLElement, said: HTMLElement, question: string): Entry {
-    const node = element('div', 'ask-entry');
-    const steps = element('details', 'ask-steps');
+function thinkingLine(): HTMLElement {
+    const line = element('p', 'ask-thinking', 'Thinking');
+    const dots = element('span', 'ask-dots');
+    dots.ariaHidden = 'true';
+    dots.append(element('i', ''), element('i', ''), element('i', ''));
+    line.append(dots);
+    return line;
+}
+
+function stepList() {
+    const node = element('details', 'ask-steps');
     const summary = element('summary', '');
     const list = element('ol', '');
-    steps.append(summary, list);
-    const answer = element('p', 'ask-answer');
-    steps.hidden = true;
-    node.ariaBusy = 'true';
-    node.append(element('p', 'ask-question', question), steps, answer);
-    log.append(node);
-    said.textContent = '';
-    const follow = () => log.scrollTo({ top: log.scrollHeight });
-    follow();
-    const finish = (note?: string) => {
-        if (note) node.append(element('p', 'ask-note', note));
-        if (!steps.hidden) {
-            summary.textContent = `Steps taken (${list.childElementCount})`;
-            node.append(attribution());
-        }
-        node.ariaBusy = 'false';
-        said.textContent = [answer.textContent, note].filter(Boolean).join(' ');
-        follow();
-    };
+    node.append(summary, list);
+    node.hidden = true;
     return {
-        finish,
-        step(detail) {
-            steps.hidden = false;
+        node,
+        add(detail: string) {
+            node.hidden = false;
             // The newest step stands in for the answer until the words arrive.
             summary.textContent = detail;
             list.append(element('li', '', detail));
+        },
+        close() {
+            summary.textContent = `Steps taken (${list.childElementCount})`;
+        },
+    };
+}
+
+export interface LogParts {
+    readonly log: HTMLElement;
+    // The log is not live, so a finished answer is read out once through this.
+    readonly said: HTMLElement;
+    readonly calm: boolean;
+}
+
+// Keeps the newest words in view, until the visitor scrolls up to read something else.
+function createFollower(log: HTMLElement, calm: boolean) {
+    let height = 0;
+    let top = 0;
+    let following = true;
+    log.addEventListener('scroll', () => {
+        const atEnd = log.scrollHeight - log.clientHeight - log.scrollTop < 24;
+        if (atEnd) following = true;
+        else if (log.scrollTop < top) following = false;
+        top = log.scrollTop;
+    });
+    const follow = () => {
+        if (!following || log.scrollHeight === height) return;
+        height = log.scrollHeight;
+        log.scrollTo({ top: height, behavior: calm ? 'auto' : 'smooth' });
+    };
+    return {
+        follow,
+        restart() {
+            following = true;
             follow();
         },
-        text(delta) {
-            answer.textContent += delta;
+    };
+}
+
+export function createLog({ log, said, calm }: LogParts): (question: string) => Entry {
+    const { follow, restart } = createFollower(log, calm);
+    let hurryLast = () => {};
+
+    return (question) => {
+        // An older answer still being written would push this question out of sight.
+        hurryLast();
+        const node = element('div', 'ask-entry');
+        const steps = stepList();
+        const answer = element('p', 'ask-answer');
+        const thinking = thinkingLine();
+        node.ariaBusy = 'true';
+        node.append(element('p', 'ask-question', question), steps.node, answer, thinking);
+        log.append(node);
+        said.textContent = 'Claude is thinking.';
+        restart();
+        const reveal = createReveal((words) => {
+            thinking.hidden = true;
+            answer.append(element('span', 'ask-word', words));
             follow();
-        },
-        plain(words) {
-            node.append(element('p', 'ask-label', 'Answered without Claude'));
-            answer.textContent = words;
-            node.append(answer, attribution());
-            finish();
-        },
+        }, calm);
+        hurryLast = reveal.flush;
+        const close = (note?: string) => {
+            thinking.remove();
+            if (note) node.append(element('p', 'ask-note', note));
+            if (!steps.node.hidden) {
+                steps.close();
+                node.append(attribution());
+            }
+            node.ariaBusy = 'false';
+            if (node === log.lastElementChild) {
+                said.textContent = [answer.textContent, note].filter(Boolean).join(' ');
+            }
+            follow();
+        };
+        return {
+            finish(note) {
+                if (note) reveal.flush();
+                void reveal.finish().then(() => close(note));
+            },
+            step(detail) {
+                steps.add(detail);
+                reveal.rest(() => {
+                    thinking.hidden = false;
+                    follow();
+                });
+            },
+            text: (delta) => reveal.push(delta),
+            plain(words) {
+                node.insertBefore(element('p', 'ask-label', 'Answered without Claude'), answer);
+                answer.textContent = words;
+                node.append(attribution());
+                close();
+            },
+        };
     };
 }

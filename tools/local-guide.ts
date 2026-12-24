@@ -30,7 +30,10 @@ function scriptedModel(): Model {
         async round({ messages }, onText) {
             await pause(700);
             round += 1;
-            if (round === 1) return call('get_waits', {});
+            if (round === 1) {
+                onText('Let me check the waits.');
+                return call('get_waits', {});
+            }
             const rides = [
                 'Space Mountain',
                 'Matterhorn Bobsleds',
@@ -42,9 +45,10 @@ function scriptedModel(): Model {
                 new RegExp(`(\\{\\{w\\d+\\}\\})[^{}]{0,20}ride[^{}]{0,6}${name}`).exec(found)?.[1];
             const total = /waiting_now[^{]{0,6}(\{\{w\d+\}\})/.exec(found)?.[1];
             const text = `Start with ${ref('Space Mountain') ?? 'Space Mountain'}, then walk over to ${ref('Matterhorn') ?? 'the Matterhorn'}. I drew the way for you${total ? `: ${total}` : ''}.`;
-            for (const word of text.split(/(?<= )/)) {
-                onText(word);
-                await pause(40);
+            // The real answers arrive in bursts like these.
+            for (const burst of text.match(/.{1,40}/gs) ?? []) {
+                onText(burst);
+                await pause(350);
             }
             return {
                 content: [{ type: 'text', text, citations: null }],
