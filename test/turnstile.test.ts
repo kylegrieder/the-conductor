@@ -5,6 +5,8 @@ import { createTurnstile } from '../page/turnstile';
 type Options = Readonly<Record<string, unknown>> & {
     callback(token: string): void;
     'error-callback'(): boolean;
+    'before-interactive-callback'(): void;
+    'after-interactive-callback'(): void;
 };
 
 const SOURCE = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -28,8 +30,9 @@ function setup() {
         scripts.at(-1)?.onload?.();
         await vi.advanceTimersByTimeAsync(0);
     };
-    const getToken = createTurnstile({} as HTMLElement, 'site');
-    return { scripts, rendered, removed, arrive, getToken };
+    const prompts: boolean[] = [];
+    const getToken = createTurnstile({} as HTMLElement, 'site', (needed) => prompts.push(needed));
+    return { scripts, rendered, removed, prompts, arrive, getToken };
 }
 
 const live = () => new AbortController().signal;
@@ -61,6 +64,18 @@ describe('the human check', () => {
         await expect(second).resolves.toBe('two');
         expect(scripts).toHaveLength(1);
         expect(removed).toEqual(['w1', 'w2']);
+    });
+
+    it('says when the visitor has a box to tick, and when that is over', async () => {
+        const { rendered, prompts, arrive, getToken } = setup();
+        const token = getToken(live());
+        await arrive();
+        expect(prompts).toEqual([]);
+        rendered[0]?.['before-interactive-callback']();
+        expect(prompts).toEqual([true]);
+        rendered[0]?.callback('one');
+        await token;
+        expect(prompts.at(-1)).toBe(false);
     });
 
     it('rejects on an error and takes the widget away', async () => {

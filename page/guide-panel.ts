@@ -75,11 +75,15 @@ function watchKeyboard(panel: HTMLElement, signal: AbortSignal): void {
 }
 
 function tokenSource({ siteKey }: GuideStatus): (signal: AbortSignal) => Promise<string> {
-    if (siteKey) return createTurnstile(find('#ask-check', HTMLElement), siteKey);
+    const line = find('#ask-prompt', HTMLElement);
+    const prompt = (needed: boolean) => {
+        line.textContent = needed ? 'Tick the box so Claude can answer.' : '';
+    };
+    if (siteKey) return createTurnstile(find('#ask-check', HTMLElement), siteKey, prompt);
     return () => Promise.reject(new Error('There is no key for the human check'));
 }
 
-export function showGuide(store: Store<AppState>): { stop(): void } {
+export function showGuide(store: Store<AppState>, calm: boolean): { stop(): void } {
     const parts = findParts();
     const { panel, opener, input, send } = parts;
     const log = find('#ask-log', HTMLElement);
@@ -91,7 +95,7 @@ export function showGuide(store: Store<AppState>): { stop(): void } {
     let ask = askerFor({ open: false });
     const conversation = createConversation({
         store,
-        addEntry: (question) => addEntry(log, said, question),
+        addEntry: (question) => addEntry({ log, said, calm }, question),
         ask: (question, stop) => ask(question, stop),
         pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         setBusy(busy) {

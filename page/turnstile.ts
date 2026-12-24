@@ -34,11 +34,13 @@ interface Check {
     readonly container: HTMLElement;
     readonly siteKey: string;
     readonly signal: AbortSignal;
+    // Told whether the visitor has a box to tick.
+    readonly prompt: (needed: boolean) => void;
 }
 
 function solve(
     load: () => Promise<Turnstile>,
-    { container, siteKey, signal }: Check,
+    { container, siteKey, signal, prompt }: Check,
 ): Promise<string> {
     return new Promise((resolve, reject) => {
         let remove: (() => void) | undefined;
@@ -49,6 +51,7 @@ function solve(
             clearTimeout(timer);
             signal.removeEventListener('abort', cancel);
             remove?.();
+            prompt(false);
             finish();
         };
         const fail = (cause?: unknown) =>
@@ -69,6 +72,8 @@ function solve(
                     fail();
                     return true;
                 },
+                'before-interactive-callback': () => prompt(true),
+                'after-interactive-callback': () => prompt(false),
                 'timeout-callback': () => fail(),
                 'unsupported-callback': () => fail(),
             });
@@ -80,7 +85,8 @@ function solve(
 export function createTurnstile(
     container: HTMLElement,
     siteKey: string,
+    prompt: (needed: boolean) => void,
 ): (signal: AbortSignal) => Promise<string> {
     const load = loader();
-    return (signal) => solve(load, { container, siteKey, signal });
+    return (signal) => solve(load, { container, siteKey, signal, prompt });
 }
