@@ -24,6 +24,8 @@ jobs:
             - run: npm test
             - run: npm run build
             - name: Check the download size
+              env:
+                  CHECK_BUILD: 1
               run: npx vitest run test/build-size.test.ts
 
     preview:

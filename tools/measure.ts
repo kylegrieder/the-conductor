@@ -1,12 +1,13 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
 import { chromium, type Browser, type Page } from 'playwright-core';
 
 import { inventedDay } from './invented-day';
+import { SITE, startSite } from './local-site';
 
-const WARM_UP_MS = 2500;
-const SITE = 'http://127.0.0.1:8787';
+// Long enough for the park to lower its detail if this chip is going to need that.
+const WARM_UP_MS = 4500;
 const { values } = parseArgs({
     options: {
         gpu: { type: 'string', default: 'intel' },
@@ -55,8 +56,7 @@ function chipName(page: Page): Promise<string> {
 async function findAdapter(chip: string): Promise<string> {
     for (const adapter of adapters()) {
         const browser = await launch(adapter);
-        const name = await chipName(await browser.newPage());
-        await browser.close();
+        const name = await chipName(await browser.newPage()).finally(() => browser.close());
         if (!name.toLowerCase().includes(chip.toLowerCase())) continue;
         process.stdout.write(`${name}\n`);
         return adapter;
@@ -76,7 +76,7 @@ async function openPark(browser: Browser, query: string): Promise<Page> {
         route.fulfill({ json: inventedDay(Date.now() + ahead) }),
     );
     await page.goto(`${SITE}/?view=park&${query}`);
-    await page.waitForSelector('#labels .shown', { state: 'attached' });
+    await page.waitForSelector('canvas[data-quality]', { state: 'attached' });
     return page;
 }
 
@@ -87,6 +87,9 @@ function timeFrames(page: Page, ms: number) {
             const gl = document.querySelector('canvas')?.getContext('webgl2');
             const timer = gl?.getExtension('EXT_disjoint_timer_query_webgl2');
             if (!gl || !timer) throw new Error('This browser cannot time the graphics chip');
+            const info = gl.getExtension('WEBGL_debug_renderer_info');
+            const chip = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+            const level = () => document.querySelector('canvas')?.dataset.quality ?? '';
             let [frames, calls, triangles] = [0, 0, 0];
             const frame = () => new Promise(requestAnimationFrame).then(() => frames++);
             const { drawArrays, drawElements, drawArraysInstanced, drawElementsInstanced } = gl;
@@ -108,10 +111,11 @@ function timeFrames(page: Page, ms: number) {
             // Waits for the chip, or frames pile up unfinished until the page crashes.
             const pixel = new Uint8Array(4);
             const settle = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-            const warm = performance.now() + warmUp;
+            let [before, warm] = [level(), performance.now() + warmUp];
             while (performance.now() < warm) {
                 await frame();
                 settle();
+                if (level() !== before) [before, warm] = [level(), performance.now() + warmUp];
             }
             [frames, calls, triangles] = [0, 0, 0];
             const start = performance.now();
@@ -134,7 +138,11 @@ function timeFrames(page: Page, ms: number) {
                 (q) => Number(gl.getQueryParameter(q, gl.QUERY_RESULT)) / 1e6,
             );
             const median = times.sort((a, b) => a - b)[times.length >> 1] ?? NaN;
+            if (level() !== before) throw new Error('The level changed while it was being timed');
+            if (gl.getParameter(timer.GPU_DISJOINT_EXT)) throw new Error('The chip changed speed');
             return {
+                chip,
+                level: before,
                 median,
                 samples: times.length,
                 calls: calls / frames,
@@ -145,17 +153,23 @@ function timeFrames(page: Page, ms: number) {
     );
 }
 
-const server = spawn('node', ['functions/lib/local.js', '--invented'], { stdio: 'ignore' });
+const server = await startSite();
 try {
     const adapter = await findAdapter(values.gpu);
     for (const query of queries) {
         const browser = await launch(adapter);
         try {
             const page = await openPark(browser, query);
-            const { median, samples, calls, triangles } = await timeFrames(page, measuredMs);
+            const { chip, level, median, samples, calls, triangles } = await timeFrames(
+                page,
+                measuredMs,
+            );
+            if (!chip.toLowerCase().includes(values.gpu.toLowerCase())) {
+                throw new Error(`The park was drawn by ${chip}`);
+            }
             const drawn = `${calls.toFixed(0)} draws, ${(triangles / 1000).toFixed(0)}k triangles`;
             const line = `${median.toFixed(1)} ms  ${drawn}, ${samples} frames`;
-            process.stdout.write(`${line}  ${query || 'automatic'}\n`);
+            process.stdout.write(`${line}  ${level}${query ? '' : ' (automatic)'}\n`);
         } finally {
             await browser.close();
         }

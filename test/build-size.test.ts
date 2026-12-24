@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 const ASSETS = 'dist/assets';
 const LIMIT = 450_000;
 
-// Runs after a build, which the ordinary test run does not make.
-describe.skipIf(!existsSync(ASSETS))('the built page', () => {
+// Needs a fresh build, which the ordinary test run does not make.
+describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
     const files = existsSync(ASSETS) ? readdirSync(ASSETS) : [];
     const code = files.filter((file) => /\.(js|css|json)$/.test(file));
     const read = (file: string) => readFileSync(`${ASSETS}/${file}`);

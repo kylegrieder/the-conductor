@@ -14,7 +14,7 @@ import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createPlanting } from './planting';
-import { chosenLevel, createGovernor, LEVELS, type LevelSettings } from './quality';
+import { governorFor, LEVELS, type LevelSettings } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
@@ -43,10 +43,11 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms, createRandom(11));
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
+    const ground = createGround(map, uniforms, random, small);
     const planting = createPlanting(map, uniforms, random);
     const lighting = createLighting(scene, uniforms);
     scene.add(
-        createGround(map, uniforms, random, small),
+        ground,
         buildings,
         planting.object,
         landmarks.object,
@@ -91,9 +92,8 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
 export function startPark(options: ParkOptions): { stop(): void } {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
-    const fixed = chosenLevel(window.location.search);
-    let level = fixed ?? (small ? 'medium' : 'high');
-    const governor = createGovernor(level, small);
+    const governor = governorFor(window.location.search, small);
+    let level = governor.level();
     const park = buildPark(options.map, small, calm, LEVELS[level].people);
     const { scene, uniforms, lighting, columns } = park;
     const renderer = createRenderer(canvas);
@@ -109,6 +109,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const { clientWidth: width, clientHeight: height } = canvas;
         if (!width || !height) return;
         const settings = LEVELS[level];
+        canvas.dataset.quality = level;
         const pixelRatio = Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
         park.setDetail(settings);
         renderer.resize(width, height, pixelRatio, settings);
@@ -118,7 +119,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     }
 
     function govern(ms: number): void {
-        const next = fixed ?? governor.frame(ms);
+        const next = governor.frame(ms);
         if (next === level) return;
         level = next;
         resize();
@@ -129,6 +130,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
         govern(elapsed);
+        if (governor.timing()) return;
         if (!calm) {
             uniforms.time.value += step;
             if (current.lamps > 0.1) park.move(uniforms.time.value);
@@ -167,10 +169,17 @@ export function startPark(options: ParkOptions): { stop(): void } {
     }
 
     const loop = createLoop(draw, fail);
-    const run = () => loop.run(!document.hidden);
+    const run = () => {
+        governor.restart();
+        loop.run(!document.hidden);
+    };
+    const reshape = () => {
+        governor.restart();
+        resize();
+    };
     const stopUpdates = store.subscribe(update);
     canvas.addEventListener('webglcontextlost', fail, { signal });
-    window.addEventListener('resize', resize, { signal });
+    window.addEventListener('resize', reshape, { signal });
     document.addEventListener('visibilitychange', run, { signal });
     resize();
     // Text changes size when its font arrives, which moves the areas labels must avoid.

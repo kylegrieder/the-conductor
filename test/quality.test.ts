@@ -1,90 +1,113 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    chosenLevel,
     createGovernor,
+    governorFor,
     LEVELS,
     type Governor,
     type Level,
 } from '../page/scene/quality';
 
-function run(governor: Governor, count: number, ms: number): Level {
-    let level = governor.frame(ms);
-    for (let i = 1; i < count; i++) level = governor.frame(ms);
+function timed(start: Level, { phone = false, screen = 16.7 } = {}): Governor {
+    const governor = createGovernor(start, phone);
+    while (governor.timing()) governor.frame(screen);
+    return governor;
+}
+
+function run(governor: Governor, seconds: number, frame: number | ((i: number) => number)): Level {
+    let level = governor.level();
+    for (let [i, spent] = [0, 0]; spent < seconds * 1000; i++) {
+        const ms = typeof frame === 'number' ? frame : frame(i);
+        level = governor.frame(ms);
+        spent += ms;
+    }
     return level;
 }
 
 describe('createGovernor', () => {
     it('keeps the level when frames are fast', () => {
-        expect(run(createGovernor('high', false), 200, 16)).toBe('high');
+        expect(run(timed('high'), 60, 16.8)).toBe('high');
     });
 
-    it('lowers the level after a slow stretch', () => {
-        const governor = createGovernor('high', false);
-        expect(run(governor, 89, 24)).toBe('high');
-        expect(governor.frame(24)).toBe('medium');
+    it('lowers the level when frames stay slow', () => {
+        expect(run(timed('high'), 5, 24)).not.toBe('high');
+    });
+
+    it('gives the park a second to settle first', () => {
+        const governor = timed('high');
+        run(governor, 0.9, 60);
+        expect(run(governor, 10, 16.7)).toBe('high');
     });
 
     it('gives up high detail as soon as frames fall behind the screen', () => {
-        expect(run(createGovernor('high', false), 90, 18.3)).toBe('medium');
-        expect(run(createGovernor('high', false), 600, 16.8)).toBe('high');
+        expect(run(timed('high'), 10, 18.3)).toBe('medium');
     });
 
     it('holds on to medium for a screen that is only a little slow', () => {
-        expect(run(createGovernor('high', false), 600, 20)).toBe('medium');
+        expect(run(timed('high'), 60, 20)).toBe('medium');
+    });
+
+    it('goes on to low when medium is still slow, and stops there', () => {
+        expect(run(timed('high'), 60, 40)).toBe('low');
     });
 
     it('allows a phone slower frames', () => {
-        expect(run(createGovernor('medium', true), 300, 36)).toBe('medium');
-        expect(run(createGovernor('medium', true), 90, 45)).toBe('low');
-    });
-
-    it('measures again after lowering, and stops at low', () => {
-        const governor = createGovernor('high', false);
-        expect(run(governor, 179, 30)).toBe('medium');
-        expect(governor.frame(30)).toBe('low');
-        expect(run(governor, 400, 90)).toBe('low');
+        expect(run(timed('medium', { phone: true }), 60, 36)).toBe('medium');
+        expect(run(timed('medium', { phone: true }), 60, 45)).toBe('low');
     });
 
     it('never raises the level by itself', () => {
-        const governor = createGovernor('high', false);
-        run(governor, 90, 30);
-        expect(run(governor, 1000, 4)).toBe('medium');
+        const governor = timed('medium');
+        expect(run(governor, 60, 4)).toBe('medium');
     });
 
     it('notices a screen that shows every other frame late', () => {
-        const governor = createGovernor('high', false);
-        run(governor, 30, 16.7);
-        const levels = Array.from({ length: 60 }, (_, i) =>
-            governor.frame(i % 2 && i > 2 ? 33.4 : 16.7),
-        );
-        expect(levels.at(-1)).toBe('medium');
+        expect(run(timed('high'), 10, (i) => (i % 2 ? 33.4 : 16.7))).not.toBe('high');
     });
 
-    it('forgives a few hitches', () => {
-        const governor = createGovernor('high', false);
-        run(governor, 30, 16.7);
-        const levels = Array.from({ length: 60 }, (_, i) => governor.frame(i < 5 ? 200 : 16.7));
-        expect(levels.at(-1)).toBe('high');
+    it('lowers a computer that takes a third of a second per frame', () => {
+        expect(run(timed('high'), 30, 333)).toBe('low');
+    });
+
+    it('does not blame the computer for a slow screen', () => {
+        expect(run(timed('high', { screen: 20 }), 60, 20)).toBe('high');
+        expect(run(timed('high', { screen: 33.3 }), 60, 33.4)).toBe('high');
+    });
+
+    it('forgives one bad second', () => {
+        const governor = timed('high');
+        run(governor, 5, 16.7);
+        run(governor, 1, 40);
+        expect(run(governor, 20, 16.7)).toBe('high');
     });
 
     it('ignores a single long pause', () => {
-        const governor = createGovernor('high', false);
-        run(governor, 60, 16);
+        const governor = timed('high');
+        run(governor, 5, 16.7);
         governor.frame(3000);
-        expect(run(governor, 200, 16)).toBe('high');
-        expect(run(createGovernor('high', false), 200, 400)).toBe('high');
+        expect(run(governor, 10, 16.7)).toBe('high');
+    });
+
+    it('starts judging again after a restart', () => {
+        const governor = timed('high');
+        for (let i = 0; i < 20; i++) {
+            governor.restart();
+            run(governor, 0.9, 60);
+        }
+        expect(governor.level()).toBe('high');
     });
 });
 
-describe('chosenLevel', () => {
-    it('reads a fixed level from the address', () => {
-        expect(chosenLevel('?view=park&quality=low')).toBe('low');
+describe('governorFor', () => {
+    it('keeps a level fixed by the address', () => {
+        const governor = governorFor('?view=park&quality=high', false);
+        expect(governor.timing()).toBe(false);
+        expect(run(governor, 60, 100)).toBe('high');
     });
 
-    it('ignores anything else', () => {
-        expect(chosenLevel('?view=park')).toBeUndefined();
-        expect(chosenLevel('?quality=toString')).toBeUndefined();
+    it('starts computers at high and phones at medium', () => {
+        expect(governorFor('?view=park', false).level()).toBe('high');
+        expect(governorFor('?quality=toString', true).level()).toBe('medium');
     });
 });
 

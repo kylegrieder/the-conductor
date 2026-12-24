@@ -84,31 +84,25 @@ function instanceOf({ kind, x, z, size }: Plant, random: Random): Instance {
     return { at: [x, height, z], size: [size, size * 1.1, size], turn, colour };
 }
 
-function fairyLights(list: readonly Plant[], zones: Zones, uniforms: Uniforms, random: Random) {
-    const positions: number[] = [];
-    const colours: number[] = [];
-    for (const { kind, x, z, size } of list) {
-        const strung = kind === 'round' && zones.nearest(x, z).distance < 12 && random() < 0.55;
-        for (let i = 0; strung && i < 2; i++) {
+// Lists the lights in the order their trees disappear, with the share of trees that keeps each one.
+function fairyLights(groups: readonly (readonly Plant[])[], zones: Zones, random: Random) {
+    const lights = groups.flatMap((group) =>
+        group.flatMap(({ kind, x, z, size }, i) => {
+            const strung = kind === 'round' && zones.nearest(x, z).distance < 12 && random() < 0.55;
             const offset = () => between(random, -0.5, 0.5) * size;
-            positions.push(x + offset(), between(random, 0.4, size * 1.3), z + offset());
-            colours.push(...pick(random, FAIRY_LIGHTS));
-        }
-    }
-    return createGlow(positions, colours, { size: 0.34, strength: 0.85 }, uniforms);
+            return Array.from({ length: strung ? 2 : 0 }, () => ({
+                at: [x + offset(), between(random, 0.4, size * 1.3), z + offset()],
+                colour: pick(random, FAIRY_LIGHTS),
+                share: (i + 0.5) / group.length,
+            }));
+        }),
+    );
+    return lights.sort((a, b) => a.share - b.share);
 }
 
 export interface Planting {
     readonly object: Object3D;
     setShare(share: number): void;
-}
-
-// In no order, so that drawing only the first part thins the whole park evenly.
-function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
-    return list
-        .map((item) => ({ item, order: random() }))
-        .sort((a, b) => a.order - b.order)
-        .map(({ item }) => item);
 }
 
 export function createPlanting(map: ResortMap, uniforms: Uniforms, random: Random): Planting {
@@ -123,8 +117,7 @@ export function createPlanting(map: ResortMap, uniforms: Uniforms, random: Rando
         if (kind === 'round') (nearRide ? detailed : simple).push(plant);
         if (kind === 'shrub') simple.push(plant);
     }
-    const place = (plants: readonly Plant[]) =>
-        shuffled(plants, random).map((plant) => instanceOf(plant, random));
+    const place = (some: readonly Plant[]) => some.map((plant) => instanceOf(plant, random));
     const all = (kind: Plant['kind']) => place(list.filter((plant) => plant.kind === kind));
     const meshes = [
         instanced(lumpy(1), leaf, place(detailed)),
@@ -133,10 +126,19 @@ export function createPlanting(map: ResortMap, uniforms: Uniforms, random: Rando
         instanced(palmGeometry(), plain, all('palm')),
     ];
     const counts = meshes.map(({ count }) => count);
+    const lights = fairyLights([detailed, simple], zones, random);
+    const glow = createGlow(
+        lights.flatMap(({ at }) => at),
+        lights.flatMap(({ colour }) => [...colour]),
+        { size: 0.34, strength: 0.85 },
+        uniforms,
+    );
     return {
-        object: new Group().add(...meshes, fairyLights(list, zones, uniforms, random)),
+        object: new Group().add(...meshes, glow),
+        // The list is already shuffled, so drawing its first part thins the whole park evenly.
         setShare(share) {
             meshes.forEach((mesh, i) => (mesh.count = Math.round((counts[i] ?? 0) * share)));
+            glow.geometry.setDrawRange(0, lights.filter((light) => light.share <= share).length);
         },
     };
 }
