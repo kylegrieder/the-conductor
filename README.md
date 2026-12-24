@@ -35,6 +35,8 @@ Test data is invented. Recorded park data is never committed, because its terms 
 
 Merging to `main` runs the checks, deploys to Firebase and confirms the live data is fresh. GitHub signs in to Google without a stored key. `tools/setup-deploy.sh` holds the one-time setup, run by a project owner in Google Cloud Shell.
 
+Each pull request gets a comment linking a preview of its page, which uses the live site's data and server code. `tools/setup-previews.sh` is its one-time setup.
+
 ## Credits
 
 [Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](page/map/LICENSE.md).
