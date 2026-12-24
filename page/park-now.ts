@@ -1,0 +1,70 @@
+import {
+    CLOSED,
+    DOWN,
+    NOT_OBSERVED,
+    OPEN_NO_WAIT,
+    type ParkSnapshot,
+    type WeatherHour,
+} from '../shared/contract';
+import { RIDES } from '../shared/rides';
+import { isWait, STALE_MS } from './ride-rows';
+
+export type RideLook = { readonly id: string } & (
+    | { readonly kind: 'wait'; readonly minutes: number }
+    | { readonly kind: 'open' | 'down' | 'closed' | 'unknown' }
+);
+
+export interface ParkNow {
+    readonly rides: readonly RideLook[];
+    readonly average: number;
+    readonly openShare: number;
+    readonly crowd: number;
+    readonly lamps: number;
+    readonly cloud: number;
+}
+
+const KNOWN_IDS = new Set(RIDES.map((ride) => ride.id));
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+function rideLook(id: string, sample: number): RideLook {
+    if (isWait(sample)) return { id, kind: 'wait', minutes: sample };
+    if (sample === DOWN) return { id, kind: 'down' };
+    if (sample === CLOSED) return { id, kind: 'closed' };
+    if (sample === OPEN_NO_WAIT) return { id, kind: 'open' };
+    return { id, kind: 'unknown' };
+}
+
+function rideLooks(snapshot: ParkSnapshot, now: number): RideLook[] {
+    const stale = now - snapshot.updatedAt > STALE_MS;
+    return snapshot.rides
+        .filter(({ id }) => KNOWN_IDS.has(id))
+        .map(({ id, series }) =>
+            rideLook(id, stale ? NOT_OBSERVED : (series.at(-1) ?? NOT_OBSERVED)),
+        );
+}
+
+function cloudAt(weather: readonly WeatherHour[], now: number): number {
+    const distance = (hour: WeatherHour) => Math.abs(hour.at - now);
+    const [nearest] = [...weather].sort((a, b) => distance(a) - distance(b));
+    return nearest ? clamp(nearest.cloud / 100) : 0;
+}
+
+export function parkNow(snapshot: ParkSnapshot | undefined, now: number): ParkNow {
+    const rides = snapshot ? rideLooks(snapshot, now) : [];
+    const waits = rides.flatMap((ride) => (ride.kind === 'wait' ? [ride.minutes] : []));
+    const average = waits.reduce((total, wait) => total + wait, 0) / Math.max(waits.length, 1);
+    const known = rides.filter((ride) => ride.kind !== 'unknown');
+    const open = known.filter((ride) => ride.kind !== 'closed');
+    // With nothing known the park is taken to be open, so it is lit but has no invented crowd.
+    const openShare = known.length === 0 ? 1 : open.length / known.length;
+    const lamps = clamp(openShare * 1.5);
+    const crowd = known.length === 0 ? 0 : lamps * clamp(0.35 + average / 45);
+    const cloud = cloudAt(snapshot?.weather ?? [], now);
+    return { rides, average, openShare, crowd, lamps, cloud };
+}
+
+export function lookLabel(look: RideLook): string {
+    if (look.kind === 'wait') return look.minutes === 0 ? 'walk on' : `${look.minutes} min`;
+    return look.kind === 'open' || look.kind === 'down' ? look.kind : '';
+}
