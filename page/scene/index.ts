@@ -1,59 +1,63 @@
-import { Mesh, PerspectiveCamera, Points, Scene } from 'three';
+import { Mesh, Points, Scene } from 'three';
 
 import type { ResortMap } from '../map/types';
-import { parkNow } from '../park-now';
+import { parkNow, type RideLook } from '../park-now';
 import type { AppState, Store } from '../store';
 import { createBuildings } from './buildings';
-import {
-    drifted,
-    eased,
-    eyeOf,
-    FIELD_OF_VIEW,
-    fitted,
-    listenForMoves,
-    moved,
-    pullBackFor,
-    WHOLE_RESORT,
-} from './camera';
+import { createColumns } from './columns';
+import { footings } from './footings';
 import { createGround } from './ground';
+import { createLabels } from './labels';
 import { createLandmarks } from './landmarks';
 import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createPlanting } from './planting';
+import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
 import { createTracks } from './tracks';
+import { createViewer, SMALL_SCREEN } from './viewer';
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
+    readonly labels: HTMLElement;
     readonly map: ResortMap;
     readonly store: Store<AppState>;
     readonly calm: boolean;
     readonly onLost: () => void;
 }
 
-const SMALL_SCREEN = 820;
-const CAMERA_SPEED = 2.3;
 const LONGEST_STEP = 0.05;
 
-function buildPark(map: ResortMap, small: boolean) {
+function buildPark(map: ResortMap, small: boolean, calm: boolean) {
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
     const landmarks = createLandmarks(map, uniforms);
     const tracks = createTracks(map, uniforms);
+    const buildings = createBuildings(map, uniforms, random);
+    const feet = footings(map, [buildings, landmarks.solid]);
+    const columns = createColumns(map, uniforms, calm, feet);
+    const queues = createQueues(map, uniforms, createRandom(11));
     scene.add(
         createGround(map, uniforms, random, small),
-        createBuildings(map, uniforms, random),
+        buildings,
         createPlanting(map, uniforms, random),
         landmarks.object,
         tracks.object,
+        queues.object,
+        columns.object,
     );
     return {
         scene,
         uniforms,
+        columns,
         lighting: createLighting(scene, uniforms),
+        show(looks: readonly RideLook[]) {
+            columns.show(looks);
+            queues.show(looks);
+        },
         move(seconds: number) {
             landmarks.move(seconds);
             tracks.move(seconds);
@@ -70,21 +74,19 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
     textures.forEach((texture) => texture.dispose());
 }
 
-export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { stop(): void } {
+export function startPark(options: ParkOptions): { stop(): void } {
+    const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
-    const { scene, uniforms, lighting, move } = buildPark(map, small);
+    const park = buildPark(options.map, small, calm);
+    const { scene, uniforms, lighting, columns } = park;
     const renderer = createRenderer(canvas);
-    const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 1200);
+    const viewer = createViewer(canvas, calm);
+    const labels = createLabels(options.labels, options.map);
     const listeners = new AbortController();
     const { signal } = listeners;
-    let goal = WHOLE_RESORT;
-    let shown = goal;
-    let seconds = 0;
-    let touchedAt = 0;
     let before = 0;
-    let current = parkNow(store.get().snapshot, store.get().now);
-
-    const pullBack = () => pullBackFor(camera.aspect, window.innerWidth <= SMALL_SCREEN);
+    let frames = 0;
+    let current = parkNow(undefined, 0);
 
     function resize(): void {
         const { clientWidth: width, clientHeight: height } = canvas;
@@ -92,33 +94,38 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
         const pixelRatio = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75);
         renderer.resize(width, height, pixelRatio);
         uniforms.pointSize.value = height * pixelRatio * 1.45;
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
+        viewer.resize(width / height);
+        labels.measure();
     }
 
     function draw(at: number): void {
         const step = Math.min(Math.max((at - before) / 1000, 0), LONGEST_STEP);
         before = at;
         if (!calm) {
-            seconds += step;
-            goal = drifted(goal, seconds - touchedAt, step);
-            uniforms.time.value = seconds;
-            if (current.lamps > 0.1) move(seconds);
+            uniforms.time.value += step;
+            if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
-        shown = eased(shown, goal, calm ? 1 : 1 - Math.exp(-step * CAMERA_SPEED));
-        const view = fitted(shown, camera.aspect, window.innerWidth <= SMALL_SCREEN);
-        camera.position.set(...eyeOf(view));
-        camera.lookAt(view.x, view.y, view.z);
+        viewer.move(step);
+        columns.move(step);
         uniforms.lamps.value = current.lamps;
-        const { exposure, night } = lighting.update(Date.now(), current.cloud, pullBack());
-        renderer.render(scene, camera, exposure, night);
+        const { exposure, night } = lighting.update(Date.now(), current.cloud, viewer.pullBack());
+        renderer.render(scene, viewer.camera, exposure, night);
+        if (frames++ % 2 === 0) labels.place(viewer.camera, columns.topOf);
+    }
+
+    function update({ snapshot, now }: AppState): void {
+        current = parkNow(snapshot, now);
+        park.show(current.rides);
+        labels.show(current.rides);
+        labels.measure();
     }
 
     function stop(): void {
         loop.stop();
         listeners.abort();
-        stopMoves();
+        viewer.stop();
         stopUpdates();
+        labels.stop();
         dispose(
             scene,
             [uniforms.groundMap, uniforms.lampMap, uniforms.shadeMap].map((u) => u.value),
@@ -133,17 +140,12 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
 
     const loop = createLoop(draw, fail);
     const run = () => loop.run(!document.hidden);
-    const stopMoves = listenForMoves(canvas, (change) => {
-        goal = moved(goal, change, pullBack());
-        touchedAt = seconds;
-    });
-    const stopUpdates = store.subscribe(({ snapshot, now }) => {
-        current = parkNow(snapshot, now);
-    });
+    const stopUpdates = store.subscribe(update);
     canvas.addEventListener('webglcontextlost', fail, { signal });
     window.addEventListener('resize', resize, { signal });
     document.addEventListener('visibilitychange', run, { signal });
     resize();
+    update(store.get());
     run();
     return { stop };
 }
