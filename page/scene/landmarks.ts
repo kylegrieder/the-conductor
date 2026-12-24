@@ -4,10 +4,9 @@ import {
     Color,
     ConeGeometry,
     CylinderGeometry,
+    DodecahedronGeometry,
     Float32BufferAttribute,
     Group,
-    SphereGeometry,
-    TorusGeometry,
     type BufferGeometry,
     type Object3D,
 } from 'three';
@@ -15,9 +14,10 @@ import {
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import type { Uniforms } from './materials';
-import { createPieces, type Put } from './pieces';
+import { createPalARound } from './pal-a-round';
+import { around, createPieces, type Put } from './pieces';
+import { createProps } from './props';
 
-const FULL_TURN = Math.PI * 2;
 const BIG_THUNDER = [
     [-11.6, -45.6, 1, 3.9],
     [-10.3, -44.3, 0.8, 3.1],
@@ -36,9 +36,6 @@ interface Crag {
 }
 
 const palette = (...colours: string[]) => colours.map((colour) => new Color(colour));
-const around = (count: number, draw: (angle: number, i: number) => void) => {
-    for (let i = 0; i < count; i++) draw((i / count) * FULL_TURN, i);
-};
 
 function crag({ width, depth, height, roughness, lean }: Crag, paint: Paint): BufferGeometry {
     const geometry = new CylinderGeometry(0.03, 1, 1, 46, 26, true)
@@ -80,14 +77,29 @@ function addMatterhorn(put: Put): void {
     put(crag(shape, paint), 'painted', [0, 0, 0]);
 }
 
+// The summit is carved like a bear with its head thrown back.
+function addBearHead(put: Put): void {
+    const [granite, dark] = ['#8d7d6a', '#5f5346'];
+    put(new DodecahedronGeometry(0.62, 1).scale(1, 0.95, 1.1), granite, [-0.5, 4.05, 0]);
+    put(new CylinderGeometry(0.2, 0.36, 0.75, 8), granite, [-1.02, 4.35, 0], (snout) => {
+        snout.rotation.z = 1;
+    });
+    put(new DodecahedronGeometry(0.13), dark, [-1.36, 4.57, 0]);
+    for (const side of [-1, 1]) {
+        put(new ConeGeometry(0.18, 0.34, 5), granite, [-0.15, 4.68, side * 0.36]);
+        put(new DodecahedronGeometry(0.07), dark, [-0.82, 4.42, side * 0.33]);
+    }
+}
+
 function addGrizzlyPeak(put: Put): void {
-    const [light, dark, moss] = palette('#8d7458', '#6f5a45', '#58713a') as [Color, Color, Color];
-    const shape = { width: 2.3, depth: 2.3, height: 4.3, roughness: 0.24, lean: -0.22 };
+    const [light, dark, moss] = palette('#96836c', '#6d5f50', '#4f6b38') as [Color, Color, Color];
+    const shape = { width: 2.3, depth: 2.3, height: 4.1, roughness: 0.22, lean: -0.22 };
     const paint: Paint = (y, up, x) => {
-        if (up > 0.35 && y < 0.75) return moss;
-        return Math.sin(y * 22 + x * 4) > 0 ? light : dark;
+        if (up > 0.42 && y < 0.6) return moss;
+        return Math.sin(y * 9 + x * 6) > 0.1 ? light : dark;
     };
     put(crag(shape, paint), 'painted', [0, 0, 0]);
+    addBearHead(put);
 }
 
 function addButte(put: Put, radius: number, height: number): void {
@@ -178,33 +190,6 @@ function addGuardiansTower(put: Put): void {
     }
 }
 
-function createWheel(uniforms: Uniforms): Object3D {
-    const pieces = createPieces();
-    const put = pieces.group(0, 0);
-    put(new TorusGeometry(2.5, 0.07, 8, 64), '#e2483a', [0, 0, 0]);
-    put(new TorusGeometry(1.5, 0.045, 6, 48), '#e2483a', [0, 0, 0]);
-    around(12, (angle, i) => {
-        const [x, y] = [Math.cos(angle), Math.sin(angle)];
-        put(new BoxGeometry(0.045, 2.5, 0.045), '#f0f0ea', [x * 1.25, y * 1.25, 0], (spoke) => {
-            spoke.rotation.z = angle - Math.PI / 2;
-        });
-        const cabin = ['#f0b83a', '#3f8fc4', '#e2483a'][i % 3] ?? '#f0b83a';
-        put(new SphereGeometry(0.23, 12, 8), cabin, [x * 2.5, y * 2.5, 0]);
-    });
-    return pieces.build(uniforms);
-}
-
-function createWheelStand(uniforms: Uniforms): Object3D {
-    const pieces = createPieces();
-    const put = pieces.group(0, 0);
-    for (const side of [-1, 1]) {
-        put(new BoxGeometry(0.12, 3.3, 0.12), '#f0f0ea', [side * 0.75, -1.4, 0.3], (leg) => {
-            leg.rotation.z = side * 0.48;
-        });
-    }
-    return pieces.build(uniforms);
-}
-
 export function placeOf(map: ResortMap, name: string): { readonly x: number; readonly z: number } {
     const ride = RIDES.find((known) => known.name === name);
     const place = map.rides.find(({ id }) => id === ride?.id);
@@ -230,9 +215,8 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     addCastle(pieces.group(castle[0], castle[1], 1.3));
     addGuardiansTower(pieces.group(guardians[0], guardians[1]));
 
-    const solid = pieces.build(uniforms);
-    const wheel = createWheel(uniforms);
-    const pier = new Group().add(wheel, createWheelStand(uniforms));
+    const solid = new Group().add(pieces.build(uniforms), createProps(map, uniforms));
+    const { object: pier, move } = createPalARound(uniforms);
     const { x, z } = placeOf(map, 'Pixar Pal-A-Round');
     pier.position.set(x, 2.85, z);
     // The mapped wheel runs from north-west to south-east.
@@ -240,8 +224,6 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     return {
         object: new Group().add(solid, pier),
         solid,
-        move: (seconds) => {
-            wheel.rotation.z = seconds * 0.12;
-        },
+        move,
     };
 }

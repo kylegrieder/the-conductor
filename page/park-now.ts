@@ -115,5 +115,5 @@ export function parkNow(snapshot: ParkSnapshot | undefined, now: number): ParkNo
 
 export function lookLabel(look: RideLook): string {
     if (look.kind === 'wait') return look.minutes === 0 ? 'walk on' : `${look.minutes} min`;
-    return look.kind === 'open' || look.kind === 'down' ? look.kind : '';
+    return look.kind === 'unknown' ? '' : look.kind;
 }

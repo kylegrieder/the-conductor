@@ -9,14 +9,25 @@ import { landColour, type Zone, type Zones } from './zones';
 type Brush = CanvasRenderingContext2D;
 
 const PAVING: Readonly<Record<Zone, string>> = {
-    fantasy: '#c9a99b',
-    tomorrow: '#b9b6b0',
-    adventure: '#b59b7c',
-    frontier: '#b98d68',
-    galaxy: '#a4917a',
-    toon: '#c7a58c',
-    bayou: '#a8957c',
-    street: '#a9a4a0',
+    street: '#b08a7c',
+    adventure: '#a98d68',
+    orleans: '#b3a596',
+    bayou: '#a08a6b',
+    frontier: '#b98a5f',
+    galaxy: '#9c8568',
+    fantasy: '#c4a5a0',
+    toon: '#d3a986',
+    tomorrow: '#aeb4bd',
+    buena: '#b7a392',
+    hollywood: '#b9a7a2',
+    avengers: '#9d9fa2',
+    cars: '#b0765a',
+    fransokyo: '#a99a90',
+    pier: '#c4ab84',
+    paradise: '#c0ad95',
+    grizzly: '#a08b72',
+    vineyard: '#c9ad85',
+    downtown: '#bba99a',
     plain: '#b1aca2',
 };
 const GREENS: Readonly<Record<GreenKind, readonly string[]>> = {

@@ -19,7 +19,7 @@ describe('inventedDay', () => {
         expect(day.rides.every((ride) => ride.series.length === SAMPLES)).toBe(true);
 
         const labels = parkNow(day, afternoon).rides.map(lookLabel);
-        for (const label of ['walk on', 'down', 'open', '']) expect(labels).toContain(label);
+        for (const label of ['walk on', 'down', 'open', 'closed']) expect(labels).toContain(label);
         expect(labels.some((label) => label.endsWith(' min'))).toBe(true);
 
         const night = parkNow(inventedDay(smallHours), smallHours);

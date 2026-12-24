@@ -11,7 +11,9 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "typecheck": "tsc --noEmit",
-        "test": "vitest run"
+        "test": "vitest run",
+        "measure": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/local.js && esbuild tools/measure.ts --bundle --platform=node --target=node22 --format=esm --external:playwright-core --outfile=functions/lib/measure.js && node functions/lib/measure.js",
+        "shots": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/local.js && esbuild tools/shots.ts --bundle --platform=node --target=node22 --format=esm --external:playwright-core --outfile=functions/lib/shots.js && node functions/lib/shots.js"
     },
     "devDependencies": {
         "@fontsource/josefin-sans": "^5.3.1",
@@ -21,6 +23,7 @@
         "esbuild": "^0.28.2",
         "firebase-admin": "^14.7.0",
         "firebase-functions": "^7.4.1",
+        "playwright-core": "^1.66.1",
         "prettier": "^3.10.3",
         "typescript": "^7.1.2",
         "vite": "^8.4.5",

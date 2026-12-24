@@ -1,4 +1,4 @@
-import type { ResortMap } from '../map/types';
+import type { Flat, PropKind, ResortMap } from '../map/types';
 import { contains, extent, ring, segments, type Ring } from './outline';
 
 type Spot = readonly [x: number, z: number];
@@ -35,8 +35,30 @@ interface Footprint {
     readonly box: ReturnType<typeof extent>;
 }
 
+// Rides that are drawn as models no longer have a building outline to keep people out.
+const RIDE_RADIUS: Readonly<Partial<Record<PropKind, number>>> = {
+    swings: 1.4,
+    zephyr: 1.4,
+    carrousel: 1.2,
+};
+
+function circle(x: number, z: number, radius: number): Flat {
+    return Array.from({ length: 12 }, (_, i) => (i / 6) * Math.PI).flatMap((angle) => [
+        x + Math.cos(angle) * radius,
+        z + Math.sin(angle) * radius,
+    ]);
+}
+
 function footprints(map: ResortMap): readonly Footprint[] {
-    return [...map.buildings, ...map.water].map(({ outline, holes = [] }) => ({
+    return [
+        ...map.buildings,
+        ...map.water,
+        ...map.mesas.map(({ outline }) => ({ outline, holes: [] })),
+        ...map.props.flatMap(({ kind, x, z }) => {
+            const radius = RIDE_RADIUS[kind];
+            return radius ? [{ outline: circle(x, z, radius), holes: [] }] : [];
+        }),
+    ].map(({ outline, holes = [] }) => ({
         outline: ring(outline),
         holes: holes.map(ring),
         box: extent(ring(outline)),

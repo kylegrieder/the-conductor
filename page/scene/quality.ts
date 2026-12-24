@@ -1,0 +1,144 @@
+export type Level = 'high' | 'medium' | 'low';
+
+export interface LevelSettings {
+    readonly pixelRatio: number;
+    // Samples per pixel, where 0 softens the edges of the finished picture instead.
+    readonly smoothing: 0 | 4;
+    readonly shadowSize: number;
+    readonly plantShare: number;
+    readonly people: number;
+    readonly glow: boolean;
+}
+
+export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
+    high: {
+        pixelRatio: 1.75,
+        smoothing: 4,
+        shadowSize: 4096,
+        plantShare: 1,
+        people: 13_000,
+        glow: true,
+    },
+    medium: {
+        pixelRatio: 1.25,
+        smoothing: 0,
+        shadowSize: 2048,
+        plantShare: 0.7,
+        people: 7000,
+        glow: true,
+    },
+    low: {
+        pixelRatio: 1,
+        smoothing: 0,
+        shadowSize: 1024,
+        plantShare: 0.35,
+        people: 3000,
+        glow: false,
+    },
+};
+
+const LOWER: Readonly<Record<Level, Level>> = { high: 'medium', medium: 'low', low: 'low' };
+const SCREEN_FRAMES = 12;
+const SCREEN_SLACK = 1.05;
+const SETTLING_MS = 1000;
+const WINDOW_FRAMES = 60;
+const WINDOW_MS = 3000;
+const FEWEST_FRAMES = 5;
+const HITCHES = 0.1;
+const PAUSE_MS = 250;
+// Low looks much barer than medium, so it takes a slower screen to get there.
+const SLOW_MS: Readonly<Record<Level, number>> = { high: 17.5, medium: 22, low: Infinity };
+const SLOW_ON_PHONE_MS = 40;
+
+export interface Governor {
+    level(): Level;
+    frame(ms: number): Level;
+    // While this is true nothing should be drawn, so the frames show the speed of the screen alone.
+    timing(): boolean;
+    restart(): void;
+}
+
+const ascending = (times: readonly number[]) => times.toSorted((a, b) => a - b);
+
+// An average, because a struggling screen mixes on-time frames with ones twice as long.
+function usualTime(times: readonly number[]): number {
+    const usual = ascending(times).slice(0, times.length - Math.floor(times.length * HITCHES));
+    return usual.reduce((total, time) => total + time, 0) / usual.length;
+}
+
+function createWindow() {
+    let times: number[] = [];
+    let total = 0;
+    return {
+        clear() {
+            times = [];
+            total = 0;
+        },
+        add(ms: number): number | undefined {
+            times.push(ms);
+            total += ms;
+            const enough = times.length >= FEWEST_FRAMES && total >= WINDOW_MS;
+            if (times.length < WINDOW_FRAMES && !enough) return undefined;
+            const usual = usualTime(times);
+            this.clear();
+            return usual;
+        },
+    };
+}
+
+// Only ever goes down, because a level that rose and fell again would make the park flicker.
+export function createGovernor(start: Level, phone: boolean): Governor {
+    const screen: number[] = [];
+    const recent = createWindow();
+    let level = start;
+    let settling = SETTLING_MS;
+    let slowBefore = false;
+    let pausedBefore = false;
+
+    function restart(): void {
+        recent.clear();
+        settling = SETTLING_MS;
+        slowBefore = false;
+    }
+
+    function isSlow(usual: number): boolean {
+        const refresh = ascending(screen)[SCREEN_FRAMES >> 1] ?? 0;
+        return usual > Math.max(phone ? SLOW_ON_PHONE_MS : SLOW_MS[level], refresh * SCREEN_SLACK);
+    }
+
+    function judge(ms: number): void {
+        const lonePause = ms > PAUSE_MS && !pausedBefore;
+        pausedBefore = ms > PAUSE_MS;
+        if (level === 'low' || lonePause) return;
+        if (settling > 0) {
+            settling -= ms;
+            return;
+        }
+        const usual = recent.add(ms);
+        if (usual === undefined) return;
+        const slow = isSlow(usual);
+        if (slow && slowBefore) {
+            level = LOWER[level];
+            restart();
+        } else slowBefore = slow;
+    }
+
+    const timing = () => screen.length < SCREEN_FRAMES;
+    return {
+        level: () => level,
+        timing,
+        restart,
+        frame(ms) {
+            if (timing()) screen.push(ms);
+            else judge(ms);
+            return level;
+        },
+    };
+}
+
+export function governorFor(search: string, phone: boolean): Governor {
+    const wanted = new URLSearchParams(search).get('quality');
+    const fixed = (['high', 'medium', 'low'] as const).find((level) => level === wanted);
+    if (!fixed) return createGovernor(phone ? 'medium' : 'high', phone);
+    return { level: () => fixed, frame: () => fixed, timing: () => false, restart: () => {} };
+}

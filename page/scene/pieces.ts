@@ -4,6 +4,7 @@ import {
     Matrix4,
     Mesh,
     Object3D,
+    Vector3,
     type BufferGeometry,
     type ColorRepresentation,
 } from 'three';
@@ -26,12 +27,19 @@ function coloured(geometry: BufferGeometry, colour: ColorRepresentation): Buffer
     return geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
 }
 
+export const around = (count: number, draw: (angle: number, i: number) => void): void => {
+    for (let i = 0; i < count; i++) draw((i / count) * Math.PI * 2, i);
+};
+
 // Collects many shapes into one mesh, because drawing hundreds separately is slow on small GPUs.
 export function createPieces() {
     const geometries: BufferGeometry[] = [];
     return {
-        group(x: number, z: number, scale = 1): Put {
-            const place = new Matrix4().makeScale(scale, scale, scale).setPosition(x, 0, z);
+        group(x: number, z: number, scale = 1, { turn = 0, base = 0 } = {}): Put {
+            const place = new Matrix4()
+                .makeRotationY(turn)
+                .scale(new Vector3(scale, scale, scale))
+                .setPosition(x, base, z);
             return (source, colour, at, adjust) => {
                 const piece = new Object3D();
                 piece.position.set(...at);

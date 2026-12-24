@@ -1,5 +1,6 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 
+import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../park-now';
@@ -24,6 +25,7 @@ const NARROWEST = 64;
 const EDGE = 4;
 const PHONE = 600;
 const DOWN_PRIORITY = 38;
+const CLOSED_PRIORITY = -10;
 // Keeps a label that is already up from trading places with an equal one as the camera sways.
 const STAYING_BONUS = 4;
 
@@ -59,9 +61,26 @@ export function placeLabels(
     return shown;
 }
 
-export function labelPriority(look: RideLook): number | null {
+// A park with no more than this share of its rides running is closing or closed.
+const STRAGGLERS = 0.2;
+const PARKS = new Map(RIDES.map(({ id, park }) => [id, park]));
+
+export function openParks(looks: readonly RideLook[]): ReadonlySet<Park> {
+    const parks = new Set(PARKS.values());
+    return new Set(
+        [...parks].filter((park) => {
+            const rides = looks.filter(({ id }) => PARKS.get(id) === park);
+            const running = rides.filter(({ kind }) => kind !== 'closed' && kind !== 'unknown');
+            return running.length > rides.length * STRAGGLERS;
+        }),
+    );
+}
+
+// A closed ride is only worth naming while the rest of its park runs, or it looks like a mistake.
+export function labelPriority(look: RideLook, parkOpen = true): number | null {
     if (look.kind === 'wait') return look.minutes;
     if (look.kind === 'down') return DOWN_PRIORITY;
+    if (look.kind === 'closed') return parkOpen ? CLOSED_PRIORITY : null;
     return look.kind === 'open' ? 0 : null;
 }
 
@@ -69,6 +88,7 @@ export const labelLimit = (width: number): number => (width <= PHONE ? 6 : 16);
 
 interface Label {
     readonly id: string;
+    readonly park: Park;
     readonly foot: Vector3;
     readonly node: HTMLElement;
     readonly wait: HTMLElement;
@@ -85,12 +105,21 @@ export interface Labels {
 }
 
 function createLabel(id: string, x: number, z: number): Label {
-    const name = RIDES.find((ride) => ride.id === id)?.name ?? '';
+    const { name, park } = RIDES.find((ride) => ride.id === id) ?? { name: '', park: 'dl' };
     const node = document.createElement('div');
     const wait = document.createElement('b');
     node.append(wait, name);
     const width = Math.max(name.length * LETTER_WIDTH, NARROWEST);
-    return { id, foot: new Vector3(x, 0, z), node, wait, width, priority: null, shown: false };
+    return {
+        id,
+        park,
+        foot: new Vector3(x, 0, z),
+        node,
+        wait,
+        width,
+        priority: null,
+        shown: false,
+    };
 }
 
 function textAreas(): Area[] {
@@ -113,11 +142,13 @@ export function createLabels(host: HTMLElement, map: ResortMap): Labels {
         },
         show(looks) {
             const known = new Map(looks.map((look) => [look.id, look]));
+            const open = openParks(looks);
             for (const label of labels) {
                 const look = known.get(label.id);
-                label.priority = look ? labelPriority(look) : null;
+                label.priority = look ? labelPriority(look, open.has(label.park)) : null;
                 if (look) label.wait.textContent = lookLabel(look);
                 label.node.classList.toggle('down', look?.kind === 'down');
+                label.node.classList.toggle('closed', look?.kind === 'closed');
             }
         },
         place(camera, topOf) {

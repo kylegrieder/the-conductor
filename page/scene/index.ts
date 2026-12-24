@@ -14,6 +14,7 @@ import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createPlanting } from './planting';
+import { governorFor, LEVELS, type LevelSettings } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
@@ -31,7 +32,7 @@ export interface ParkOptions {
 
 const LONGEST_STEP = 0.05;
 
-function buildPark(map: ResortMap, small: boolean, calm: boolean) {
+function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
@@ -41,11 +42,14 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean) {
     const feet = footings(map, [buildings, landmarks.solid]);
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms, createRandom(11));
-    const crowd = createCrowd(map, uniforms, createRandom(13), small ? 4500 : 13_000);
+    const crowd = createCrowd(map, uniforms, createRandom(13), people);
+    const ground = createGround(map, uniforms, random, small);
+    const planting = createPlanting(map, uniforms, random);
+    const lighting = createLighting(scene, uniforms);
     scene.add(
-        createGround(map, uniforms, random, small),
+        ground,
         buildings,
-        createPlanting(map, uniforms, random),
+        planting.object,
         landmarks.object,
         tracks.object,
         queues.object,
@@ -56,7 +60,12 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean) {
         scene,
         uniforms,
         columns,
-        lighting: createLighting(scene, uniforms),
+        lighting,
+        setDetail({ shadowSize, plantShare, people: limit }: LevelSettings) {
+            lighting.setShadowSize(shadowSize);
+            planting.setShare(plantShare);
+            crowd.setLimit(limit);
+        },
         show({ rides, crowds, downtown }: ParkNow) {
             columns.show(rides);
             queues.show(rides);
@@ -83,7 +92,9 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
 export function startPark(options: ParkOptions): { stop(): void } {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
-    const park = buildPark(options.map, small, calm);
+    const governor = governorFor(window.location.search, small);
+    let level = governor.level();
+    const park = buildPark(options.map, small, calm, LEVELS[level].people);
     const { scene, uniforms, lighting, columns } = park;
     const renderer = createRenderer(canvas);
     const viewer = createViewer(canvas, calm);
@@ -97,16 +108,29 @@ export function startPark(options: ParkOptions): { stop(): void } {
     function resize(): void {
         const { clientWidth: width, clientHeight: height } = canvas;
         if (!width || !height) return;
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75);
-        renderer.resize(width, height, pixelRatio);
+        const settings = LEVELS[level];
+        canvas.dataset.quality = level;
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
+        park.setDetail(settings);
+        renderer.resize(width, height, pixelRatio, settings);
         uniforms.pointSize.value = height * pixelRatio * 1.45;
         viewer.resize(width / height);
         labels.measure();
     }
 
+    function govern(ms: number): void {
+        const next = governor.frame(ms);
+        if (next === level) return;
+        level = next;
+        resize();
+    }
+
     function draw(at: number): void {
-        const step = Math.min(Math.max((at - before) / 1000, 0), LONGEST_STEP);
+        const elapsed = Math.max(at - before, 0);
+        const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
+        govern(elapsed);
+        if (governor.timing()) return;
         if (!calm) {
             uniforms.time.value += step;
             if (current.lamps > 0.1) park.move(uniforms.time.value);
@@ -145,10 +169,17 @@ export function startPark(options: ParkOptions): { stop(): void } {
     }
 
     const loop = createLoop(draw, fail);
-    const run = () => loop.run(!document.hidden);
+    const run = () => {
+        governor.restart();
+        loop.run(!document.hidden);
+    };
+    const reshape = () => {
+        governor.restart();
+        resize();
+    };
     const stopUpdates = store.subscribe(update);
     canvas.addEventListener('webglcontextlost', fail, { signal });
-    window.addEventListener('resize', resize, { signal });
+    window.addEventListener('resize', reshape, { signal });
     document.addEventListener('visibilitychange', run, { signal });
     resize();
     // Text changes size when its font arrives, which moves the areas labels must avoid.

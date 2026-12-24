@@ -97,7 +97,7 @@ describe('lookLabel', () => {
         [{ id: 'a', kind: 'wait', minutes: 0 }, 'walk on'],
         [{ id: 'a', kind: 'open' }, 'open'],
         [{ id: 'a', kind: 'down' }, 'down'],
-        [{ id: 'a', kind: 'closed' }, ''],
+        [{ id: 'a', kind: 'closed' }, 'closed'],
         [{ id: 'a', kind: 'unknown' }, ''],
     ] as const)('words %o as "%s"', (look, label) => {
         expect(lookLabel(look)).toBe(label);

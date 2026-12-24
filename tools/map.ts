@@ -2,7 +2,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { RIDES } from '../shared/rides';
 import { buildMap, type OsmElement } from './build-map';
+import { EXTRA_PROPS } from './building-looks';
 import { project } from './map-geometry';
+
 import { RIDE_PLACES } from './ride-places';
 
 const DOWNLOAD = 'samples/osm.json';
@@ -66,7 +68,8 @@ if (process.argv.includes('--fetch')) await download();
 const { elements } = JSON.parse(await readFile(DOWNLOAD, 'utf8')) as {
     readonly elements: readonly OsmElement[];
 };
-const map = buildMap(elements, RIDE_PLACES);
+const mapped = buildMap(elements, RIDE_PLACES);
+const map = { ...mapped, props: [...mapped.props, ...EXTRA_PROPS] };
 await writeFile('page/map/resort.json', `${JSON.stringify(map)}\n`);
 process.stdout.write(`${map.buildings.length} buildings, ${map.trees.length / 2} trees\n`);
 if (process.argv.includes('--check')) await compare(map.rides);

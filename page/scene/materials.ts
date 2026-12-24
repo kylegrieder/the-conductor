@@ -51,18 +51,66 @@ diffuseColor.rgb *= mix(1., .45 + .55 * texture2D(shadeMap, mapUv).r, inside);`;
 const LEAF = `
 diffuseColor.rgb *= .6 + .85 * noise(vWorld.xz * 7. + vWorld.y * 5.) * (.55 + .6 * clamp(vWorld.y, 0., 1.));`;
 
-// Windows fade to an average tone in the distance, where they would otherwise shimmer.
+// Numbered by WALL in architecture.ts. Detail fades to an average tone in the distance,
+// where it would otherwise shimmer.
 const WALL = `
-if (vWall.y > .5) {
-    vec2 grid = vec2(vWall.x / .36, vWorld.y / .42);
-    vec2 f = fract(grid), w = fwidth(grid);
+int pattern = int(vWall.y + .5);
+if (pattern > 0) {
+    vec2 at = vec2(vWall.x, vWorld.y);
+    vec2 cell = vec2(.36, .42);
+    vec4 hole = vec4(.24, .76, .3, .82);
+    vec3 frame = vec3(-1.), glass = vec3(.05, .075, .1);
+    float border = .07, share = 1.;
+    if (pattern == 2) { cell = vec2(.28, .44); hole = vec4(.3, .7, .24, .84); frame = vec3(.93, .9, .82); }
+    if (pattern == 3) { cell = vec2(.44, .46); hole = vec4(.36, .64, .34, .74); frame = vec3(.13, .06, .03); share = .55; }
+    if (pattern == 4) { cell = vec2(.42, .46); hole = vec4(.34, .66, .28, .76); frame = vec3(.85, .77, .6); }
+    if (pattern == 5) { cell = vec2(.62, .56); hole = vec4(.34, .66, .24, .7); frame = vec3(.2, .27, .26); share = .3; }
+    if (pattern == 6) { cell = vec2(.3, .9); hole = vec4(.36, .64, .14, .86); }
+    if (pattern == 7) { cell = vec2(.62, .52); hole = vec4(.02, .98, .42, .8); }
+    if (pattern == 8) { cell = vec2(.42, .5); hole = vec4(.26, .74, .06, .72); }
+    if (pattern == 9) { cell = vec2(.32, .46); hole = vec4(.34, .66, .1, .84); frame = vec3(.07, .16, .12); border = .15; }
+    if (pattern == 10) { cell = vec2(.5, .54); hole = vec4(.28, .72, .26, .78); frame = vec3(.95); border = .1; share = .75; }
+    if (pattern == 12) { cell = vec2(.55, .5); hole = vec4(.36, .64, .3, .72); frame = vec3(.3, .2, .1); share = .5; }
+    if (pattern == 13) { cell = vec2(.5, .56); hole = vec4(.16, .84, .22, .86); frame = vec3(.12, .13, .14); border = .04; }
+    vec2 grid = at / cell, f = fract(grid), w = fwidth(grid) + 1e-4;
     float detail = 1. - smoothstep(.35, .9, max(w.x, w.y));
-    float pane = smoothstep(.24 - w.x, .24 + w.x, f.x) * (1. - smoothstep(.76 - w.x, .76 + w.x, f.x))
-        * smoothstep(.3 - w.y, .3 + w.y, f.y) * (1. - smoothstep(.82 - w.y, .82 + w.y, f.y));
-    pane = mix(.2, pane, detail);
-    float lit = step(.42, hash(floor(grid) + vWall.z));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .075, .1), pane * .75);
-    totalEmissiveRadiance += vec3(1., .55, .2) * pane * mix(.5, lit, detail) * night * (.12 + .88 * lamps) * 1.9;
+    float chance = hash(floor(grid) + floor(vWall.z + .5));
+    float fine = 1. - smoothstep(.02, .07, max(fwidth(at.x), fwidth(at.y)));
+    if (pattern == 3) {
+        float lean = mod(floor(grid.x), 2.) < 1. ? f.x : 1. - f.x;
+        float beams = max(max(1. - smoothstep(.05, .05 + w.x, min(f.x, 1. - f.x)), 1. - smoothstep(.07, .07 + w.y, f.y)),
+            (1. - smoothstep(.05, .05 + w.x + w.y, abs(lean - f.y))) * step(share, chance));
+        diffuseColor.rgb = mix(diffuseColor.rgb, frame, beams * .85 * max(detail, .3));
+    }
+    if (pattern == 4) diffuseColor.rgb *= 1. - .3 * fine * smoothstep(.75, .95, fract(at.x / .09));
+    if (pattern == 5) diffuseColor.rgb *= .8 + .35 * noise(vec2(at.x * 3. + vWall.z, at.y * 1.2)) - .12 * noise(at * 14.) * fine;
+    if (pattern == 6) diffuseColor.rgb *= 1. - .16 * step(.5, fract(at.x / .6)) + .12 * step(.9, fract(at.y / .3));
+    if (pattern == 7) diffuseColor.rgb *= 1. - .14 * fine * smoothstep(.94, .98, fract(at.x / .31));
+    if (pattern == 11) diffuseColor.rgb *= 1. - .1 * fine * step(.5, fract(at.x / .16));
+    if (pattern == 12) diffuseColor.rgb *= .78 + .3 * mix(.6, sin(fract(at.y / .11) * 3.14), fine);
+    if (pattern == 13) diffuseColor.rgb *= 1. - .18 * fine * step(.8, fract(at.y / .05));
+    if (pattern != 11) {
+        vec2 low = hole.xz, high = hole.yw;
+        // Arches narrow towards the top.
+        if (pattern == 8 || pattern == 5) {
+            float curve = smoothstep(.45, 1., (f.y - low.y) / (high.y - low.y));
+            low.x += curve * curve * .2; high.x -= curve * curve * .2;
+        }
+        vec2 inside2 = smoothstep(low - w, low + w, f) * (1. - smoothstep(high - w, high + w, f));
+        vec2 around2 = smoothstep(low - border - w, low - border + w, f) * (1. - smoothstep(high + border - w, high + border + w, f));
+        float open = step(chance, share);
+        float pane = inside2.x * inside2.y * open, rim = around2.x * around2.y * open;
+        if (frame.r >= 0.) diffuseColor.rgb = mix(diffuseColor.rgb, frame, rim * detail * .9);
+        pane = mix(.2 * share, pane, detail);
+        diffuseColor.rgb = mix(diffuseColor.rgb, glass, pane * .75);
+        if (pattern == 9 && at.y > cell.y) {
+            float rail = max(step(f.y, .05), step(abs(f.y - .27), .03));
+            float bars = step(f.y, .27) * step(.6, fract(at.x / .055));
+            diffuseColor.rgb = mix(diffuseColor.rgb, frame * .5, max(rail, bars * fine) * detail * .9);
+        }
+        float lit = step(.42, chance);
+        totalEmissiveRadiance += vec3(1., .55, .2) * pane * mix(.5, lit, detail) * night * (.12 + .88 * lamps) * 1.9;
+    }
 }
 diffuseColor.rgb *= .8 + .2 * clamp(vWorld.y * 1.6, 0., 1.);`;
 

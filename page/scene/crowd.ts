@@ -32,6 +32,7 @@ export interface Walker {
 export interface Crowd {
     readonly object: Object3D;
     setAmount(amounts: Amounts): void;
+    setLimit(people: number): void;
     showing(): Amounts;
 }
 
@@ -66,7 +67,7 @@ function placeAt(x: number, z: number): Place {
 
 function busyness(zones: Zones, x: number, z: number): number {
     if (inDowntown(x, z)) return DOWNTOWN_SHARE;
-    if (zones.zoneAt(x, z) === 'street') return ENTRANCE_SHARE;
+    if (/^(street|buena)$/.test(zones.zoneAt(x, z))) return ENTRANCE_SHARE;
     const busy = inEsplanade(x, z) || zones.nearest(x, z).distance < NEAR_RIDE;
     return busy ? 1 : QUIET;
 }
@@ -116,13 +117,22 @@ function stretches(map: ResortMap): readonly Stretch[] {
     return [...paths, ...plazas];
 }
 
+function firstAbove(sorted: readonly number[], value: number): number {
+    let [low, high] = [0, sorted.length - 1];
+    while (low < high) {
+        const middle = (low + high) >> 1;
+        if ((sorted[middle] ?? 0) > value) high = middle;
+        else low = middle + 1;
+    }
+    return low;
+}
+
 export function walkers(map: ResortMap, random: Random, count: number): readonly Walker[] {
     const places = stretches(map);
     let total = 0;
     const ends = places.map(({ weight }) => (total += weight));
     return Array.from({ length: count }, () => {
-        const chosen = random() * total;
-        const stretch = places[ends.findIndex((end) => end > chosen)] ?? places[0];
+        const stretch = places[firstAbove(ends, random() * total)] ?? places[0];
         if (!stretch) throw new Error('The map has nowhere to walk');
         const [from, to] = stretch.walk(random);
         return { from, to, place: stretch.place };
@@ -202,6 +212,7 @@ export function createCrowd(
             shown = amounts;
             amount.value.set(amounts.dl, amounts.dca, amounts.gates, amounts.downtown);
         },
+        setLimit: (people) => geometry.setDrawRange(0, people),
         showing: () => ({
             dl: showing('dl'),
             dca: showing('dca'),
