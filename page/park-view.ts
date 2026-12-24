@@ -36,6 +36,7 @@ function showNote(text: string): void {
 function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
     byId('park', HTMLCanvasElement).hidden = !visible;
+    byId('labels', HTMLElement).hidden = !visible;
     byId('map-credit', HTMLElement).hidden = !visible;
 }
 
@@ -63,6 +64,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         start([{ startPark }, map]) {
             startPark({
                 canvas: byId('park', HTMLCanvasElement),
+                labels: byId('labels', HTMLElement),
                 map,
                 store,
                 calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,

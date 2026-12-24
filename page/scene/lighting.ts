@@ -9,6 +9,8 @@ const MOONLIGHT = '#8fb0ff';
 const DARK_SKY: Vec3 = [-0.3, 0.8, 0.5];
 // Redrawing shadows is slow, so they wait until the light has turned about a quarter of a degree.
 const SHADOW_STEP = 0.004;
+const FOG_FROM = 150;
+const FOG_TO = 430;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -50,19 +52,23 @@ function createSun(): DirectionalLight {
 }
 
 export interface Lighting {
-    update(ms: number, cloud: number): { readonly exposure: number; readonly night: number };
+    update(
+        ms: number,
+        cloud: number,
+        pullBack: number,
+    ): { readonly exposure: number; readonly night: number };
 }
 
 export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
     const sun = createSun();
     const fill = new HemisphereLight();
-    const fog = new Fog('#ffffff', 150, 430);
+    const fog = new Fog('#ffffff', FOG_FROM, FOG_TO);
     const dome = createSkyDome(uniforms);
     const shadowsFrom = new Vector3();
     scene.fog = fog;
     scene.add(sun, sun.target, fill, dome.object);
     return {
-        update(ms, cloud) {
+        update(ms, cloud, pullBack) {
             const sky = skyAt(ms);
             const light = lightAt(sky.sun.altitude);
             const { direction, colour, strength } = brightestSource(sky, light, cloud);
@@ -82,6 +88,9 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             uniforms.ambient.value.copy(fill.color).multiplyScalar(fill.intensity * 0.8);
             uniforms.sunColour.value.copy(colour).multiplyScalar(strength);
             uniforms.sunDirection.value.copy(direction);
+            // Narrow screens stand further back, and would otherwise see the park through haze.
+            fog.near = FOG_FROM * pullBack;
+            fog.far = FOG_TO * pullBack;
             fog.color.copy(uniforms.horizon.value).lerp(uniforms.zenith.value, 0.25);
             dome.show(sky, light);
             return { exposure: light.exposure, night: light.night };

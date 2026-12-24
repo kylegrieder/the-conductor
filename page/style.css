@@ -112,6 +112,16 @@ a:focus-visible {
     color: var(--dim);
 }
 
+#help {
+    display: none;
+}
+
+.park-view #help {
+    display: block;
+    max-width: 22rem;
+    font-size: 0.875rem;
+}
+
 #park {
     position: fixed;
     inset: 0;
@@ -129,6 +139,47 @@ a:focus-visible {
 /* Drawn over the park, where an outline around the canvas itself would sit off screen. */
 #park:focus-visible {
     border: 3px solid var(--amber);
+}
+
+#labels {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#labels div {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    text-shadow:
+        0 0 3px #000,
+        0 0 5px #000,
+        0 1px 9px #000;
+    white-space: nowrap;
+    opacity: 0;
+}
+
+#labels .shown {
+    opacity: 1;
+}
+
+#labels b {
+    display: block;
+    font:
+        400 1.375rem/1 Limelight,
+        Georgia,
+        serif;
+}
+
+#labels .down b {
+    color: #ff8a78;
+    font-size: 1rem;
 }
 
 .park-view {
@@ -184,7 +235,7 @@ a:focus-visible {
         font-size: 1.5rem;
     }
 
-    .park-view header p {
+    .park-view :is(header p, #help) {
         display: none;
     }
 

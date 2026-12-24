@@ -214,6 +214,7 @@ export function placeOf(map: ResortMap, name: string): { readonly x: number; rea
 
 export interface Landmarks {
     readonly object: Object3D;
+    readonly solid: Object3D;
     move(seconds: number): void;
 }
 
@@ -229,6 +230,7 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     addCastle(pieces.group(castle[0], castle[1], 1.3));
     addGuardiansTower(pieces.group(guardians[0], guardians[1]));
 
+    const solid = pieces.build(uniforms);
     const wheel = createWheel(uniforms);
     const pier = new Group().add(wheel, createWheelStand(uniforms));
     const { x, z } = placeOf(map, 'Pixar Pal-A-Round');
@@ -236,7 +238,8 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     // The mapped wheel runs from north-west to south-east.
     pier.rotation.y = -0.7;
     return {
-        object: new Group().add(pieces.build(uniforms), pier),
+        object: new Group().add(solid, pier),
+        solid,
         move: (seconds) => {
             wheel.rotation.z = seconds * 0.12;
         },
