@@ -11,6 +11,10 @@ type Palette = readonly [string, ...string[]];
 // Real heights look flat from above, so everything is drawn a quarter taller.
 export const HEIGHT_SCALE = 1.25;
 const TOO_BIG_FOR_THEMING = 22;
+const TIMBER: { readonly walls: Palette; readonly roofs: Palette } = {
+    walls: ['#75563d'],
+    roofs: ['#4f6350'],
+};
 
 const WALLS: Readonly<Record<Zone, Palette>> = {
     fantasy: ['#d9c3a6', '#c7afa0', '#e3d3bd', '#b99fa8'],
@@ -85,8 +89,14 @@ function addSlope(list: TriangleList, corners: Ring, slope: Slope, colour: Color
     return top.map(({ at }) => at);
 }
 
-function addLid(list: TriangleList, corners: Ring, height: number, colour: Color): void {
-    for (const [a, b, c] of triangles(corners)) {
+function addLid(
+    list: TriangleList,
+    corners: Ring,
+    height: number,
+    colour: Color,
+    holes: readonly Ring[] = [],
+): void {
+    for (const [a, b, c] of triangles(corners, holes)) {
         list.add(
             [
                 [a.x, height, a.y],
@@ -98,14 +108,25 @@ function addLid(list: TriangleList, corners: Ring, height: number, colour: Color
     }
 }
 
-function addWalls(list: TriangleList, corners: Ring, height: number, colour: Color, seed: number) {
+interface Walls {
+    readonly height: number;
+    readonly colour: Color;
+    readonly seed: number;
+    readonly windows: boolean;
+}
+
+function mayHaveWindows(corners: Ring, height: number): boolean {
     const size = ringArea(corners);
-    const mayHaveWindows = (size < TOO_BIG_FOR_THEMING || height > 3.4) && size > 0.4;
+    return (size < TOO_BIG_FOR_THEMING || height > 3.4) && size > 0.4;
+}
+
+function addWalls(list: TriangleList, corners: Ring, walls: Walls): void {
+    const { height, colour, seed } = walls;
     let along = 0;
     corners.forEach((a, i) => {
         const b = corners[(i + 1) % corners.length] ?? a;
         const length = a.distanceTo(b);
-        const windows = mayHaveWindows && length > 0.5 ? 1 : 0;
+        const windows = walls.windows && length > 0.5 ? 1 : 0;
         const start: WallPoint = [along, windows, seed];
         const end: WallPoint = [along + length, windows, seed];
         along += length;
@@ -154,11 +175,15 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
         const size = ringArea(corners);
         const zone = size > TOO_BIG_FOR_THEMING ? 'plain' : zones.zoneAt(centre.x, centre.y);
         const height = building.height * HEIGHT_SCALE;
-        const wall = shade(random, pick(random, WALLS[zone]));
-        const roof = shade(random, pick(random, ROOFS[zone]));
-        addWalls(list, corners, height, wall, random() * 50);
-        if (!hasSlopedRoof(corners)) {
-            addLid(list, corners, height, roof);
+        const timber = building.style === 'timber';
+        const colour = shade(random, pick(random, timber ? TIMBER.walls : WALLS[zone]));
+        const roof = shade(random, pick(random, timber ? TIMBER.roofs : ROOFS[zone]));
+        const courtyards = (building.holes ?? []).map((hole) => ring(hole).reverse());
+        const windows = timber || mayHaveWindows(corners, height);
+        const walls = { height, colour, seed: random() * 50, windows };
+        [corners, ...courtyards].forEach((edge) => addWalls(list, edge, walls));
+        if (courtyards.length > 0 || !hasSlopedRoof(corners)) {
+            addLid(list, corners, height, roof, courtyards);
             continue;
         }
         const rise = Math.min(0.62, 0.18 + Math.sqrt(size) * 0.17);
@@ -177,13 +202,13 @@ export interface Box {
 
 // Air conditioners and vents, so the big show buildings do not look like blank slabs.
 export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
-    return map.buildings.flatMap(({ height, outline }) => {
+    return map.buildings.flatMap(({ height, outline, holes = [] }) => {
         const corners = ring(outline);
         const size = ringArea(corners);
         if (size <= 5 || hasSlopedRoof(corners) || insideLandmark(map, ringCentre(corners))) {
             return [];
         }
-        const [first, ...rest] = triangles(corners);
+        const [first, ...rest] = triangles(corners, holes.map(ring));
         if (!first) return [];
         return Array.from({ length: Math.ceil(Math.min(16, size / 3.5)) }, (): Box => {
             const [a, b, c] = pick(random, [first, ...rest]);

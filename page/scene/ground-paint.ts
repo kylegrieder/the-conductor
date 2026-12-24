@@ -56,11 +56,15 @@ function stroke(brush: Brush, line: Flat, width: number, colour: string): void {
     brush.stroke();
 }
 
-function fill(brush: Brush, outline: Flat, colour: string): void {
+function fill(brush: Brush, outline: Flat, colour: string, holes: readonly Flat[] = []): void {
     trace(brush, outline);
     brush.closePath();
+    for (const hole of holes) {
+        points(hole).forEach(({ x, y }, i) => (i ? brush.lineTo(x, y) : brush.moveTo(x, y)));
+        brush.closePath();
+    }
     brush.fillStyle = colour;
-    brush.fill();
+    brush.fill('evenodd');
 }
 
 function paintParking(brush: Brush, outline: Flat): void {
@@ -115,10 +119,10 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
 // Darkens the ground beside walls and under trees, which the sun's shadows alone leave too clean.
 export function paintShade(map: ResortMap): Texture {
     return paint(5, '#ffffff', (brush) => {
-        for (const { height, outline } of map.buildings) {
+        for (const { height, outline, holes = [] } of map.buildings) {
             const strength = Math.min(0.8, 0.25 + height * 0.5);
             brush.globalAlpha = strength;
-            fill(brush, outline, '#000000');
+            fill(brush, outline, '#000000', holes);
             brush.globalAlpha = strength * 0.6;
             brush.closePath();
             brush.lineWidth = 0.55;

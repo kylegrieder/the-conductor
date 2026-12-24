@@ -1,4 +1,5 @@
 import type { Flat, GreenKind, Landmark, ResortMap } from '../page/map/types';
+import { contains, points } from '../page/scene/outline';
 import {
     area,
     bounds,
@@ -22,6 +23,7 @@ export interface OsmElement {
     readonly geometry?: readonly (GeoPoint | null)[];
     readonly members?: readonly {
         readonly role: string;
+        readonly ref?: number;
         readonly geometry?: readonly (GeoPoint | null)[];
     }[];
 }
@@ -45,6 +47,8 @@ const LANDMARKS: Readonly<Record<Landmark, RegExp>> = {
     castle: /^Sleeping Beauty Castle$/,
 };
 
+const SAMPLES = 24;
+
 const isPoint = (point: GeoPoint | null): point is GeoPoint => point !== null;
 const isFlat = (outline: Flat | null): outline is Flat => outline !== null;
 const isBuilding = ({ tags }: Way) => Boolean(tags.building || tags['building:part']);
@@ -55,9 +59,17 @@ function inResort(points: readonly Point[]): boolean {
     return x > -52 && x < 36 && z > -80 && z < 62;
 }
 
-function outlineOf({ points }: Way, tolerance: number, smallest: number): Flat | null {
-    const corners = simplify(points.slice(0, -1), tolerance);
+function closedOutline(
+    outline: readonly Point[],
+    tolerance: number,
+    smallest: number,
+): Flat | null {
+    const corners = simplify(outline.slice(0, -1), tolerance);
     return corners.length > 2 && area(corners) > smallest ? flat(corners) : null;
+}
+
+function outlineOf(way: Way, tolerance: number, smallest: number): Flat | null {
+    return closedOutline(way.points, tolerance, smallest);
 }
 
 function landmarkOf(way: Way): Landmark | undefined {
@@ -102,17 +114,83 @@ function findBuildings(ways: readonly Way[]): ResortMap['buildings'] {
         });
 }
 
+function rings(members: OsmElement['members'], role: string): readonly (readonly Point[])[] {
+    return stitch(
+        (members ?? [])
+            .filter((member) => member.role === role && member.geometry)
+            .map((member) => (member.geometry ?? []).filter(isPoint).map(project)),
+    );
+}
+
+function covers(outline: readonly Point[], [x, z]: Point): boolean {
+    return contains(points(outline.flat()), x, z);
+}
+
+// A building with a courtyard or several wings is mapped as a group of outlines.
+function findGroupedBuildings(
+    elements: readonly OsmElement[],
+    ways: readonly Way[],
+): ResortMap['buildings'] {
+    const drawn = new Set(ways.filter((way) => isBuilding(way) && way.closed).map(({ id }) => id));
+    return elements.flatMap(({ type, tags, members }) => {
+        if (type !== 'relation' || !tags?.building || tags.type !== 'multipolygon') return [];
+        const undrawn = members?.filter(({ ref }) => ref === undefined || !drawn.has(ref));
+        const outers = rings(undrawn, 'outer').filter(inResort);
+        const footprint = outers.reduce((sum, outer) => sum + area(outer), 0);
+        const height = buildingHeight(tags, footprint);
+        const inners = rings(members, 'inner');
+        return outers.flatMap((outer) => {
+            const outline = closedOutline(outer, 0.07, 0.12);
+            const holes = inners
+                .filter(([corner]) => corner && covers(outer, corner))
+                .map((inner) => closedOutline(inner, 0.07, 0.12))
+                .filter(isFlat);
+            if (!outline) return [];
+            const timber = /Grand Californian Hotel/.test(tags.name ?? '');
+            return [
+                {
+                    height,
+                    outline,
+                    ...(holes.length > 0 && { holes }),
+                    ...(timber && { style: 'timber' as const }),
+                },
+            ];
+        });
+    });
+}
+
+type Building = ResortMap['buildings'][number];
+
+function isInside({ outline, holes = [] }: Building, [x, z]: Point): boolean {
+    return contains(points(outline), x, z) && !holes.some((hole) => contains(points(hole), x, z));
+}
+
+// How much of a building is covered by others, from a grid of sample points.
+function coverage(building: Building, others: readonly Building[]): number {
+    const { x, z, halfWidth, halfDepth } = bounds(
+        points(building.outline).map((corner): Point => [corner.x, corner.y]),
+    );
+    const steps = Array.from({ length: SAMPLES }, (_, i) => ((i + 0.5) / SAMPLES) * 2 - 1);
+    const samples = steps
+        .flatMap((across) =>
+            steps.map((down): Point => [x + across * halfWidth, z + down * halfDepth]),
+        )
+        .filter((point) => isInside(building, point));
+    const covered = samples.filter((point) => others.some((other) => isInside(other, point)));
+    return covered.length / Math.max(samples.length, 1);
+}
+
+// Two roofs at one height flicker, so each building keeps its detailed pieces or its whole outline.
+function withoutOverlaps(pieces: readonly Building[], groups: readonly Building[]) {
+    const kept = groups.filter((group) => coverage(group, pieces) < 0.5);
+    return [...pieces.filter((piece) => coverage(piece, kept) < 0.85), ...kept];
+}
+
 function findWater(elements: readonly OsmElement[], ways: readonly Way[]): ResortMap['water'] {
     const lakes = elements.flatMap(({ type, tags, members }) => {
         if (type !== 'relation' || tags?.natural !== 'water') return [];
-        const rings = (role: string) =>
-            stitch(
-                (members ?? [])
-                    .filter((member) => member.role === role && member.geometry)
-                    .map((member) => (member.geometry ?? []).filter(isPoint).map(project)),
-            );
-        const holes = rings('inner').map((ring) => flat(simplify(ring, 0.12)));
-        return rings('outer')
+        const holes = rings(members, 'inner').map((ring) => flat(simplify(ring, 0.12)));
+        return rings(members, 'outer')
             .filter(inResort)
             .map((ring) => ({ outline: flat(simplify(ring, 0.12)), holes }));
     });
@@ -188,7 +266,7 @@ export function buildMap(elements: readonly OsmElement[], places: RidePlaces): R
     if (!railroad) throw new Error('The map has no railroad');
     return {
         version: 1,
-        buildings: findBuildings(ways),
+        buildings: withoutOverlaps(findBuildings(ways), findGroupedBuildings(elements, ways)),
         water: findWater(elements, ways),
         paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),
         plazas: areas(({ highway }) => highway === 'pedestrian', 0.09, 0.3),

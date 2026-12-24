@@ -1,3 +1,12 @@
+import {
+    BufferAttribute,
+    BufferGeometry,
+    DoubleSide,
+    Mesh,
+    MeshBasicMaterial,
+    Raycaster,
+    Vector3,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { ResortMap } from '../page/map/types';
@@ -26,6 +35,38 @@ describe('buildingMesh', () => {
             expect(highest(positions)).toBeGreaterThanOrEqual(1.25);
             expect(Math.min(...heights(positions))).toBe(0);
         }
+    });
+
+    it('leaves a courtyard open to the sky, with walls around it', () => {
+        const outline = [-20, 0, -10, 0, -10, 10, -20, 10];
+        const holes = [[-17, 3, -13, 3, -13, 7, -17, 7]];
+        const { positions } = buildingMesh(
+            withBuildings([{ height: 1, outline, holes }]),
+            createRandom(1),
+        );
+        const mesh = new Mesh(
+            new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3)),
+            new MeshBasicMaterial({ side: DoubleSide }),
+        );
+        const hits = (x: number, y: number, z: number, direction: Vector3) =>
+            new Raycaster(new Vector3(x, y, z), direction).intersectObject(mesh).length;
+        const down = new Vector3(0, -1, 0);
+        expect(hits(-15.1, 9, 5.2, down)).toBe(0);
+        expect(hits(-19.1, 9, 5.2, down)).toBeGreaterThan(0);
+        expect(hits(-15.1, 0.5, 5.2, new Vector3(1, 0, 0))).toBeGreaterThan(1);
+    });
+
+    it('gives the timber hotel brown walls and rows of windows', () => {
+        const outline = [-30, 5, -20, 5, -20, 15, -30, 15];
+        const build = (style?: 'timber') => {
+            const map = withBuildings([{ height: 1.7, outline, ...(style && { style }) }]);
+            return buildingMesh(map, createRandom(1));
+        };
+        const [timber, plain] = [build('timber'), build()];
+        const [red = 0, , blue = 0] = timber.colours;
+        expect(red).toBeGreaterThan(blue * 1.5);
+        expect(timber.walls.some((value, i) => i % 3 === 1 && value === 1)).toBe(true);
+        expect(plain.walls.some((value, i) => i % 3 === 1 && value === 1)).toBe(false);
     });
 
     it('leaves out buildings replaced by a landmark', () => {

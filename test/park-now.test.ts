@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lookLabel, parkNow } from '../page/park-now';
+import { downtownCrowd, lookLabel, parkNow } from '../page/park-now';
 import { CLOSED, DOWN, NOT_OBSERVED, OPEN_NO_WAIT, type WeatherHour } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';
@@ -47,6 +47,15 @@ describe('parkNow', () => {
         expect(park.crowd).toBeCloseTo(0.375 * (0.35 + 9 / 45));
     });
 
+    it('empties a closed park while the other stays busy', () => {
+        const rides = RIDES.map(({ id, park }) => ({
+            id,
+            series: flatSeries(park === 'dl' ? 45 : CLOSED),
+        }));
+        const { crowds } = parkNow(makeSnapshot({ rides }), NOW);
+        expect(crowds).toEqual({ dl: 1, dca: 0 });
+    });
+
     it('treats data over two hours old as unknown', () => {
         const snapshot = withSamples(45, CLOSED);
         expect(parkNow(snapshot, NOW + 2 * HOUR).rides[0]?.kind).toBe('wait');
@@ -61,6 +70,8 @@ describe('parkNow', () => {
             average: 0,
             openShare: 1,
             crowd: 0,
+            crowds: { dl: 0, dca: 0 },
+            downtown: 0,
             lamps: 1,
             cloud: 0,
         });
@@ -90,5 +101,30 @@ describe('lookLabel', () => {
         [{ id: 'a', kind: 'unknown' }, ''],
     ] as const)('words %o as "%s"', (look, label) => {
         expect(lookLabel(look)).toBe(label);
+    });
+});
+
+describe('downtownCrowd', () => {
+    const at = (time: string) => Date.parse(`2026-12-23T${time}:00-08:00`);
+
+    it('follows the time of day in Anaheim', () => {
+        expect(downtownCrowd(at('04:00'), 1)).toBe(0);
+        expect(downtownCrowd(at('19:00'), 1)).toBe(1);
+        expect(downtownCrowd(at('10:00'), 1)).toBeLessThan(downtownCrowd(at('13:00'), 1));
+    });
+
+    it('grows with the crowd in the parks but does not need one', () => {
+        expect(downtownCrowd(at('19:00'), 0)).toBe(0.5);
+    });
+
+    it('stays empty when nothing is known about the parks', () => {
+        expect(parkNow(undefined, at('19:00')).downtown).toBe(0);
+        expect(parkNow(withSamples(CLOSED), NOW).crowd).toBe(0);
+    });
+
+    it('carries on after the parks close', () => {
+        const closed = parkNow(withSamples(CLOSED), NOW);
+        expect(closed.crowd).toBe(0);
+        expect(closed.downtown).toBeGreaterThan(0);
     });
 });

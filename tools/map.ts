@@ -10,6 +10,7 @@ const BOX = '33.8035,-117.9248,33.8163,-117.9143';
 const QUERY = `[out:json][timeout:60];(${[
     'way[building]',
     'way["building:part"]',
+    'relation[building][type=multipolygon]',
     'way[natural~"water|scrub|sand|bare_rock"]',
     'relation[natural=water]',
     'way[highway~"footway|pedestrian|service|path"]',
