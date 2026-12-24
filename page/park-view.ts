@@ -75,11 +75,13 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     const opened = performance.now();
     let timeline: { stop(): void } | undefined;
     let guide: { stop(): void } | undefined;
+    let ride: { stop(): void } | undefined;
     const giveUp = () => {
         controls.stop();
         stopSound();
         timeline?.stop();
         guide?.stop();
+        ride?.stop();
         hood.stop();
         fallBack();
     };
@@ -89,16 +91,18 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 import('./scene'),
                 import('./timeline-view'),
                 import('./guide-panel'),
+                import('./ride-panel'),
                 loadMap(),
             ]),
         show() {
             showNote('');
             setParkVisible(true);
         },
-        start([{ startPark }, { showTimeline }, { showGuide }, map]) {
+        start([{ startPark }, { showTimeline }, { showGuide }, { showRide }, map]) {
             timeline = showTimeline(store);
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
+            ride = showRide(store);
             startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),

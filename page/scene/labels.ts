@@ -4,6 +4,7 @@ import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../../shared/park-now';
+import { pickRide, type Point, type Spot } from './pick';
 
 export interface LabelBox {
     readonly id: string;
@@ -29,6 +30,9 @@ const DOWN_PRIORITY = 38;
 const CLOSED_PRIORITY = -10;
 // Keeps a label that is already up from trading places with an equal one as the camera sways.
 const STAYING_BONUS = 4;
+// A label the keyboard is on must not vanish while the camera sways.
+const FOCUS_BONUS = 1000;
+const COLUMN_RADIUS = 0.62;
 
 const areaOf = ({ x, y, width }: LabelBox): Area => ({
     left: x - width / 2,
@@ -97,26 +101,37 @@ interface Label {
     readonly id: string;
     readonly park: Park;
     readonly foot: Vector3;
-    readonly node: HTMLElement;
+    readonly node: HTMLButtonElement;
     readonly wait: HTMLElement;
     readonly name: string;
     width: number;
     priority: number | null;
     shown: boolean;
+    standing: boolean;
 }
 
 export interface Labels {
     show(looks: readonly RideLook[]): void;
     place(camera: PerspectiveCamera, topOf: (id: string) => number): void;
+    // The ride under a point on the screen, by its label, its column or the ground below.
+    pick(
+        point: Point,
+        camera: PerspectiveCamera,
+        topOf: (id: string) => number,
+        exactly: boolean,
+    ): string | undefined;
     measure(): void;
     stop(): void;
 }
 
-function createLabel(id: string, x: number, z: number): Label {
+function createLabel(id: string, x: number, z: number, onChoose: (id: string) => void): Label {
     const { name, park } = RIDES.find((ride) => ride.id === id) ?? { name: '', park: 'dl' };
-    const node = document.createElement('div');
+    const node = document.createElement('button');
     const wait = document.createElement('b');
-    node.append(wait, name);
+    node.type = 'button';
+    node.append(wait, ' ', name);
+    // The pointer goes to the park below, so only the keyboard and screen readers press these.
+    node.addEventListener('click', () => onChoose(id));
     return {
         id,
         park,
@@ -127,6 +142,7 @@ function createLabel(id: string, x: number, z: number): Label {
         width: labelWidth(name, ''),
         priority: null,
         shown: false,
+        standing: false,
     };
 }
 
@@ -137,12 +153,17 @@ function textAreas(): Area[] {
         range.selectNodeContents(element);
         return range.getBoundingClientRect();
     });
-    const solid = [...document.querySelectorAll('#mickey, #ask, #hood')];
+    const solid = [...document.querySelectorAll('#mickey, #ask, #hood, #ride')];
     return [...areas, ...solid.map((element) => element.getBoundingClientRect())];
 }
 
-export function createLabels(host: HTMLElement, map: ResortMap): Labels {
-    const labels = map.rides.map(({ id, x, z }) => createLabel(id, x, z));
+export function createLabels(
+    host: HTMLElement,
+    map: ResortMap,
+    onChoose: (id: string) => void,
+    onHidden: () => void,
+): Labels {
+    const labels = map.rides.map(({ id, x, z }) => createLabel(id, x, z, onChoose));
     const at = new Vector3();
     let keepClear: readonly Area[] = [];
     host.replaceChildren(...labels.map(({ node }) => node));
@@ -155,6 +176,7 @@ export function createLabels(host: HTMLElement, map: ResortMap): Labels {
             const open = openParks(looks);
             for (const label of labels) {
                 const look = known.get(label.id);
+                label.standing = look !== undefined && !IDLE.has(look.kind);
                 label.priority = look ? labelPriority(look, open.has(label.park)) : null;
                 const wait = look ? lookLabel(look) : '';
                 if (look) label.wait.textContent = wait;
@@ -168,16 +190,16 @@ export function createLabels(host: HTMLElement, map: ResortMap): Labels {
         },
         place(camera, topOf) {
             const { clientWidth: width, clientHeight: height } = host;
-            const boxes = labels.flatMap(({ id, foot, width: wide, priority, shown }) => {
+            const boxes = labels.flatMap(({ id, foot, node, width: wide, priority, shown }) => {
                 if (priority === null) return [];
                 at.copy(foot)
                     .setY(topOf(id) + 0.7)
                     .project(camera);
                 if (at.z >= 1) return [];
                 const [x, y] = [((at.x + 1) * width) / 2, ((1 - at.y) * height) / 2];
-                return [
-                    { id, x, y, width: wide, priority: priority + (shown ? STAYING_BONUS : 0) },
-                ];
+                const focused = document.activeElement === node ? FOCUS_BONUS : 0;
+                const staying = shown ? STAYING_BONUS : 0;
+                return [{ id, x, y, width: wide, priority: priority + staying + focused }];
             });
             const chosen = new Set(
                 placeLabels(boxes, { width, height }, labelLimit(width), keepClear),
@@ -185,12 +207,33 @@ export function createLabels(host: HTMLElement, map: ResortMap): Labels {
             const places = new Map(boxes.map((box) => [box.id, box]));
             for (const label of labels) {
                 label.shown = chosen.has(label.id);
+                if (!label.shown && document.activeElement === label.node) onHidden();
                 label.node.classList.toggle('shown', label.shown);
                 const box = places.get(label.id);
                 if (!label.shown || !box) continue;
                 label.node.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
             }
         },
-        stop: () => host.replaceChildren(),
+        pick(point, camera, topOf, exactly) {
+            const { clientWidth: width, clientHeight: height } = host;
+            const screen = (y: number, foot: Vector3) => {
+                at.copy(foot).setY(y).project(camera);
+                return { x: ((at.x + 1) * width) / 2, y: ((1 - at.y) * height) / 2 };
+            };
+            const scale = (camera.projectionMatrix.elements[5] * height) / 2;
+            const spots = labels.flatMap(({ id, foot, node, shown, standing }): Spot[] => {
+                const base = screen(0, foot);
+                if (at.z >= 1) return [];
+                const radius = (COLUMN_RADIUS * scale) / foot.distanceTo(camera.position);
+                const label = shown ? node.getBoundingClientRect() : undefined;
+                const top = screen(topOf(id), foot);
+                return [{ id, foot: base, top, radius, standing, ...(label && { label }) }];
+            });
+            return pickRide(point, spots, exactly);
+        },
+        stop() {
+            if (host.contains(document.activeElement)) onHidden();
+            host.replaceChildren();
+        },
     };
 }

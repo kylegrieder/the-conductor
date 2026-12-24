@@ -363,8 +363,13 @@ button[aria-disabled='true'] {
     color: var(--dim);
 }
 
-#help {
+#help,
+#hint {
     display: none;
+}
+
+.park-view #hint {
+    display: block;
 }
 
 .park-view #help {
@@ -399,7 +404,14 @@ button[aria-disabled='true'] {
     pointer-events: none;
 }
 
-#labels div {
+#labels button {
+    display: block;
+    visibility: hidden;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
     position: absolute;
     top: 0;
     left: 0;
@@ -417,6 +429,7 @@ button[aria-disabled='true'] {
 }
 
 #labels .shown {
+    visibility: visible;
     opacity: 1;
 }
 
@@ -651,7 +664,7 @@ button[aria-disabled='true'] {
     border-radius: 4px;
 }
 
-:is(#ask, #hood) {
+:is(#ask, #hood, #ride) {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -666,7 +679,7 @@ button[aria-disabled='true'] {
 }
 
 /* Fills the space between the header and the timeline, clear of Mickey on the left. */
-.park-view :is(#ask, #hood) {
+.park-view :is(#ask, #hood, #ride) {
     position: absolute;
     top: 4px;
     right: 0;
@@ -675,7 +688,7 @@ button[aria-disabled='true'] {
     width: min(380px, 100%);
 }
 
-.park-view :is(#ask, #hood) p {
+.park-view :is(#ask, #hood, #ride) p {
     margin: 0;
 }
 
@@ -692,7 +705,7 @@ button[aria-disabled='true'] {
     background: var(--panel);
 }
 
-:is(#ask, #hood) h2 {
+:is(#ask, #hood, #ride) h2 {
     margin: 0;
     color: var(--amber);
     font:
@@ -701,7 +714,7 @@ button[aria-disabled='true'] {
         serif;
 }
 
-:is(#ask, #hood) button {
+:is(#ask, #hood, #ride) button {
     border-radius: 4px;
 }
 
@@ -886,13 +899,13 @@ button[aria-disabled='true'] {
     outline: 3px solid var(--amber);
 }
 
-.intro :is(#ask, #hood) {
+.intro :is(#ask, #hood, #ride) {
     display: none;
 }
 
 /* A sheet along the bottom, raised above the on-screen keyboard when there is one. */
 @media (max-width: 820px) {
-    .park-view :is(#ask, #hood) {
+    .park-view :is(#ask, #hood, #ride) {
         position: fixed;
         top: auto;
         right: 0;
@@ -922,18 +935,18 @@ button[aria-disabled='true'] {
     }
 }
 
-#hood-figures {
+:is(#hood-figures, #ride-rows) {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 2px 12px;
     margin: 0;
 }
 
-#hood-figures dt {
+:is(#hood-figures, #ride-rows) dt {
     color: var(--dim);
 }
 
-#hood-figures dd {
+:is(#hood-figures, #ride-rows) dd {
     margin: 0;
     color: var(--amber);
     font-weight: 600;
@@ -953,8 +966,39 @@ button[aria-disabled='true'] {
     padding-left: 1.25rem;
 }
 
-#hood a {
+:is(#hood, #ride) a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+}
+
+#ride-title:focus {
+    outline: none;
+}
+
+#ride-note {
+    color: var(--dim);
+}
+
+#ride-fact {
+    padding-left: 10px;
+    border-left: 3px solid var(--amber);
+}
+
+#ride-links {
+    display: grid;
+    justify-items: start;
+}
+
+.park-view #ride {
+    bottom: auto;
+    max-height: calc(100% - 8px);
+}
+
+@media (max-width: 820px) {
+    .park-view #ride {
+        bottom: 0;
+        height: auto;
+        max-height: 60dvh;
+    }
 }

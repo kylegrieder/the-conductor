@@ -14,7 +14,7 @@ export interface AppState {
     // The moment on the timeline, or undefined to stay with the present.
     readonly at: number | undefined;
     readonly playing: 'day' | 'rest' | undefined;
-    readonly panel: 'ask' | 'hood' | undefined;
+    readonly panel: 'ask' | 'hood' | 'ride' | undefined;
     // The ride the camera has flown to.
     readonly ride: string | undefined;
     readonly route: readonly string[];
