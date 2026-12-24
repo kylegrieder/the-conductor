@@ -72,8 +72,8 @@ function solve(
                     fail();
                     return true;
                 },
-                'before-interactive-callback': () => prompt(true),
-                'after-interactive-callback': () => prompt(false),
+                'before-interactive-callback': () => !settled && prompt(true),
+                'after-interactive-callback': () => !settled && prompt(false),
                 'timeout-callback': () => fail(),
                 'unsupported-callback': () => fail(),
             });

@@ -73,8 +73,11 @@ describe('the human check', () => {
         expect(prompts).toEqual([]);
         rendered[0]?.['before-interactive-callback']();
         expect(prompts).toEqual([true]);
+        rendered[0]?.['after-interactive-callback']();
+        expect(prompts).toEqual([true, false]);
         rendered[0]?.callback('one');
         await token;
+        rendered[0]?.['before-interactive-callback']();
         expect(prompts.at(-1)).toBe(false);
     });
 

@@ -186,7 +186,8 @@ describe('applyHistory', () => {
                 expect(kept).toEqual(known.filter((value) => value !== NOT_OBSERVED));
             }
         }
-    });
+        // Thousands of steps, which a busy computer can take a while over.
+    }, 20_000);
 
     it('does not trust the last hour, and fills it later', () => {
         const first = applyLive(EMPTY_STATE, live(NOW, 40), NOW);

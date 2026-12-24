@@ -30,7 +30,10 @@ function scriptedModel(): Model {
         async round({ messages }, onText) {
             await pause(700);
             round += 1;
-            if (round === 1) return call('get_waits', {});
+            if (round === 1) {
+                onText('Let me check the waits.');
+                return call('get_waits', {});
+            }
             const rides = [
                 'Space Mountain',
                 'Matterhorn Bobsleds',

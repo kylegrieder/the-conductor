@@ -58,57 +58,85 @@ export interface LogParts {
     readonly calm: boolean;
 }
 
-export function addEntry({ log, said, calm }: LogParts, question: string): Entry {
-    const node = element('div', 'ask-entry');
-    const steps = stepList();
-    const answer = element('p', 'ask-answer');
-    const thinking = thinkingLine();
-    node.ariaBusy = 'true';
-    node.append(element('p', 'ask-question', question), steps.node, answer, thinking);
-    log.append(node);
-    said.textContent = 'Claude is thinking.';
+// Keeps the newest words in view, until the visitor scrolls up to read something else.
+function createFollower(log: HTMLElement, calm: boolean) {
     let height = 0;
+    let top = 0;
+    let following = true;
+    log.addEventListener('scroll', () => {
+        const atEnd = log.scrollHeight - log.clientHeight - log.scrollTop < 24;
+        if (atEnd) following = true;
+        else if (log.scrollTop < top) following = false;
+        top = log.scrollTop;
+    });
     const follow = () => {
-        // Only a new line moves the log, and only for the newest answer.
-        if (log.scrollHeight === height || node !== log.lastElementChild) return;
+        if (!following || log.scrollHeight === height) return;
         height = log.scrollHeight;
         log.scrollTo({ top: height, behavior: calm ? 'auto' : 'smooth' });
     };
-    follow();
-    const reveal = createReveal((words) => {
-        thinking.hidden = true;
-        answer.append(element('span', 'ask-word', words));
-        follow();
-    }, calm);
-    const close = (note?: string) => {
-        thinking.remove();
-        if (note) node.append(element('p', 'ask-note', note));
-        if (!steps.node.hidden) {
-            steps.close();
-            node.append(attribution());
-        }
-        node.ariaBusy = 'false';
-        if (node === log.lastElementChild) {
-            said.textContent = [answer.textContent, note].filter(Boolean).join(' ');
-        }
-        follow();
-    };
     return {
-        finish(note) {
-            if (note) reveal.flush();
-            void reveal.finish().then(() => close(note));
-        },
-        step(detail) {
-            steps.add(detail);
-            thinking.hidden = false;
+        follow,
+        restart() {
+            following = true;
             follow();
         },
-        text: (delta) => reveal.push(delta),
-        plain(words) {
-            node.insertBefore(element('p', 'ask-label', 'Answered without Claude'), answer);
-            answer.textContent = words;
-            node.append(attribution());
-            close();
-        },
+    };
+}
+
+export function createLog({ log, said, calm }: LogParts): (question: string) => Entry {
+    const { follow, restart } = createFollower(log, calm);
+    let hurryLast = () => {};
+
+    return (question) => {
+        // An older answer still being written would push this question out of sight.
+        hurryLast();
+        const node = element('div', 'ask-entry');
+        const steps = stepList();
+        const answer = element('p', 'ask-answer');
+        const thinking = thinkingLine();
+        node.ariaBusy = 'true';
+        node.append(element('p', 'ask-question', question), steps.node, answer, thinking);
+        log.append(node);
+        said.textContent = 'Claude is thinking.';
+        restart();
+        const reveal = createReveal((words) => {
+            thinking.hidden = true;
+            answer.append(element('span', 'ask-word', words));
+            follow();
+        }, calm);
+        hurryLast = reveal.flush;
+        const close = (note?: string) => {
+            thinking.remove();
+            if (note) node.append(element('p', 'ask-note', note));
+            if (!steps.node.hidden) {
+                steps.close();
+                node.append(attribution());
+            }
+            node.ariaBusy = 'false';
+            if (node === log.lastElementChild) {
+                said.textContent = [answer.textContent, note].filter(Boolean).join(' ');
+            }
+            follow();
+        };
+        return {
+            finish(note) {
+                if (note) reveal.flush();
+                void reveal.finish().then(() => close(note));
+            },
+            step(detail) {
+                steps.add(detail);
+                reveal.rest(() => {
+                    thinking.hidden = false;
+                    follow();
+                });
+            },
+            text: (delta) => reveal.push(delta),
+            plain(words) {
+                node.insertBefore(element('p', 'ask-label', 'Answered without Claude'), answer);
+                answer.textContent = words;
+                node.append(attribution());
+                close();
+            },
+        };
     };
 }

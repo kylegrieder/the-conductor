@@ -11,6 +11,8 @@ export interface Reveal {
     // Settles once every word is on the page.
     finish(): Promise<void>;
     flush(): void;
+    // Runs once the words so far are on the page, unless more arrive first.
+    rest(then: () => void): void;
 }
 
 export function createReveal(show: (text: string) => void, calm: boolean): Reveal {
@@ -21,6 +23,7 @@ export function createReveal(show: (text: string) => void, calm: boolean): Revea
     let last = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let finished: (() => void) | undefined;
+    let rested: (() => void) | undefined;
 
     function nextWord(): string | undefined {
         // The last word has no space after it, so only the end of the answer completes it.
@@ -30,6 +33,10 @@ export function createReveal(show: (text: string) => void, calm: boolean): Revea
     function stop(): void {
         clearTimeout(timer);
         timer = undefined;
+        // Time saved up while there was nothing to write must not become a burst later.
+        credit = 0;
+        rested?.();
+        rested = undefined;
         if (ending && !waiting) finished?.();
     }
 
@@ -65,9 +72,14 @@ export function createReveal(show: (text: string) => void, calm: boolean): Revea
     return {
         flush,
         push(text) {
+            rested = undefined;
             waiting += text;
             if (calm) flush();
             else start();
+        },
+        rest(then) {
+            if (timer === undefined) then();
+            else rested = then;
         },
         finish() {
             ending = true;

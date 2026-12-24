@@ -62,6 +62,42 @@ describe('revealing an answer', () => {
         expect(text()).toBe('Space Moun');
     });
 
+    it('says when it has caught up, unless more arrives first', async () => {
+        const { reveal, words } = setup();
+        const rested: number[] = [];
+        reveal.push('Let me check. ');
+        reveal.rest(() => rested.push(words.length));
+        expect(rested).toEqual([]);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(rested).toEqual([3]);
+        reveal.rest(() => rested.push(words.length));
+        expect(rested).toEqual([3, 3]);
+        reveal.push('Dumbo is ');
+        reveal.rest(() => rested.push(words.length));
+        reveal.push('quiet. ');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(rested).toEqual([3, 3]);
+    });
+
+    it('keeps its pace after the computer has been busy', async () => {
+        const { reveal, words } = setup();
+        reveal.push('One ');
+        vi.setSystemTime(Date.now() + 60_000);
+        await vi.advanceTimersByTimeAsync(60);
+        reveal.push(ANSWER);
+        await vi.advanceTimersByTimeAsync(300);
+        expect(words.length).toBeLessThan(10);
+    });
+
+    it('can be flushed while it is finishing', async () => {
+        const { reveal, text } = setup();
+        reveal.push(ANSWER);
+        const finished = reveal.finish();
+        reveal.flush();
+        await finished;
+        expect(text()).toBe(ANSWER);
+    });
+
     it('finishes straight away when there is nothing to say', async () => {
         await expect(setup().reveal.finish()).resolves.toBeUndefined();
     });

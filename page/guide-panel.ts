@@ -1,7 +1,7 @@
 import { LONGEST_QUESTION, type GuideStatus } from '../shared/guide';
 import { createAsk, loadStatus } from './guide-client';
 import { createConversation, type Conversation } from './guide-conversation';
-import { addEntry } from './guide-entry';
+import { createLog } from './guide-entry';
 import type { Example } from './plain-answers';
 import { sheetRoom } from './sheet-room';
 import type { AppState, Store } from './store';
@@ -95,7 +95,7 @@ export function showGuide(store: Store<AppState>, calm: boolean): { stop(): void
     let ask = askerFor({ open: false });
     const conversation = createConversation({
         store,
-        addEntry: (question) => addEntry({ log, said, calm }, question),
+        addEntry: createLog({ log, said, calm }),
         ask: (question, stop) => ask(question, stop),
         pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         setBusy(busy) {
