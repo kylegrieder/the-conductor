@@ -30,6 +30,9 @@ const DOWN_PRIORITY = 38;
 const CLOSED_PRIORITY = -10;
 // Keeps a label that is already up from trading places with an equal one as the camera sways.
 const STAYING_BONUS = 4;
+// A label the keyboard is on must not vanish while the camera sways.
+const FOCUS_BONUS = 1000;
+const COLUMN_RADIUS = 0.62;
 
 const areaOf = ({ x, y, width }: LabelBox): Area => ({
     left: x - width / 2,
@@ -114,6 +117,7 @@ export interface Labels {
         point: Point,
         camera: PerspectiveCamera,
         topOf: (id: string) => number,
+        exactly: boolean,
     ): string | undefined;
     measure(): void;
     stop(): void;
@@ -155,6 +159,7 @@ export function createLabels(
     host: HTMLElement,
     map: ResortMap,
     onChoose: (id: string) => void,
+    onHidden: () => void,
 ): Labels {
     const labels = map.rides.map(({ id, x, z }) => createLabel(id, x, z, onChoose));
     const at = new Vector3();
@@ -182,16 +187,16 @@ export function createLabels(
         },
         place(camera, topOf) {
             const { clientWidth: width, clientHeight: height } = host;
-            const boxes = labels.flatMap(({ id, foot, width: wide, priority, shown }) => {
+            const boxes = labels.flatMap(({ id, foot, node, width: wide, priority, shown }) => {
                 if (priority === null) return [];
                 at.copy(foot)
                     .setY(topOf(id) + 0.7)
                     .project(camera);
                 if (at.z >= 1) return [];
                 const [x, y] = [((at.x + 1) * width) / 2, ((1 - at.y) * height) / 2];
-                return [
-                    { id, x, y, width: wide, priority: priority + (shown ? STAYING_BONUS : 0) },
-                ];
+                const focused = document.activeElement === node ? FOCUS_BONUS : 0;
+                const staying = shown ? STAYING_BONUS : 0;
+                return [{ id, x, y, width: wide, priority: priority + staying + focused }];
             });
             const chosen = new Set(
                 placeLabels(boxes, { width, height }, labelLimit(width), keepClear),
@@ -199,25 +204,33 @@ export function createLabels(
             const places = new Map(boxes.map((box) => [box.id, box]));
             for (const label of labels) {
                 label.shown = chosen.has(label.id);
+                if (!label.shown && document.activeElement === label.node) onHidden();
                 label.node.classList.toggle('shown', label.shown);
                 const box = places.get(label.id);
                 if (!label.shown || !box) continue;
                 label.node.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
             }
         },
-        pick(point, camera, topOf) {
+        pick(point, camera, topOf, exactly) {
             const { clientWidth: width, clientHeight: height } = host;
+            const screen = (y: number, foot: Vector3) => {
+                at.copy(foot).setY(y).project(camera);
+                return { x: ((at.x + 1) * width) / 2, y: ((1 - at.y) * height) / 2 };
+            };
+            const scale = (camera.projectionMatrix.elements[5] * height) / 2;
             const spots = labels.flatMap(({ id, foot, node, shown }): Spot[] => {
-                at.copy(foot).project(camera);
+                const base = screen(0, foot);
                 if (at.z >= 1) return [];
-                const [x, ground] = [((at.x + 1) * width) / 2, ((1 - at.y) * height) / 2];
-                at.copy(foot).setY(topOf(id)).project(camera);
-                const top = ((1 - at.y) * height) / 2;
+                const radius = (COLUMN_RADIUS * scale) / foot.distanceTo(camera.position);
                 const label = shown ? node.getBoundingClientRect() : undefined;
-                return [{ id, x, foot: ground, top, ...(label && { label }) }];
+                const top = screen(topOf(id), foot);
+                return [{ id, foot: base, top, radius, ...(label && { label }) }];
             });
-            return pickRide(point, spots);
+            return pickRide(point, spots, exactly);
         },
-        stop: () => host.replaceChildren(),
+        stop() {
+            if (host.contains(document.activeElement)) onHidden();
+            host.replaceChildren();
+        },
     };
 }

@@ -33,6 +33,7 @@ function write(node: HTMLElement, text = ''): void {
 export function showRide(store: Store<AppState>): { stop(): void } {
     const panel = find<HTMLElement>('#ride');
     const title = find<HTMLElement>('#ride-title');
+    const park = find<HTMLElement>('#park');
     const parts = {
         about: find<HTMLElement>('#ride-about'),
         rows: find<HTMLElement>('#ride-rows'),
@@ -80,6 +81,8 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         // Hiding the focused panel drops keyboard visitors at the top of the page.
         if (ride === undefined && shown !== undefined && hadFocus) {
             if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+            // The label that opened this may have left the screen since.
+            if (document.activeElement !== opener) park.focus({ preventScroll: true });
         }
         shown = ride;
     }

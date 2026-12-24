@@ -148,8 +148,12 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const choose = (ride: string) => {
         if (store.get().intro === 'none') store.set(chooseRide(store.get(), ride));
     };
-    const labels = createLabels(options.labels, options.map, choose);
-    const rideAt = (point: Point) => labels.pick(point, viewer.camera, columns.topOf);
+    const labels = createLabels(options.labels, options.map, choose, () =>
+        canvas.focus({ preventScroll: true }),
+    );
+    // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
+    const rideAt = (point: Point) =>
+        labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
     const stopTaps = listenForTaps(canvas, (point) => {
         const ride = rideAt(point);
         if (ride) choose(ride);
@@ -281,7 +285,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
             governor.pause(lines);
             meter.reset();
         }
-        if (state.panel !== before.panel || state.intro !== before.intro) measure();
+        const resized = state.panel !== before.panel || state.ride !== before.ride;
+        if (resized || state.intro !== before.intro) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
             celebrated = false;

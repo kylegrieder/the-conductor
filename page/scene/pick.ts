@@ -5,12 +5,12 @@ export interface Point {
     readonly y: number;
 }
 
-// Where a ride stands on the screen: a line from the ground to the top of its column.
+// Where a ride stands on the screen: its column, which leans away from the middle of the view.
 export interface Spot {
     readonly id: string;
-    readonly x: number;
-    readonly foot: number;
-    readonly top: number;
+    readonly foot: Point;
+    readonly top: Point;
+    readonly radius: number;
     readonly label?: Area;
 }
 
@@ -20,18 +20,26 @@ const WOBBLE = 8;
 const inside = ({ x, y }: Point, { left, top, right, bottom }: Area) =>
     x >= left && x <= right && y >= top && y <= bottom;
 
-function distance({ x, y }: Point, { x: column, foot, top }: Spot): number {
-    const [high, low] = [Math.min(foot, top), Math.max(foot, top)];
-    return Math.hypot(x - column, y - Math.min(Math.max(y, high), low));
+function distance({ x, y }: Point, { foot, top }: Spot): number {
+    const [dx, dy] = [top.x - foot.x, top.y - foot.y];
+    const length = dx * dx + dy * dy;
+    const along = length ? ((x - foot.x) * dx + (y - foot.y) * dy) / length : 0;
+    const share = Math.min(Math.max(along, 0), 1);
+    return Math.hypot(x - foot.x - dx * share, y - foot.y - dy * share);
 }
 
-export function pickRide(point: Point, spots: readonly Spot[]): string | undefined {
+export function pickRide(
+    point: Point,
+    spots: readonly Spot[],
+    exactly = false,
+): string | undefined {
     const labelled = spots.find(({ label }) => label && inside(point, label));
     if (labelled) return labelled.id;
     let best: { readonly id: string; readonly away: number } | undefined;
     for (const spot of spots) {
         const away = distance(point, spot);
-        if (away <= (best?.away ?? REACH)) best = { id: spot.id, away };
+        if (away > (exactly ? spot.radius : Math.max(REACH, spot.radius))) continue;
+        if (!best || away < best.away) best = { id: spot.id, away };
     }
     return best?.id;
 }

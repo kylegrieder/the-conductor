@@ -4,9 +4,9 @@ import { listenForTaps, pickRide, type Spot } from '../page/scene/pick';
 
 const spot = (id: string, x: number, foot: number, top: number, extra = {}): Spot => ({
     id,
-    x,
-    foot,
-    top,
+    foot: { x, y: foot },
+    top: { x, y: top },
+    radius: 10,
     ...extra,
 });
 
@@ -28,6 +28,24 @@ describe('picking a ride', () => {
             label: { left: 60, top: 180, right: 160, bottom: 224 },
         });
         expect(pickRide({ x: 100, y: 210 }, [near, labelled])).toBe('labelled');
+    });
+
+    it('follows a column that leans away from the middle of the screen', () => {
+        const leaning = spot('leaning', 300, 400, 200, { top: { x: 370, y: 200 } });
+        const upright = spot('upright', 400, 400, 180);
+        expect(pickRide({ x: 370, y: 202 }, [upright, leaning])).toBe('leaning');
+    });
+
+    it('reaches the edge of a column seen from close by', () => {
+        const wide = spot('wide', 100, 300, 200, { radius: 51 });
+        expect(pickRide({ x: 148, y: 250 }, [wide])).toBe('wide');
+        expect(pickRide({ x: 155, y: 250 }, [wide])).toBeUndefined();
+    });
+
+    it('can insist on touching the column itself', () => {
+        expect(pickRide({ x: 125, y: 250 }, [near])).toBe('near');
+        expect(pickRide({ x: 125, y: 250 }, [near], true)).toBeUndefined();
+        expect(pickRide({ x: 108, y: 250 }, [near], true)).toBe('near');
     });
 });
 
