@@ -6,7 +6,6 @@ import {
     advance,
     averages,
     choose,
-    clockAt,
     describeTime,
     marksFor,
     pressTimeline,
@@ -15,6 +14,7 @@ import {
     type Range,
     type TimelineButton,
 } from './timeline';
+import { clockAt } from '../shared/ride-rows';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
