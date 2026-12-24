@@ -20,7 +20,7 @@
             aria-label="3D map of the Disneyland Resort with ride waits as columns of light, conducted by a cartoon mouse. Drag or use the arrow keys to turn, hold Shift to move across the park, and press plus or minus to zoom."
             hidden
         ></canvas>
-        <div id="labels" aria-hidden="true" hidden></div>
+        <div id="labels" role="group" aria-label="Rides in view" hidden></div>
         <header>
             <div>
                 <h1>The Conductor</h1>
@@ -101,6 +101,17 @@
                     >
                 </p>
             </section>
+            <section id="ride" aria-labelledby="ride-title" hidden>
+                <div class="panel-top">
+                    <h2 id="ride-title" tabindex="-1"></h2>
+                    <button type="button" id="ride-close">Close</button>
+                </div>
+                <p id="ride-about"></p>
+                <dl id="ride-rows"></dl>
+                <p id="ride-note"></p>
+                <p id="ride-fact"></p>
+                <div id="ride-links"></div>
+            </section>
             <section id="ask" aria-label="Ask Claude" hidden>
                 <div class="panel-top">
                     <h2>Ask Claude</h2>
@@ -138,6 +149,7 @@
             <p id="status" role="status">Loading the latest waits.</p>
             <p id="busiest" hidden></p>
             <p id="note" role="status" hidden></p>
+            <p id="hint">Choose a ride to see its details.</p>
             <p id="help">
                 Taller columns mean longer waits. Drag to turn, and pinch or scroll to zoom. To move
                 around, slide two fingers on a touchscreen, or hold Shift and drag.

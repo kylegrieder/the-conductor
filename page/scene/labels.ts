@@ -4,6 +4,7 @@ import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../../shared/park-now';
+import { pickRide, type Point, type Spot } from './pick';
 
 export interface LabelBox {
     readonly id: string;
@@ -97,7 +98,7 @@ interface Label {
     readonly id: string;
     readonly park: Park;
     readonly foot: Vector3;
-    readonly node: HTMLElement;
+    readonly node: HTMLButtonElement;
     readonly wait: HTMLElement;
     readonly name: string;
     width: number;
@@ -108,15 +109,24 @@ interface Label {
 export interface Labels {
     show(looks: readonly RideLook[]): void;
     place(camera: PerspectiveCamera, topOf: (id: string) => number): void;
+    // The ride under a point on the screen, by its label, its column or the ground below.
+    pick(
+        point: Point,
+        camera: PerspectiveCamera,
+        topOf: (id: string) => number,
+    ): string | undefined;
     measure(): void;
     stop(): void;
 }
 
-function createLabel(id: string, x: number, z: number): Label {
+function createLabel(id: string, x: number, z: number, onChoose: (id: string) => void): Label {
     const { name, park } = RIDES.find((ride) => ride.id === id) ?? { name: '', park: 'dl' };
-    const node = document.createElement('div');
+    const node = document.createElement('button');
     const wait = document.createElement('b');
-    node.append(wait, name);
+    node.type = 'button';
+    node.append(wait, ' ', name);
+    // The pointer goes to the park below, so only the keyboard and screen readers press these.
+    node.addEventListener('click', () => onChoose(id));
     return {
         id,
         park,
@@ -137,12 +147,16 @@ function textAreas(): Area[] {
         range.selectNodeContents(element);
         return range.getBoundingClientRect();
     });
-    const solid = [...document.querySelectorAll('#mickey, #ask, #hood')];
+    const solid = [...document.querySelectorAll('#mickey, #ask, #hood, #ride')];
     return [...areas, ...solid.map((element) => element.getBoundingClientRect())];
 }
 
-export function createLabels(host: HTMLElement, map: ResortMap): Labels {
-    const labels = map.rides.map(({ id, x, z }) => createLabel(id, x, z));
+export function createLabels(
+    host: HTMLElement,
+    map: ResortMap,
+    onChoose: (id: string) => void,
+): Labels {
+    const labels = map.rides.map(({ id, x, z }) => createLabel(id, x, z, onChoose));
     const at = new Vector3();
     let keepClear: readonly Area[] = [];
     host.replaceChildren(...labels.map(({ node }) => node));
@@ -190,6 +204,19 @@ export function createLabels(host: HTMLElement, map: ResortMap): Labels {
                 if (!label.shown || !box) continue;
                 label.node.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
             }
+        },
+        pick(point, camera, topOf) {
+            const { clientWidth: width, clientHeight: height } = host;
+            const spots = labels.flatMap(({ id, foot, node, shown }): Spot[] => {
+                at.copy(foot).project(camera);
+                if (at.z >= 1) return [];
+                const [x, ground] = [((at.x + 1) * width) / 2, ((1 - at.y) * height) / 2];
+                at.copy(foot).setY(topOf(id)).project(camera);
+                const top = ((1 - at.y) * height) / 2;
+                const label = shown ? node.getBoundingClientRect() : undefined;
+                return [{ id, x, foot: ground, top, ...(label && { label }) }];
+            });
+            return pickRide(point, spots);
         },
         stop: () => host.replaceChildren(),
     };

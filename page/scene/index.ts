@@ -3,6 +3,7 @@ import { InstancedMesh, Mesh, Points, Scene } from 'three';
 import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../../shared/park-now';
+import { chooseRide } from '../controls';
 import type { AppState, Store } from '../store';
 import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
@@ -22,6 +23,7 @@ import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createMeter, type Figures } from './meter';
 import { createMickey } from './mickey';
+import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
 import { governorFor, LEVELS, type LevelSettings } from './quality';
 import { createQueues } from './queues';
@@ -143,7 +145,15 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const viewer = createViewer(canvas, calm, stillness.wake);
     const mickey = createMickey();
     const film = createFilm(calm, options.cardShownFor);
-    const labels = createLabels(options.labels, options.map);
+    const choose = (ride: string) => {
+        if (store.get().intro === 'none') store.set(chooseRide(store.get(), ride));
+    };
+    const labels = createLabels(options.labels, options.map, choose);
+    const rideAt = (point: Point) => labels.pick(point, viewer.camera, columns.topOf);
+    const stopTaps = listenForTaps(canvas, (point) => {
+        const ride = rideAt(point);
+        if (ride) choose(ride);
+    });
     const listeners = new AbortController();
     const { signal } = listeners;
     let before = 0;
@@ -299,6 +309,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         loop.stop();
         listeners.abort();
         viewer.stop();
+        stopTaps();
         stopUpdates();
         labels.stop();
         // The park's own materials have to be back before they can be freed.
@@ -329,6 +340,14 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const stopUpdates = store.subscribe(update);
     canvas.addEventListener('webglcontextlost', fail, { signal });
     window.addEventListener('resize', reshape, { signal });
+    canvas.addEventListener(
+        'pointermove',
+        ({ pointerType, buttons, clientX: x, clientY: y }) => {
+            if (pointerType !== 'mouse' || buttons) return;
+            canvas.style.cursor = rideAt({ x, y }) ? 'pointer' : '';
+        },
+        { signal },
+    );
     document.addEventListener('visibilitychange', run, { signal });
     resize();
     // Text changes size when its font arrives, which moves the areas labels must avoid.

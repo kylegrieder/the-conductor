@@ -1,6 +1,6 @@
 import { NO_ROUTE, type AppState, type Store } from './store';
 
-export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip' | 'ask' | 'hood';
+export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip' | 'ask' | 'hood' | 'ride';
 
 // The page moves focus here, not the visitor, so no ring should appear until they press a key.
 const QUIETLY = { preventScroll: true, focusVisible: false };
@@ -11,7 +11,11 @@ export function press(state: AppState, button: Button): Partial<AppState> {
     switch (button) {
         case 'dl':
         case 'dca':
-            return { ...UNFLOWN, park: state.park === button ? undefined : button };
+            return {
+                ...UNFLOWN,
+                park: state.park === button ? undefined : button,
+                ...(state.panel === 'ride' && { panel: undefined }),
+            };
         case 'film':
             return { film: !state.film };
         case 'sound':
@@ -34,7 +38,14 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return state.panel === 'hood'
                 ? { panel: undefined }
                 : { ...UNFLOWN, panel: 'hood', park: undefined, intro: 'none' };
+        case 'ride':
+            return { panel: undefined };
     }
+}
+
+export function chooseRide(state: AppState, ride: string): Partial<AppState> {
+    if (state.panel === 'ride' && state.ride === ride) return press(state, 'ride');
+    return { ...UNFLOWN, panel: 'ride', ride, park: undefined, flights: state.flights + 1 };
 }
 
 export const startsWithIntro = (seen: boolean, calm: boolean): boolean => !seen && !calm;

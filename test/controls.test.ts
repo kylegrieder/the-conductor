@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { press, startsWithIntro } from '../page/controls';
+import { chooseRide, press, startsWithIntro } from '../page/controls';
 import { freshState } from '../page/store';
 
 const state = freshState(0);
@@ -70,5 +70,34 @@ describe('startsWithIntro', () => {
         expect(startsWithIntro(false, false)).toBe(true);
         expect(startsWithIntro(true, false)).toBe(false);
         expect(startsWithIntro(false, true)).toBe(false);
+    });
+});
+
+describe('choosing a ride', () => {
+    const chosen = { ...state, park: 'dl', ...chooseRide(state, 'matterhorn') } as const;
+
+    it('opens its details and flies there', () => {
+        expect(chosen).toMatchObject({ panel: 'ride', ride: 'matterhorn', park: undefined });
+        expect(chosen.flights).toBe(state.flights + 1);
+    });
+
+    it('closes the details when the same ride is chosen again, without moving the camera', () => {
+        const closed = { ...chosen, ...chooseRide(chosen, 'matterhorn') };
+        expect(closed).toMatchObject({ panel: undefined, ride: 'matterhorn' });
+        expect(closed.flights).toBe(chosen.flights);
+    });
+
+    it('swaps straight to another ride', () => {
+        expect(chooseRide(chosen, 'dumbo')).toMatchObject({ panel: 'ride', ride: 'dumbo' });
+    });
+
+    it('drops the route Claude drew', () => {
+        const asked = { ...state, panel: 'ask', route: ['a', 'b'] } as const;
+        expect(chooseRide(asked, 'dumbo').route).toEqual([]);
+    });
+
+    it('closes the details when a park button flies away', () => {
+        expect(press(chosen, 'dl')).toMatchObject({ panel: undefined, ride: undefined });
+        expect(press({ ...chosen, panel: 'ask' }, 'dl')).not.toHaveProperty('panel');
     });
 });
