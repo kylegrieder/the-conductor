@@ -11,6 +11,8 @@ export interface Spot {
     readonly foot: Point;
     readonly top: Point;
     readonly radius: number;
+    // Closed rides have a place in the park but no column to touch.
+    readonly standing: boolean;
     readonly label?: Area;
 }
 
@@ -37,6 +39,7 @@ export function pickRide(
     if (labelled) return labelled.id;
     let best: { readonly id: string; readonly away: number } | undefined;
     for (const spot of spots) {
+        if (exactly && !spot.standing) continue;
         const away = distance(point, spot);
         if (away > (exactly ? spot.radius : Math.max(REACH, spot.radius))) continue;
         if (!best || away < best.away) best = { id: spot.id, away };

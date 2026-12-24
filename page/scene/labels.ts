@@ -107,6 +107,7 @@ interface Label {
     width: number;
     priority: number | null;
     shown: boolean;
+    standing: boolean;
 }
 
 export interface Labels {
@@ -141,6 +142,7 @@ function createLabel(id: string, x: number, z: number, onChoose: (id: string) =>
         width: labelWidth(name, ''),
         priority: null,
         shown: false,
+        standing: false,
     };
 }
 
@@ -174,6 +176,7 @@ export function createLabels(
             const open = openParks(looks);
             for (const label of labels) {
                 const look = known.get(label.id);
+                label.standing = look !== undefined && !IDLE.has(look.kind);
                 label.priority = look ? labelPriority(look, open.has(label.park)) : null;
                 const wait = look ? lookLabel(look) : '';
                 if (look) label.wait.textContent = wait;
@@ -218,13 +221,13 @@ export function createLabels(
                 return { x: ((at.x + 1) * width) / 2, y: ((1 - at.y) * height) / 2 };
             };
             const scale = (camera.projectionMatrix.elements[5] * height) / 2;
-            const spots = labels.flatMap(({ id, foot, node, shown }): Spot[] => {
+            const spots = labels.flatMap(({ id, foot, node, shown, standing }): Spot[] => {
                 const base = screen(0, foot);
                 if (at.z >= 1) return [];
                 const radius = (COLUMN_RADIUS * scale) / foot.distanceTo(camera.position);
                 const label = shown ? node.getBoundingClientRect() : undefined;
                 const top = screen(topOf(id), foot);
-                return [{ id, foot: base, top, radius, ...(label && { label }) }];
+                return [{ id, foot: base, top, radius, standing, ...(label && { label }) }];
             });
             return pickRide(point, spots, exactly);
         },

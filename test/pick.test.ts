@@ -7,6 +7,7 @@ const spot = (id: string, x: number, foot: number, top: number, extra = {}): Spo
     foot: { x, y: foot },
     top: { x, y: top },
     radius: 10,
+    standing: true,
     ...extra,
 });
 
@@ -46,6 +47,14 @@ describe('picking a ride', () => {
         expect(pickRide({ x: 125, y: 250 }, [near])).toBe('near');
         expect(pickRide({ x: 125, y: 250 }, [near], true)).toBeUndefined();
         expect(pickRide({ x: 108, y: 250 }, [near], true)).toBe('near');
+    });
+
+    it('finds a closed ride by its spot, unless told to touch a column', () => {
+        const closed = spot('closed', 100, 300, 300, { standing: false });
+        expect(pickRide({ x: 100, y: 300 }, [closed])).toBe('closed');
+        expect(pickRide({ x: 100, y: 300 }, [closed], true)).toBeUndefined();
+        const label = { left: 60, top: 240, right: 140, bottom: 284 };
+        expect(pickRide({ x: 100, y: 260 }, [{ ...closed, label }], true)).toBe('closed');
     });
 });
 
