@@ -204,6 +204,15 @@ function breakdownsOf({ end }: ParkSnapshot, series: readonly number[]): readonl
     return found;
 }
 
+// How much of a breakdown fell in one park day, which starts at 4 am.
+function timeWithin({ from, lasted }: Breakdown, isDay: (at: number) => boolean): number {
+    const steps = Array.from(
+        { length: Math.round(lasted / STEP_MS) },
+        (_, i) => from + i * STEP_MS,
+    );
+    return steps.filter(isDay).length * STEP_MS;
+}
+
 function getHistory({ ride: name }: { ride: string }, context: ToolContext): ToolResult {
     const { snapshot, now, references } = context;
     needFresh(context);
@@ -230,13 +239,14 @@ function getHistory({ ride: name }: { ride: string }, context: ToolContext): Too
 function getBreakdowns(_input: unknown, context: ToolContext): ToolResult {
     needFresh(context);
     const { snapshot, now, references } = context;
-    const list = (today: boolean) =>
-        snapshot.rides
+    const list = (today: boolean) => {
+        const isDay = (at: number) => (parkDay(at) === parkDay(now)) === today;
+        return snapshot.rides
             .map(({ id, series }) => {
-                const all = breakdownsOf(snapshot, series).filter(
-                    ({ from }) => (parkDay(from) === parkDay(now)) === today,
-                );
-                const total = all.reduce((sum, { lasted }) => sum + lasted, 0);
+                const all = breakdownsOf(snapshot, series)
+                    .map((down) => timeWithin(down, isDay))
+                    .filter((lasted) => lasted > 0);
+                const total = all.reduce((sum, lasted) => sum + lasted, 0);
                 return { ride: RIDES_BY_ID.get(id), times: all.length, total };
             })
             .filter(({ times }) => times > 0)
@@ -246,6 +256,7 @@ function getBreakdowns(_input: unknown, context: ToolContext): ToolResult {
                 const text = `${ride.name} (down ${lengthOf(total)} ${today ? 'today' : 'yesterday'})`;
                 return [{ ref: references.add(text, ride.name), times_down: times }];
             });
+    };
     return {
         content: JSON.stringify({
             order: 'most downtime first',

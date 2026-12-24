@@ -143,6 +143,16 @@ describe('figures from another time', () => {
         expect(before).toContain('Space Mountain (down 2 hr yesterday)');
     });
 
+    it('share out a breakdown that runs past the start of the park day', () => {
+        const overnight = Array.from({ length: SAMPLES }, (_, i) =>
+            i >= 165 && i < 171 ? DOWN : 20,
+        );
+        const night = makeSnapshot({ rides: [{ id: pooh, series: overnight }] });
+        const { text } = using('get_breakdowns', {}, { snapshot: night });
+        expect(text).toContain('(down 15 min today)');
+        expect(text).toContain('(down 15 min yesterday)');
+    });
+
     it('show the age of readings that have stopped arriving', () => {
         const late = using('get_waits', {}, { now: NOW + 110 * 60_000 });
         expect(late.text).toContain('Space Mountain (45 min at 2:00 pm)');

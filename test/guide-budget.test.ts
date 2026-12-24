@@ -61,6 +61,12 @@ describe('reserve', () => {
         expect(refusal({ ...books, visitor: undefined })).toBe('busy');
     });
 
+    it("counts what a visitor's other questions may still cost", () => {
+        const nearly = settle(take(EMPTY, 'a'), 'a', 0.7 * DOLLAR, NOW);
+        expect(refusal(nearly)).toBe('ok');
+        expect(refusal(take(nearly, 'b'))).toBe('busy');
+    });
+
     it('tells money spent apart from money only set aside', () => {
         expect(refusal(spent(2.5))).toBe('ok');
         expect(refusal(spent(2.6))).toBe('budget_spent');

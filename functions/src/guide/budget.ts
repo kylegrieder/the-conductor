@@ -57,7 +57,9 @@ function visitorRefusal(visitor: Visitor, spending: Spending, now: number): Stop
     const overAsked = recent.length >= LIMITS.perWindow || visitor.asked.length >= LIMITS.perDay;
     if (overAsked || visitor.spent >= LIMITS.visitorDay) return 'visitor_limit';
     const inProgress = (visitor.open ?? []).filter((id) => id in spending.open);
-    return inProgress.length >= LIMITS.openPerVisitor ? 'busy' : null;
+    const held = inProgress.reduce((sum, id) => sum + (spending.open[id]?.held ?? 0), 0);
+    const atMost = inProgress.length >= LIMITS.openPerVisitor;
+    return atMost || visitor.spent + held >= LIMITS.visitorDay ? 'busy' : null;
 }
 
 function siteRefusal({ daySpent, monthSpent, open }: Spending): StopReason | null {
