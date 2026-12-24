@@ -7,6 +7,7 @@ import {
     Triangle,
     Vector2,
     Vector3,
+    Vector4,
     type Object3D,
 } from 'three';
 
@@ -19,15 +20,19 @@ import { createZones, type Zones } from './zones';
 
 type Spot = readonly [x: number, z: number];
 
+const PLACES = ['dl', 'dca', 'gates', 'downtown'] as const;
+export type Place = (typeof PLACES)[number];
+export type Amounts = Readonly<Record<Place, number>>;
+
 export interface Walker {
     readonly from: Spot;
     readonly to: Spot;
-    readonly downtown: boolean;
+    readonly place: Place;
 }
 export interface Crowd {
     readonly object: Object3D;
-    setAmount(parks: number, downtown: number): void;
-    showing(): { readonly parks: number; readonly downtown: number };
+    setAmount(amounts: Amounts): void;
+    showing(): Amounts;
 }
 
 const PATH_WIDTH = 0.7;
@@ -49,8 +54,14 @@ const inEsplanade = inBox(-14, 8, -6, 5);
 
 interface Stretch {
     readonly weight: number;
-    readonly downtown: boolean;
+    readonly place: Place;
     walk(random: Random): readonly [Spot, Spot];
+}
+
+function placeAt(x: number, z: number): Place {
+    if (inDowntown(x, z)) return 'downtown';
+    if (inEsplanade(x, z)) return 'gates';
+    return z < 0 ? 'dl' : 'dca';
 }
 
 function busyness(zones: Zones, x: number, z: number): number {
@@ -66,7 +77,7 @@ function pathStretch(from: Vector2, to: Vector2, zones: Zones): Stretch {
     const side = new Vector2(-along.y, along.x).normalize();
     return {
         weight: along.length() * PATH_WIDTH * busyness(zones, middle.x, middle.y),
-        downtown: inDowntown(middle.x, middle.y),
+        place: placeAt(middle.x, middle.y),
         walk(random) {
             const shift = side.clone().multiplyScalar(between(random, -0.5, 0.5) * PATH_WIDTH);
             const [a, b] = random() < 0.5 ? [from, to] : [to, from];
@@ -91,7 +102,7 @@ function plazaStretch(corners: readonly [Vector2, Vector2, Vector2], zones: Zone
     };
     return {
         weight: triangle.getArea() * busyness(zones, middle.x, middle.z),
-        downtown: inDowntown(middle.x, middle.z),
+        place: placeAt(middle.x, middle.z),
         walk: (random) => [somewhere(random), somewhere(random)],
     };
 }
@@ -111,10 +122,10 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
     const ends = places.map(({ weight }) => (total += weight));
     return Array.from({ length: count }, () => {
         const chosen = random() * total;
-        const place = places[ends.findIndex((end) => end > chosen)] ?? places[0];
-        if (!place) throw new Error('The map has nowhere to walk');
-        const [from, to] = place.walk(random);
-        return { from, to, downtown: place.downtown };
+        const stretch = places[ends.findIndex((end) => end > chosen)] ?? places[0];
+        if (!stretch) throw new Error('The map has nowhere to walk');
+        const [from, to] = stretch.walk(random);
+        return { from, to, place: stretch.place };
     });
 }
 
@@ -123,14 +134,14 @@ attribute vec4 walk, gait;
 attribute vec3 color;
 varying vec3 vColour;
 uniform float time, pointSize;
-uniform vec2 amount;
+uniform vec4 amount;
 ${PERSON_LIGHT}
 void main() {
     float along = fract(gait.x + time * gait.y);
     vec2 at = mix(walk.xy, walk.zw, along);
     vec3 world = vec3(at.x, .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
     vec4 view = modelViewMatrix * vec4(world, 1.);
-    float shown = step(gait.z + .0001, gait.w > .5 ? amount.y : amount.x);
+    float shown = step(gait.z + .0001, amount[int(gait.w + .5)]);
     // People shrink away at the end of a stretch, so nobody blinks from one end to the other.
     float size = smoothstep(0., .04, along) * (1. - smoothstep(.96, 1., along));
     vColour = personLight(color, world);
@@ -145,10 +156,10 @@ export function createCrowd(
     count: number,
 ): Crowd {
     const people = walkers(map, random, count);
-    const gaits = people.map(({ from, to, downtown }) => {
+    const gaits = people.map(({ from, to, place }) => {
         const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
         const speed = between(random, 0.05, 0.12) / Math.max(length, 0.3);
-        return { start: random(), speed, rank: random(), downtown };
+        return { start: random(), speed, rank: random(), place };
     });
     const geometry = new BufferGeometry();
     const put = (name: string, size: number, values: number[]) =>
@@ -166,14 +177,15 @@ export function createCrowd(
     put(
         'gait',
         4,
-        gaits.flatMap((g) => [g.start, g.speed, g.rank, Number(g.downtown)]),
+        gaits.flatMap((g) => [g.start, g.speed, g.rank, PLACES.indexOf(g.place)]),
     );
     put(
         'color',
         3,
         people.flatMap(() => new Color(pick(random, CLOTHES)).toArray()),
     );
-    const amount = { value: new Vector2() };
+    const amount = { value: new Vector4() };
+    let shown: Amounts = { dl: 0, dca: 0, gates: 0, downtown: 0 };
     const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
     const material = new ShaderMaterial({
         uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, amount },
@@ -182,14 +194,19 @@ export function createCrowd(
     });
     const object = new Points(geometry, material);
     object.frustumCulled = false;
-    const shown = (downtown: boolean, share: number) =>
-        gaits.filter((gait) => gait.downtown === downtown && gait.rank < share).length;
+    const showing = (place: Place) =>
+        gaits.filter((gait) => gait.place === place && gait.rank < shown[place]).length;
     return {
         object,
-        setAmount: (parks, downtown) => void amount.value.set(parks, downtown),
+        setAmount(amounts) {
+            shown = amounts;
+            amount.value.set(amounts.dl, amounts.dca, amounts.gates, amounts.downtown);
+        },
         showing: () => ({
-            parks: shown(false, amount.value.x),
-            downtown: shown(true, amount.value.y),
+            dl: showing('dl'),
+            dca: showing('dca'),
+            gates: showing('gates'),
+            downtown: showing('downtown'),
         }),
     };
 }

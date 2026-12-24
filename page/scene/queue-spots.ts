@@ -6,6 +6,8 @@ type Spot = readonly [x: number, z: number];
 const REACH = 10;
 const STEP = 0.5;
 const MOSTLY_CLEAR = 0.7;
+const COMFORTABLE = 2.6;
+const TIGHT = 1.5;
 const SAMPLED = Array.from({ length: 15 }, (_, i) => i * 3);
 
 export const QUEUE_START = 0.95;
@@ -27,49 +29,60 @@ function pathSpots(map: ResortMap): readonly Spot[] {
     });
 }
 
-type Blocked = (x: number, z: number) => boolean;
-
 interface Footprint {
     readonly outline: Ring;
     readonly holes: readonly Ring[];
+    readonly box: ReturnType<typeof extent>;
 }
 
-function blockedNear(footprints: readonly Footprint[], map: ResortMap, [x, z]: Spot): Blocked {
-    const reach = REACH + 3;
-    const near = footprints.filter(({ outline }) => {
-        const { x0, x1, z0, z1 } = extent(outline);
-        return x0 < x + reach && x1 > x - reach && z0 < z + reach && z1 > z - reach;
-    });
-    const landmarks = Object.values(map.landmarks);
-    return (px, pz) =>
-        near.some(
-            ({ outline, holes }) =>
-                contains(outline, px, pz) && !holes.some((hole) => contains(hole, px, pz)),
-        ) || landmarks.some(([lx, lz, w, d]) => Math.hypot((px - lx) / w, (pz - lz) / d) < 1);
-}
-
-// A queue moves to the nearest path with room for it when a building or mountain covers its ride.
-export function queueSpots(map: ResortMap): ReadonlyMap<string, Spot> {
-    const footprints = map.buildings.map(({ outline, holes = [] }) => ({
+function footprints(map: ResortMap): readonly Footprint[] {
+    return [...map.buildings, ...map.water].map(({ outline, holes = [] }) => ({
         outline: ring(outline),
         holes: holes.map(ring),
+        box: extent(ring(outline)),
     }));
+}
+
+function blockedIn(taken: readonly Footprint[], map: ResortMap): (x: number, z: number) => boolean {
+    const landmarks = Object.values(map.landmarks);
+    return (x, z) =>
+        taken.some(
+            ({ outline, holes, box: { x0, x1, z0, z1 } }) =>
+                x > x0 &&
+                x < x1 &&
+                z > z0 &&
+                z < z1 &&
+                contains(outline, x, z) &&
+                !holes.some((hole) => contains(hole, x, z)),
+        ) || landmarks.some(([lx, lz, w, d]) => Math.hypot((x - lx) / w, (z - lz) / d) < 1);
+}
+
+const between = (a: Spot, b: Spot) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+// A queue moves to the nearest free path when a building, a mountain or water covers its ride.
+export function queueSpots(map: ResortMap): ReadonlyMap<string, Spot> {
+    const blocked = blockedIn(footprints(map), map);
     const paths = pathSpots(map);
-    return new Map(
-        map.rides.map(({ id, x, z }) => {
-            const blocked = blockedNear(footprints, map, [x, z]);
-            const away = ([px, pz]: Spot) => Math.hypot(px - x, pz - z);
-            const clear = ([px, pz]: Spot) =>
-                SAMPLED.map(queueRing).filter(([dx, dz]) => !blocked(px + dx, pz + dz)).length /
-                SAMPLED.length;
-            const choices = paths
-                .filter((spot) => away(spot) < REACH)
-                .sort((a, b) => away(a) - away(b));
-            const spots: readonly Spot[] = [[x, z], ...choices];
-            const roomy = spots.find((spot) => clear(spot) >= MOSTLY_CLEAR);
-            const best = () =>
-                spots.reduce((most, spot) => (clear(spot) > clear(most) ? spot : most));
-            return [id, roomy ?? best()];
-        }),
-    );
+    const clear = ([x, z]: Spot) =>
+        SAMPLED.map(queueRing).filter(([dx, dz]) => !blocked(x + dx, z + dz)).length /
+        SAMPLED.length;
+    const clearest = (choices: readonly Spot[], ride: Spot) =>
+        choices.reduce((most, spot) => (clear(spot) > clear(most) ? spot : most), ride);
+    const spots = new Map<string, Spot>();
+    const covered = map.rides.filter(({ id, x, z }) => {
+        const open = clear([x, z]) >= MOSTLY_CLEAR;
+        if (open) spots.set(id, [x, z]);
+        return !open;
+    });
+    for (const { id, x, z } of covered) {
+        const free = (gap: number) => (spot: Spot) =>
+            [...spots.values()].every((taken) => between(spot, taken) >= gap);
+        const near = paths
+            .filter((spot) => between(spot, [x, z]) < REACH)
+            .sort((a, b) => between(a, [x, z]) - between(b, [x, z]));
+        const apart = near.filter(free(COMFORTABLE));
+        const roomy = apart.find((spot) => clear(spot) >= MOSTLY_CLEAR);
+        spots.set(id, roomy ?? clearest(near.filter(free(TIGHT)), [x, z]));
+    }
+    return spots;
 }

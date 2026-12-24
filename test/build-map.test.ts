@@ -74,6 +74,35 @@ describe('buildMap', () => {
         expect(buildings).toHaveLength(1);
     });
 
+    const group = (id: number, size: number): OsmElement => ({
+        type: 'relation',
+        id,
+        tags: { type: 'multipolygon', building: 'yes', height: '10' },
+        members: [{ role: 'outer', ref: id * 10, geometry: square(0, 0, size) }],
+    });
+    const part = (id: number, x: number, size: number) =>
+        way(id, { 'building:part': 'yes', height: '6' }, square(x, 0, size));
+
+    it('drops a small piece hidden inside a grouped building', () => {
+        const { buildings } = buildMap([...base, part(51, 1, 2), group(5, 10)], {});
+        expect(buildings).toEqual([{ height: 1, outline: [0, 0, 10, 0, 10, 10, 0, 10] }]);
+    });
+
+    it('prefers the detailed pieces when they already fill a grouped building', () => {
+        const pieces = [part(51, 0, 4), part(52, 4, 4)];
+        const wide: OsmElement = {
+            ...group(5, 8),
+            members: [
+                {
+                    role: 'outer',
+                    ref: 50,
+                    geometry: [at(0, 0), at(8, 0), at(8, 4), at(0, 4), at(0, 0)],
+                },
+            ],
+        };
+        expect(buildMap([...base, ...pieces, wide], {}).buildings).toHaveLength(2);
+    });
+
     it('keeps a lake island as a hole', () => {
         const lake: OsmElement = {
             type: 'relation',

@@ -57,10 +57,11 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean) {
         uniforms,
         columns,
         lighting: createLighting(scene, uniforms),
-        show({ rides, crowd: parks, downtown }: ParkNow) {
+        show({ rides, crowds, downtown }: ParkNow) {
             columns.show(rides);
             queues.show(rides);
-            crowd.setAmount(parks, downtown);
+            const gates = Math.max(crowds.dl, crowds.dca);
+            crowd.setAmount({ ...crowds, gates, downtown });
         },
         move(seconds: number) {
             landmarks.move(seconds);

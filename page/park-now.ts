@@ -3,6 +3,7 @@ import {
     DOWN,
     NOT_OBSERVED,
     OPEN_NO_WAIT,
+    type Park,
     type ParkSnapshot,
     type WeatherHour,
 } from '../shared/contract';
@@ -19,6 +20,7 @@ export interface ParkNow {
     readonly average: number;
     readonly openShare: number;
     readonly crowd: number;
+    readonly crowds: Readonly<Record<Park, number>>;
     readonly downtown: number;
     readonly lamps: number;
     readonly cloud: number;
@@ -37,7 +39,7 @@ function anaheimHour(now: number): number {
     return part('hour') + part('minute') / 60;
 }
 
-const KNOWN_IDS = new Set(RIDES.map((ride) => ride.id));
+const PARKS = new Map(RIDES.map(({ id, park }) => [id, park]));
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -52,7 +54,7 @@ function rideLook(id: string, sample: number): RideLook {
 function rideLooks(snapshot: ParkSnapshot, now: number): RideLook[] {
     const stale = now - snapshot.updatedAt > STALE_MS;
     return snapshot.rides
-        .filter(({ id }) => KNOWN_IDS.has(id))
+        .filter(({ id }) => PARKS.has(id))
         .map(({ id, series }) =>
             rideLook(id, stale ? NOT_OBSERVED : (series.at(-1) ?? NOT_OBSERVED)),
         );
@@ -88,8 +90,7 @@ export function downtownCrowd(now: number, parks: number): number {
     return (from[1] + (to[1] - from[1]) * share) * (0.5 + 0.5 * parks);
 }
 
-export function parkNow(snapshot: ParkSnapshot | undefined, now: number): ParkNow {
-    const rides = snapshot ? rideLooks(snapshot, now) : [];
+function summary(rides: readonly RideLook[]) {
     const waits = rides.flatMap((ride) => (ride.kind === 'wait' ? [ride.minutes] : []));
     const average = waits.reduce((total, wait) => total + wait, 0) / Math.max(waits.length, 1);
     const known = rides.filter((ride) => ride.kind !== 'unknown');
@@ -98,9 +99,18 @@ export function parkNow(snapshot: ParkSnapshot | undefined, now: number): ParkNo
     const openShare = known.length === 0 ? 1 : open.length / known.length;
     const lamps = clamp(openShare * 1.5);
     const crowd = known.length === 0 ? 0 : lamps * clamp(0.35 + average / 45);
+    return { average, openShare, crowd, lamps, known: known.length > 0 };
+}
+
+export function parkNow(snapshot: ParkSnapshot | undefined, now: number): ParkNow {
+    const rides = snapshot ? rideLooks(snapshot, now) : [];
+    const { average, openShare, crowd, lamps, known } = summary(rides);
+    // The two parks often close hours apart.
+    const crowdIn = (park: Park) => summary(rides.filter(({ id }) => PARKS.get(id) === park)).crowd;
+    const crowds = { dl: crowdIn('dl'), dca: crowdIn('dca') };
+    const downtown = known ? downtownCrowd(now, crowd) : 0;
     const cloud = cloudAt(snapshot?.weather ?? [], now);
-    const downtown = known.length === 0 ? 0 : downtownCrowd(now, crowd);
-    return { rides, average, openShare, crowd, downtown, lamps, cloud };
+    return { rides, average, openShare, crowd, crowds, downtown, lamps, cloud };
 }
 
 export function lookLabel(look: RideLook): string {

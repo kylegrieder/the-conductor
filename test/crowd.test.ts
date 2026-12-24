@@ -1,7 +1,7 @@
 import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { createCrowd, inDowntown, walkers, type Walker } from '../page/scene/crowd';
+import { createCrowd, inDowntown, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring, segments } from '../page/scene/outline';
 import { createRandom } from '../page/scene/random';
@@ -36,7 +36,7 @@ describe('walkers', () => {
 
     it('gathers park visitors near rides', () => {
         const zones = createZones(RESORT);
-        const visitors = people.filter(({ downtown }) => !downtown);
+        const visitors = people.filter(({ place }) => place !== 'downtown');
         const near = visitors.filter(({ from }) => zones.nearest(...from).distance < 11);
         expect(near.length / visitors.length).toBeGreaterThan(0.8);
     });
@@ -47,7 +47,7 @@ describe('walkers', () => {
     });
 
     it('sends some people to Downtown Disney, and only there', () => {
-        const downtown = people.filter((walker: Walker) => walker.downtown);
+        const downtown = people.filter(({ place }) => place === 'downtown');
         expect(downtown.length / people.length).toBeGreaterThan(0.08);
         expect(downtown.length / people.length).toBeLessThan(0.35);
         expect(
@@ -57,14 +57,26 @@ describe('walkers', () => {
 });
 
 describe('createCrowd', () => {
-    it('fills the parks and Downtown Disney separately', () => {
-        const crowd = createCrowd(RESORT, createUniforms(), createRandom(3), 2000);
-        expect(crowd.showing()).toEqual({ parks: 0, downtown: 0 });
-        crowd.setAmount(0, 0.5);
-        expect(crowd.showing().parks).toBe(0);
-        const half = crowd.showing().downtown;
-        crowd.setAmount(0, 1);
-        expect(half).toBeGreaterThan(0);
-        expect(crowd.showing().downtown).toBeGreaterThan(half * 1.6);
+    const crowd = createCrowd(RESORT, createUniforms(), createRandom(3), 2000);
+    const empty = { dl: 0, dca: 0, gates: 0, downtown: 0 };
+
+    it('starts empty', () => {
+        expect(crowd.showing()).toEqual(empty);
+    });
+
+    it('fills each place separately', () => {
+        crowd.setAmount({ ...empty, dl: 0.5 });
+        const half = crowd.showing();
+        expect(half).toEqual({ ...empty, dl: half.dl });
+        crowd.setAmount({ ...empty, dl: 1 });
+        expect(half.dl).toBeGreaterThan(0);
+        expect(crowd.showing().dl).toBeGreaterThan(half.dl * 1.6);
+    });
+
+    it('has people for every place', () => {
+        crowd.setAmount({ dl: 1, dca: 1, gates: 1, downtown: 1 });
+        const { dl, dca, gates, downtown } = crowd.showing();
+        expect(Math.min(dl, dca, gates, downtown)).toBeGreaterThan(30);
+        expect(dl + dca + gates + downtown).toBe(2000);
     });
 });

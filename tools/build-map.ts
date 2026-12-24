@@ -47,6 +47,8 @@ const LANDMARKS: Readonly<Record<Landmark, RegExp>> = {
     castle: /^Sleeping Beauty Castle$/,
 };
 
+const SAMPLES = 24;
+
 const isPoint = (point: GeoPoint | null): point is GeoPoint => point !== null;
 const isFlat = (outline: Flat | null): outline is Flat => outline !== null;
 const isBuilding = ({ tags }: Way) => Boolean(tags.building || tags['building:part']);
@@ -157,6 +159,33 @@ function findGroupedBuildings(
     });
 }
 
+type Building = ResortMap['buildings'][number];
+
+function isInside({ outline, holes = [] }: Building, [x, z]: Point): boolean {
+    return contains(points(outline), x, z) && !holes.some((hole) => contains(points(hole), x, z));
+}
+
+// How much of a building is covered by others, from a grid of sample points.
+function coverage(building: Building, others: readonly Building[]): number {
+    const { x, z, halfWidth, halfDepth } = bounds(
+        points(building.outline).map((corner): Point => [corner.x, corner.y]),
+    );
+    const steps = Array.from({ length: SAMPLES }, (_, i) => ((i + 0.5) / SAMPLES) * 2 - 1);
+    const samples = steps
+        .flatMap((across) =>
+            steps.map((down): Point => [x + across * halfWidth, z + down * halfDepth]),
+        )
+        .filter((point) => isInside(building, point));
+    const covered = samples.filter((point) => others.some((other) => isInside(other, point)));
+    return covered.length / Math.max(samples.length, 1);
+}
+
+// Two roofs at one height flicker, so each building keeps its detailed pieces or its whole outline.
+function withoutOverlaps(pieces: readonly Building[], groups: readonly Building[]) {
+    const kept = groups.filter((group) => coverage(group, pieces) < 0.5);
+    return [...pieces.filter((piece) => coverage(piece, kept) < 0.85), ...kept];
+}
+
 function findWater(elements: readonly OsmElement[], ways: readonly Way[]): ResortMap['water'] {
     const lakes = elements.flatMap(({ type, tags, members }) => {
         if (type !== 'relation' || tags?.natural !== 'water') return [];
@@ -237,7 +266,7 @@ export function buildMap(elements: readonly OsmElement[], places: RidePlaces): R
     if (!railroad) throw new Error('The map has no railroad');
     return {
         version: 1,
-        buildings: [...findBuildings(ways), ...findGroupedBuildings(elements, ways)],
+        buildings: withoutOverlaps(findBuildings(ways), findGroupedBuildings(elements, ways)),
         water: findWater(elements, ways),
         paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),
         plazas: areas(({ highway }) => highway === 'pedestrian', 0.09, 0.3),

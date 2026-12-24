@@ -21,6 +21,40 @@ describe('queueSpots', () => {
         expect(hidden).toEqual([]);
     });
 
+    it('gives every moved queue its own place', () => {
+        const moved = RESORT.rides.filter(({ id, x, z }) => {
+            const spot = spots.get(id);
+            return spot?.[0] !== x || spot[1] !== z;
+        });
+        const crowded = moved.flatMap(({ id }) => {
+            const [x, z] = spots.get(id) ?? [0, 0];
+            return [...spots]
+                .filter(
+                    ([other, spot]) => other !== id && Math.hypot(spot[0] - x, spot[1] - z) < 1.5,
+                )
+                .map(([other]) => [id, other]);
+        });
+        expect(crowded).toEqual([]);
+    });
+
+    it('keeps queues off the water', () => {
+        const lakes = RESORT.water.map(({ outline, holes }) => [ring(outline), ...holes.map(ring)]);
+        const wet = RESORT.rides.filter(({ id }) => {
+            const [x, z] = spots.get(id) ?? [0, 0];
+            const swimming = Array.from({ length: 30 }, (_, slot) => queueRing(slot)).filter(
+                ([dx, dz]) =>
+                    lakes.some(
+                        ([shore, ...islands]) =>
+                            shore &&
+                            contains(shore, x + dx, z + dz) &&
+                            !islands.some((island) => contains(island, x + dx, z + dz)),
+                    ),
+            );
+            return swimming.length > 15;
+        });
+        expect(wet).toEqual([]);
+    });
+
     it('stays close to the ride', () => {
         const far = RESORT.rides.filter(({ id, x, z }) => {
             const [spotX, spotZ] = spots.get(id) ?? [Infinity, Infinity];
