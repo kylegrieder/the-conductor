@@ -1,0 +1,23 @@
+import { BoxGeometry, Group, Mesh, type Object3D } from 'three';
+
+import type { ResortMap } from '../map/types';
+import { buildingMesh, roofUnits } from './building-mesh';
+import { instanced } from './instances';
+import { litMaterial, type Uniforms } from './materials';
+import type { Random } from './random';
+import { toGeometry } from './triangle-list';
+
+export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
+    const walls = new Mesh(
+        toGeometry(buildingMesh(map, random)),
+        litMaterial(uniforms, { surface: 'wall', vertexColors: true }),
+    );
+    walls.castShadow = true;
+    walls.receiveShadow = true;
+    const units = instanced(
+        new BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+        litMaterial(uniforms, { surface: 'plain', colour: '#c9ccca' }),
+        roofUnits(map, random),
+    );
+    return new Group().add(walls, units);
+}

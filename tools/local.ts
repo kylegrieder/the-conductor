@@ -8,6 +8,7 @@ import { createFeedClient } from '../functions/src/feed/client';
 import type { ParkState } from '../functions/src/park-state';
 import { poll, type Store } from '../functions/src/poll';
 import config from '../firebase.json';
+import { inventedDay } from './invented-day';
 
 let saved: { state: ParkState; snapshot: ParkSnapshot } | null = null;
 const store: Store = {
@@ -17,6 +18,11 @@ const store: Store = {
     },
     snapshot: async () => saved && JSON.stringify(saved.snapshot),
 };
+// An invented day shows any hour without asking the live services for anything.
+const invented = process.argv.includes('--invented');
+const served: Pick<Store, 'snapshot'> = invented
+    ? { snapshot: async () => JSON.stringify(inventedDay(Date.now())) }
+    : store;
 const run = () =>
     poll(createFeedClient(), store, Date.now()).catch((err: unknown) => {
         process.stderr.write(`${String(err)}\n`);
@@ -26,6 +32,7 @@ const TYPES: Readonly<Record<string, string>> = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
     '.svg': 'image/svg+xml',
     '.woff': 'font/woff',
     '.woff2': 'font/woff2',
@@ -52,10 +59,12 @@ async function handleFile(pathname: string) {
 createServer(async (request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
     const result = pathname.startsWith('/api/')
-        ? await handleApi({ method: request.method ?? 'GET', path: pathname }, store)
+        ? await handleApi({ method: request.method ?? 'GET', path: pathname }, served)
         : await handleFile(pathname);
     response.writeHead(result.status, result.headers).end(result.body);
 }).listen(8787, '127.0.0.1');
 
-setInterval(run, 300_000);
-await run();
+if (!invented) {
+    setInterval(run, 300_000);
+    await run();
+}

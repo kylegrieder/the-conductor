@@ -1,0 +1,87 @@
+import mapUrl from './map/resort.json?url';
+import type { ResortMap } from './map/types';
+import { openPark } from './open-park';
+import type { AppState, Store } from './store';
+import { chooseView } from './view';
+
+const MAP_TIMEOUT_MS = 20_000;
+const STOPPED = 'The 3D park stopped working, so here are the waits as a list.';
+
+function byId<T extends HTMLElement>(id: string, kind: new () => T): T {
+    const found = document.getElementById(id);
+    if (!(found instanceof kind)) throw new Error(`Missing element #${id}`);
+    return found;
+}
+
+function has3d(): boolean {
+    const context = document.createElement('canvas').getContext('webgl2');
+    // Browsers allow only a few live contexts, so the test one is given back.
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return context !== null;
+}
+
+function showSwitch(label: string, href: string): void {
+    const link = byId('switch', HTMLAnchorElement);
+    link.textContent = label;
+    link.href = href;
+    byId('views', HTMLElement).hidden = false;
+}
+
+function showNote(text: string): void {
+    const note = byId('note', HTMLElement);
+    note.textContent = text;
+    note.hidden = text === '';
+}
+
+function setParkVisible(visible: boolean): void {
+    document.body.classList.toggle('park-view', visible);
+    byId('park', HTMLCanvasElement).hidden = !visible;
+    byId('map-credit', HTMLElement).hidden = !visible;
+}
+
+function fallBack(): void {
+    setParkVisible(false);
+    showNote(STOPPED);
+    showSwitch('Try the 3D park again', '/?view=park');
+}
+
+async function loadMap(): Promise<ResortMap> {
+    const response = await fetch(mapUrl, { signal: AbortSignal.timeout(MAP_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`The map answered ${response.status}`);
+    return (await response.json()) as ResortMap;
+}
+
+function openParkOver(store: Store<AppState>): Promise<void> {
+    showNote('Loading the 3D park.');
+    showSwitch('List view', '/?view=list');
+    return openPark({
+        load: () => Promise.all([import('./scene'), loadMap()]),
+        show() {
+            showNote('');
+            setParkVisible(true);
+        },
+        start([{ startPark }, map]) {
+            startPark({
+                canvas: byId('park', HTMLCanvasElement),
+                map,
+                store,
+                calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+                onLost: fallBack,
+            });
+        },
+        fallBack,
+    });
+}
+
+export function showView(store: Store<AppState>): void {
+    const { search } = window.location;
+    // Ordinary visitors to the list shouldn't start the graphics hardware just to test it.
+    const wantsPark = chooseView(search, true).view === 'park';
+    const { view, note } = chooseView(search, wantsPark && has3d());
+    showNote(note);
+    if (view === 'park') void openParkOver(store);
+    // The unfinished park is only linked for people who came looking for it.
+    else if (new URLSearchParams(search).has('view') && !note) {
+        showSwitch('3D park', '/?view=park');
+    }
+}

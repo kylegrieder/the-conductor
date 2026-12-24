@@ -2,3 +2,4 @@ dist/
 functions/lib/
 package-lock.json
 *.md
+page/map/resort.json

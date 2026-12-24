@@ -1,0 +1,155 @@
+import { CanvasTexture, Color, SRGBColorSpace, type Texture } from 'three';
+
+import type { Flat, GreenKind, ResortMap } from '../map/types';
+import { PAINTED } from './materials';
+import { extent, points } from './outline';
+import { between, type Random } from './random';
+import { landColour, type Zone, type Zones } from './zones';
+
+type Brush = CanvasRenderingContext2D;
+
+const PAVING: Readonly<Record<Zone, string>> = {
+    fantasy: '#c9a99b',
+    tomorrow: '#b9b6b0',
+    adventure: '#b59b7c',
+    frontier: '#b98d68',
+    galaxy: '#a4917a',
+    toon: '#c7a58c',
+    bayou: '#a8957c',
+    street: '#a9a4a0',
+    plain: '#b1aca2',
+};
+const GREENS: Readonly<Record<GreenKind, readonly string[]>> = {
+    grass: ['#5f8a3a', '#6d9445', '#557f38'],
+    wood: ['#3d6330', '#456b35'],
+    scrub: ['#7a8450', '#6e7d47'],
+    sand: ['#dcc898'],
+};
+
+function paint(scale: number, background: string, draw: (brush: Brush) => void): Texture {
+    const canvas = document.createElement('canvas');
+    canvas.width = PAINTED.width * scale;
+    canvas.height = PAINTED.depth * scale;
+    const brush = canvas.getContext('2d');
+    if (!brush) throw new Error('This browser cannot paint the ground');
+    brush.fillStyle = background;
+    brush.fillRect(0, 0, canvas.width, canvas.height);
+    brush.setTransform(scale, 0, 0, scale, -PAINTED.x * scale, -PAINTED.z * scale);
+    brush.lineJoin = 'round';
+    brush.lineCap = 'round';
+    draw(brush);
+    const texture = new CanvasTexture(canvas);
+    texture.flipY = false;
+    texture.anisotropy = 8;
+    return texture;
+}
+
+function trace(brush: Brush, line: Flat): void {
+    brush.beginPath();
+    points(line).forEach(({ x, y }) => brush.lineTo(x, y));
+}
+
+function stroke(brush: Brush, line: Flat, width: number, colour: string): void {
+    trace(brush, line);
+    brush.lineWidth = width;
+    brush.strokeStyle = colour;
+    brush.stroke();
+}
+
+function fill(brush: Brush, outline: Flat, colour: string): void {
+    trace(brush, outline);
+    brush.closePath();
+    brush.fillStyle = colour;
+    brush.fill();
+}
+
+function paintParking(brush: Brush, outline: Flat): void {
+    brush.save();
+    fill(brush, outline, '#6b6d70');
+    brush.clip();
+    const { x0, x1, z0, z1 } = extent(points(outline));
+    brush.beginPath();
+    for (let z = z0; z < z1; z += 1.7) {
+        for (let x = x0; x < x1; x += 0.27) {
+            brush.moveTo(x, z);
+            brush.lineTo(x, z + 0.9);
+        }
+    }
+    brush.strokeStyle = '#c9cbc8';
+    brush.lineWidth = 0.03;
+    brush.stroke();
+    brush.restore();
+}
+
+function paintSpeckles(brush: Brush, count: number, random: Random): void {
+    const { x, z, width, depth } = PAINTED;
+    for (let i = 0; i < count; i++) {
+        brush.fillStyle = random() < 0.5 ? '#00000012' : '#ffffff10';
+        const size = between(random, 0.05, 0.5);
+        const [left, top] = [between(random, x, x + width), between(random, z, z + depth)];
+        brush.fillRect(left, top, size, size * between(random, 0.5, 1.6));
+    }
+}
+
+export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
+    const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
+    const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
+        map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
+        map.parking.forEach((outline) => paintParking(brush, outline));
+        map.paths.forEach((path) => stroke(brush, path, 0.62, paving(path)));
+        for (const plaza of map.plazas) {
+            fill(brush, plaza, paving(plaza));
+            stroke(brush, plaza, 0.12, paving(plaza));
+        }
+        map.green.forEach(({ kind, outline }, i) => {
+            const shades = GREENS[kind];
+            fill(brush, outline, shades[i % shades.length] ?? '#5f8a3a');
+            if (kind === 'grass') stroke(brush, outline, 0.05, '#d6cdbd');
+        });
+        paintSpeckles(brush, small ? 9_000 : 34_000, random);
+    });
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+}
+
+// Darkens the ground beside walls and under trees, which the sun's shadows alone leave too clean.
+export function paintShade(map: ResortMap): Texture {
+    return paint(5, '#ffffff', (brush) => {
+        for (const { height, outline } of map.buildings) {
+            const strength = Math.min(0.8, 0.25 + height * 0.5);
+            brush.globalAlpha = strength;
+            fill(brush, outline, '#000000');
+            brush.globalAlpha = strength * 0.6;
+            brush.closePath();
+            brush.lineWidth = 0.55;
+            brush.strokeStyle = '#000000';
+            brush.stroke();
+        }
+        brush.globalAlpha = 0.35;
+        for (const { x, y } of points(map.trees)) {
+            brush.beginPath();
+            brush.arc(x, y, 0.55, 0, 7);
+            brush.fill();
+        }
+    });
+}
+
+export function paintLamplight(map: ResortMap, zones: Zones): Texture {
+    return paint(5, '#000000', (brush) => {
+        brush.globalCompositeOperation = 'lighter';
+        for (const path of map.paths) {
+            const near = zones.nearest(path[0] ?? 0, path[1] ?? 0).distance < 13;
+            stroke(brush, path, 1.5, near ? '#3a2410' : '#0d0a08');
+            stroke(brush, path, 0.6, near ? '#4a3016' : '#100c08');
+        }
+        map.plazas.forEach((plaza) => fill(brush, plaza, '#4a3218'));
+        for (const { x, z } of map.rides) {
+            const colour = new Color(landColour(zones.nearest(x, z).land)).getHexString();
+            const pool = brush.createRadialGradient(x, z, 0, x, z, 3.6);
+            pool.addColorStop(0, `#${colour}99`);
+            pool.addColorStop(1, `#${colour}00`);
+            brush.fillStyle = pool;
+            brush.fillRect(x - 4, z - 4, 8, 8);
+        }
+    });
+}

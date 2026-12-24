@@ -18,7 +18,7 @@ export interface RideRow {
 }
 
 const MINUTE = 60_000;
-const STALE_MS = 120 * MINUTE;
+export const STALE_MS = 120 * MINUTE;
 const PARK_NAMES: Readonly<Record<Park, string>> = {
     dl: 'Disneyland',
     dca: 'California Adventure',
@@ -45,7 +45,7 @@ function hourLabel(at: number): string {
     return `${part('hour')} ${part('dayPeriod').toLowerCase()}`;
 }
 
-function isWait(sample: unknown): sample is number {
+export function isWait(sample: unknown): sample is number {
     return typeof sample === 'number' && Number.isFinite(sample) && sample >= 0;
 }
 

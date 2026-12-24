@@ -1,0 +1,56 @@
+import { ShapeUtils, Vector2 } from 'three';
+
+import type { Flat } from '../map/types';
+
+export type Ring = readonly Vector2[];
+
+export function points(flat: Flat): Vector2[] {
+    return Array.from(
+        { length: Math.floor(flat.length / 2) },
+        (_, i) => new Vector2(flat[i * 2] ?? 0, flat[i * 2 + 1] ?? 0),
+    );
+}
+
+export function segments(flat: Flat): (readonly [from: Vector2, to: Vector2])[] {
+    const line = points(flat);
+    return line.flatMap((from, i) => {
+        const to = line[i + 1];
+        return to ? [[from, to] as const] : [];
+    });
+}
+
+// Walls face outwards only when every outline runs the same way round.
+export function ring(flat: Flat): Vector2[] {
+    const corners = points(flat);
+    return ShapeUtils.area(corners) < 0 ? corners.reverse() : corners;
+}
+
+export const ringArea = (corners: Ring): number => Math.abs(ShapeUtils.area([...corners]));
+
+export function ringCentre(corners: Ring): Vector2 {
+    const sum = corners.reduce((total, corner) => total.add(corner), new Vector2());
+    return sum.divideScalar(Math.max(corners.length, 1));
+}
+
+export function triangles(corners: Ring): (readonly [a: Vector2, b: Vector2, c: Vector2])[] {
+    return ShapeUtils.triangulateShape([...corners], []).flatMap(([i = 0, j = 0, k = 0]) => {
+        const [a, b, c] = [corners[i], corners[j], corners[k]];
+        return a && b && c ? [[a, b, c] as const] : [];
+    });
+}
+
+export function contains(corners: Ring, x: number, z: number): boolean {
+    let inside = false;
+    corners.forEach((a, i) => {
+        const b = corners.at(i - 1) ?? a;
+        const crosses = a.y > z !== b.y > z;
+        if (crosses && x < ((b.x - a.x) * (z - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+    });
+    return inside;
+}
+
+export function extent(corners: Ring) {
+    const xs = corners.map(({ x }) => x);
+    const zs = corners.map(({ y }) => y);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+}

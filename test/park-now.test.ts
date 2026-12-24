@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+
+import { lookLabel, parkNow } from '../page/park-now';
+import { CLOSED, DOWN, NOT_OBSERVED, OPEN_NO_WAIT, type WeatherHour } from '../shared/contract';
+import { RIDES } from '../shared/rides';
+import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';
+
+const HOUR = 3_600_000;
+
+function withSamples(...samples: number[]) {
+    const rides = samples.map((sample, i) => ({
+        id: RIDES[i]?.id ?? '',
+        series: flatSeries(sample),
+    }));
+    return makeSnapshot({ rides });
+}
+
+const hour = (at: number, cloud: number): WeatherHour => ({ at, cloud, tempF: 70, rainMm: 0 });
+
+describe('parkNow', () => {
+    it('reads each sample code as its own look', () => {
+        const snapshot = withSamples(45, 0, DOWN, CLOSED, OPEN_NO_WAIT, NOT_OBSERVED);
+        expect(parkNow(snapshot, NOW).rides).toEqual([
+            { id: RIDES[0]?.id, kind: 'wait', minutes: 45 },
+            { id: RIDES[1]?.id, kind: 'wait', minutes: 0 },
+            { id: RIDES[2]?.id, kind: 'down' },
+            { id: RIDES[3]?.id, kind: 'closed' },
+            { id: RIDES[4]?.id, kind: 'open' },
+            { id: RIDES[5]?.id, kind: 'unknown' },
+        ]);
+    });
+
+    it('leaves out a ride it does not know', () => {
+        const snapshot = makeSnapshot({ rides: [{ id: 'unknown', series: flatSeries(5) }] });
+        expect(parkNow(snapshot, NOW).rides).toEqual([]);
+    });
+
+    it('averages posted waits only', () => {
+        const snapshot = withSamples(30, 60, DOWN, OPEN_NO_WAIT, NOT_OBSERVED);
+        expect(parkNow(snapshot, NOW).average).toBe(45);
+    });
+
+    it('works out how much of the park is open and how busy it is', () => {
+        const park = parkNow(withSamples(9, CLOSED, CLOSED, CLOSED, NOT_OBSERVED), NOW);
+        expect(park.openShare).toBe(0.25);
+        expect(park.lamps).toBeCloseTo(0.375);
+        expect(park.crowd).toBeCloseTo(0.375 * (0.35 + 9 / 45));
+    });
+
+    it('treats data over two hours old as unknown', () => {
+        const snapshot = withSamples(45, CLOSED);
+        expect(parkNow(snapshot, NOW + 2 * HOUR).rides[0]?.kind).toBe('wait');
+        const stale = parkNow(snapshot, NOW + 2 * HOUR + 1);
+        expect(stale.rides.map((ride) => ride.kind)).toEqual(['unknown', 'unknown']);
+        expect(stale.crowd).toBe(0);
+    });
+
+    it('keeps the lamps on when nothing is known', () => {
+        expect(parkNow(undefined, NOW)).toEqual({
+            rides: [],
+            average: 0,
+            openShare: 1,
+            crowd: 0,
+            lamps: 1,
+            cloud: 0,
+        });
+    });
+
+    it('dims the lamps and empties the paths when every ride is closed', () => {
+        const park = parkNow(withSamples(CLOSED, CLOSED), NOW);
+        expect(park).toMatchObject({ lamps: 0, crowd: 0, openShare: 0 });
+    });
+
+    it('uses the cloud cover nearest the current hour', () => {
+        const snapshot = makeSnapshot({
+            weather: [hour(NOW - HOUR, 10), hour(NOW, 75), hour(NOW + HOUR, 100)],
+        });
+        expect(parkNow(snapshot, NOW + HOUR / 4).cloud).toBe(0.75);
+        expect(parkNow(snapshot, NOW + (3 * HOUR) / 4).cloud).toBe(1);
+    });
+});
+
+describe('lookLabel', () => {
+    it.each([
+        [{ id: 'a', kind: 'wait', minutes: 45 }, '45 min'],
+        [{ id: 'a', kind: 'wait', minutes: 0 }, 'walk on'],
+        [{ id: 'a', kind: 'open' }, 'open'],
+        [{ id: 'a', kind: 'down' }, 'down'],
+        [{ id: 'a', kind: 'closed' }, ''],
+        [{ id: 'a', kind: 'unknown' }, ''],
+    ] as const)('words %o as "%s"', (look, label) => {
+        expect(lookLabel(look)).toBe(label);
+    });
+});
