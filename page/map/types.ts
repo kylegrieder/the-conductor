@@ -4,6 +4,8 @@ export type Landmark = 'matterhorn' | 'space' | 'butte' | 'grizzly' | 'guardians
 export type BuildingStyle =
     | 'timber'
     | 'canopy'
+    | 'tent'
+    | 'star'
     | 'plain'
     | 'stone'
     | 'offices'
@@ -53,6 +55,7 @@ export const PROP_KINDS = [
 export type PropKind = (typeof PROP_KINDS)[number];
 export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 
+export type BridgeKind = 'wood' | 'stone';
 export type StreetKind = 'freeway' | 'avenue' | 'street';
 export interface Street {
     readonly kind: StreetKind;
@@ -79,6 +82,7 @@ export interface ResortMap {
         readonly base: number;
     }[];
     readonly water: readonly { readonly outline: Flat; readonly holes: readonly Flat[] }[];
+    readonly bridges: readonly { readonly kind: BridgeKind; readonly outline: Flat }[];
     readonly paths: readonly Flat[];
     readonly plazas: readonly Flat[];
     readonly roads: readonly Flat[];

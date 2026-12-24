@@ -1,9 +1,10 @@
 import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import type { Flat } from '../page/map/types';
 import { createCrowd, inDowntown, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
-import { contains, ring, segments } from '../page/scene/outline';
+import { contains, extent, ring, segments } from '../page/scene/outline';
 import { createRandom } from '../page/scene/random';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
@@ -26,7 +27,39 @@ function offPath(x: number, z: number): number {
 const walkable = (x: number, z: number) =>
     offPath(x, z) < 0.4 || plazas.some((plaza) => contains(plaza, x, z));
 
+interface Shape {
+    readonly outline: Flat;
+    readonly holes?: readonly Flat[];
+}
+const outlines = (shapes: readonly Shape[]) =>
+    shapes.map(({ outline, holes = [] }) => ({
+        shore: ring(outline),
+        islands: holes.map(ring),
+        box: extent(ring(outline)),
+    }));
+const within = (shapes: ReturnType<typeof outlines>, x: number, z: number) =>
+    shapes.some(
+        ({ shore, islands, box: { x0, x1, z0, z1 } }) =>
+            x >= x0 &&
+            x <= x1 &&
+            z >= z0 &&
+            z <= z1 &&
+            contains(shore, x, z) &&
+            !islands.some((island) => contains(island, x, z)),
+    );
+const [water, bridges] = [outlines(RESORT.water), outlines(RESORT.bridges)];
+
 describe('walkers', () => {
+    it('cross water only on a bridge', () => {
+        const swimming = people.filter(({ from, to }) =>
+            Array.from({ length: 41 }, (_, i) => i / 40).some((t) => {
+                const [x, z] = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+                return within(water, x, z) && !within(bridges, x, z);
+            }),
+        );
+        expect(swimming).toEqual([]);
+    });
+
     it('keeps people on paths and plazas', () => {
         const lost = people
             .slice(0, 500)

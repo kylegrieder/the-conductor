@@ -70,3 +70,10 @@ export function edgeDistance(corners: Ring, x: number, z: number): number {
     });
     return Math.min(...gaps);
 }
+
+export function circle(x: number, z: number, radius: number): Flat {
+    return Array.from({ length: 12 }, (_, i) => (i / 6) * Math.PI).flatMap((angle) => [
+        x + Math.cos(angle) * radius,
+        z + Math.sin(angle) * radius,
+    ]);
+}

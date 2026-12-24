@@ -55,9 +55,9 @@ describe('the resort', () => {
         expect(bases('observatron')).toEqual([0.5]);
     });
 
-    it('stands everything on the ground except what really is on a roof', () => {
+    it('stands everything on the ground except what stands on a roof or a bank', () => {
         const raised = RESORT.props.filter(({ base }) => base > 0).map(({ kind }) => kind);
-        expect(raised.sort()).toEqual(['observatron', 'quinjet']);
+        expect(raised.sort()).toEqual(['observatron', 'quinjet', 'station']);
     });
 
     it('leaves no mapped block around the small world clock or the hub of the swings', () => {

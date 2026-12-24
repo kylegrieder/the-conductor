@@ -56,7 +56,7 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     // Silly Symphony Swings
     [364262516, { kind: 'swings', turn: 0, base: 0 }],
     // Main Street Train Station
-    [153044358, { kind: 'station', turn: Math.PI }],
+    [153044358, { kind: 'station', turn: Math.PI, base: 0.336 }],
     // The front of the Haunted Mansion
     [178238274, { kind: 'mansion', turn: 2.16, base: 0, ahead: 0.55 }],
     // King Arthur Carrousel

@@ -10,6 +10,10 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [188307537, 'goofys'],
     // "it's a small world"
     [499783300, 'smallworld'],
+    // The Fantasyland Theatre's tent, and the two stars on it
+    [133824348, 'tent'],
+    [122504794, 'star'],
+    [122504795, 'star'],
     // First Aid
     [77334979, 'cottage'],
     // The Jolly Holiday Bakery Café
@@ -37,7 +41,9 @@ const BACKLOTS = [
     // Disney Clothiers to Main Street Photo Supply
     205033411,
 ];
-BACKLOTS.forEach((way) => BUILDING_STYLES.set(way, 'backlot'));
+// Fantasyland's ride buildings, whose village fronts are drawn in fantasyland.ts.
+const RIDE_BUILDINGS = [186254388, 186254389, 186254765, 186254767, 1195943999, 375647636];
+[...BACKLOTS, ...RIDE_BUILDINGS].forEach((way) => BUILDING_STYLES.set(way, 'backlot'));
 
 // Pieces of something that is already drawn whole.
 export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
@@ -57,8 +63,24 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     // Parts of the two eastern blocks
     185025988, 185025989, 185025990, 185025994, 185026553, 186352256, 311072157, 185026168,
     185026171,
+    // Dumbo the Flying Elephant, and a cable over its courtyard
+    150571060, 150571072, 150571075, 185022543,
+    // Parts of Sleeping Beauty Castle
+    132311785, 160998709, 331440221, 331430135, 331430139,
+    // Fantasyland's village, the Red Rose Taverne, the Mad Hatter and the Royal Theatre
+    186255743, 185405692, 185405694, 185405977, 313194168, 185405981, 185406096, 185406458,
+    185406459, 185406461, 185406722, 185406733, 185409308, 185571541, 185571542, 185571545,
+    185571548, 299167013, 289703841, 359403613,
     // Parts of the Jolly Holiday Bakery Café
     186257002, 616456231,
+]);
+
+// Service alleys that the map shows as open to guests.
+export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([310706962, 358814103, 384305678]);
+
+// Bridges for cars at the edge of the resort, which are drawn as streets.
+export const ROAD_BRIDGES: ReadonlySet<number> = new Set([
+    799570230, 799572982, 799572983, 796236678,
 ]);
 
 // Hills and rockwork that are mapped as buildings. Heights are in map units.

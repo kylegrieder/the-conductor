@@ -2,6 +2,8 @@ import { BoxGeometry, Group, Mesh, type Object3D } from 'three';
 
 import type { ResortMap } from '../map/types';
 import { buildingMesh, roofUnits } from './building-mesh';
+import { createCastle } from './castle';
+import { createFantasyland } from './fantasyland';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { createMainStreet } from './main-street';
@@ -20,5 +22,11 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         litMaterial(uniforms, { surface: 'plain', colour: '#c9ccca' }),
         roofUnits(map, random),
     );
-    return new Group().add(walls, units, createMainStreet(uniforms));
+    return new Group().add(
+        walls,
+        units,
+        createMainStreet(uniforms),
+        createCastle(uniforms),
+        createFantasyland(uniforms),
+    );
 }

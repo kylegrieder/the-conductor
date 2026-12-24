@@ -7,11 +7,13 @@ import { chooseRide } from '../controls';
 import type { AppState, Store } from '../store';
 import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
+import { createBridges } from './bridges';
 import { createBuildings } from './buildings';
 import { rideView, viewOf } from './camera';
 import { createCars } from './cars';
 import { createColumns } from './columns';
 import { createCrowd } from './crowd';
+import { createEmbankment } from './embankment';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
 import { createGround } from './ground';
@@ -73,6 +75,8 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     scene.add(
         ground,
         createStreets(map, uniforms),
+        createBridges(map, uniforms),
+        createEmbankment(uniforms),
         cars.object,
         buildings,
         planting.object,

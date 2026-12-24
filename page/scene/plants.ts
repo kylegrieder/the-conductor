@@ -1,4 +1,5 @@
 import type { GreenKind, ResortMap } from '../map/types';
+import { onBank } from './embankment';
 import { contains, extent, points } from './outline';
 import { between, type Random } from './random';
 import { createZones, type Zone } from './zones';
@@ -22,10 +23,14 @@ const PALM_SHARE: Readonly<Partial<Record<Zone, number>>> = {
     cars: 0.15,
 };
 const ALPINE: ReadonlySet<Zone> = new Set(['bayou', 'grizzly', 'frontier']);
-// Main Street's kerbs are planted with saplings, and Town Square with trees kept in trim.
+// Trees that are kept small, so that they never hide what stands behind them.
 const TRIMMED = [
     { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
     { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
+    // The banks of the castle's moat
+    { west: -3, east: 4.2, north: -42.5, south: -36, share: 0.55 },
+    // Fantasyland's courtyard
+    { west: -4.5, east: 3.4, north: -50, south: -42.5, share: 0.5 },
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
@@ -64,6 +69,6 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         });
     });
     const mesas = map.mesas.map(({ outline }) => points(outline));
-    const clear = ({ x, z }: Plant) => !mesas.some((mesa) => contains(mesa, x, z));
+    const clear = ({ x, z }: Plant) => !onBank(x, z) && !mesas.some((mesa) => contains(mesa, x, z));
     return shuffled([...mapped, ...scattered].filter(clear), random);
 }

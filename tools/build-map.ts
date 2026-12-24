@@ -1,6 +1,12 @@
 import type { BuildingStyle, Flat, GreenKind, Landmark, ResortMap } from '../page/map/types';
 import { contains, points, ringArea } from '../page/scene/outline';
-import { BUILDING_STYLES, HIDDEN_WAYS, MESA_WAYS } from './building-looks';
+import {
+    BACKSTAGE_WAYS,
+    BUILDING_STYLES,
+    HIDDEN_WAYS,
+    MESA_WAYS,
+    ROAD_BRIDGES,
+} from './building-looks';
 import {
     area,
     bounds,
@@ -50,6 +56,7 @@ const LANDMARKS: Readonly<Record<Landmark, RegExp>> = {
 };
 
 const SAMPLES = 24;
+const DECK_WIDTH = 0.36;
 
 const isPoint = (point: GeoPoint | null): point is GeoPoint => point !== null;
 const isFlat = (outline: Flat | null): outline is Flat => outline !== null;
@@ -304,13 +311,73 @@ function findLines(
     shortest: number,
 ): readonly Flat[] {
     return ways
-        .filter(({ tags, closed }) => {
+        .filter(({ id, tags, closed }) => {
             const plaza = closed && tags.highway === 'pedestrian';
-            return kind.test(tags.highway ?? '') && !plaza;
+            if (BACKSTAGE_WAYS.has(id)) return false;
+            const hidden = isPrivate(tags) && tags.highway !== 'service';
+            return kind.test(tags.highway ?? '') && !plaza && !hidden;
         })
         .map(({ points }) => simplify(points, tolerance))
         .filter((line) => lineLength(line) > shortest)
         .map(flat);
+}
+
+// Behind the scenes, where guests never walk.
+const isPrivate = ({ access, foot }: Way['tags']) =>
+    (access === 'private' || access === 'no') && foot !== 'yes';
+
+function crosses({ points: line }: Way, outline: Flat): boolean {
+    const corners = points(outline);
+    return line.some((to, i) => {
+        const from = line[i - 1] ?? to;
+        return Array.from({ length: 12 }, (_, j) => j / 11).some((t) =>
+            contains(corners, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t),
+        );
+    });
+}
+
+// Some footbridges are mapped only as a line, so their decks are drawn along it.
+function deckAlong(line: readonly Point[]): Flat {
+    const side = (direction: number) =>
+        line.map(([x, z], i): Point => {
+            const [before, after] = [line[i - 1] ?? [x, z], line[i + 1] ?? [x, z]];
+            const [dx, dz] = [after[0] - before[0], after[1] - before[1]];
+            const reach = (direction * DECK_WIDTH) / 2 / (Math.hypot(dx, dz) || 1);
+            return [x - dz * reach, z + dx * reach];
+        });
+    return flat([...side(1), ...side(-1).reverse()]);
+}
+
+function findLineBridges(
+    ways: readonly Way[],
+    water: ResortMap['water'],
+    mapped: ResortMap['bridges'],
+): ResortMap['bridges'] {
+    const decks = mapped.map(({ outline }) => outline);
+    return ways.flatMap((way) => {
+        const { tags, closed } = way;
+        const footbridge = tags.bridge === 'yes' && /footway|pedestrian/.test(tags.highway ?? '');
+        if (closed || !footbridge || isPrivate(tags)) return [];
+        if (!water.some(({ outline }) => crosses(way, outline))) return [];
+        if (decks.some((deck) => crosses(way, deck))) return [];
+        return [{ kind: 'wood' as const, outline: deckAlong(simplify(way.points, 0.05)) }];
+    });
+}
+
+function findBridges(ways: readonly Way[]): ResortMap['bridges'] {
+    const walks = ways.filter(
+        ({ tags }) => /footway|pedestrian/.test(tags.highway ?? '') && !isPrivate(tags),
+    );
+    const rails = ways.filter(({ tags }) => tags.railway);
+    return ways.flatMap((way) => {
+        const { id, tags, closed } = way;
+        if (!closed || tags.man_made !== 'bridge' || tags.building) return [];
+        const outline = ROAD_BRIDGES.has(id) ? null : outlineOf(way, 0.04, 0.03);
+        if (!outline || rails.some((rail) => crosses(rail, outline))) return [];
+        if (!walks.some((walk) => walk !== way && crosses(walk, outline))) return [];
+        const wooden = tags.surface === 'wood' || bounds(way.points).z > 30;
+        return [{ kind: wooden ? ('wood' as const) : ('stone' as const), outline }];
+    });
 }
 
 function findTracks(ways: readonly Way[], wanted: (tags: Way['tags']) => boolean) {
@@ -350,6 +417,8 @@ export function buildMap(
     );
     const [railroad] = findTracks(ways, ({ railway }) => railway === 'narrow_gauge');
     if (!railroad) throw new Error('The map has no railroad');
+    const water = findWater(elements, ways);
+    const bridges = findBridges(ways);
     return {
         version: 1,
         buildings: withoutOverlaps(
@@ -357,9 +426,10 @@ export function buildMap(
             findGroupedBuildings(elements, ways),
         ),
         props: findProps(ways),
-        water: findWater(elements, ways),
+        water,
+        bridges: [...bridges, ...findLineBridges(ways, water, bridges)],
         paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),
-        plazas: areas(({ highway }) => highway === 'pedestrian', 0.09, 0.3),
+        plazas: areas((tags) => tags.highway === 'pedestrian' && !isPrivate(tags), 0.09, 0.3),
         roads: findLines(ways, /^service$/, 0.12, 1.5),
         parking: areas(({ amenity }) => amenity === 'parking', 0.15, 1),
         green: findGreen(ways),
