@@ -134,8 +134,12 @@ function summary(rides: readonly RideLook[]) {
     return { average, openShare, crowd, lamps, known: known.length > 0 };
 }
 
+// Traffic changes much faster than waits do.
+const TRAFFIC_STALE_MS = 1_200_000;
+
 function trafficNow(snapshot: ParkSnapshot | undefined, now: number, at: number): Traffic {
     if (!snapshot?.traffic || at > now) return trafficAt(at);
+    if (at - snapshot.end > TRAFFIC_STALE_MS) return trafficAt(at);
     const mph = sampleAt(snapshot, snapshot.traffic, at, at === now);
     return trafficAt(at, mph > 0 ? mph : undefined);
 }

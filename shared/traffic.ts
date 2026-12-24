@@ -20,6 +20,7 @@ const WEEKEND = [
 const BUSIEST = 7.2;
 const CLEAR_ROAD_MPH = 60;
 const SLOWEST = 0.1;
+const HALF_HOUR_MS = 1_800_000;
 // Leaves room for a jam to look fuller than a busy but moving road.
 const FULL_WHEN_MOVING = 0.6;
 
@@ -31,14 +32,21 @@ const clock = new Intl.DateTimeFormat('en-US', {
     hourCycle: 'h23',
 });
 
-function usualFlow(at: number): number {
+function clockParts(at: number) {
     const parts = clock.formatToParts(at);
-    const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? '';
+    return (type: string) => parts.find((entry) => entry.type === type)?.value ?? '';
+}
+
+function shareInHour(at: number): number {
+    const part = clockParts(at);
     const day = /^S/.test(part('weekday')) ? WEEKEND : WEEKDAY;
-    // Each figure covers a whole hour, so it belongs to the middle of it.
-    const hour = Number(part('hour')) + Number(part('minute')) / 60 + 23.5;
-    const [from, to] = [day[Math.floor(hour) % 24] ?? 0, day[(Math.floor(hour) + 1) % 24] ?? 0];
-    return (from + (to - from) * (hour % 1)) / BUSIEST;
+    return (day[Number(part('hour'))] ?? 0) / BUSIEST;
+}
+
+// Each figure covers a whole hour, so it belongs to the middle of it.
+function usualFlow(at: number): number {
+    const [from, to] = [shareInHour(at - HALF_HOUR_MS), shareInHour(at + HALF_HOUR_MS)];
+    return from + (to - from) * (Number(clockParts(at - HALF_HOUR_MS)('minute')) / 60);
 }
 
 export function trafficAt(at: number, mph?: number): Traffic {
@@ -48,7 +56,7 @@ export function trafficAt(at: number, mph?: number): Traffic {
     return { level, pace, ...(mph === undefined ? {} : { mph }) };
 }
 
-export function trafficNote({ mph }: Traffic): string {
+export function trafficNote({ mph }: Traffic, past = false): string {
     if (mph === undefined) return 'Car speeds are typical, not live.';
-    return `Cars keep pace with the I-5, ${Math.round(mph)} mph by Caltrans.`;
+    return `Cars ${past ? 'kept' : 'keep'} pace with the I-5, ${Math.round(mph)} mph by Caltrans.`;
 }

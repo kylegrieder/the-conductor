@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { RIDES } from '../shared/rides';
 import { buildMap, type OsmElement } from './build-map';
-import { buildStreets } from './build-streets';
+import { buildStreets, clearOf } from './build-streets';
 import { EXTRA_PROPS } from './building-looks';
 import { project } from './map-geometry';
 
@@ -83,7 +83,8 @@ if (process.argv.includes('--fetch')) {
 }
 const mapped = buildMap(await read(DOWNLOAD), RIDE_PLACES);
 const streets = buildStreets(await read(STREETS_DOWNLOAD));
-const map = { ...mapped, streets, props: [...mapped.props, ...EXTRA_PROPS] };
+const trees = clearOf(streets, mapped.trees);
+const map = { ...mapped, streets, trees, props: [...mapped.props, ...EXTRA_PROPS] };
 await writeFile('page/map/resort.json', `${JSON.stringify(map)}\n`);
 process.stdout.write(`${map.buildings.length} buildings, ${map.trees.length / 2} trees\n`);
 if (process.argv.includes('--check')) await compare(map.rides);

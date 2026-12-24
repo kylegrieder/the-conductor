@@ -5,6 +5,7 @@ import {
     Float32BufferAttribute,
     InstancedMesh,
     Matrix4,
+    Vector3,
     type Vector2,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,12 +15,14 @@ import type { ResortMap, Street, StreetKind } from '../map/types';
 import { litMaterial, type Uniforms } from './materials';
 import { points } from './outline';
 import { between, pick, type Random } from './random';
-import { beside, LANE } from './streets';
+import { LEVELS } from './quality';
+import { beside, bridges, LANE, type Rise } from './streets';
 
 export const CAR_LENGTH = 0.62;
 const SPACING = 2.4;
 const JITTER = 1.2;
 const LIFT = 0.075;
+const FADE = 5;
 const SPEED: Readonly<Record<StreetKind, number>> = { freeway: 2.7, avenue: 1.5, street: 1 };
 const PAINT = [
     '#e9e9e6',
@@ -38,6 +41,7 @@ export interface Lane {
     readonly ends: readonly number[];
     readonly length: number;
     readonly speed: number;
+    readonly rise: Rise;
 }
 export interface Car {
     readonly lane: Lane;
@@ -50,22 +54,25 @@ export interface Cars {
     move(seconds: number): void;
 }
 
-function laneAlong(line: readonly Vector2[], speed: number): Lane {
+function laneAlong(line: readonly Vector2[], speed: number, rise: Rise): Lane {
     let length = 0;
     const ends = line.map((point, i) => (length += i ? point.distanceTo(line[i - 1] ?? point) : 0));
-    return { line, ends, length, speed };
+    return { line, ends, length, speed, rise };
 }
 
-export function lanesOf({ kind, lanes, oneWay, line }: Street): readonly Lane[] {
+const level: Rise = () => 0;
+
+export function lanesOf(
+    { kind, lanes, oneWay, line }: Street,
+    rise: Rise = level,
+): readonly Lane[] {
     const middle = points(line);
     return Array.from({ length: lanes }, (_, i) => {
         const shift = (i - (lanes - 1) / 2) * LANE;
         const speed = SPEED[kind] * (1.08 - 0.05 * i);
         const against = !oneWay && shift < 0;
-        return laneAlong(
-            against ? beside(middle, shift).toReversed() : beside(middle, shift),
-            speed,
-        );
+        const side = beside(middle, shift);
+        return laneAlong(against ? side.toReversed() : side, speed, rise);
     });
 }
 
@@ -108,7 +115,13 @@ function carShape(): BufferGeometry {
     return shape;
 }
 
-function placeOn({ line, ends, length }: Lane, along: number, matrix: Matrix4): void {
+// Cars grow in and shrink away at the ends of a street, some of which are in view.
+export function sizeAt({ length }: Pick<Lane, 'length'>, along: number): number {
+    return Math.min(Math.max(Math.min(along, length - along) / FADE, 0), 1);
+}
+
+function placeOn(lane: Lane, along: number, matrix: Matrix4): void {
+    const { line, ends, length, rise } = lane;
     const at = ((along % length) + length) % length;
     const next = Math.max(
         ends.findIndex((end) => end >= at),
@@ -119,8 +132,10 @@ function placeOn({ line, ends, length }: Lane, along: number, matrix: Matrix4): 
     const [start, end] = [ends[next - 1] ?? 0, ends[next] ?? 0];
     const share = end > start ? (at - start) / (end - start) : 0;
     const turn = Math.atan2(to.x - from.x, to.y - from.y);
-    matrix.makeRotationY(turn);
-    matrix.setPosition(from.x + (to.x - from.x) * share, LIFT, from.y + (to.y - from.y) * share);
+    const [x, z] = [from.x + (to.x - from.x) * share, from.y + (to.y - from.y) * share];
+    const size = Math.max(sizeAt(lane, at), 0.001);
+    matrix.makeRotationY(turn).scale(new Vector3(size, size, size));
+    matrix.setPosition(x, LIFT + rise(x, z), z);
 }
 
 export function createCars(
@@ -128,7 +143,11 @@ export function createCars(
     uniforms: Uniforms,
     random: Random,
 ): Cars {
-    const cars = fleetOf(map.streets.flatMap(lanesOf), random);
+    const rise = bridges(map.streets);
+    const lanes = map.streets.flatMap((street) =>
+        lanesOf(street, street.kind === 'freeway' ? level : rise),
+    );
+    const cars = fleetOf(lanes, random).slice(0, LEVELS.high.cars);
     const material = litMaterial(uniforms, { surface: 'car', vertexColors: true });
     const mesh = new InstancedMesh(carShape(), material, cars.length);
     cars.forEach((_, i) => mesh.setColorAt(i, new Color(pick(random, PAINT))));

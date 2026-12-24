@@ -104,6 +104,16 @@ describe('poll', () => {
         expect(saved.snapshot?.traffic?.slice(-2)).toEqual([60, NOT_OBSERVED]);
     });
 
+    it('never fills an outage with a speed nobody measured', async () => {
+        const { saved, store } = makeStore();
+        const traffic = (at: number) => ({ traffic: async () => trafficPayload(at) });
+        const back = NOW + 285 * MINUTE;
+        await poll(makeClient(), store, NOW);
+        await poll(makeClient(traffic(back)), store, back);
+        expect(saved.snapshot?.traffic?.at(-1)).toBe(60);
+        expect(saved.snapshot?.traffic?.slice(-56, -1)).toEqual(Array(55).fill(NOT_OBSERVED));
+    });
+
     it('carries on from a state saved before traffic was recorded', async () => {
         const { saved, store } = makeStore();
         await poll(makeClient(), store, NOW);

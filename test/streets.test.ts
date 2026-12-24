@@ -2,11 +2,12 @@ import { InstancedMesh, Line3, Matrix4, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { Street } from '../page/map/types';
-import { CAR_LENGTH, createCars, fleetOf, lanesOf } from '../page/scene/cars';
+import { CAR_LENGTH, createCars, fleetOf, lanesOf, sizeAt } from '../page/scene/cars';
 import { createUniforms } from '../page/scene/materials';
 import { points, segments } from '../page/scene/outline';
+import { LEVELS } from '../page/scene/quality';
 import { createRandom } from '../page/scene/random';
-import { createStreets, LANE } from '../page/scene/streets';
+import { bridges, createStreets, LANE } from '../page/scene/streets';
 import { buildStreets } from '../tools/build-streets';
 import type { OsmElement } from '../tools/build-map';
 import { RESORT } from './map-fixture';
@@ -32,6 +33,29 @@ describe('buildStreets', () => {
             way(2, [[1, 20], [0, 0]], harbor), // prettier-ignore
         ]);
         expect(sides).toHaveLength(2);
+    });
+
+    it('joins a street whose name gains a compass point on the way', () => {
+        const streets = buildStreets([
+            way(1, [[0, 20], [0, 0]], harbor), // prettier-ignore
+            way(2, [[0, 0], [0, -20]], { ...harbor, name: 'South Harbor' }), // prettier-ignore
+        ]);
+        expect(streets).toHaveLength(1);
+    });
+
+    it('never turns traffic back at the end of a divided road', () => {
+        const streets = buildStreets([
+            way(1, [[0, 20], [0, 0]], harbor), // prettier-ignore
+            way(2, [[0, 0], [1, 20]], harbor), // prettier-ignore
+        ]);
+        expect(streets).toHaveLength(2);
+    });
+
+    it('leaves the painted centre line of a two-way street clear', () => {
+        const [street] = buildStreets([
+            way(1, [[0, 20], [0, 0]], { highway: 'tertiary', lanes: '5' }), // prettier-ignore
+        ]);
+        expect(street?.lanes).toBe(4);
     });
 
     it('cuts streets off at the edge of the scene, and leaves out back streets', () => {
@@ -67,6 +91,43 @@ describe('the mapped streets', () => {
         const mesh = createStreets(RESORT, createUniforms());
         expect(mesh).toBeInstanceOf(Mesh);
         expect(mesh.geometry.getAttribute('position').array.every(Number.isFinite)).toBe(true);
+    });
+
+    it('face the sky, so the sun lights them', () => {
+        const { geometry } = createStreets(RESORT, createUniforms());
+        const at = geometry.getAttribute('position');
+        const index = geometry.getIndex();
+        const corner = (i: number) => new Vector3().fromBufferAttribute(at, index?.getX(i) ?? 0);
+        const down = Array.from({ length: (index?.count ?? 0) / 3 }, (_, i) => {
+            const [a, b, c] = [corner(i * 3), corner(i * 3 + 1), corner(i * 3 + 2)];
+            return b.sub(a).cross(c.sub(a)).y;
+        }).filter((up) => up <= 0);
+        expect(index?.count).toBeGreaterThan(0);
+        expect(down).toEqual([]);
+    });
+
+    it('cross the freeway on bridges', () => {
+        const rise = bridges(RESORT.streets);
+        // Where Harbor Boulevard and Disneyland Drive cross the I-5.
+        expect(rise(34, -66)).toBeGreaterThan(0.4);
+        expect(rise(34, 0)).toBe(0);
+    });
+
+    it('have no trees standing in them', () => {
+        const parts = RESORT.streets.flatMap(({ line, lanes }) =>
+            segments(line).map(([a, b]) => ({
+                part: new Line3(new Vector3(a.x, 0, a.y), new Vector3(b.x, 0, b.y)),
+                half: (lanes * LANE) / 2,
+            })),
+        );
+        const inRoad = points(RESORT.trees).filter(({ x, y }) => {
+            const tree = new Vector3(x, 0, y);
+            return parts.some(
+                ({ part, half }) =>
+                    part.closestPointToPoint(tree, true, new Vector3()).distanceTo(tree) < half,
+            );
+        });
+        expect(inRoad).toEqual([]);
     });
 });
 
@@ -117,6 +178,18 @@ describe('cars', () => {
         cars.setLimit(100_000);
         cars.setTraffic({ level: 1, pace: 1 });
         expect(mesh.count).toBeGreaterThan(400);
+    });
+
+    it('come and go at the ends of a street without popping', () => {
+        const [lane] = lanesOf(road({ oneWay: true, lanes: 1 }));
+        if (!lane) throw new Error('No lane');
+        expect(sizeAt(lane, 0)).toBe(0);
+        expect(sizeAt(lane, lane.length)).toBe(0);
+        expect(sizeAt(lane, lane.length / 2)).toBe(1);
+    });
+
+    it('keep to the most that any detail level shows', () => {
+        expect(mesh.instanceMatrix.count).toBeLessThanOrEqual(LEVELS.high.cars);
     });
 
     it('drive forwards, and slower in heavy traffic', () => {

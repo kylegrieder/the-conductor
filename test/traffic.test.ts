@@ -9,12 +9,19 @@ import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';
 
 const HOUR = 3_600_000;
 
-function segment({ from = 'LINCOLN', to = '55 FWY', route = 'I-5', seconds = '546', at = NOW }) {
+function segment({
+    from = 'LINCOLN',
+    to = '55 FWY',
+    route = 'I-5',
+    seconds = '546',
+    at = NOW,
+    marker = '38.48',
+}) {
     return {
         tt: {
             location: {
                 travelFlowDirection: 'South',
-                begin: { beginLocationName: from, beginRoute: route, beginPostmile: '38.48' },
+                begin: { beginLocationName: from, beginRoute: route, beginPostmile: marker },
                 end: { endLocationName: to, endRoute: route, endPostmile: '29.38' },
             },
             traveltime: {
@@ -40,6 +47,9 @@ describe('parseTraffic', () => {
         ['no reading', { seconds: '-1' }],
         ['an impossible speed', { seconds: '60' }],
         ['an old reading', { at: NOW - HOUR }],
+        ['a reading from the future', { at: NOW + HOUR }],
+        ['a blank time', { seconds: '' }],
+        ['a blank mile marker', { marker: '' }],
         ['a missing road', { from: 'KATELLA' }],
     ])('refuses %s', (_, over) => {
         expect(() => parseTraffic(feed(segment(over)), NOW)).toThrow(FeedError);
@@ -69,6 +79,12 @@ describe('trafficAt', () => {
         expect(trafficAt(NOW, 90).pace).toBe(1);
     });
 
+    it('changes smoothly from one day to the next', () => {
+        const saturday = Date.parse('2026-07-18T07:00:00Z');
+        const [before, after] = [trafficAt(saturday - 60_000), trafficAt(saturday + 60_000)];
+        expect(Math.abs(before.level - after.level)).toBeLessThan(0.01);
+    });
+
     it('follows a weekend morning, which starts later than a weekday', () => {
         const wednesday = Date.parse('2026-07-15T14:00:00Z');
         const sunday = Date.parse('2026-07-19T14:00:00Z');
@@ -84,6 +100,12 @@ describe('the traffic shown', () => {
         expect(parkNow(snapshot, NOW, NOW - HOUR).traffic.mph).toBe(55);
     });
 
+    it('is typical once the last reading is too old to call current', () => {
+        const later = NOW + HOUR;
+        expect(parkNow(snapshot, later).traffic.mph).toBeUndefined();
+        expect(parkNow(snapshot, NOW + 10 * 60_000).traffic.mph).toBe(30);
+    });
+
     it('is typical when nothing was measured', () => {
         const gap = makeSnapshot({ traffic: flatSeries(NOT_OBSERVED) });
         expect(parkNow(gap, NOW).traffic.mph).toBeUndefined();
@@ -95,6 +117,9 @@ describe('the traffic shown', () => {
     it('says what was measured and what was not', () => {
         expect(trafficNote(trafficAt(NOW, 57))).toBe(
             'Cars keep pace with the I-5, 57 mph by Caltrans.',
+        );
+        expect(trafficNote(trafficAt(NOW, 57), true)).toBe(
+            'Cars kept pace with the I-5, 57 mph by Caltrans.',
         );
         expect(trafficNote(trafficAt(NOW))).toBe('Car speeds are typical, not live.');
     });

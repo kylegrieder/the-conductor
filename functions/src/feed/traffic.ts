@@ -7,6 +7,8 @@ const STRETCH = { route: 'I-5', direction: 'South', from: 'LINCOLN', to: '55 FWY
 const OLDEST_MS = 1_200_000;
 const FASTEST_MPH = 100;
 
+// The feed sends text, and an empty one would otherwise count as zero.
+const figure = z.string().trim().min(1).pipe(z.coerce.number());
 const envelope = z.object({ data: z.array(z.unknown()) });
 const entry = z.object({
     tt: z.object({
@@ -15,16 +17,16 @@ const entry = z.object({
             begin: z.object({
                 beginRoute: z.literal(STRETCH.route),
                 beginLocationName: z.literal(STRETCH.from),
-                beginPostmile: z.coerce.number(),
+                beginPostmile: figure,
             }),
             end: z.object({
                 endLocationName: z.literal(STRETCH.to),
-                endPostmile: z.coerce.number(),
+                endPostmile: figure,
             }),
         }),
         traveltime: z.object({
-            calculatedTraveltime: z.coerce.number(),
-            traveltimeTimestamp: z.object({ traveltimeEpoch: z.coerce.number() }),
+            calculatedTraveltime: figure,
+            traveltimeTimestamp: z.object({ traveltimeEpoch: figure }),
         }),
     }),
 });
@@ -42,7 +44,7 @@ export function parseTraffic(payload: unknown, now: number): number {
     if (!found) throw new FeedError('No traffic entry for the road past the resort');
     const { begin, end } = found.location;
     const { calculatedTraveltime: seconds, traveltimeTimestamp } = found.traveltime;
-    if (now - traveltimeTimestamp.traveltimeEpoch * 1000 > OLDEST_MS) {
+    if (Math.abs(now - traveltimeTimestamp.traveltimeEpoch * 1000) > OLDEST_MS) {
         throw new FeedError('The traffic reading is out of date');
     }
     const mph = (Math.abs(begin.beginPostmile - end.endPostmile) / seconds) * 3600;

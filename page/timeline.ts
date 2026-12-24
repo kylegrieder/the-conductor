@@ -97,7 +97,7 @@ export function describeTime({ snapshot, now, at }: AppState): {
     const { rides, average, traffic } = parkNow(snapshot, now, at);
     const waiting = rides.some(({ kind }) => kind === 'wait' || kind === 'forecast');
     const detail = waiting ? `${when}, average ${Math.round(average)} min` : when;
-    return { clock: clockAt(shown), detail, traffic: trafficNote(traffic) };
+    return { clock: clockAt(shown), detail, traffic: trafficNote(traffic, shown < now) };
 }
 
 export const fireworksAt = (snapshot: ParkSnapshot | undefined, at: number): boolean =>

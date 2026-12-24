@@ -99,10 +99,13 @@ export function applyLive(
 }
 
 export function applyTraffic(state: ParkState, mph: number | null, now: number): ParkState {
-    const known = state.traffic ?? [];
+    const known = [...(state.traffic ?? [])];
+    const [before, latest] = state.spans.slice(-2);
+    // Ride history can fill an outage, but nothing records what the traffic did.
+    if (before && latest?.from === now) known.push([before.to + 1, NOT_OBSERVED]);
     const value = mph ?? NOT_OBSERVED;
-    if (valueAt(known, now) === value) return state;
-    return { ...state, traffic: [...known, [now, value]] };
+    if (valueAt(known, now) !== value) known.push([now, value]);
+    return { ...state, traffic: known };
 }
 
 export function needsBackfill(state: ParkState, now: number): boolean {
