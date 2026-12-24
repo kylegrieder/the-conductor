@@ -1,0 +1,192 @@
+import {
+    BufferGeometry,
+    Color,
+    Float32BufferAttribute,
+    Points,
+    ShaderMaterial,
+    Triangle,
+    Vector2,
+    Vector3,
+    type Object3D,
+} from 'three';
+
+import type { ResortMap } from '../map/types';
+import type { Uniforms } from './materials';
+import { ring, segments, triangles } from './outline';
+import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
+import { between, pick, type Random } from './random';
+import { createZones, type Zones } from './zones';
+
+type Spot = readonly [x: number, z: number];
+
+export interface Walker {
+    readonly from: Spot;
+    readonly to: Spot;
+    readonly downtown: boolean;
+}
+export interface Crowd {
+    readonly object: Object3D;
+    setAmount(parks: number, downtown: number): void;
+    showing(): { readonly parks: number; readonly downtown: number };
+}
+
+const PATH_WIDTH = 0.7;
+const NEAR_RIDE = 11;
+const QUIET = 0.05;
+// The shopping street is broad, but the map has only a thin line down its middle.
+const DOWNTOWN_SHARE = 4;
+
+const inBox =
+    (x0: number, x1: number, z0: number, z1: number) =>
+    (x: number, z: number): boolean =>
+        x >= x0 && x <= x1 && z >= z0 && z <= z1;
+
+// The shopping street runs from the hotels in the west to the plaza between the two park gates.
+export const inDowntown = inBox(-46, -14, -2.5, 5.5);
+const inEsplanade = inBox(-14, 8, -6, 5);
+
+interface Stretch {
+    readonly weight: number;
+    readonly downtown: boolean;
+    walk(random: Random): readonly [Spot, Spot];
+}
+
+function busyness(zones: Zones, x: number, z: number): number {
+    if (inDowntown(x, z)) return DOWNTOWN_SHARE;
+    const busy = inEsplanade(x, z) || zones.nearest(x, z).distance < NEAR_RIDE;
+    return busy ? 1 : QUIET;
+}
+
+function pathStretch(from: Vector2, to: Vector2, zones: Zones): Stretch {
+    const middle = from.clone().lerp(to, 0.5);
+    const along = to.clone().sub(from);
+    const side = new Vector2(-along.y, along.x).normalize();
+    return {
+        weight: along.length() * PATH_WIDTH * busyness(zones, middle.x, middle.y),
+        downtown: inDowntown(middle.x, middle.y),
+        walk(random) {
+            const shift = side.clone().multiplyScalar(between(random, -0.5, 0.5) * PATH_WIDTH);
+            const [a, b] = random() < 0.5 ? [from, to] : [to, from];
+            return [
+                [a.x + shift.x, a.y + shift.y],
+                [b.x + shift.x, b.y + shift.y],
+            ];
+        },
+    };
+}
+
+// Both ends of a walk share a triangle, so the line between them never leaves the plaza.
+function plazaStretch(corners: readonly [Vector2, Vector2, Vector2], zones: Zones): Stretch {
+    const [a, b, c] = corners;
+    const flat = ({ x, y }: Vector2) => new Vector3(x, 0, y);
+    const triangle = new Triangle(flat(a), flat(b), flat(c));
+    const middle = triangle.getMidpoint(new Vector3());
+    const somewhere = (random: Random): Spot => {
+        const [p, q] = [Math.sqrt(random()), random()];
+        const [u, v, w] = [1 - p, p * (1 - q), p * q];
+        return [a.x * u + b.x * v + c.x * w, a.y * u + b.y * v + c.y * w];
+    };
+    return {
+        weight: triangle.getArea() * busyness(zones, middle.x, middle.z),
+        downtown: inDowntown(middle.x, middle.z),
+        walk: (random) => [somewhere(random), somewhere(random)],
+    };
+}
+
+function stretches(map: ResortMap): readonly Stretch[] {
+    const zones = createZones(map);
+    const paths = map.paths.flatMap(segments).map(([from, to]) => pathStretch(from, to, zones));
+    const plazas = map.plazas
+        .flatMap((outline) => triangles(ring(outline)))
+        .map((corners) => plazaStretch(corners, zones));
+    return [...paths, ...plazas];
+}
+
+export function walkers(map: ResortMap, random: Random, count: number): readonly Walker[] {
+    const places = stretches(map);
+    let total = 0;
+    const ends = places.map(({ weight }) => (total += weight));
+    return Array.from({ length: count }, () => {
+        const chosen = random() * total;
+        const place = places[ends.findIndex((end) => end > chosen)] ?? places[0];
+        if (!place) throw new Error('The map has nowhere to walk');
+        const [from, to] = place.walk(random);
+        return { from, to, downtown: place.downtown };
+    });
+}
+
+const VERTEX = `
+attribute vec4 walk, gait;
+attribute vec3 color;
+varying vec3 vColour;
+uniform float time, pointSize;
+uniform vec2 amount;
+${PERSON_LIGHT}
+void main() {
+    float along = fract(gait.x + time * gait.y);
+    vec2 at = mix(walk.xy, walk.zw, along);
+    vec3 world = vec3(at.x, .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
+    vec4 view = modelViewMatrix * vec4(world, 1.);
+    float shown = step(gait.z + .0001, gait.w > .5 ? amount.y : amount.x);
+    // People shrink away at the end of a stretch, so nobody blinks from one end to the other.
+    float size = smoothstep(0., .04, along) * (1. - smoothstep(.96, 1., along));
+    vColour = personLight(color, world);
+    gl_Position = shown > .5 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
+    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, 9.) * size;
+}`;
+
+export function createCrowd(
+    map: ResortMap,
+    uniforms: Uniforms,
+    random: Random,
+    count: number,
+): Crowd {
+    const people = walkers(map, random, count);
+    const gaits = people.map(({ from, to, downtown }) => {
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const speed = between(random, 0.05, 0.12) / Math.max(length, 0.3);
+        return { start: random(), speed, rank: random(), downtown };
+    });
+    const geometry = new BufferGeometry();
+    const put = (name: string, size: number, values: number[]) =>
+        geometry.setAttribute(name, new Float32BufferAttribute(values, size));
+    put(
+        'position',
+        3,
+        people.flatMap(({ from: [x, z] }) => [x, 0.12, z]),
+    );
+    put(
+        'walk',
+        4,
+        people.flatMap(({ from, to }) => [...from, ...to]),
+    );
+    put(
+        'gait',
+        4,
+        gaits.flatMap((g) => [g.start, g.speed, g.rank, Number(g.downtown)]),
+    );
+    put(
+        'color',
+        3,
+        people.flatMap(() => new Color(pick(random, CLOTHES)).toArray()),
+    );
+    const amount = { value: new Vector2() };
+    const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const material = new ShaderMaterial({
+        uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, amount },
+        vertexShader: VERTEX,
+        fragmentShader: PERSON_DOT,
+    });
+    const object = new Points(geometry, material);
+    object.frustumCulled = false;
+    const shown = (downtown: boolean, share: number) =>
+        gaits.filter((gait) => gait.downtown === downtown && gait.rank < share).length;
+    return {
+        object,
+        setAmount: (parks, downtown) => void amount.value.set(parks, downtown),
+        showing: () => ({
+            parks: shown(false, amount.value.x),
+            downtown: shown(true, amount.value.y),
+        }),
+    };
+}

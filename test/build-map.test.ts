@@ -40,6 +40,40 @@ describe('buildMap', () => {
         expect(map.buildings).toEqual([{ height: 2, outline: [0, 0, 4, 0, 4, 4, 0, 4] }]);
     });
 
+    it('keeps a building mapped as a group of outlines, courtyard and all', () => {
+        const hotel: OsmElement = {
+            type: 'relation',
+            id: 3,
+            tags: { type: 'multipolygon', building: 'hotel', height: '17' },
+            members: [
+                { role: 'outer', ref: 31, geometry: square(0, 0, 10) },
+                { role: 'outer', ref: 32, geometry: square(20, 0, 4) },
+                { role: 'inner', ref: 33, geometry: square(3, 3, 2) },
+            ],
+        };
+        const { buildings } = buildMap([...base, hotel], {});
+        expect(buildings).toEqual([
+            {
+                height: 1.7,
+                outline: [0, 0, 10, 0, 10, 10, 0, 10],
+                holes: [[3, 3, 5, 3, 5, 5, 3, 5]],
+            },
+            { height: 1.7, outline: [20, 0, 24, 0, 24, 4, 20, 4] },
+        ]);
+    });
+
+    it('does not draw a building twice when its outline also belongs to a group', () => {
+        const outline = square(0, 0, 10);
+        const group: OsmElement = {
+            type: 'relation',
+            id: 4,
+            tags: { type: 'multipolygon', building: 'yes' },
+            members: [{ role: 'outer', ref: 41, geometry: outline }],
+        };
+        const { buildings } = buildMap([...base, way(41, { building: 'yes' }, outline), group], {});
+        expect(buildings).toHaveLength(1);
+    });
+
     it('keeps a lake island as a hole', () => {
         const lake: OsmElement = {
             type: 'relation',

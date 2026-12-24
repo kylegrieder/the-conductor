@@ -6,7 +6,12 @@ export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 // Every length is in units of 10 m, with x east and z south, and outlines are x, z, x, z.
 export interface ResortMap {
     readonly version: 1;
-    readonly buildings: readonly { readonly height: number; readonly outline: Flat }[];
+    readonly buildings: readonly {
+        readonly height: number;
+        readonly outline: Flat;
+        readonly holes?: readonly Flat[];
+        readonly style?: 'timber';
+    }[];
     readonly water: readonly { readonly outline: Flat; readonly holes: readonly Flat[] }[];
     readonly paths: readonly Flat[];
     readonly plazas: readonly Flat[];

@@ -32,9 +32,14 @@ export function ringCentre(corners: Ring): Vector2 {
     return sum.divideScalar(Math.max(corners.length, 1));
 }
 
-export function triangles(corners: Ring): (readonly [a: Vector2, b: Vector2, c: Vector2])[] {
-    return ShapeUtils.triangulateShape([...corners], []).flatMap(([i = 0, j = 0, k = 0]) => {
-        const [a, b, c] = [corners[i], corners[j], corners[k]];
+export function triangles(
+    corners: Ring,
+    holes: readonly Ring[] = [],
+): (readonly [a: Vector2, b: Vector2, c: Vector2])[] {
+    const inner = holes.map((hole) => [...hole]);
+    const all = [corners, ...holes].flat();
+    return ShapeUtils.triangulateShape([...corners], inner).flatMap(([i = 0, j = 0, k = 0]) => {
+        const [a, b, c] = [all[i], all[j], all[k]];
         return a && b && c ? [[a, b, c] as const] : [];
     });
 }

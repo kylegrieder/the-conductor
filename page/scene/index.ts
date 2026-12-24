@@ -1,10 +1,11 @@
 import { InstancedMesh, Mesh, Points, Scene } from 'three';
 
 import type { ResortMap } from '../map/types';
-import { parkNow, type RideLook } from '../park-now';
+import { parkNow, type ParkNow } from '../park-now';
 import type { AppState, Store } from '../store';
 import { createBuildings } from './buildings';
 import { createColumns } from './columns';
+import { createCrowd } from './crowd';
 import { footings } from './footings';
 import { createGround } from './ground';
 import { createLabels } from './labels';
@@ -40,6 +41,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean) {
     const feet = footings(map, [buildings, landmarks.solid]);
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms, createRandom(11));
+    const crowd = createCrowd(map, uniforms, createRandom(13), small ? 4500 : 13_000);
     scene.add(
         createGround(map, uniforms, random, small),
         buildings,
@@ -47,6 +49,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean) {
         landmarks.object,
         tracks.object,
         queues.object,
+        crowd.object,
         columns.object,
     );
     return {
@@ -54,9 +57,10 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean) {
         uniforms,
         columns,
         lighting: createLighting(scene, uniforms),
-        show(looks: readonly RideLook[]) {
-            columns.show(looks);
-            queues.show(looks);
+        show({ rides, crowd: parks, downtown }: ParkNow) {
+            columns.show(rides);
+            queues.show(rides);
+            crowd.setAmount(parks, downtown);
         },
         move(seconds: number) {
             landmarks.move(seconds);
@@ -116,7 +120,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
 
     function update({ snapshot, now }: AppState): void {
         current = parkNow(snapshot, now);
-        park.show(current.rides);
+        park.show(current);
         labels.show(current.rides);
         labels.measure();
     }

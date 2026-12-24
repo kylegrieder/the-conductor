@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+
+import { contains, ring } from '../page/scene/outline';
+import { queueRing, queueSpots } from '../page/scene/queue-spots';
+import { RESORT } from './map-fixture';
+
+const spots = queueSpots(RESORT);
+const buildings = RESORT.buildings.map(({ outline }) => ring(outline));
+
+describe('queueSpots', () => {
+    it('keeps most of every 45-minute queue outside the buildings', () => {
+        const hidden = RESORT.rides.filter(({ id }) => {
+            const spot = spots.get(id);
+            if (!spot) return true;
+            const figures = Array.from({ length: 45 }, (_, slot) => queueRing(slot));
+            const inside = figures.filter(([dx, dz]) =>
+                buildings.some((outline) => contains(outline, spot[0] + dx, spot[1] + dz)),
+            );
+            return inside.length > 45 * 0.4;
+        });
+        expect(hidden).toEqual([]);
+    });
+
+    it('stays close to the ride', () => {
+        const far = RESORT.rides.filter(({ id, x, z }) => {
+            const [spotX, spotZ] = spots.get(id) ?? [Infinity, Infinity];
+            return Math.hypot(spotX - x, spotZ - z) > 10;
+        });
+        expect(far).toEqual([]);
+    });
+
+    it('leaves a queue at its ride when it is already in the open', () => {
+        const unmoved = RESORT.rides.filter(({ id, x, z }) => {
+            const spot = spots.get(id);
+            return spot?.[0] === x && spot[1] === z;
+        });
+        expect(unmoved.length).toBeGreaterThan(15);
+    });
+});

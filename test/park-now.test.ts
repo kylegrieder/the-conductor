@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lookLabel, parkNow } from '../page/park-now';
+import { downtownCrowd, lookLabel, parkNow } from '../page/park-now';
 import { CLOSED, DOWN, NOT_OBSERVED, OPEN_NO_WAIT, type WeatherHour } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';
@@ -61,6 +61,7 @@ describe('parkNow', () => {
             average: 0,
             openShare: 1,
             crowd: 0,
+            downtown: 0,
             lamps: 1,
             cloud: 0,
         });
@@ -90,5 +91,24 @@ describe('lookLabel', () => {
         [{ id: 'a', kind: 'unknown' }, ''],
     ] as const)('words %o as "%s"', (look, label) => {
         expect(lookLabel(look)).toBe(label);
+    });
+});
+
+describe('downtownCrowd', () => {
+    const at = (time: string) => Date.parse(`2026-12-23T${time}:00-08:00`);
+
+    it('follows the time of day in Anaheim', () => {
+        expect(downtownCrowd(at('04:00'), 1)).toBe(0);
+        expect(downtownCrowd(at('19:00'), 1)).toBe(1);
+        expect(downtownCrowd(at('10:00'), 1)).toBeLessThan(downtownCrowd(at('13:00'), 1));
+    });
+
+    it('grows with the crowd in the parks but does not need one', () => {
+        expect(downtownCrowd(at('19:00'), 0)).toBe(0.5);
+    });
+
+    it('stays empty when nothing is known about the parks', () => {
+        expect(parkNow(undefined, at('19:00')).downtown).toBe(0);
+        expect(parkNow(withSamples(CLOSED), NOW).crowd).toBe(0);
     });
 });
