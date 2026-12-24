@@ -2,6 +2,7 @@ import type { Flat, PropKind, ResortMap } from '../map/types';
 import { dryLand } from './dry-land';
 import { villageFootprints } from './fantasyland';
 import { circle, contains, extent, ring, segments, type Ring } from './outline';
+import { peopleMoverPylons } from './tomorrowland';
 
 type Spot = readonly [x: number, z: number];
 
@@ -78,13 +79,15 @@ const RIDE_RADIUS: Readonly<Partial<Record<PropKind, number>>> = {
     astro: 1.2,
     autopia: 1,
     observatron: 0.7,
-    launchbay: 3,
+    // Reaches past the wall to its tall white fin.
+    launchbay: 3.2,
 };
 
 function footprints(map: ResortMap): readonly Footprint[] {
     return [
         ...map.buildings,
         ...villageFootprints().map((outline) => ({ outline, holes: [] })),
+        ...peopleMoverPylons(map).map(([x, z]) => ({ outline: circle(x, z, 0.16), holes: [] })),
         ...map.mesas.map(({ outline }) => ({ outline, holes: [] })),
         ...map.props.flatMap(({ kind, x, z }) => {
             const radius = RIDE_RADIUS[kind];

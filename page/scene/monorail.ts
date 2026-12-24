@@ -17,7 +17,7 @@ import {
 import type { ResortMap } from '../map/types';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
-import { points } from './outline';
+import { edgeDistance, points, ring } from './outline';
 import { createPieces } from './pieces';
 import { sweep } from './sweep';
 
@@ -70,19 +70,24 @@ function fleet({ geometry, material }: Mesh, count: number, name: string): Insta
     return mesh;
 }
 
-function createBeam(curve: CatmullRomCurve3, uniforms: Uniforms): Object3D {
+function createBeam(curve: CatmullRomCurve3, map: ResortMap, uniforms: Uniforms): Object3D {
     const length = curve.getLength();
     const beam = build(uniforms, (put) =>
         put(sweep(curve, Math.ceil(length / 0.3), 0.09, 0.14), '#d9d6cc', [0, 0, 0]),
     );
     const count = Math.floor(length / POST_GAP);
+    const track = map.peoplemover.map(ring);
+    // The beam can span the gap where a post would stand in the PeopleMover's track.
+    const clear = ({ x, z }: Vector3) => track.every((line) => edgeDistance(line, x, z) > 0.3);
     const posts = instanced(
         new CylinderGeometry(0.1, 0.055, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0),
         litMaterial(uniforms, { surface: 'plain', colour: '#c6cfcb' }),
-        Array.from({ length: count }, (_, i) => curve.getPointAt(i / count)).map(({ x, z }) => ({
-            at: [x, 0, z],
-            size: [1, BEAM_HEIGHT - 0.06, 1],
-        })),
+        Array.from({ length: count }, (_, i) => curve.getPointAt(i / count))
+            .filter(clear)
+            .map(({ x, z }) => ({
+                at: [x, 0, z],
+                size: [1, BEAM_HEIGHT - 0.06, 1],
+            })),
     );
     return new Group().add(beam, posts);
 }
@@ -92,8 +97,8 @@ export interface Monorail {
     move(seconds: number): void;
 }
 
-export function createMonorail({ monorail }: ResortMap, uniforms: Uniforms): Monorail {
-    const [line = []] = monorail;
+export function createMonorail(map: ResortMap, uniforms: Uniforms): Monorail {
+    const [line = []] = map.monorail;
     // A closed curve joins its own ends, so the repeated last point would make a kink.
     const corners = points(line)
         .slice(0, -1)
@@ -132,5 +137,5 @@ export function createMonorail({ monorail }: ResortMap, uniforms: Uniforms): Mon
         for (const mesh of [bodies, trim, noses]) mesh.instanceMatrix.needsUpdate = true;
     }
     move(0);
-    return { object: new Group().add(createBeam(curve, uniforms), bodies, trim, noses), move };
+    return { object: new Group().add(createBeam(curve, map, uniforms), bodies, trim, noses), move };
 }

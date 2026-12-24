@@ -115,6 +115,7 @@ function paintSpeckles(brush: Brush, count: number, random: Random): void {
 export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
     const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
     const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
+        fill(brush, AUTOPIA, '#a3a39d');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
         map.parking.forEach((outline) => paintParking(brush, outline));
         map.paths.forEach((path) => stroke(brush, path, 0.62, paving(path)));
@@ -122,7 +123,6 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             fill(brush, plaza, paving(plaza));
             stroke(brush, plaza, 0.12, paving(plaza));
         }
-        fill(brush, AUTOPIA, '#a3a39d');
         map.green.forEach(({ kind, outline }, i) => {
             const shades = GREENS[kind];
             fill(brush, outline, shades[i % shades.length] ?? '#5f8a3a');

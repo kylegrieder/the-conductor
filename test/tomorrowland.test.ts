@@ -125,6 +125,71 @@ describe('Tomorrowland’s landmarks', () => {
         expect(new Box3().setFromObject(object).min.y).toBeGreaterThan(0.1);
     });
 
+    it('flies the Astro Orbitor’s rockets nose first', () => {
+        const { object, move } = createAstroRockets(uniforms);
+        const gold = new Color('#d9a636');
+        const position = object.geometry.getAttribute('position');
+        const colour = object.geometry.getAttribute('color');
+        // Wide enough for the first rocket's nose, but not for its neighbour's.
+        const nose = Array.from({ length: position.count }, (_, i) => i)
+            .filter((i) => Math.abs(colour.getX(i) - gold.r) < 0.01)
+            .map((i) => new Vector3().fromBufferAttribute(position, i))
+            .filter(({ x, z }) => z > 0.6 && Math.abs(x) < 0.19)
+            .reduce((far, at) => (Math.abs(at.x) > Math.abs(far.x) ? at : far), new Vector3());
+        move(0.01);
+        object.updateMatrixWorld(true);
+        const moved = new Vector3(0, 0, 0.7).applyMatrix4(object.matrixWorld);
+        expect(Math.sign(moved.x)).toBe(Math.sign(nose.x));
+    });
+
+    it('raises Star Tours’ blue fin in front of its building', () => {
+        const blue = new Color('#5a6a9a');
+        const position = land.geometry.getAttribute('position');
+        const colour = land.geometry.getAttribute('color');
+        const fin = Array.from({ length: position.count }, (_, i) => i).filter(
+            (i) => Math.abs(colour.getX(i) - blue.r) + Math.abs(colour.getZ(i) - blue.b) < 0.005,
+        );
+        expect(fin.length).toBeGreaterThan(0);
+        const buried = fin.filter((i) => blocksAt(position.getX(i), position.getZ(i)).length > 0);
+        expect(buried).toEqual([]);
+    });
+
+    it('draws nothing in the way of the PeopleMover’s track', () => {
+        const along = RESORT.peoplemover.flatMap(segments).flatMap(([from, to]) => {
+            const count = Math.ceil(from.distanceTo(to) / 0.2);
+            return Array.from({ length: count }, (_, i) => from.clone().lerp(to, i / count));
+        });
+        const inTheWay = along.filter(({ x, y }) => {
+            const above = hits(land, new Vector3(x, 0.85, y), new Vector3(0, -1, 0), 0.8);
+            return (above[0]?.point.y ?? 0) > 0.78;
+        });
+        expect(inTheWay.map(({ x, y }) => [x, y])).toEqual([]);
+        const posts = new Color('#232f5e');
+        const position = land.geometry.getAttribute('position');
+        const colour = land.geometry.getAttribute('color');
+        const through = Array.from({ length: position.count }, (_, i) => i).filter(
+            (i) =>
+                Math.abs(colour.getX(i) - posts.r) + Math.abs(colour.getZ(i) - posts.b) < 0.005 &&
+                position.getY(i) < 0.6 &&
+                along.some(
+                    ({ x, y }) => Math.hypot(position.getX(i) - x, position.getZ(i) - y) < 0.24,
+                ),
+        );
+        expect(through).toEqual([]);
+    });
+
+    it('draws Space Mountain’s building without the parts inside it', () => {
+        const [base] = RESORT.buildings.filter(({ style }) => style === 'spaceport');
+        if (!base) throw new Error('No spaceport');
+        const within = RESORT.buildings.filter(
+            ({ outline, height, style }) =>
+                style !== 'spaceport' &&
+                height < 1 &&
+                points(outline).every(({ x, y }) => contains(ring(base.outline), x, y)),
+        );
+        expect(within).toEqual([]);
+    });
+
     it('lifts the Observatron’s dishes above the track', () => {
         const props = createProps({ ...RESORT, props: [only('observatron')] }, uniforms);
         const { max } = new Box3().setFromObject(props);

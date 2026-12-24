@@ -45,22 +45,36 @@ function slab(outline: Flat, thickness: number): BufferGeometry {
     return plate.rotateX(-Math.PI / 2);
 }
 
+const trackCurve = (line: Flat): CatmullRomCurve3 =>
+    new CatmullRomCurve3(
+        points(line).map(({ x, y }) => new Vector3(x, DECK_HEIGHT, y)),
+        false,
+        'centripetal',
+    );
+
+export function peopleMoverPylons({ peoplemover }: ResortMap): readonly Spot[] {
+    return peoplemover.flatMap((line) => {
+        const curve = trackCurve(line);
+        const count = Math.floor(curve.getLength() / 1.5);
+        return Array.from({ length: count + 1 }, (_, i): Spot => {
+            const { x, z } = curve.getPointAt((i + 0.5) / (count + 1));
+            return [x, z];
+        });
+    });
+}
+
 // The PeopleMover closed in 1995, but its track still crosses the land.
-function addPeopleMover(put: Put, lines: readonly Flat[]): void {
-    for (const line of lines) {
-        const corners = points(line).map(({ x, y }) => new Vector3(x, DECK_HEIGHT, y));
-        const curve = new CatmullRomCurve3(corners, false, 'centripetal');
-        const length = curve.getLength();
-        const steps = Math.ceil(length / 0.35);
+function addPeopleMover(put: Put, map: ResortMap): void {
+    for (const line of map.peoplemover) {
+        const curve = trackCurve(line);
+        const steps = Math.ceil(curve.getLength() / 0.35);
         put(sweep(curve, steps, 0.42, 0.08), '#d5d3cc', [0, 0, 0]);
         put(sweep(curve, steps, 0.46, 0.03), '#b99a5a', [0, 0, 0]);
         put(sweep(curve, steps, 0.05, 0.03), '#77787a', [0, 0.05, 0]);
-        const count = Math.floor(length / 1.5);
-        for (let i = 0; i <= count; i++) {
-            const { x, z } = curve.getPointAt((i + 0.5) / (count + 1));
-            const pylon = new CylinderGeometry(0.13, 0.05, DECK_HEIGHT - 0.04, 6);
-            put(pylon, WHITE, [x, (DECK_HEIGHT - 0.04) / 2, z]);
-        }
+    }
+    for (const [x, z] of peopleMoverPylons(map)) {
+        const pylon = new CylinderGeometry(0.13, 0.05, DECK_HEIGHT - 0.04, 6);
+        put(pylon, WHITE, [x, (DECK_HEIGHT - 0.04) / 2, z]);
     }
 }
 
@@ -195,7 +209,7 @@ function addEntrance(pieces: Pieces): void {
     addShimmeringWall(put, [7.62, -30.88], [8.85, -29.4]);
     MURALS.forEach((mural) => addMural(put, mural));
     addBuzzTower(pieces.group(9, -34.35, 1, { turn: -0.7 }));
-    addStarToursFin(pieces.group(9.35, -32.55, 1, { turn: -0.75 }));
+    addStarToursFin(pieces.group(9.42, -32.67, 1, { turn: -2.423 }));
     // The land's name hangs from the track on both sides.
     for (const z of [-34.55, -32.15]) {
         put(new BoxGeometry(0.05, 0.16, 0.8), '#edede6', [7.06, 0.7, z]);
@@ -285,8 +299,6 @@ function addPizzaPlanet(put: Put): void {
     ] as const) {
         put(new SphereGeometry(0.085, 8, 6), colour, [x, 0.96, 0.1]);
     }
-    addUmbrella(put, -1.1, 0.9, ORANGE);
-    addUmbrella(put, 0.95, 0.8, '#7cc04a');
 }
 
 // The splayed white pylon at the way in to Space Mountain.
@@ -317,7 +329,11 @@ function addMonorailStation(put: Put): void {
         put(new BoxGeometry(length, 0.02, 0.015), '#d8d8dc', [0, floor + 0.17, side * 0.59]);
         for (let i = 0; i < 6; i++) {
             const x = -length / 2 + 0.2 + (i * (length - 0.4)) / 5;
-            put(new CylinderGeometry(0.03, 0.03, 1.8, 6), NAVY, [x, 0.9, side * 0.52]);
+            // The old PeopleMover track runs right under the south platform.
+            const foot = side > 0 ? floor : 0;
+            const post = new CylinderGeometry(0.03, 0.03, 1.8 - foot, 6);
+            put(post, NAVY, [x, (1.8 + foot) / 2, side * 0.52]);
+            if (side > 0) put(new BoxGeometry(0.05, 0.05, 1.2), NAVY, [x, floor - 0.06, 0]);
         }
     }
     const folds = 10;
@@ -382,10 +398,13 @@ function addLagoon(pieces: Pieces): void {
 export function createTomorrowland(map: ResortMap, uniforms: Uniforms): Mesh {
     const pieces = createPieces();
     const put = pieces.group(0, 0);
-    addPeopleMover(put, map.peoplemover);
+    addPeopleMover(put, map);
     addEntrance(pieces);
     addGrill(put);
-    addPizzaPlanet(pieces.group(19.86, -29.02, 1, { turn: Math.PI + 0.25 }));
+    // Raised, so that the PeopleMover's track passes under it.
+    addPizzaPlanet(pieces.group(19.86, -29.02, 1, { turn: Math.PI + 0.25, base: 0.23 }));
+    addUmbrella(put, 21.15, -29.62, ORANGE);
+    addUmbrella(put, 19.1, -30.05, '#7cc04a');
     addSpacePylon(pieces.group(17.2, -28.2, 1, { turn: Math.PI - 0.3 }));
     addMonorailStation(pieces.group(STATION.x, STATION.z, 1, { turn: STATION.turn }));
     addLagoon(pieces);

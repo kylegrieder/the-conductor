@@ -109,12 +109,14 @@ export function launchbay(put: Put): void {
     put(new CylinderGeometry(3.01, 3.01, 0.03, 64, 1, true), red, [0, 1.31, 0]);
     put(new CylinderGeometry(0.5, 2.85, 0.24, 48), '#d9ceb0', [0, 1.5, 0]);
     put(new CylinderGeometry(0.5, 0.55, 0.1, 24), silver, [0, 1.66, 0]);
-    around(24, (angle) => {
+    around(24, (angle, i) => {
         const [x, z] = [Math.sin(angle), Math.cos(angle)];
         put(new BoxGeometry(0.03, 0.03, 2.36), '#bfb292', [x * 1.68, 1.505, z * 1.68], (seam) => {
             seam.rotation.order = 'YXZ';
             seam.rotation.set(0.102, angle, 0);
         });
+        // The western rib would stick out through the fin.
+        if (i === 18) return;
         put(new BoxGeometry(0.05, 0.06, 0.74), silver, [x * 2.72, 1.12, z * 2.72], (rib) => {
             rib.rotation.order = 'YXZ';
             rib.rotation.set(-0.5, angle, 0);

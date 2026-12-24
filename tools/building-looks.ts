@@ -79,6 +79,10 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     371961449,
     // The Galactic Grill's roofs and stage, the monorail station, and the ramp to its dock
     203536035, 146334830, 146334834, 288608886, 191893874, 191893876, 191893878, 316758022,
+    // The cover over the PeopleMover's track by Alien Pizza Planet
+    168832911,
+    // Inner parts of the building Space Mountain shares with the Magic Eye Theater
+    122193481, 122744354, 122744355, 122744356, 122744357, 122744358, 122744359, 135566807,
     // Another outline and inner parts of Launch Bay, and of Autopia's station
     30658951, 168833461, 168833462, 168833465,
 ]);

@@ -10,6 +10,7 @@ import {
     queueSpots,
     standingRoom,
 } from '../page/scene/queue-spots';
+import { peopleMoverPylons } from '../page/scene/tomorrowland';
 import { RESORT } from './map-fixture';
 
 const spots = queueSpots(RESORT);
@@ -59,6 +60,14 @@ describe('queueSpots', () => {
             people.some(([px, pz]) =>
                 spinning.some(({ x, z }) => Math.hypot(px - x, pz - z) < 1.1),
             ),
+        );
+        expect(inside.map(({ id }) => id)).toEqual([]);
+    });
+
+    it('keeps people out of the PeopleMover’s pylons', () => {
+        const pylons = peopleMoverPylons(RESORT);
+        const inside = lines.filter(({ people }) =>
+            people.some(([px, pz]) => pylons.some(([x, z]) => Math.hypot(px - x, pz - z) < 0.12)),
         );
         expect(inside.map(({ id }) => id)).toEqual([]);
     });

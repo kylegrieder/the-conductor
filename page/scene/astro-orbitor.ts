@@ -4,6 +4,7 @@ import {
     CylinderGeometry,
     SphereGeometry,
     TorusGeometry,
+    type Mesh,
     type Object3D,
 } from 'three';
 
@@ -11,7 +12,6 @@ import type { Uniforms } from './materials';
 import { around, createPieces, type Put } from './pieces';
 
 const [SILVER, GOLD, BLUE, POST] = ['#b9bcc2', '#d39a2c', '#2e3f9a', '#8e2030'];
-export const ASTRO_RADIUS = 0.85;
 const ROCKETS = 12;
 const SPIN = 0.35;
 
@@ -57,7 +57,7 @@ export function astro(put: Put): void {
 }
 
 export interface AstroRockets {
-    readonly object: Object3D;
+    readonly object: Mesh;
     move(seconds: number): void;
 }
 
@@ -77,7 +77,7 @@ export function createAstroRockets(uniforms: Uniforms): AstroRockets {
     // The shadows are drawn less often than the rockets move.
     object.castShadow = false;
     const move = (seconds: number) => {
-        object.rotation.y = seconds * SPIN;
+        object.rotation.y = -seconds * SPIN;
     };
     return { object, move };
 }
