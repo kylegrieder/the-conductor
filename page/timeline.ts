@@ -1,6 +1,7 @@
 import { STEP_MS, type ParkSnapshot } from '../shared/contract';
 import { parkNow } from '../shared/park-now';
 import { calendarDay, clockAt, laterToday } from '../shared/ride-rows';
+import { trafficNote } from '../shared/traffic';
 import type { AppState } from './store';
 
 export const STEPS_BACK = 288;
@@ -88,14 +89,15 @@ export function marksFor(
 export function describeTime({ snapshot, now, at }: AppState): {
     readonly clock: string;
     readonly detail: string;
+    readonly traffic: string;
 } {
     const shown = at ?? now;
     const past = calendarDay(shown) === calendarDay(now) ? 'Earlier today' : 'Yesterday';
     const when = at === undefined ? 'Now' : at > now ? 'Forecast' : past;
-    const { rides, average } = parkNow(snapshot, now, at);
+    const { rides, average, traffic } = parkNow(snapshot, now, at);
     const waiting = rides.some(({ kind }) => kind === 'wait' || kind === 'forecast');
     const detail = waiting ? `${when}, average ${Math.round(average)} min` : when;
-    return { clock: clockAt(shown), detail };
+    return { clock: clockAt(shown), detail, traffic: trafficNote(traffic) };
 }
 
 export const fireworksAt = (snapshot: ParkSnapshot | undefined, at: number): boolean =>

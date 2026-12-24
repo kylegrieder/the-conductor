@@ -52,6 +52,6 @@ Each pull request gets a comment linking a preview of its page, which uses the l
 
 ## Credits
 
-[Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](page/map/LICENSE.md).
+[Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Freeway speeds by [Caltrans](https://cwwp2.dot.ca.gov/). Hourly traffic shares by the [Federal Highway Administration](https://www.fhwa.dot.gov/policyinformation/pubs/our_nations_highways_2026/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](page/map/LICENSE.md).
 
 Unofficial. Not affiliated with Disney.

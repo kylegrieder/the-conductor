@@ -100,13 +100,17 @@ describe('averages', () => {
 
 describe('describeTime', () => {
     it('says plainly what is measured and what is forecast', () => {
-        expect(describeTime(state())).toEqual({ clock: '2:00 pm', detail: 'Now, average 40 min' });
-        expect(describeTime(state({ at: NOW - 20 * HOUR }))).toEqual({
+        expect(describeTime(state())).toMatchObject({
+            clock: '2:00 pm',
+            detail: 'Now, average 40 min',
+        });
+        expect(describeTime(state({ at: NOW - 20 * HOUR }))).toMatchObject({
             clock: '6:00 pm',
             detail: 'Yesterday, average 20 min',
         });
         expect(describeTime(state({ at: NOW + HOUR })).detail).toBe('Forecast, average 30 min');
         expect(describeTime({ ...state(), snapshot: undefined }).detail).toBe('Now');
+        expect(describeTime(state()).traffic).toContain('typical');
     });
 });
 

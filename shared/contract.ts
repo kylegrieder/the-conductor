@@ -50,4 +50,6 @@ export interface ParkSnapshot {
     readonly shows: readonly Show[];
     readonly weather: readonly WeatherHour[];
     readonly forecast: readonly RideForecast[];
+    // Miles an hour on the I-5 past the resort, missing from snapshots saved before it was read.
+    readonly traffic?: readonly number[];
 }

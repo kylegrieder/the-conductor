@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { downtownCrowd, lookLabel, parkNow } from '../shared/park-now';
 import { CLOSED, DOWN, NOT_OBSERVED, OPEN_NO_WAIT, type WeatherHour } from '../shared/contract';
 import { RIDES } from '../shared/rides';
+import { trafficAt } from '../shared/traffic';
 import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';
 
 const HOUR = 3_600_000;
@@ -66,6 +67,7 @@ describe('parkNow', () => {
 
     it('keeps the lamps on when nothing is known', () => {
         expect(parkNow(undefined, NOW)).toEqual({
+            traffic: trafficAt(NOW),
             rides: [],
             average: 0,
             openShare: 1,

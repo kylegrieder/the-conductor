@@ -7,6 +7,7 @@ export interface LevelSettings {
     readonly shadowSize: number;
     readonly plantShare: number;
     readonly people: number;
+    readonly cars: number;
     readonly glow: boolean;
 }
 
@@ -17,6 +18,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         shadowSize: 4096,
         plantShare: 1,
         people: 13_000,
+        cars: 900,
         glow: true,
     },
     medium: {
@@ -25,6 +27,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         shadowSize: 2048,
         plantShare: 0.7,
         people: 7000,
+        cars: 600,
         glow: true,
     },
     low: {
@@ -33,6 +36,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         shadowSize: 1024,
         plantShare: 0.35,
         people: 3000,
+        cars: 250,
         glow: false,
     },
     lowest: {
@@ -41,6 +45,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         shadowSize: 1024,
         plantShare: 0.15,
         people: 1200,
+        cars: 80,
         glow: false,
     },
 };

@@ -14,6 +14,7 @@ const WEATHER =
     'https://api.open-meteo.com/v1/forecast?latitude=33.81&longitude=-117.92' +
     '&hourly=temperature_2m,cloud_cover,precipitation&temperature_unit=fahrenheit' +
     '&timeformat=unixtime&past_days=1&forecast_days=2';
+const TRAFFIC = 'https://cwwp2.dot.ca.gov/data/d12/tt/ttStatusD12.json';
 const TIMEOUT_MS = 10_000;
 
 const coverage = z.object({
@@ -25,6 +26,7 @@ export interface FeedClient {
     history(park: Park, date: string): Promise<unknown>;
     knownGaps(park: Park): Promise<readonly Span[]>;
     weather(): Promise<unknown>;
+    traffic(): Promise<unknown>;
 }
 
 export function createFeedClient(fetcher: typeof fetch = fetch): FeedClient {
@@ -44,6 +46,7 @@ export function createFeedClient(fetcher: typeof fetch = fetch): FeedClient {
         live: (park) => read(`${THEMEPARKS}/${PARK_IDS[park]}/live`),
         history: (park, date) => read(`${THEMEPARKS}/${PARK_IDS[park]}/history?date=${date}`),
         weather: () => read(WEATHER),
+        traffic: () => read(TRAFFIC),
         async knownGaps(park) {
             const payload = await read(`${THEMEPARKS}/${PARK_IDS[park]}/history/coverage`);
             const parsed = coverage.safeParse(payload);

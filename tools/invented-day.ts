@@ -54,6 +54,9 @@ function weather(now: number): WeatherHour[] {
     }));
 }
 
+// Slow at the evening rush, like the real road.
+const mph = (hour: number) => (hour >= 15 && hour < 19 ? 24 : 58);
+
 export function inventedDay(now: number): ParkSnapshot {
     const end = Math.floor(now / STEP_MS) * STEP_MS;
     const hours = Array.from({ length: SAMPLES }, (_, i) =>
@@ -69,6 +72,7 @@ export function inventedDay(now: number): ParkSnapshot {
             .filter((at) => parkHour(at) === FIREWORKS_HOUR)
             .map((at) => ({ name: 'Invented fireworks', park: 'dl', at, kind: 'fireworks' })),
         weather: weather(now),
+        traffic: hours.map(mph),
         forecast: RIDES.map(({ id }, ride) => ({ id, points: forecast(ride, now) })),
     };
 }

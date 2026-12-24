@@ -8,6 +8,7 @@ import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
 import { createBuildings } from './buildings';
 import { rideView, viewOf } from './camera';
+import { createCars } from './cars';
 import { createColumns } from './columns';
 import { createCrowd } from './crowd';
 import { createFireworks } from './fireworks';
@@ -27,6 +28,7 @@ import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
 import { createRoute } from './route';
+import { createStreets } from './streets';
 import { createStillness } from './stillness';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
@@ -61,12 +63,15 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const queues = createQueues(map, uniforms, createRandom(11));
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
     const ground = createGround(map, uniforms, random, small);
+    const cars = createCars(map, uniforms, createRandom(23));
     const planting = createPlanting(map, uniforms, random);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
     const lighting = createLighting(scene, uniforms);
     scene.add(
         ground,
+        createStreets(map, uniforms),
+        cars.object,
         buildings,
         planting.object,
         landmarks.object,
@@ -82,19 +87,22 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         uniforms,
         columns,
         fireworks,
+        cars,
         lighting,
         route,
         feet,
-        setDetail({ shadowSize, plantShare, people: limit }: LevelSettings) {
+        setDetail({ shadowSize, plantShare, people, cars: most }: LevelSettings) {
             lighting.setShadowSize(shadowSize);
             planting.setShare(plantShare);
-            crowd.setLimit(limit);
+            crowd.setLimit(people);
+            cars.setLimit(most);
         },
-        show({ rides, crowds, downtown }: ParkNow) {
+        show({ rides, crowds, downtown, traffic }: ParkNow) {
             columns.show(rides);
             queues.show(rides);
             const gates = Math.max(crowds.dl, crowds.dca);
             crowd.setAmount({ ...crowds, gates, downtown });
+            cars.setTraffic(traffic);
         },
         move(seconds: number) {
             landmarks.move(seconds);
@@ -216,6 +224,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
         if (!calm) {
             uniforms.time.value += step;
+            park.cars.move(step);
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
         if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, shown.at ?? Date.now()));

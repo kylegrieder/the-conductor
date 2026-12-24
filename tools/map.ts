@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { RIDES } from '../shared/rides';
 import { buildMap, type OsmElement } from './build-map';
+import { buildStreets } from './build-streets';
 import { EXTRA_PROPS } from './building-looks';
 import { project } from './map-geometry';
 
@@ -26,6 +27,11 @@ const QUERY = `[out:json][timeout:60];(${[
 ]
     .map((kind) => `${kind}(${BOX});`)
     .join('')});out geom;`;
+const STREETS_DOWNLOAD = 'samples/streets.json';
+// Wider than the resort, so cars drive in from beyond the haze.
+const STREETS_QUERY =
+    '[out:json][timeout:60];way[highway~"^(motorway|trunk|primary|secondary|tertiary)$"]' +
+    '(33.7985,-117.9290,33.8180,-117.9080);out tags geom;';
 const DISNEYLAND_RESORT = 'bfc89fd6-314d-44b4-b89e-df1a89cf991e';
 
 async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
@@ -35,13 +41,13 @@ async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
     return response.json();
 }
 
-async function download(): Promise<void> {
+async function download(query: string, file: string): Promise<void> {
     const data = await getJson('https://overpass-api.de/api/interpreter', {
         method: 'POST',
-        body: new URLSearchParams({ data: QUERY }),
+        body: new URLSearchParams({ data: query }),
     });
     await mkdir('samples', { recursive: true });
-    await writeFile(DOWNLOAD, JSON.stringify(data));
+    await writeFile(file, JSON.stringify(data));
 }
 
 interface FeedPlace {
@@ -64,12 +70,20 @@ async function compare(rides: ReturnType<typeof buildMap>['rides']): Promise<voi
     }
 }
 
-if (process.argv.includes('--fetch')) await download();
-const { elements } = JSON.parse(await readFile(DOWNLOAD, 'utf8')) as {
-    readonly elements: readonly OsmElement[];
-};
-const mapped = buildMap(elements, RIDE_PLACES);
-const map = { ...mapped, props: [...mapped.props, ...EXTRA_PROPS] };
+async function read(file: string): Promise<readonly OsmElement[]> {
+    const { elements } = JSON.parse(await readFile(file, 'utf8')) as {
+        readonly elements: readonly OsmElement[];
+    };
+    return elements;
+}
+
+if (process.argv.includes('--fetch')) {
+    await download(QUERY, DOWNLOAD);
+    await download(STREETS_QUERY, STREETS_DOWNLOAD);
+}
+const mapped = buildMap(await read(DOWNLOAD), RIDE_PLACES);
+const streets = buildStreets(await read(STREETS_DOWNLOAD));
+const map = { ...mapped, streets, props: [...mapped.props, ...EXTRA_PROPS] };
 await writeFile('page/map/resort.json', `${JSON.stringify(map)}\n`);
 process.stdout.write(`${map.buildings.length} buildings, ${map.trees.length / 2} trees\n`);
 if (process.argv.includes('--check')) await compare(map.rides);

@@ -118,21 +118,47 @@ const LAMPLIGHT = `
 totalEmissiveRadiance += diffuseColor.rgb * texture2D(lampMap, mapUv).rgb * inside * night
     * (.08 + .92 * lamps) * 1.5 * exp(-max(vWorld.y, 0.) * .8);`;
 
-export type Surface = 'ground' | 'leaf' | 'wall' | 'plain';
+// Painted lines, from each point's place across the road, along it, and the number of lanes.
+// Two-way roads have a negative number of lanes.
+const ROAD = `
+float lanes = abs(vWall.z), wide = max(fwidth(vWall.x), 1e-4);
+float far = 1. - smoothstep(.1, .5, wide);
+float lane = abs(vWall.x - floor(vWall.x + .5));
+float dash = step(fract(vWall.y / 1.2), .36);
+float between = step(.5, vWall.x) * step(vWall.x, lanes - .5);
+float middle = vWall.z < 0. ? 1. - smoothstep(.1, .1 + wide, abs(vWall.x - lanes * .5)) : 0.;
+float side = 1. - smoothstep(.05, .05 + wide, min(vWall.x, lanes - vWall.x) - .04);
+float paint = (1. - smoothstep(.04, .04 + wide, lane)) * dash * between * (1. - middle);
+diffuseColor.rgb *= .85 + .3 * noise(vWorld.xz * 3.);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62), max(paint, side * .6) * far);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .42, .06), middle * far);`;
+
+// Lamps are numbered 1 at the front and 2 at the back.
+const CAR = `
+if (vWall.x > .5) {
+    diffuseColor.rgb = vWall.x < 1.5 ? vec3(.9) : vec3(.35, .01, .01);
+    totalEmissiveRadiance += (vWall.x < 1.5 ? vec3(1., .86, .6) : vec3(1., .04, .02)) * night * 2.4;
+}`;
+
+export type Surface = 'ground' | 'leaf' | 'wall' | 'plain' | 'road' | 'car';
 const SURFACES: Readonly<Record<Surface, string>> = {
     ground: GROUND,
     leaf: LEAF,
     wall: WALL,
     plain: '',
+    road: ROAD,
+    car: CAR,
 };
+// These need extra facts about each point, carried in the attribute named "wall".
+const DETAILED: ReadonlySet<Surface> = new Set(['wall', 'road', 'car']);
 
-function vertexShader(source: string, isWall: boolean): string {
+function vertexShader(source: string, detailed: boolean): string {
     return source
         .replace(
             '#include <common>',
             `#include <common>
             varying vec3 vWorld;
-            ${isWall ? 'attribute vec3 wall; varying vec3 vWall;' : ''}`,
+            ${detailed ? 'attribute vec3 wall; varying vec3 vWall;' : ''}`,
         )
         .replace(
             '#include <project_vertex>',
@@ -142,7 +168,7 @@ function vertexShader(source: string, isWall: boolean): string {
                 worldPoint = instanceMatrix * worldPoint;
             #endif
             vWorld = (modelMatrix * worldPoint).xyz;
-            ${isWall ? 'vWall = wall;' : ''}`,
+            ${detailed ? 'vWall = wall;' : ''}`,
         );
 }
 
@@ -152,7 +178,7 @@ function fragmentShader(source: string, surface: Surface): string {
             '#include <common>',
             `#include <common>
             varying vec3 vWorld;
-            ${surface === 'wall' ? 'varying vec3 vWall;' : ''}
+            ${DETAILED.has(surface) ? 'varying vec3 vWall;' : ''}
             uniform sampler2D groundMap, lampMap, shadeMap;
             uniform float night, lamps;
             ${NOISE}`,
@@ -182,7 +208,7 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
     const { groundMap, lampMap, shadeMap, night, lamps } = uniforms;
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, { groundMap, lampMap, shadeMap, night, lamps });
-        shader.vertexShader = vertexShader(shader.vertexShader, surface === 'wall');
+        shader.vertexShader = vertexShader(shader.vertexShader, DETAILED.has(surface));
         shader.fragmentShader = fragmentShader(shader.fragmentShader, surface);
     };
     // Three.js would otherwise share one compiled shader between surfaces.

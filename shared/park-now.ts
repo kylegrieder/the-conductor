@@ -12,6 +12,7 @@ import {
 } from './contract';
 import { RIDES } from './rides';
 import { isWait, STALE_MS } from './ride-rows';
+import { trafficAt, type Traffic } from './traffic';
 
 export type RideLook = { readonly id: string } & (
     | { readonly kind: 'wait' | 'forecast'; readonly minutes: number }
@@ -27,6 +28,7 @@ export interface ParkNow {
     readonly downtown: number;
     readonly lamps: number;
     readonly cloud: number;
+    readonly traffic: Traffic;
 }
 
 const clock = new Intl.DateTimeFormat('en-US', {
@@ -132,6 +134,12 @@ function summary(rides: readonly RideLook[]) {
     return { average, openShare, crowd, lamps, known: known.length > 0 };
 }
 
+function trafficNow(snapshot: ParkSnapshot | undefined, now: number, at: number): Traffic {
+    if (!snapshot?.traffic || at > now) return trafficAt(at);
+    const mph = sampleAt(snapshot, snapshot.traffic, at, at === now);
+    return trafficAt(at, mph > 0 ? mph : undefined);
+}
+
 export function parkNow(
     snapshot: ParkSnapshot | undefined,
     now: number,
@@ -144,7 +152,8 @@ export function parkNow(
     const crowds = { dl: crowdIn('dl'), dca: crowdIn('dca') };
     const downtown = known ? downtownCrowd(at, crowd) : 0;
     const cloud = cloudAt(snapshot?.weather ?? [], at);
-    return { rides, average, openShare, crowd, crowds, downtown, lamps, cloud };
+    const traffic = trafficNow(snapshot, now, at);
+    return { rides, average, openShare, crowd, crowds, downtown, lamps, cloud, traffic };
 }
 
 export function lookLabel(look: RideLook): string {

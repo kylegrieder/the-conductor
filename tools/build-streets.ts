@@ -1,0 +1,107 @@
+import type { Street, StreetKind } from '../page/map/types';
+import type { OsmElement } from './build-map';
+import { lineLength, project, simplify, touching, type GeoPoint, type Point } from './map-geometry';
+
+const KINDS: Readonly<Record<string, StreetKind>> = {
+    motorway: 'freeway',
+    trunk: 'freeway',
+    primary: 'avenue',
+    secondary: 'avenue',
+    tertiary: 'street',
+};
+const USUAL_LANES: Readonly<Record<StreetKind, number>> = { freeway: 5, avenue: 3, street: 2 };
+// These lead to back streets that are left out, so they would stop in the middle of nowhere.
+const LOOSE_ENDS = /Manchester|Clementine/;
+const SCENE = { x0: -88, x1: 88, z0: -98, z1: 88 } as const;
+const TOLERANCE = 0.06;
+const SHORTEST = 4;
+
+interface Piece extends Omit<Street, 'line'> {
+    readonly name: string;
+    readonly points: readonly Point[];
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100 || 0;
+const inScene = ([x, z]: Point) => x > SCENE.x0 && x < SCENE.x1 && z > SCENE.z0 && z < SCENE.z1;
+
+// Long straight streets have few points, so they are cut finely before their ends are dropped.
+function clipped(points: readonly Point[]): readonly (readonly Point[])[] {
+    const fine = points.flatMap((from, i): Point[] => {
+        const to = points[i + 1];
+        if (!to) return [from];
+        const steps = Math.max(Math.ceil(lineLength([from, to]) / 4), 1);
+        return Array.from({ length: steps }, (_, step) => {
+            const share = step / steps;
+            return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+        });
+    });
+    const runs: Point[][] = [[]];
+    for (const point of fine) {
+        if (inScene(point)) runs.at(-1)?.push(point);
+        else if (runs.at(-1)?.length) runs.push([]);
+    }
+    return runs.filter((run) => run.length > 1);
+}
+
+function pieceOf({ type, tags = {}, geometry = [] }: OsmElement): Piece[] {
+    const kind = KINDS[tags.highway ?? ''];
+    if (type !== 'way' || !kind || LOOSE_ENDS.test(tags.name ?? '')) return [];
+    const points = geometry.filter((point): point is GeoPoint => point !== null).map(project);
+    const lanes = Number.parseInt(tags.lanes ?? '', 10) || USUAL_LANES[kind];
+    const oneWay = tags.oneway === 'yes' || kind === 'freeway';
+    return clipped(points).map((run) => ({
+        kind,
+        lanes,
+        oneWay,
+        name: tags.name ?? '',
+        points: run,
+    }));
+}
+
+// Turning lanes come and go at every junction, so a joined street keeps its usual width.
+function widestFor(pieces: readonly Piece[]): number {
+    const lengths = new Map<number, number>();
+    for (const { lanes, points } of pieces) {
+        lengths.set(lanes, (lengths.get(lanes) ?? 0) + lineLength(points));
+    }
+    return [...lengths].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? 2;
+}
+
+// Joins only where one piece ends and the next begins, which keeps the direction of travel.
+function chains(pieces: readonly Piece[]): readonly (readonly Piece[])[] {
+    const left = [...pieces];
+    const take = (matches: (piece: Piece) => boolean) => {
+        const found = left.findIndex(matches);
+        return found < 0 ? undefined : left.splice(found, 1)[0];
+    };
+    const done: (readonly Piece[])[] = [];
+    for (let first = left.shift(); first; first = left.shift()) {
+        const chain = [first];
+        const { name, kind, oneWay } = first;
+        const same = (piece: Piece) =>
+            piece.name === name && piece.kind === kind && piece.oneWay === oneWay;
+        for (;;) {
+            const [start, end] = [chain[0]?.points[0], chain.at(-1)?.points.at(-1)];
+            const next = take((piece) => same(piece) && touching(end, piece.points[0]));
+            if (next) {
+                chain.push(next);
+                continue;
+            }
+            const before = take((piece) => same(piece) && touching(piece.points.at(-1), start));
+            if (!before) break;
+            chain.unshift(before);
+        }
+        done.push(chain);
+    }
+    return done;
+}
+
+export function buildStreets(elements: readonly OsmElement[]): readonly Street[] {
+    return chains(elements.flatMap(pieceOf)).flatMap((chain): Street[] => {
+        const [first] = chain;
+        const all = chain.flatMap(({ points }, i) => (i ? points.slice(1) : points));
+        if (!first || lineLength(all) < SHORTEST) return [];
+        const line = simplify(all, TOLERANCE).flat().map(round2);
+        return [{ kind: first.kind, lanes: widestFor(chain), oneWay: first.oneWay, line }];
+    });
+}

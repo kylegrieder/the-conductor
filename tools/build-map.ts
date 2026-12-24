@@ -330,7 +330,10 @@ function placeRides(elements: readonly OsmElement[], places: RidePlaces): Resort
     });
 }
 
-export function buildMap(elements: readonly OsmElement[], places: RidePlaces): ResortMap {
+export function buildMap(
+    elements: readonly OsmElement[],
+    places: RidePlaces,
+): Omit<ResortMap, 'streets'> {
     const ways = elements.flatMap(({ type, id, tags, geometry }): Way[] => {
         const points = type === 'way' ? (geometry ?? []).filter(isPoint).map(project) : [];
         if (!points.length || !inResort(points)) return [];

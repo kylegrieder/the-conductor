@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createFeedClient, type FeedClient } from '../functions/src/feed/client';
 import { FeedError } from '../functions/src/feed/types';
-import type { ParkState } from '../functions/src/park-state';
+import { EMPTY_STATE, type ParkState } from '../functions/src/park-state';
 import { poll, type Store } from '../functions/src/poll';
-import type { Park, ParkSnapshot } from '../shared/contract';
+import { NOT_OBSERVED, type Park, type ParkSnapshot } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 
-import { historyPayload, livePayload, liveRide } from './fixtures';
+import { historyPayload, livePayload, liveRide, trafficPayload } from './fixtures';
 
 const NOW = Date.parse('2026-07-15T21:00:00Z');
 const MINUTE = 60_000;
@@ -27,6 +27,7 @@ function makeClient(over: Partial<FeedClient> = {}): FeedClient {
         history: vi.fn(async () => historyPayload([])),
         knownGaps: vi.fn(async () => []),
         weather: vi.fn(async () => WEATHER),
+        traffic: vi.fn(async () => trafficPayload(NOW)),
         ...over,
     };
 }
@@ -93,6 +94,23 @@ describe('poll', () => {
         await poll(makeClient({ weather: fail }), store, NOW + 20 * MINUTE);
         expect(saved.snapshot?.weather).toHaveLength(1);
         expect(saved.snapshot?.updatedAt).toBe(NOW + 20 * MINUTE);
+    });
+
+    it('records the traffic, and a gap when it cannot be read', async () => {
+        const { saved, store } = makeStore();
+        await poll(makeClient(), store, NOW);
+        expect(saved.snapshot?.traffic?.at(-1)).toBe(60);
+        await poll(makeClient({ traffic: fail }), store, NOW + 5 * MINUTE);
+        expect(saved.snapshot?.traffic?.slice(-2)).toEqual([60, NOT_OBSERVED]);
+    });
+
+    it('carries on from a state saved before traffic was recorded', async () => {
+        const { saved, store } = makeStore();
+        await poll(makeClient(), store, NOW);
+        const { traffic: _, ...old } = saved.state ?? EMPTY_STATE;
+        saved.state = old;
+        await poll(makeClient(), store, NOW + 5 * MINUTE);
+        expect(saved.snapshot?.traffic?.at(-1)).toBe(60);
     });
 
     it('reads weather every 15 minutes', async () => {

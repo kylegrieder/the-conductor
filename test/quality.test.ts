@@ -124,6 +124,7 @@ describe('LEVELS', () => {
             'shadowSize',
             'plantShare',
             'people',
+            'cars',
         ] as const) {
             expect(high[key]).toBeGreaterThanOrEqual(medium[key]);
             expect(medium[key]).toBeGreaterThanOrEqual(low[key]);

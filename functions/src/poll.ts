@@ -5,11 +5,13 @@ import type { FeedClient } from './feed/client';
 import { toShows } from './feed/shows';
 import { parseHistory, parseLive } from './feed/themeparks';
 import { FeedError, type LiveResult } from './feed/types';
+import { parseTraffic } from './feed/traffic';
 import { parseWeather } from './feed/weather';
 import { log } from './log';
 import {
     applyHistory,
     applyLive,
+    applyTraffic,
     EMPTY_STATE,
     needsBackfill,
     toSnapshot,
@@ -39,12 +41,14 @@ export async function poll(client: FeedClient, store: Store, now: number): Promi
     ]);
     const live = { dl: readPark('dl', dl, now), dca: readPark('dca', dca, now) };
     let state = applyLive(previous ?? EMPTY_STATE, live, now);
-    const [weather, history] = await Promise.all([
+    const [weather, history, mph] = await Promise.all([
         now - state.weatherAt >= WEATHER_EVERY_MS
             ? attempt('weather', async () => parseWeather(await client.weather()))
             : null,
         needsBackfill(state, now) ? attempt('history', () => readHistory(client, now)) : null,
+        attempt('traffic', async () => parseTraffic(await client.traffic(), now)),
     ]);
+    state = applyTraffic(state, mph, now);
     if (weather) state = { ...state, weather, weatherAt: now };
     if (needsBackfill(state, now)) state = { ...state, backfilledAt: now };
     if (history) state = applyHistory(state, history, now);

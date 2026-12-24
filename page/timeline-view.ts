@@ -160,6 +160,7 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
     const slider = byId('time', HTMLInputElement);
     const clock = byId('clock', HTMLElement);
     const detail = byId('moment', HTMLElement);
+    const traffic = byId('traffic-note', HTMLElement);
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-time]')];
     let drawnFor: Pick<AppState, 'snapshot' | 'now'> | undefined;
     let range = rangeOf(undefined, store.get().now);
@@ -192,6 +193,7 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
         const text = describeTime(state);
         clock.textContent = text.clock;
         detail.textContent = text.detail;
+        traffic.textContent = text.traffic;
         slider.value = String(((state.at ?? state.now) - range.from) / MINUTE);
         const at = performance.now();
         if (!state.playing || at - spokenAt > SPOKEN_EVERY_MS) {
