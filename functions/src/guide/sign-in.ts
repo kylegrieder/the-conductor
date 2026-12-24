@@ -9,7 +9,8 @@ import type { ClaudeIds } from './settings';
 const CLAUDE = 'https://api.anthropic.com';
 // The full format adds the account's email, which the rule at Claude checks.
 const IDENTITY = `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=${CLAUDE}&format=full`;
-const GIVE_UP_MS = 8000;
+// Two calls this long still fit between the guide's own deadline and the function's.
+const GIVE_UP_MS = 4000;
 
 export class SignInFailed extends Error {
     constructor(
