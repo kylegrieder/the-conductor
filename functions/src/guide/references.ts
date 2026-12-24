@@ -26,64 +26,74 @@ function figureOf(shown: string, kept: string): string {
     return shown.startsWith(lead) ? shown.slice(lead.length, -1) : shown;
 }
 
-export function createReferences(): References {
-    const entries = new Map<string, Entry>();
+// Any of these may mean the answer has moved on to another ride, only one of which is lower case.
+const MOVED_ON = /[.!?:;\nA-Z]|small world/;
 
-    function filler(): Filler {
-        let waiting = '';
-        let kept = '';
-        let subject = '';
+function createFiller(entries: ReadonlyMap<string, Entry>): Filler {
+    let waiting = '';
+    let kept = '';
+    let subject = '';
+    let since = '';
 
-        function take(text: string): string {
-            kept += text;
-            return text;
-        }
-
-        function push(delta: string): string {
-            waiting += delta;
-            let out = '';
-            for (;;) {
-                const start = waiting.indexOf('{{');
-                if (start < 0) {
-                    const half = waiting.endsWith('{') ? 1 : 0;
-                    out += take(waiting.slice(0, waiting.length - half));
-                    waiting = half ? '{' : '';
-                    return out;
-                }
-                out += take(waiting.slice(0, start));
-                waiting = waiting.slice(start);
-                const end = waiting.indexOf('}}');
-                if (end < 0) {
-                    if (waiting.length > LONGEST) throw new UnknownReference(waiting);
-                    return out;
-                }
-                const entry = entries.get(waiting.slice(2, end).trim());
-                if (!entry) throw new UnknownReference(waiting.slice(0, end + 2));
-                out += entry.kept === subject ? entry.figure : entry.shown;
-                subject = entry.kept;
-                kept += entry.kept;
-                waiting = waiting.slice(end + 2);
-            }
-        }
-
-        return {
-            push,
-            end() {
-                if (waiting.startsWith('{{')) throw new UnknownReference(waiting);
-                const rest = take(waiting);
-                waiting = '';
-                return rest;
-            },
-            kept: () => kept,
-        };
+    function take(text: string): string {
+        kept += text;
+        since += text;
+        return text;
     }
 
+    function fill({ shown, figure, kept: name }: Entry): string {
+        const same = name === subject && !MOVED_ON.test(since);
+        kept += name;
+        subject = name;
+        since = '';
+        return same ? figure : shown;
+    }
+
+    function push(delta: string): string {
+        waiting += delta;
+        let out = '';
+        for (;;) {
+            const start = waiting.indexOf('{{');
+            if (start < 0) {
+                const half = waiting.endsWith('{') ? 1 : 0;
+                out += take(waiting.slice(0, waiting.length - half));
+                waiting = half ? '{' : '';
+                return out;
+            }
+            out += take(waiting.slice(0, start));
+            waiting = waiting.slice(start);
+            const end = waiting.indexOf('}}');
+            if (end < 0) {
+                if (waiting.length > LONGEST) throw new UnknownReference(waiting);
+                return out;
+            }
+            const entry = entries.get(waiting.slice(2, end).trim());
+            if (!entry) throw new UnknownReference(waiting.slice(0, end + 2));
+            out += fill(entry);
+            waiting = waiting.slice(end + 2);
+        }
+    }
+
+    return {
+        push,
+        end() {
+            if (waiting.startsWith('{{')) throw new UnknownReference(waiting);
+            const rest = take(waiting);
+            waiting = '';
+            return rest;
+        },
+        kept: () => kept,
+    };
+}
+
+export function createReferences(): References {
+    const entries = new Map<string, Entry>();
     return {
         add(shown, kept) {
             const id = `w${entries.size + 1}`;
             entries.set(id, { shown, figure: figureOf(shown, kept), kept });
             return `{{${id}}}`;
         },
-        filler,
+        filler: () => createFiller(entries),
     };
 }

@@ -121,6 +121,19 @@ describe('the examples', () => {
     });
 });
 
+describe('a human check that never passes', () => {
+    it('leaves the examples to the page from the second time', async () => {
+        const unchecked: GuideEvent = { type: 'stopped', reason: 'unchecked' };
+        const { conversation, asked, log } = setup([unchecked], [unchecked]);
+        await conversation.ask('one');
+        await conversation.example('ride', 'What should I ride?');
+        expect(asked).toHaveLength(2);
+        await conversation.example('ride', 'What should I ride?');
+        expect(asked).toHaveLength(2);
+        expect(log.at(-1)).toMatch(/^plain /);
+    });
+});
+
 describe('asking again', () => {
     const busyNow: GuideEvent = { type: 'stopped', reason: 'busy' };
 

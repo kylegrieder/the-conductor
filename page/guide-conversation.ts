@@ -62,6 +62,7 @@ export function createConversation(options: ConversationOptions): Conversation {
     const { store, addEntry, setBusy } = options;
     let current: { readonly abort: AbortController; readonly entry: Entry } | undefined;
     let limited = false;
+    let unchecked = 0;
 
     function cancel(): void {
         if (!current) return;
@@ -107,10 +108,15 @@ export function createConversation(options: ConversationOptions): Conversation {
         )) {
             if (abort.signal.aborted) return;
             show(store, entry, event);
-            if (event.type === 'done') limited = false;
+            if (event.type === 'done') {
+                limited = false;
+                unchecked = 0;
+            }
             if (event.type !== 'stopped') continue;
             note = STOP_WORDS[event.reason];
-            limited = OUT_OF_REACH.includes(event.reason);
+            unchecked = event.reason === 'unchecked' ? unchecked + 1 : 0;
+            // A network that blocks the check fails it every time, unlike a visitor who missed it.
+            limited = OUT_OF_REACH.includes(event.reason) || unchecked > 1;
         }
         if (abort.signal.aborted) return;
         current = undefined;
