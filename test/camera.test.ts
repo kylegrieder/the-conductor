@@ -32,6 +32,32 @@ describe('moved', () => {
         expect(repeat({ kind: 'zoom', factor: 2 }, 20).distance).toBe(240);
     });
 
+    it('slides the ground along with the finger', () => {
+        const facingNorth = { ...WHOLE_RESORT, turn: 0 };
+        const after = moved(facingNorth, { kind: 'pan', dx: 0.1, dy: 0.1 });
+        expect(after.x).toBeLessThan(facingNorth.x);
+        expect(after.z).toBeLessThan(facingNorth.z);
+        const facingWest = moved(
+            { ...facingNorth, turn: Math.PI / 2 },
+            { kind: 'pan', dx: 0.1, dy: 0 },
+        );
+        expect(facingWest.z).toBeGreaterThan(facingNorth.z);
+        expect(facingWest.x).toBeCloseTo(facingNorth.x);
+    });
+
+    it('moves the same share of the view whether near or far', () => {
+        const move: Move = { kind: 'pan', dx: 0.1, dy: 0 };
+        const shift = (orbit: Orbit) => orbit.x - moved({ ...orbit, turn: 0 }, move).x;
+        const near = { ...WHOLE_RESORT, distance: 20 };
+        expect(shift({ ...near, distance: 40 }) / shift(near)).toBeCloseTo(2);
+    });
+
+    it('stops at the edge of the resort', () => {
+        const { x, z } = repeat({ kind: 'pan', dx: -5, dy: -5 }, 50);
+        expect(Math.abs(x)).toBeLessThan(60);
+        expect(Math.abs(z)).toBeLessThan(90);
+    });
+
     it('returns home', () => {
         const away = repeat({ kind: 'drag', dx: 300, dy: 80 }, 3);
         expect(moved(away, { kind: 'home' })).toEqual(WHOLE_RESORT);
@@ -66,36 +92,73 @@ describe('drifted', () => {
 });
 
 describe('listenForMoves', () => {
-    function pointer(type: string, x: number, button = 0): Event {
-        const details = { pointerId: 1, clientX: x, clientY: 0, button };
+    interface Pointer {
+        readonly x: number;
+        readonly id?: number;
+        readonly button?: number;
+        readonly shiftKey?: boolean;
+    }
+    function pointer(type: string, { x, id = 1, button = 0, shiftKey = false }: Pointer): Event {
+        const details = { pointerId: id, clientX: x, clientY: 0, button, shiftKey };
         return Object.assign(new Event(type), details);
     }
     function listen() {
-        const target = Object.assign(new EventTarget(), { setPointerCapture: () => undefined });
+        const parts = { setPointerCapture: () => undefined, clientHeight: 100 };
+        const target = Object.assign(new EventTarget(), parts);
         const moves: Move[] = [];
         listenForMoves(target as unknown as HTMLElement, (move) => moves.push(move));
-        return { target, moves };
+        const send = (type: string, details: Pointer) =>
+            target.dispatchEvent(pointer(type, details));
+        return { target, moves, send };
     }
 
-    it('follows a drag', () => {
-        const { target, moves } = listen();
-        target.dispatchEvent(pointer('pointerdown', 0));
-        target.dispatchEvent(pointer('pointermove', 5));
+    it('turns with one finger', () => {
+        const { send, moves } = listen();
+        send('pointerdown', { x: 0 });
+        send('pointermove', { x: 5 });
         expect(moves).toEqual([{ kind: 'drag', dx: 5, dy: 0 }]);
     });
 
-    it('ignores the right mouse button', () => {
+    it('pans with the right button or with Shift held', () => {
+        for (const held of [{ button: 2 }, { shiftKey: true }]) {
+            const { send, moves } = listen();
+            send('pointerdown', { x: 0, ...held });
+            send('pointermove', { x: 5 });
+            expect(moves).toEqual([{ kind: 'pan', dx: 0.05, dy: 0 }]);
+        }
+    });
+
+    it('pans when two fingers slide together', () => {
+        const { send, moves } = listen();
+        send('pointerdown', { x: 0, id: 1 });
+        send('pointerdown', { x: 50, id: 2 });
+        send('pointermove', { x: 10, id: 1 });
+        send('pointermove', { x: 60, id: 2 });
+        const total = (kind: 'pan' | 'zoom') => moves.filter((move) => move.kind === kind);
+        const across = total('pan').reduce(
+            (sum, move) => sum + (move.kind === 'pan' ? move.dx : 0),
+            0,
+        );
+        const zoom = total('zoom').reduce(
+            (all, move) => all * (move.kind === 'zoom' ? move.factor : 1),
+            1,
+        );
+        expect(across).toBeCloseTo(0.1);
+        expect(zoom).toBeCloseTo(1);
+    });
+
+    it('pans with Shift and an arrow key', () => {
         const { target, moves } = listen();
-        target.dispatchEvent(pointer('pointerdown', 0, 2));
-        target.dispatchEvent(pointer('pointermove', 5));
-        expect(moves).toEqual([]);
+        const press = { key: 'ArrowLeft', shiftKey: true };
+        target.dispatchEvent(Object.assign(new Event('keydown'), press));
+        expect(moves).toEqual([{ kind: 'pan', dx: 0.08, dy: 0 }]);
     });
 
     it('lets go when the browser takes the pointer away', () => {
-        const { target, moves } = listen();
-        target.dispatchEvent(pointer('pointerdown', 0));
-        target.dispatchEvent(pointer('lostpointercapture', 0));
-        target.dispatchEvent(pointer('pointermove', 5));
+        const { send, moves } = listen();
+        send('pointerdown', { x: 0 });
+        send('lostpointercapture', { x: 0 });
+        send('pointermove', { x: 5 });
         expect(moves).toEqual([]);
     });
 });

@@ -4,7 +4,17 @@ import type { ResortMap } from '../map/types';
 import { parkNow } from '../park-now';
 import type { AppState, Store } from '../store';
 import { createBuildings } from './buildings';
-import { drifted, eased, eyeOf, fitted, listenForMoves, moved, WHOLE_RESORT } from './camera';
+import {
+    drifted,
+    eased,
+    eyeOf,
+    FIELD_OF_VIEW,
+    fitted,
+    listenForMoves,
+    moved,
+    pullBackFor,
+    WHOLE_RESORT,
+} from './camera';
 import { createGround } from './ground';
 import { createLandmarks } from './landmarks';
 import { createLighting } from './lighting';
@@ -64,7 +74,7 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
     const small = window.innerWidth <= SMALL_SCREEN;
     const { scene, uniforms, lighting, move } = buildPark(map, small);
     const renderer = createRenderer(canvas);
-    const camera = new PerspectiveCamera(38, 1, 1, 1200);
+    const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 1200);
     const listeners = new AbortController();
     const { signal } = listeners;
     let goal = WHOLE_RESORT;
@@ -73,6 +83,8 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
     let touchedAt = 0;
     let before = 0;
     let current = parkNow(store.get().snapshot, store.get().now);
+
+    const pullBack = () => pullBackFor(camera.aspect, window.innerWidth <= SMALL_SCREEN);
 
     function resize(): void {
         const { clientWidth: width, clientHeight: height } = canvas;
@@ -98,7 +110,7 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
         camera.position.set(...eyeOf(view));
         camera.lookAt(view.x, view.y, view.z);
         uniforms.lamps.value = current.lamps;
-        const { exposure, night } = lighting.update(Date.now(), current.cloud);
+        const { exposure, night } = lighting.update(Date.now(), current.cloud, pullBack());
         renderer.render(scene, camera, exposure, night);
     }
 
@@ -122,7 +134,7 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
     const loop = createLoop(draw, fail);
     const run = () => loop.run(!document.hidden);
     const stopMoves = listenForMoves(canvas, (change) => {
-        goal = moved(goal, change);
+        goal = moved(goal, change, pullBack());
         touchedAt = seconds;
     });
     const stopUpdates = store.subscribe(({ snapshot, now }) => {

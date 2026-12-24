@@ -112,6 +112,16 @@ a:focus-visible {
     color: var(--dim);
 }
 
+#help {
+    display: none;
+}
+
+.park-view #help {
+    display: block;
+    max-width: 22rem;
+    font-size: 0.875rem;
+}
+
 #park {
     position: fixed;
     inset: 0;
@@ -184,7 +194,7 @@ a:focus-visible {
         font-size: 1.5rem;
     }
 
-    .park-view header p {
+    .park-view :is(header p, #help) {
         display: none;
     }
 

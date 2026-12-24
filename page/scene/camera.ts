@@ -6,13 +6,18 @@ export interface Orbit {
     readonly turn: number;
     readonly tilt: number;
 }
+// A pan is measured in canvas heights, so the ground keeps up with the finger at any size.
 export type Move =
+    | { readonly kind: 'pan'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'drag'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'zoom'; readonly factor: number }
     | { readonly kind: 'home' };
 
 export const WHOLE_RESORT: Orbit = { x: -8, y: 0, z: -4, distance: 158, turn: 0.2, tilt: 0.66 };
+export const FIELD_OF_VIEW = 38;
+const EDGES = { west: -50, east: 34, north: -78, south: 60 } as const;
 const KEY_STEP = 40;
+const KEY_PAN = 0.08;
 const DRIFT_AFTER = 4;
 const KEY_MOVES: Readonly<Record<string, Move>> = {
     ArrowLeft: { kind: 'drag', dx: KEY_STEP, dy: 0 },
@@ -27,7 +32,21 @@ const KEY_MOVES: Readonly<Record<string, Move>> = {
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-export function moved(orbit: Orbit, move: Move): Orbit {
+function panned(orbit: Orbit, dx: number, dy: number, pullBack: number): Orbit {
+    const viewHeight = 2 * Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * orbit.distance * pullBack;
+    const across = dx * viewHeight;
+    // Ground seen at a low angle is squashed on screen, so the same drag covers more of it.
+    const away = (dy * viewHeight) / Math.max(Math.sin(orbit.tilt), 0.35);
+    const [sin, cos] = [Math.sin(orbit.turn), Math.cos(orbit.turn)];
+    return {
+        ...orbit,
+        x: clamp(orbit.x - cos * across - sin * away, EDGES.west, EDGES.east),
+        z: clamp(orbit.z + sin * across - cos * away, EDGES.north, EDGES.south),
+    };
+}
+
+export function moved(orbit: Orbit, move: Move, pullBack = 1): Orbit {
+    if (move.kind === 'pan') return panned(orbit, move.dx, move.dy, pullBack);
     if (move.kind === 'home') return WHOLE_RESORT;
     if (move.kind === 'zoom') {
         return { ...orbit, distance: clamp(orbit.distance * move.factor, 14, 240) };
@@ -46,9 +65,12 @@ export function drifted(orbit: Orbit, untouchedFor: number, step: number): Orbit
     return { ...orbit, turn: orbit.turn + Math.sin(swaying * 0.11) * 0.018 * step };
 }
 
+export function pullBackFor(aspect: number, small: boolean): number {
+    return small ? 1.5 : Math.max(1, 1.35 / Math.max(aspect, 0.9));
+}
+
 export function fitted(orbit: Orbit, aspect: number, small: boolean): Orbit {
-    const pullBack = small ? 1.5 : Math.max(1, 1.35 / Math.max(aspect, 0.9));
-    return { ...orbit, distance: orbit.distance * pullBack };
+    return { ...orbit, distance: orbit.distance * pullBackFor(aspect, small) };
 }
 
 export function eased(from: Orbit, to: Orbit, share: number): Orbit {
@@ -78,15 +100,21 @@ function gap(fingers: ReadonlyMap<number, Finger>): number {
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
 }
 
+function keyPan(dx: number, dy: number): Move {
+    return { kind: 'pan', dx: Math.sign(dx) * KEY_PAN, dy: Math.sign(dy) * KEY_PAN };
+}
+
 export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void): () => void {
     const fingers = new Map<number, Finger>();
+    let panning = false;
     const stop = new AbortController();
     const { signal } = stop;
     const release = ({ pointerId }: PointerEvent) => void fingers.delete(pointerId);
     target.addEventListener(
         'pointerdown',
-        ({ pointerId, button, clientX: x, clientY: y }) => {
-            if (button !== 0) return;
+        ({ pointerId, button, shiftKey, clientX: x, clientY: y }) => {
+            if (button !== 0 && button !== 2) return;
+            panning = button === 2 || shiftKey;
             target.setPointerCapture(pointerId);
             fingers.set(pointerId, { x, y });
         },
@@ -99,8 +127,12 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
             if (!before) return;
             const gapBefore = gap(fingers);
             fingers.set(pointerId, { x, y });
-            if (fingers.size === 1) onMove({ kind: 'drag', dx: x - before.x, dy: y - before.y });
-            else if (gapBefore && gap(fingers)) {
+            const [dx, dy] = [x - before.x, y - before.y];
+            if (fingers.size === 1 && !panning) return onMove({ kind: 'drag', dx, dy });
+            // Each finger moves the middle of the touch by only its share.
+            const share = 1 / (fingers.size * target.clientHeight);
+            onMove({ kind: 'pan', dx: dx * share, dy: dy * share });
+            if (gapBefore && gap(fingers)) {
                 onMove({ kind: 'zoom', factor: gapBefore / gap(fingers) });
             }
         },
@@ -110,6 +142,8 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
     target.addEventListener('pointercancel', release, { signal });
     // A menu or another app can take the pointer without any release event.
     target.addEventListener('lostpointercapture', release, { signal });
+    // Holding the right button pans, so its menu would get in the way.
+    target.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     target.addEventListener(
         'wheel',
         (event) => {
@@ -124,7 +158,8 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
             const move = KEY_MOVES[event.key];
             if (!move || event.ctrlKey || event.metaKey || event.altKey) return;
             event.preventDefault();
-            onMove(move);
+            const pans = event.shiftKey && move.kind === 'drag';
+            onMove(pans ? keyPan(move.dx, move.dy) : move);
         },
         { signal },
     );
