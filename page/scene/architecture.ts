@@ -125,7 +125,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         '#ffffff',
         WALL.toon,
         'hip',
-        { pitch: 1.8, fronts: { width: 1.2, parapet: 0.12 } },
+        { pitch: 1.8, largest: 23, fronts: { width: 1.2, parapet: 0.12 } },
     ),
     // White panels and long ribbon windows.
     tomorrow: kit(
@@ -188,7 +188,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         '#fbf5e6',
         WALL.arcade,
         'hip',
-        { pitch: 1.3, fronts: { width: 1.3, parapet: 0.05 } },
+        { pitch: 1.3, largest: 26, fronts: { width: 1.3, parapet: 0.05 } },
     ),
     // National-park lodges and an old airfield.
     grizzly: kit(

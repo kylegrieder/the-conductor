@@ -101,13 +101,6 @@ export function smallworld(put: Put): void {
     put(new SphereGeometry(0.1, 8, 6), GOLD, [0, 2.52, 0]);
 }
 
-export function turret(put: Put): void {
-    put(new CylinderGeometry(0.2, 0.23, 1.05, 12), '#e6d3b8', [0, 0.52, 0]);
-    put(new CylinderGeometry(0.26, 0.21, 0.1, 12), '#c9a98c', [0, 1.06, 0]);
-    put(new ConeGeometry(0.29, 0.8, 12), '#456797', [0, 1.5, 0]);
-    put(new ConeGeometry(0.02, 0.22, 5), GOLD, [0, 1.98, 0]);
-}
-
 // The petrified trees over Black Spire Outpost.
 export function spire(put: Put): void {
     const rock = ['#85755f', '#97866d', '#75674f'];

@@ -21,6 +21,23 @@ describe('queueSpots', () => {
         expect(hidden).toEqual([]);
     });
 
+    it('keeps people out of the swings and the other spinning rides', () => {
+        const spinning = RESORT.props.filter(({ kind }) =>
+            ['swings', 'zephyr', 'carrousel'].includes(kind),
+        );
+        expect(spinning).toHaveLength(3);
+        const inside = spinning.map(({ x, z }) =>
+            [...spots.values()]
+                .flatMap((spot) =>
+                    Array.from({ length: 45 }, (_, slot) => queueRing(slot)).map(
+                        ([dx, dz]) => [spot[0] + dx, spot[1] + dz] as const,
+                    ),
+                )
+                .filter(([px, pz]) => Math.hypot(px - x, pz - z) < 1.1),
+        );
+        expect(inside.map((people) => people.length).filter((count) => count > 5)).toEqual([]);
+    });
+
     it('gives every moved queue its own place', () => {
         const moved = RESORT.rides.filter(({ id, x, z }) => {
             const spot = spots.get(id);

@@ -55,6 +55,35 @@ describe('the resort', () => {
         expect(bases('observatron')).toEqual([0.5]);
     });
 
+    it('stands everything on the ground except what really is on a roof', () => {
+        const raised = RESORT.props.filter(({ base }) => base > 0).map(({ kind }) => kind);
+        expect(raised.sort()).toEqual(['observatron', 'quinjet']);
+    });
+
+    it('leaves no mapped block around the small world clock or the hub of the swings', () => {
+        const hubs = RESORT.props.filter(({ kind }) => kind === 'smallworld' || kind === 'swings');
+        const blocked = hubs.filter(({ x, z }) =>
+            RESORT.buildings.some(({ outline }) => contains(ring(outline), x, z)),
+        );
+        expect(blocked).toEqual([]);
+    });
+
+    it('keeps the porch and front wall of the Haunted Mansion in front of its ride building', () => {
+        const mansion = RESORT.props.find(({ kind }) => kind === 'mansion');
+        if (!mansion) throw new Error('No mansion on the map');
+        const { x, z, turn } = mansion;
+        const front = [0.58, 0.76].flatMap((ahead) =>
+            [-0.65, -0.3, 0, 0.3, 0.65].map((across) => ({
+                x: x + Math.sin(turn) * ahead + Math.cos(turn) * across,
+                z: z + Math.cos(turn) * ahead - Math.sin(turn) * across,
+            })),
+        );
+        const buried = front.filter((spot) =>
+            RESORT.buildings.some(({ outline }) => contains(ring(outline), spot.x, spot.z)),
+        );
+        expect(buried).toEqual([]);
+    });
+
     it('has the ships of Galaxy’s Edge, with no building in their place', () => {
         const ships = RESORT.props.filter(({ kind }) => ['falcon', 'xwing', 'tie'].includes(kind));
         expect(ships.map(({ kind }) => kind).sort()).toEqual(['falcon', 'tie', 'xwing', 'xwing']);

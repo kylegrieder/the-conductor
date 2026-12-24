@@ -48,7 +48,6 @@ export const PROP_KINDS = [
     'mansion',
     'carrousel',
     'smallworld',
-    'turret',
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';

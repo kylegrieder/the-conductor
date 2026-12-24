@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { ResortMap } from '../page/map/types';
 import { KITS, kitFor, WALL } from '../page/scene/architecture';
 import { buildingMesh, roofUnits } from '../page/scene/building-mesh';
+import { contains, ring, ringArea, ringCentre } from '../page/scene/outline';
 import { createRandom } from '../page/scene/random';
+import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
 
 const box = (x: number, z: number, w: number, d: number) => [
@@ -77,5 +79,38 @@ describe('architecture kits', () => {
         const mickey = kitFor('mickeys', 'toon');
         expect(mickey).not.toBe(KITS.toon);
         expect(RESORT.buildings.some(({ style }) => style === 'mickeys')).toBe(true);
+    });
+
+    it.each([
+        ['Roger Rabbit’s Car Toon Spin', 8.6, -68.3],
+        ['the Little Mermaid', -23.2, 31.2],
+    ])('dresses %s as part of its land', (_, x, z) => {
+        const attraction = RESORT.buildings.find(({ outline }) => {
+            const { x: middle, y } = ringCentre(ring(outline));
+            return ringArea(ring(outline)) > 20 && Math.hypot(middle - x, y - z) < 0.3;
+        });
+        if (!attraction) throw new Error('Not on the map');
+        const zone = createZones(RESORT).zoneAt(x, z);
+        const { largest } = kitFor(attraction.style, zone);
+        expect(ringArea(ring(attraction.outline))).toBeLessThan(largest);
+    });
+
+    it('maps no unstyled roof twice at one height, which would flicker', () => {
+        const solid = RESORT.buildings.filter(({ style }) => style !== 'canopy');
+        const twice = solid.filter(({ height, outline, style }) => {
+            const corners = ring(outline);
+            const middle = ringCentre(corners);
+            const inner = [middle, ...corners.map((corner) => corner.clone().lerp(middle, 0.15))];
+            return solid.some(
+                (other) =>
+                    !style &&
+                    other.outline !== outline &&
+                    other.height === height &&
+                    !other.holes &&
+                    ringArea(ring(other.outline)) >= ringArea(corners) &&
+                    inner.every(({ x, y }) => contains(ring(other.outline), x, y)),
+            );
+        });
+        expect(twice.map(({ outline }) => outline.slice(0, 2))).toEqual([]);
     });
 });

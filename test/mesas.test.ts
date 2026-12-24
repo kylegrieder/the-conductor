@@ -29,6 +29,15 @@ describe('the rock scenery', () => {
         expect(RESORT.mesas.filter(({ kind }) => kind === 'range')).toHaveLength(2);
     });
 
+    it('draws Castle Rock on Tom Sawyer Island as rock', () => {
+        const rock = RESORT.mesas.find(({ outline }) => contains(ring(outline), -24.2, -38.9));
+        if (!rock) throw new Error('Castle Rock is missing');
+        const tops = mesaTriangles(rock, createRandom(3)).flatMap(({ points }) =>
+            points.map(([, y]) => y),
+        );
+        expect(Math.max(...tops)).toBeGreaterThan(rock.height * 0.8);
+    });
+
     it('rises into uneven peaks, and never into one flat block', () => {
         const heights = corners('range').map(([, y]) => y);
         const top = Math.max(...heights);

@@ -53,12 +53,14 @@ function finShare(fins: number, from: Vector2, x: number, z: number): number {
 
 function heights({ kind, height }: Hill, corners: Ring) {
     const { climb, fins } = ROCKS[kind];
-    const { x0, x1, z0 } = extent(corners);
+    const { x0, x1, z0, z1 } = extent(corners);
+    // A small rock has no room for the full climb, and would come out as a low mound.
+    const reach = Math.min(climb, (Math.min(x1 - x0, z1 - z0) / 2) * 0.4);
     // The range wraps round the town, so its peaks are counted from the middle of the town.
     const from = fins > 0 ? new Vector2((x0 + x1) / 2, z0 + 3.5) : ringCentre(corners);
     return (x: number, z: number): number => {
         if (!contains(corners, x, z)) return 0;
-        const inward = Math.min(1, distanceToEdge(corners, x, z) / climb);
+        const inward = Math.min(1, distanceToEdge(corners, x, z) / reach);
         const climbed = Math.min(1, inward * (1 + 0.12 * wobble(x * 1.7, z * 1.7)));
         const ledge = Math.floor(climbed * LEDGES);
         const shelf = (ledge + ease(Math.min(1, (climbed * LEDGES - ledge) * 1.6))) / LEDGES;
@@ -85,13 +87,17 @@ export function mesaTriangles(mesa: Hill, random: Random): readonly RockTriangle
     const add = (...points: [Vec3, Vec3, Vec3]) => {
         if (points.some(([, y]) => y > 0)) triangles.push({ points, colour: paint(points) });
     };
-    for (let x = x0 - STEP; x < x1 + STEP; x += STEP) {
-        for (let z = z0 - STEP; z < z1 + STEP; z += STEP) {
-            const [a, b] = [point(x, z), point(x + STEP, z)];
-            const [c, d] = [point(x + STEP, z + STEP), point(x, z + STEP)];
+    const along = (from: number, to: number) =>
+        Array.from({ length: Math.ceil((to - from) / STEP) + 3 }, (_, i) => from + (i - 1) * STEP);
+    const rows = along(z0, z1);
+    const grid = along(x0, x1).map((x) => rows.map((z) => point(x, z)));
+    grid.forEach((column, i) => {
+        column.forEach((a, j) => {
+            const [b, c, d] = [grid[i + 1]?.[j], grid[i + 1]?.[j + 1], column[j + 1]];
+            if (!b || !c || !d) return;
             add(a, c, b);
             add(a, d, c);
-        }
-    }
+        });
+    });
     return triangles;
 }

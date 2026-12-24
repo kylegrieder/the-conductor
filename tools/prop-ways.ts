@@ -4,10 +4,14 @@ interface PropWay {
     readonly kind: PropKind;
     // Radians from south towards east, read from the mapped outline.
     readonly turn: number;
+    // Set where the ground is right although a mapped roof lies beneath.
+    readonly base?: number;
+    // Moves a front clear of the building behind it, in map units.
+    readonly ahead?: number;
 }
 
 // Mapped as buildings, but really ships, statues and trees.
-export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map([
+export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>([
     // Millennium Falcon
     [1329137052, { kind: 'falcon', turn: 0.72 }],
     // The Resistance's two X-Wings
@@ -48,15 +52,15 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map([
     // Carthay Circle Restaurant
     [338063157, { kind: 'carthay', turn: Math.PI }],
     // Golden Zephyr
-    [342771469, { kind: 'zephyr', turn: 0 }],
+    [342771469, { kind: 'zephyr', turn: 0, base: 0 }],
     // Silly Symphony Swings
-    [364262516, { kind: 'swings', turn: 0 }],
+    [364262516, { kind: 'swings', turn: 0, base: 0 }],
     // Main Street Train Station
     [153044358, { kind: 'station', turn: Math.PI }],
     // The front of the Haunted Mansion
-    [178238274, { kind: 'mansion', turn: 2.16 }],
+    [178238274, { kind: 'mansion', turn: 2.16, base: 0, ahead: 0.55 }],
     // King Arthur Carrousel
     [129691054, { kind: 'carrousel', turn: 0 }],
     // The clock tower of "it's a small world"
-    [135489209, { kind: 'smallworld', turn: -0.35 }],
+    [135489209, { kind: 'smallworld', turn: -0.35, base: 0 }],
 ]);

@@ -43,7 +43,7 @@ export function courthouse(put: Put): void {
     }
     put(new BoxGeometry(0.8, 0.1, 0.28), stone, [0, 0.7, 0.56]);
     put(
-        new ConeGeometry(0.46, 0.2, 3).scale(1, 1, 0.3).rotateX(Math.PI / 2),
+        new ConeGeometry(0.46, 0.2, 3).scale(1, 1, 0.3).rotateX(-Math.PI / 2),
         stone,
         [0, 0.84, 0.56],
     );

@@ -24,8 +24,15 @@ export const BUILDING_STYLES: ReadonlyMap<number, BuildingStyle> = new Map([
     [112392312, 'curios'],
 ]);
 
-// The Fantasyland Theatre stands inside its own tent, which is mapped as well.
-export const HIDDEN_WAYS: ReadonlySet<number> = new Set([131936892]);
+// Pieces of something that is already drawn whole.
+export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
+    // The Fantasyland Theatre, inside its own tent
+    131936892,
+    // The base of the "it's a small world" clock tower
+    135699826, 285388485,
+    // The canopy of the Silly Symphony Swings
+    151678432,
+]);
 
 // Hills and rockwork that are mapped as buildings. Heights are in map units.
 export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly height: number }> =
@@ -37,6 +44,8 @@ export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly 
         [193659656, { kind: 'cap', height: 1.7 }],
         // The bluff of Tiana's Bayou Adventure
         [361504826, { kind: 'bluff', height: 1.7 }],
+        // Castle Rock on Tom Sawyer Island
+        [201225819, { kind: 'bluff', height: 0.9 }],
     ]);
 
 // Scenery that nobody has mapped, placed by eye.

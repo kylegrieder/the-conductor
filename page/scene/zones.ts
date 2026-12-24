@@ -44,9 +44,12 @@ type Area = readonly [zone: Zone, west: number, east: number, north: number, sou
 // No map marks where the lands meet, so these were drawn by hand around their buildings.
 // Where two overlap, the first one wins.
 const AREAS: readonly Area[] = [
+    ['plain', -46, -38, -79, -72],
+    ['plain', -11, -9.5, -73, -70],
+    ['street', -4.4, -2.5, -28.5, -26.9],
     ['downtown', -50, -26, -12, 5],
     ['street', 3.6, 8.6, -30, -5.5],
-    ['street', -6.7, 3.6, -27, -5.5],
+    ['street', -7.2, 3.6, -27, -5.5],
     ['adventure', -17.5, -3.9, -31, -22],
     ['orleans', -31.5, -17.5, -31, -21],
     ['bayou', -45, -28.6, -43.5, -26],

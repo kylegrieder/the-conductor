@@ -1,5 +1,5 @@
 import type { BuildingStyle, Flat, GreenKind, Landmark, ResortMap } from '../page/map/types';
-import { contains, points } from '../page/scene/outline';
+import { contains, points, ringArea } from '../page/scene/outline';
 import { BUILDING_STYLES, HIDDEN_WAYS, MESA_WAYS } from './building-looks';
 import {
     area,
@@ -108,8 +108,8 @@ function buildingHeight(tags: Way['tags'], footprint: number): number {
     return round1(Math.max(mapped || Math.min(11, 4 + Math.sqrt(footprint) * 1.2), 2.8) / 10);
 }
 
-// Named rocks and ruins that carry a building tag, so they get no doors or windows.
-const STONE = /^(Monstro|Castle Rock|Radiator Cap)$/;
+// Named rocks that carry a building tag, so they get no doors or windows.
+const STONE = /^Monstro$/;
 
 function styleOf({ id, tags: { building, name = '', ...tags } }: Way): BuildingStyle | undefined {
     const known = BUILDING_STYLES.get(id);
@@ -162,10 +162,13 @@ function findProps(ways: readonly Way[]): ResortMap['props'] {
     return ways.flatMap(({ id, points: corners }) => {
         const prop = PROP_WAYS.get(id);
         if (!prop) return [];
-        const { x, z } = bounds(corners);
+        const { ahead = 0, base: ground, ...looks } = prop;
+        const middle = bounds(corners);
+        const x = middle.x + Math.sin(prop.turn) * ahead;
+        const z = middle.z + Math.cos(prop.turn) * ahead;
         const beneath = buildings.filter((building) => isInside(building, [x, z]));
-        const base = Math.max(0, ...beneath.map(({ height }) => height));
-        return [{ ...prop, x: round1(x), z: round1(z), base }];
+        const base = ground ?? Math.max(0, ...beneath.map(({ height }) => height));
+        return [{ ...looks, x: round1(x), z: round1(z), base }];
     });
 }
 
@@ -233,6 +236,31 @@ function coverage(building: Building, others: readonly Building[]): number {
         .filter((point) => isInside(building, point));
     const covered = samples.filter((point) => others.some((other) => isInside(other, point)));
     return covered.length / Math.max(samples.length, 1);
+}
+
+// Some buildings are mapped again as a part of themselves, with a second roof at the same height.
+function withoutRepeats(pieces: readonly Building[]): readonly Building[] {
+    const measured = pieces.map((piece) => {
+        const corners = points(piece.outline);
+        return {
+            ...piece,
+            size: ringArea(corners),
+            box: bounds(corners.map(({ x, y }): Point => [x, y])),
+        };
+    });
+    return pieces.filter((piece, i) => {
+        const size = measured[i]?.size ?? 0;
+        if (piece.style) return true;
+        return !measured.some((other, j) => {
+            const larger = other.size > size || (other.size === size && j < i);
+            const level = other.height === piece.height && other.style !== 'canopy';
+            const [x = 0, z = 0] = piece.outline;
+            const { x: midX, z: midZ, halfWidth, halfDepth } = other.box;
+            const near =
+                Math.abs(x - midX) <= halfWidth + 0.2 && Math.abs(z - midZ) <= halfDepth + 0.2;
+            return j !== i && larger && level && near && coverage(piece, [other]) > 0.85;
+        });
+    });
 }
 
 // Two roofs at one height flicker, so each building keeps its detailed pieces or its whole outline.
@@ -321,7 +349,10 @@ export function buildMap(elements: readonly OsmElement[], places: RidePlaces): R
     if (!railroad) throw new Error('The map has no railroad');
     return {
         version: 1,
-        buildings: withoutOverlaps(findBuildings(ways), findGroupedBuildings(elements, ways)),
+        buildings: withoutOverlaps(
+            withoutRepeats(findBuildings(ways)),
+            findGroupedBuildings(elements, ways),
+        ),
         props: findProps(ways),
         water: findWater(elements, ways),
         paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),

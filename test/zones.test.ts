@@ -18,6 +18,9 @@ describe('zones', () => {
 
     it.each<[string, number, number, Zone]>([
         ['the Emporium', -2, -18, 'street'],
+        ['the Jolly Holiday Bakery', -3.5, -27.1, 'street'],
+        ['its back room', -3.9, -27.8, 'street'],
+        ['Guest Relations', -7, -7.2, 'street'],
         ['the Plaza Inn', 6, -28, 'street'],
         ['the Tiki Room', -5.4, -28.4, 'adventure'],
         ['the Haunted Mansion', -29.4, -29.1, 'orleans'],
@@ -39,6 +42,8 @@ describe('zones', () => {
         ['Carthay Circle', 0.7, 19, 'buena'],
         ['the Golden Vine Winery', -6, 27, 'vineyard'],
         ['Splitsville', -37, -6, 'downtown'],
+        ['a kennel behind Galaxy’s Edge', -41.2, -78.1, 'plain'],
+        ['the costume workshop', -9.9, -71.4, 'plain'],
         ['a backstage office', 14, -9, 'plain'],
         ['a hotel over the road', 23, 59, 'plain'],
     ])('puts %s in its own land', (_, x, z, zone) => {
