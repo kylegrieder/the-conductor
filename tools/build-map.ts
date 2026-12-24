@@ -1,6 +1,12 @@
 import type { BuildingStyle, Flat, GreenKind, Landmark, ResortMap } from '../page/map/types';
 import { contains, points, ringArea } from '../page/scene/outline';
-import { BUILDING_STYLES, HIDDEN_WAYS, MESA_WAYS } from './building-looks';
+import {
+    BACKSTAGE_WAYS,
+    BUILDING_STYLES,
+    HIDDEN_WAYS,
+    MESA_WAYS,
+    ROAD_BRIDGES,
+} from './building-looks';
 import {
     area,
     bounds,
@@ -304,13 +310,44 @@ function findLines(
     shortest: number,
 ): readonly Flat[] {
     return ways
-        .filter(({ tags, closed }) => {
+        .filter(({ id, tags, closed }) => {
             const plaza = closed && tags.highway === 'pedestrian';
-            return kind.test(tags.highway ?? '') && !plaza;
+            if (BACKSTAGE_WAYS.has(id)) return false;
+            const hidden = isPrivate(tags) && tags.highway !== 'service';
+            return kind.test(tags.highway ?? '') && !plaza && !hidden;
         })
         .map(({ points }) => simplify(points, tolerance))
         .filter((line) => lineLength(line) > shortest)
         .map(flat);
+}
+
+// Behind the scenes, where guests never walk.
+const isPrivate = ({ access }: Way['tags']) => access === 'private' || access === 'no';
+
+function crosses({ points: line }: Way, outline: Flat): boolean {
+    const corners = points(outline);
+    return line.some((to, i) => {
+        const from = line[i - 1] ?? to;
+        return Array.from({ length: 12 }, (_, j) => j / 11).some((t) =>
+            contains(corners, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t),
+        );
+    });
+}
+
+function findBridges(ways: readonly Way[]): ResortMap['bridges'] {
+    const walks = ways.filter(
+        ({ tags }) => /footway|pedestrian/.test(tags.highway ?? '') && !isPrivate(tags),
+    );
+    const rails = ways.filter(({ tags }) => tags.railway);
+    return ways.flatMap((way) => {
+        const { id, tags, closed } = way;
+        if (!closed || tags.man_made !== 'bridge' || tags.building) return [];
+        const outline = ROAD_BRIDGES.has(id) ? null : outlineOf(way, 0.04, 0.03);
+        if (!outline || rails.some((rail) => crosses(rail, outline))) return [];
+        if (!walks.some((walk) => walk !== way && crosses(walk, outline))) return [];
+        const wooden = tags.surface === 'wood' || bounds(way.points).z > 30;
+        return [{ kind: wooden ? ('wood' as const) : ('stone' as const), outline }];
+    });
 }
 
 function findTracks(ways: readonly Way[], wanted: (tags: Way['tags']) => boolean) {
@@ -358,8 +395,9 @@ export function buildMap(
         ),
         props: findProps(ways),
         water: findWater(elements, ways),
+        bridges: findBridges(ways),
         paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),
-        plazas: areas(({ highway }) => highway === 'pedestrian', 0.09, 0.3),
+        plazas: areas((tags) => tags.highway === 'pedestrian' && !isPrivate(tags), 0.09, 0.3),
         roads: findLines(ways, /^service$/, 0.12, 1.5),
         parking: areas(({ amenity }) => amenity === 'parking', 0.15, 1),
         green: findGreen(ways),

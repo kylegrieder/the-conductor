@@ -1,0 +1,96 @@
+import { BoxGeometry, CylinderGeometry, type Mesh } from 'three';
+
+import type { Uniforms } from './materials';
+import { createPieces, type Put } from './pieces';
+import { wedge } from './storefronts';
+
+// How far the train station stands above the entrance plaza.
+export const RISE = 0.42;
+const TRACK = 0.09;
+// The level part of the bank, and how far the track takes to come back down.
+const LEVEL = { west: -3.2, east: 4 } as const;
+const RAMP = 3.4;
+const TUNNELS = [-2.6, 3.4] as const;
+const TUNNEL_WIDTH = 0.8;
+
+const [GRASS, BRICK, STONE] = ['#4d7436', '#8a4a42', '#b3ada2'];
+
+export const onBank = (x: number, z: number): boolean =>
+    x > TUNNELS[0] && x < TUNNELS[1] && z > -10.5 && z < -7.6;
+
+export function trackHeight(x: number, z: number): number {
+    if (z < -12 || z > -6) return TRACK;
+    const beyond = Math.max(LEVEL.west - x, x - LEVEL.east, 0);
+    const share = Math.max(0, 1 - beyond / RAMP);
+    return TRACK + RISE * share * share * (3 - 2 * share);
+}
+
+// The flower portrait that greets everyone at the gates.
+function addFloralMickey(put: Put): void {
+    const slope = Math.atan2(RISE, 0.8);
+    // Each layer lies a little above the last, so that they never flicker through each other.
+    let layer = 0;
+    const disc = (x: number, up: number, radius: number, colour: string) => {
+        const lift = 0.02 * ++layer;
+        const at = [
+            x,
+            up * Math.sin(slope) + lift * Math.cos(slope),
+            0.4 - up * Math.cos(slope) + lift * Math.sin(slope),
+        ] as const;
+        put(new CylinderGeometry(radius, radius, 0.03, 18), colour, at, (bed) => {
+            bed.rotation.x = slope;
+        });
+    };
+    disc(0, 0.42, 0.42, '#f1e6c8');
+    disc(0, 0.4, 0.24, '#2b2a28');
+    disc(-0.21, 0.64, 0.12, '#2b2a28');
+    disc(0.21, 0.64, 0.12, '#2b2a28');
+    disc(0, 0.36, 0.17, '#efc39c');
+    disc(0, 0.27, 0.05, '#c2362f');
+}
+
+function addTunnel(put: Put): void {
+    put(new BoxGeometry(TUNNEL_WIDTH, 0.1, 0.8), STONE, [0, RISE - 0.05, 0]);
+    for (const side of [-1, 1]) {
+        put(new BoxGeometry(TUNNEL_WIDTH + 0.2, 0.05, 0.05), BRICK, [0, RISE + 0.02, side * 0.4]);
+        const wall = [(side * (TUNNEL_WIDTH + 0.06)) / 2, RISE / 2, 0] as const;
+        put(new BoxGeometry(0.06, RISE, 0.86), STONE, wall);
+    }
+}
+
+export function createEmbankment(uniforms: Uniforms): Mesh {
+    const pieces = createPieces();
+    const [westTunnel, eastTunnel] = TUNNELS;
+    const [west, east] = [westTunnel + TUNNEL_WIDTH / 2, eastTunnel - TUNNEL_WIDTH / 2];
+    const [middle, width] = [(west + east) / 2, east - west];
+    const bank = pieces.group(middle, -9.45);
+    bank(new BoxGeometry(width, RISE, 1.75), BRICK, [0, RISE / 2, 0]);
+    bank(new BoxGeometry(width, 0.03, 1.75), STONE, [0, RISE + 0.005, 0]);
+    // Two flights of steps lead down to Town Square.
+    for (const side of [-1, 1]) {
+        for (let step = 0; step < 5; step++) {
+            const height = (RISE * (5 - step)) / 6;
+            const at = [side * 1.1, height / 2, -0.92 - step * 0.09] as const;
+            bank(new BoxGeometry(0.6, height, 0.09), STONE, at);
+        }
+    }
+    // A wedge half buried in the ground makes a lawn that slopes towards the gates.
+    const lawn = pieces.group(middle, -8.57);
+    lawn(wedge(1.6, RISE, width).rotateY(Math.PI / 2), GRASS, [0, 0, 0]);
+    addFloralMickey(pieces.group(middle, -8.57 + 0.4));
+    TUNNELS.forEach((x) => addTunnel(pieces.group(x, -9)));
+    for (const [from, direction] of [
+        [westTunnel - TUNNEL_WIDTH / 2, -1],
+        [eastTunnel + TUNNEL_WIDTH / 2, 1],
+    ] as const) {
+        for (let i = 0; i < 12; i++) {
+            const x = from + direction * (i + 0.5) * 0.3;
+            const height = trackHeight(x, -9) - TRACK;
+            if (height < 0.02) continue;
+            const slope = pieces.group(x, -9);
+            slope(wedge(1.5, height * 1.5, 0.3).rotateY(Math.PI / 2), GRASS, [0, -height * 0.5, 0]);
+            slope(new BoxGeometry(0.3, height, 0.5), GRASS, [0, height / 2, 0]);
+        }
+    }
+    return pieces.build(uniforms);
+}

@@ -61,6 +61,14 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     186257002, 616456231,
 ]);
 
+// Service alleys that the map shows as open to guests.
+export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([310706962, 358814103, 384305678]);
+
+// Bridges for cars at the edge of the resort, which are drawn as streets.
+export const ROAD_BRIDGES: ReadonlySet<number> = new Set([
+    799570230, 799572982, 799572983, 796236678,
+]);
+
 // Hills and rockwork that are mapped as buildings. Heights are in map units.
 export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly height: number }> =
     new Map([

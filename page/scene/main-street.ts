@@ -2,7 +2,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, type Mesh } from 'three';
 
 import { WALL } from './architecture';
 import type { Uniforms } from './materials';
-import { createPieces, type Put } from './pieces';
+import { createPieces, type Pieces, type Put } from './pieces';
 import { addRow, SHOP_DEPTH, slopes, wedge, type Front, type Row } from './storefronts';
 
 const CREAM = '#efe2c4';
@@ -814,6 +814,22 @@ function addParasols(put: Put, { across, down, colours }: (typeof TERRACES)[numb
     }
 }
 
+// Fences across the ways backstage, painted the green that is meant to go unnoticed.
+const GATES: readonly (readonly [x0: number, z0: number, x1: number, z1: number])[] = [
+    [4.4, -16.5, 4.4, -15.3],
+    [3.6, -18.8, 4.1, -18.8],
+    [3.2, -24.1, 4, -24.1],
+    [5.55, -24.8, 5.5, -25.7],
+];
+
+function addGate(pieces: Pieces, [x0, z0, x1, z1]: (typeof GATES)[number]): void {
+    const width = Math.hypot(x1 - x0, z1 - z0);
+    const turn = Math.atan2(z0 - z1, x1 - x0);
+    const put = pieces.group((x0 + x1) / 2, (z0 + z1) / 2, 1, { turn });
+    put(new BoxGeometry(width, 0.38, 0.05), '#6d8068', [0, 0.19, 0]);
+    put(new BoxGeometry(width, 0.03, 0.08), '#55654f', [0, 0.39, 0]);
+}
+
 export function createMainStreet(uniforms: Uniforms): Mesh {
     const pieces = createPieces({ windowed: true });
     MAIN_STREET.forEach((shops) => addRow(pieces, shops));
@@ -821,6 +837,7 @@ export function createMainStreet(uniforms: Uniforms): Mesh {
     addGazebo(pieces.group(-0.75, -21.06));
     addJollyHoliday(pieces.group(-3.35, -27.4, 1, { turn: Math.PI / 2 }));
     addFlagpole(pieces.group(0.35, -13.6));
+    GATES.forEach((gate) => addGate(pieces, gate));
     TERRACES.forEach((terrace) => addParasols(pieces.group(terrace.x, terrace.z), terrace));
     return pieces.build(uniforms);
 }

@@ -14,7 +14,8 @@ import {
 import type { Flat, ResortMap } from '../map/types';
 import { instanced, type Instance } from './instances';
 import { litMaterial, type Uniforms } from './materials';
-import { points } from './outline';
+import { points, segments } from './outline';
+import { trackHeight } from './embankment';
 import { createPieces } from './pieces';
 
 type Profile = (x: number, z: number) => number;
@@ -40,6 +41,16 @@ function curveOf(line: Flat, height: Profile, closed: boolean): CatmullRomCurve3
     // A closed curve joins its own ends, so the repeated last point would make a kink.
     if (closed) corners.pop();
     return new CatmullRomCurve3(corners, closed, 'centripetal');
+}
+
+// Long straights have no points between their ends, where the track may need to rise.
+function divided(line: Flat): Flat {
+    return segments(line).flatMap(([from, to], i, all) => {
+        const count = Math.ceil(from.distanceTo(to) / 0.8);
+        const steps = Array.from({ length: count }, (_, j) => from.clone().lerp(to, j / count));
+        const last = i === all.length - 1 ? [to] : [];
+        return [...steps, ...last].flatMap(({ x, y }) => [x, y]);
+    });
 }
 
 // The map has no track heights, so hills are invented, tallest on the longest coaster.
@@ -68,7 +79,7 @@ function coaster(line: Flat, i: number): Track {
 
 function layTracks({ railroad, monorail: [monorail], coasters }: ResortMap): readonly Track[] {
     const park: Track = {
-        curve: curveOf(railroad, () => 0.09, true),
+        curve: curveOf(divided(railroad), trackHeight, true),
         closed: true,
         radius: 0.09,
         colour: '#6b4a36',

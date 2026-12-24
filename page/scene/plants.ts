@@ -1,4 +1,5 @@
 import type { GreenKind, ResortMap } from '../map/types';
+import { onBank } from './embankment';
 import { contains, extent, points } from './outline';
 import { between, type Random } from './random';
 import { createZones, type Zone } from './zones';
@@ -64,6 +65,6 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         });
     });
     const mesas = map.mesas.map(({ outline }) => points(outline));
-    const clear = ({ x, z }: Plant) => !mesas.some((mesa) => contains(mesa, x, z));
+    const clear = ({ x, z }: Plant) => !onBank(x, z) && !mesas.some((mesa) => contains(mesa, x, z));
     return shuffled([...mapped, ...scattered].filter(clear), random);
 }
