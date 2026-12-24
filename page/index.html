@@ -30,21 +30,23 @@
             <p id="busiest" hidden></p>
             <p id="note" role="status" hidden></p>
             <p id="views" hidden><a id="switch" href="/?view=list">List view</a></p>
-            <table id="rides" hidden>
-                <caption>
-                    Ride waits, longest current wait first. Forecast times are Anaheim time.
-                </caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Ride</th>
-                        <th scope="col" class="park">Park</th>
-                        <th scope="col">Now</th>
-                        <th scope="col">24-hour high</th>
-                        <th scope="col">Forecast</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+            <div id="list">
+                <table id="rides" hidden>
+                    <caption>
+                        Ride waits, longest current wait first. Forecast times are Anaheim time.
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Ride</th>
+                            <th scope="col" class="park">Park</th>
+                            <th scope="col">Now</th>
+                            <th scope="col">24-hour high</th>
+                            <th scope="col">Forecast</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
             <noscript><p>This page needs JavaScript to show the waits.</p></noscript>
         </main>
         <footer>

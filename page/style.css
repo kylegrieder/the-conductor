@@ -136,7 +136,7 @@ a:focus-visible {
     flex-direction: column;
     justify-content: space-between;
     max-width: none;
-    min-height: 100dvh;
+    height: 100dvh;
     overflow: hidden;
     text-shadow: 0 1px 4px var(--bg);
 }
@@ -164,14 +164,38 @@ a:focus-visible {
 }
 
 /* Screen readers still get every wait while the park is showing. */
-.park-view #rides {
+.park-view #list {
     position: absolute;
     width: 1px;
     height: 1px;
-    margin: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* Landscape phones and zoomed-in browsers, where the credits would fall off the bottom. */
+@media (max-height: 480px) {
+    .park-view {
+        padding-block: 8px;
+        line-height: 1.2;
+    }
+
+    .park-view h1 {
+        font-size: 1.5rem;
+    }
+
+    .park-view header p {
+        display: none;
+    }
+
+    .park-view :is(main, footer) p {
+        margin: 4px 0;
+    }
+
+    .park-view footer {
+        margin-top: 0;
+        font-size: 0.75rem;
+    }
 }
 
 @media (max-width: 640px) {

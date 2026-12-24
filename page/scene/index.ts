@@ -8,6 +8,7 @@ import { drifted, eased, eyeOf, fitted, listenForMoves, moved, WHOLE_RESORT } fr
 import { createGround } from './ground';
 import { createLandmarks } from './landmarks';
 import { createLighting } from './lighting';
+import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createPlanting } from './planting';
 import { createRandom } from './random';
@@ -61,8 +62,8 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
 
 export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { stop(): void } {
     const small = window.innerWidth <= SMALL_SCREEN;
-    const renderer = createRenderer(canvas);
     const { scene, uniforms, lighting, move } = buildPark(map, small);
+    const renderer = createRenderer(canvas);
     const camera = new PerspectiveCamera(38, 1, 1, 1200);
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -71,7 +72,6 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
     let seconds = 0;
     let touchedAt = 0;
     let before = 0;
-    let frame = 0;
     let current = parkNow(store.get().snapshot, store.get().now);
 
     function resize(): void {
@@ -85,7 +85,6 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
     }
 
     function draw(at: number): void {
-        frame = requestAnimationFrame(draw);
         const step = Math.min(Math.max((at - before) / 1000, 0), LONGEST_STEP);
         before = at;
         if (!calm) {
@@ -103,13 +102,8 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
         renderer.render(scene, camera, exposure, night);
     }
 
-    function run(): void {
-        cancelAnimationFrame(frame);
-        if (!document.hidden) frame = requestAnimationFrame(draw);
-    }
-
     function stop(): void {
-        cancelAnimationFrame(frame);
+        loop.stop();
         listeners.abort();
         stopMoves();
         stopUpdates();
@@ -120,6 +114,13 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
         renderer.dispose();
     }
 
+    function fail(): void {
+        stop();
+        onLost();
+    }
+
+    const loop = createLoop(draw, fail);
+    const run = () => loop.run(!document.hidden);
     const stopMoves = listenForMoves(canvas, (change) => {
         goal = moved(goal, change);
         touchedAt = seconds;
@@ -127,14 +128,7 @@ export function startPark({ canvas, map, store, calm, onLost }: ParkOptions): { 
     const stopUpdates = store.subscribe(({ snapshot, now }) => {
         current = parkNow(snapshot, now);
     });
-    canvas.addEventListener(
-        'webglcontextlost',
-        () => {
-            stop();
-            onLost();
-        },
-        { signal },
-    );
+    canvas.addEventListener('webglcontextlost', fail, { signal });
     window.addEventListener('resize', resize, { signal });
     document.addEventListener('visibilitychange', run, { signal });
     resize();

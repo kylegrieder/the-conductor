@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { drifted, fitted, moved, WHOLE_RESORT, type Move, type Orbit } from '../page/scene/camera';
+import {
+    drifted,
+    fitted,
+    listenForMoves,
+    moved,
+    WHOLE_RESORT,
+    type Move,
+    type Orbit,
+} from '../page/scene/camera';
 
 const repeat = (move: Move, times: number) =>
     Array<Move>(times)
@@ -54,5 +62,40 @@ describe('drifted', () => {
     it('sways a little when left alone, without wandering off', () => {
         expect(steps(20).turn).not.toBe(WHOLE_RESORT.turn);
         expect(Math.abs(steps(600).turn - WHOLE_RESORT.turn)).toBeLessThan(0.4);
+    });
+});
+
+describe('listenForMoves', () => {
+    function pointer(type: string, x: number, button = 0): Event {
+        const details = { pointerId: 1, clientX: x, clientY: 0, button };
+        return Object.assign(new Event(type), details);
+    }
+    function listen() {
+        const target = Object.assign(new EventTarget(), { setPointerCapture: () => undefined });
+        const moves: Move[] = [];
+        listenForMoves(target as unknown as HTMLElement, (move) => moves.push(move));
+        return { target, moves };
+    }
+
+    it('follows a drag', () => {
+        const { target, moves } = listen();
+        target.dispatchEvent(pointer('pointerdown', 0));
+        target.dispatchEvent(pointer('pointermove', 5));
+        expect(moves).toEqual([{ kind: 'drag', dx: 5, dy: 0 }]);
+    });
+
+    it('ignores the right mouse button', () => {
+        const { target, moves } = listen();
+        target.dispatchEvent(pointer('pointerdown', 0, 2));
+        target.dispatchEvent(pointer('pointermove', 5));
+        expect(moves).toEqual([]);
+    });
+
+    it('lets go when the browser takes the pointer away', () => {
+        const { target, moves } = listen();
+        target.dispatchEvent(pointer('pointerdown', 0));
+        target.dispatchEvent(pointer('lostpointercapture', 0));
+        target.dispatchEvent(pointer('pointermove', 5));
+        expect(moves).toEqual([]);
     });
 });

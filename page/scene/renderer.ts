@@ -88,6 +88,13 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     const gl = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
     // The last pass turns linear light into screen colour itself.
     gl.outputColorSpace = LinearSRGBColorSpace;
+    // Three.js only logs a shader that fails, which would leave parts of the park black.
+    gl.debug.onShaderError = (context, program, vertex, fragment) => {
+        const log = [vertex, fragment].map((shader) => context.getShaderInfoLog(shader));
+        throw new Error(
+            `A shader failed: ${[context.getProgramInfoLog(program), ...log].join(' ')}`,
+        );
+    };
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = PCFShadowMap;
     const light = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });

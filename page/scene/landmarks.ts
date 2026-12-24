@@ -12,12 +12,12 @@ import {
     type Object3D,
 } from 'three';
 
+import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
 
 const FULL_TURN = Math.PI * 2;
-const PAL_A_ROUND = '4f5b28d0-b78e-482b-8e2e-1f90756d6220';
 const BIG_THUNDER = [
     [-11.6, -45.6, 1, 3.9],
     [-10.3, -44.3, 0.8, 3.1],
@@ -205,6 +205,13 @@ function createWheelStand(uniforms: Uniforms): Object3D {
     return pieces.build(uniforms);
 }
 
+export function placeOf(map: ResortMap, name: string): { readonly x: number; readonly z: number } {
+    const ride = RIDES.find((known) => known.name === name);
+    const place = map.rides.find(({ id }) => id === ride?.id);
+    if (!place) throw new Error(`${name} is not on the map`);
+    return place;
+}
+
 export interface Landmarks {
     readonly object: Object3D;
     move(seconds: number): void;
@@ -224,8 +231,8 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
 
     const wheel = createWheel(uniforms);
     const pier = new Group().add(wheel, createWheelStand(uniforms));
-    const place = map.rides.find(({ id }) => id === PAL_A_ROUND);
-    pier.position.set(place?.x ?? 0, 2.85, place?.z ?? 0);
+    const { x, z } = placeOf(map, 'Pixar Pal-A-Round');
+    pier.position.set(x, 2.85, z);
     // The mapped wheel runs from north-west to south-east.
     pier.rotation.y = -0.7;
     return {

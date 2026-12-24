@@ -1,8 +1,10 @@
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
+import { openPark } from './open-park';
 import type { AppState, Store } from './store';
 import { chooseView } from './view';
 
+const MAP_TIMEOUT_MS = 20_000;
 const STOPPED = 'The 3D park stopped working, so here are the waits as a list.';
 
 function byId<T extends HTMLElement>(id: string, kind: new () => T): T {
@@ -44,34 +46,40 @@ function fallBack(): void {
 }
 
 async function loadMap(): Promise<ResortMap> {
-    const response = await fetch(mapUrl);
+    const response = await fetch(mapUrl, { signal: AbortSignal.timeout(MAP_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`The map answered ${response.status}`);
     return (await response.json()) as ResortMap;
 }
 
-async function openPark(store: Store<AppState>): Promise<void> {
-    setParkVisible(true);
+function openParkOver(store: Store<AppState>): Promise<void> {
+    showNote('Loading the 3D park.');
     showSwitch('List view', '/?view=list');
-    try {
-        const [{ startPark }, map] = await Promise.all([import('./scene'), loadMap()]);
-        startPark({
-            canvas: byId('park', HTMLCanvasElement),
-            map,
-            store,
-            calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-            onLost: fallBack,
-        });
-    } catch (error) {
-        fallBack();
-        throw new Error('The 3D park could not start', { cause: error });
-    }
+    return openPark({
+        load: () => Promise.all([import('./scene'), loadMap()]),
+        show() {
+            showNote('');
+            setParkVisible(true);
+        },
+        start([{ startPark }, map]) {
+            startPark({
+                canvas: byId('park', HTMLCanvasElement),
+                map,
+                store,
+                calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+                onLost: fallBack,
+            });
+        },
+        fallBack,
+    });
 }
 
 export function showView(store: Store<AppState>): void {
     const { search } = window.location;
-    const { view, note } = chooseView(search, has3d());
+    // Ordinary visitors to the list shouldn't start the graphics hardware just to test it.
+    const wantsPark = chooseView(search, true).view === 'park';
+    const { view, note } = chooseView(search, wantsPark && has3d());
     showNote(note);
-    if (view === 'park') void openPark(store);
+    if (view === 'park') void openParkOver(store);
     // The unfinished park is only linked for people who came looking for it.
     else if (new URLSearchParams(search).has('view') && !note) {
         showSwitch('3D park', '/?view=park');

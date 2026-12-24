@@ -57,8 +57,8 @@ if (vWall.y > .5) {
     vec2 grid = vec2(vWall.x / .36, vWorld.y / .42);
     vec2 f = fract(grid), w = fwidth(grid);
     float detail = 1. - smoothstep(.35, .9, max(w.x, w.y));
-    float pane = smoothstep(.24 - w.x, .24 + w.x, f.x) * smoothstep(.76 + w.x, .76 - w.x, f.x)
-        * smoothstep(.3 - w.y, .3 + w.y, f.y) * smoothstep(.82 + w.y, .82 - w.y, f.y);
+    float pane = smoothstep(.24 - w.x, .24 + w.x, f.x) * (1. - smoothstep(.76 - w.x, .76 + w.x, f.x))
+        * smoothstep(.3 - w.y, .3 + w.y, f.y) * (1. - smoothstep(.82 - w.y, .82 + w.y, f.y));
     pane = mix(.2, pane, detail);
     float lit = step(.42, hash(floor(grid) + vWall.z));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .075, .1), pane * .75);

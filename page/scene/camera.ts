@@ -85,7 +85,8 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
     const release = ({ pointerId }: PointerEvent) => void fingers.delete(pointerId);
     target.addEventListener(
         'pointerdown',
-        ({ pointerId, clientX: x, clientY: y }) => {
+        ({ pointerId, button, clientX: x, clientY: y }) => {
+            if (button !== 0) return;
             target.setPointerCapture(pointerId);
             fingers.set(pointerId, { x, y });
         },
@@ -107,6 +108,8 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
     );
     target.addEventListener('pointerup', release, { signal });
     target.addEventListener('pointercancel', release, { signal });
+    // A menu or another app can take the pointer without any release event.
+    target.addEventListener('lostpointercapture', release, { signal });
     target.addEventListener(
         'wheel',
         (event) => {
