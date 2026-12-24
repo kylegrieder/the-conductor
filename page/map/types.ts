@@ -4,6 +4,8 @@ export type Landmark = 'matterhorn' | 'space' | 'butte' | 'grizzly' | 'guardians
 export type BuildingStyle =
     | 'timber'
     | 'canopy'
+    | 'tent'
+    | 'star'
     | 'plain'
     | 'stone'
     | 'offices'

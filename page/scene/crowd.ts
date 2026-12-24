@@ -12,6 +12,7 @@ import {
 } from 'three';
 
 import type { ResortMap } from '../map/types';
+import { dryLand } from './dry-land';
 import type { Uniforms } from './materials';
 import { ring, segments, triangles } from './outline';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
@@ -131,11 +132,21 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
     const places = stretches(map);
     let total = 0;
     const ends = places.map(({ weight }) => (total += weight));
-    return Array.from({ length: count }, () => {
+    const dry = dryLand(map);
+    const staysDry = ({ from, to }: Walker) =>
+        [0, 0.25, 0.5, 0.75, 1].every((t) =>
+            dry(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t),
+        );
+    const walker = (): Walker => {
         const stretch = places[firstAbove(ends, random() * total)] ?? places[0];
         if (!stretch) throw new Error('The map has nowhere to walk');
         const [from, to] = stretch.walk(random);
         return { from, to, place: stretch.place };
+    };
+    return Array.from({ length: count }, () => {
+        let next = walker();
+        for (let tries = 0; tries < 20 && !staysDry(next); tries++) next = walker();
+        return next;
     });
 }
 

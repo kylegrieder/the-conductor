@@ -19,6 +19,21 @@ export function queueRing(slot: number): Spot {
     return [Math.cos(slot * QUEUE_TURN) * radius, Math.sin(slot * QUEUE_TURN) * radius];
 }
 
+export const LONGEST_QUEUE = 90;
+// How far out along its spiral a queue may look for dry places.
+const FARTHEST_SLOT = 170;
+
+// Places in line, in order, leaving out those over water.
+export function queueSlots(dry: (x: number, z: number) => boolean, [x, z]: Spot): number[] {
+    const standing = (slot: number) => {
+        const [dx, dz] = queueRing(slot);
+        return dry(x + dx, z + dz);
+    };
+    return Array.from({ length: FARTHEST_SLOT }, (_, slot) => slot)
+        .filter((slot) => standing(slot) && standing(slot - 1))
+        .slice(0, LONGEST_QUEUE);
+}
+
 function pathSpots(map: ResortMap): readonly Spot[] {
     return map.paths.flatMap(segments).flatMap(([from, to]) => {
         const count = Math.ceil(from.distanceTo(to) / STEP);

@@ -1,6 +1,5 @@
 import {
     BoxGeometry,
-    CircleGeometry,
     Color,
     ConeGeometry,
     CylinderGeometry,
@@ -129,52 +128,6 @@ function addSpaceMountain(put: Put, radius: number): void {
     put(new ConeGeometry(0.1, 2.6, 8), '#ffffff', [0, 5.2, 0]);
 }
 
-const PINK = '#e7c3bd';
-const ROSE = '#d8b3b4';
-const TRIM = '#f3e3d6';
-const CASTLE_ROOF = '#3f6fae';
-const TOWERS = [
-    [-1.5, 0.55, 0.34, 1.5, 0.9, PINK],
-    [1.5, 0.55, 0.34, 1.5, 0.9, PINK],
-    [-0.62, 0.68, 0.27, 1.65, 0.75, PINK],
-    [0.62, 0.68, 0.27, 1.65, 0.75, PINK],
-    [-0.75, -0.5, 0.25, 2.5, 1.05, ROSE],
-    [0.1, -0.65, 0.33, 3.05, 1.35, PINK],
-    [0.85, -0.45, 0.2, 2.75, 1, ROSE],
-    [1.35, -0.4, 0.22, 1.9, 0.8, PINK],
-] as const;
-
-function addTower(put: Put, [x, z, radius, height, spire, colour]: (typeof TOWERS)[number]): void {
-    const eaves = height * 1.035;
-    put(new CylinderGeometry(radius, radius * 1.08, height, 18), colour, [x, height / 2, z]);
-    const lip = new CylinderGeometry(radius * 1.25, radius * 1.05, height * 0.07, 18);
-    put(lip, TRIM, [x, height, z]);
-    put(new ConeGeometry(radius * 1.3, spire, 18), CASTLE_ROOF, [x, eaves + spire / 2, z]);
-    put(new ConeGeometry(0.03, 0.35, 6), '#d9a93f', [x, eaves + spire + 0.12, z]);
-    around(8, (angle) => {
-        const [dx, dz] = [Math.cos(angle) * radius * 1.2, Math.sin(angle) * radius * 1.2];
-        put(new BoxGeometry(0.09, 0.1, 0.09), TRIM, [x + dx, height * 1.06, z + dz]);
-    });
-}
-
-function addCastle(put: Put): void {
-    for (const { z, width, height, depth, colour } of [
-        { z: 0.1, width: 3.1, height: 1.05, depth: 1.1, colour: PINK },
-        { z: -0.25, width: 1.7, height: 1.7, depth: 0.9, colour: ROSE },
-    ]) {
-        put(new BoxGeometry(width, height, depth), colour, [0, height / 2, z]);
-        for (let x = 0.11 - width / 2; x < width / 2; x += 0.22) {
-            put(new BoxGeometry(0.11, 0.12, depth * 1.03), TRIM, [x, height + 0.06, z]);
-        }
-    }
-    const roof = new ConeGeometry(0.95, 1.05, 4).rotateY(Math.PI / 4);
-    put(roof, CASTLE_ROOF, [0, 2.25, -0.25]);
-    TOWERS.forEach((tower) => addTower(put, tower));
-    put(new CircleGeometry(0.24, 20), '#2a1a14', [0, 0.38, 0.66], (gate) => {
-        gate.scale.y = 1.5;
-    });
-}
-
 function addGuardiansTower(put: Put): void {
     put(new BoxGeometry(4.2, 1.7, 4.4), '#8a7a6a', [0, 0.85, 0]);
     put(new BoxGeometry(3.1, 5.4, 2.7), '#a8703c', [0, 2.9, 0.2]);
@@ -205,14 +158,13 @@ export interface Landmarks {
 
 export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     const pieces = createPieces();
-    const { matterhorn, space, butte, grizzly, guardians, castle } = map.landmarks;
+    const { matterhorn, space, butte, grizzly, guardians } = map.landmarks;
     addMatterhorn(pieces.group(matterhorn[0], matterhorn[1]));
     addGrizzlyPeak(pieces.group(grizzly[0], grizzly[1]));
     for (const [x, z, radius, height] of [...BIG_THUNDER, [butte[0], butte[1], 1.3, 3] as const]) {
         addButte(pieces.group(x, z), radius, height);
     }
     addSpaceMountain(pieces.group(space[0], space[1]), space[2]);
-    addCastle(pieces.group(castle[0], castle[1], 1.3));
     addGuardiansTower(pieces.group(guardians[0], guardians[1]));
 
     const solid = new Group().add(pieces.build(uniforms), createProps(map, uniforms));

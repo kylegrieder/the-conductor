@@ -1,6 +1,7 @@
 import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import type { Flat } from '../page/map/types';
 import { createCrowd, inDowntown, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring, segments } from '../page/scene/outline';
@@ -26,7 +27,25 @@ function offPath(x: number, z: number): number {
 const walkable = (x: number, z: number) =>
     offPath(x, z) < 0.4 || plazas.some((plaza) => contains(plaza, x, z));
 
+const inside = (shapes: readonly { readonly outline: Flat }[], x: number, z: number) =>
+    shapes.some(({ outline }) => contains(ring(outline), x, z));
+const wet = (x: number, z: number) =>
+    RESORT.water.some(
+        ({ outline, holes }) =>
+            contains(ring(outline), x, z) && !holes.some((hole) => contains(ring(hole), x, z)),
+    );
+
 describe('walkers', () => {
+    it('cross water only on a bridge', () => {
+        const swimming = people.filter(({ from, to }) =>
+            [0, 0.25, 0.5, 0.75, 1].some((t) => {
+                const [x, z] = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+                return wet(x, z) && !inside(RESORT.bridges, x, z);
+            }),
+        );
+        expect(swimming).toEqual([]);
+    });
+
     it('keeps people on paths and plazas', () => {
         const lost = people
             .slice(0, 500)

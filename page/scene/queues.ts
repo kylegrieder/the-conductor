@@ -9,12 +9,11 @@ import {
 
 import type { ResortMap } from '../map/types';
 import type { RideLook } from '../../shared/park-now';
+import { dryLand } from './dry-land';
 import type { Uniforms } from './materials';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
-import { QUEUE_GROWTH, QUEUE_START, QUEUE_TURN, queueSpots } from './queue-spots';
+import { QUEUE_GROWTH, QUEUE_START, QUEUE_TURN, queueSlots, queueSpots } from './queue-spots';
 import { pick, type Random } from './random';
-
-const LONGEST = 90;
 
 export interface Queues {
     readonly object: Object3D;
@@ -24,9 +23,10 @@ export interface Queues {
 // One figure for each minute of wait up to 90, winding outward beside the ride.
 export function createQueues(map: ResortMap, uniforms: Uniforms, random: Random): Queues {
     const spots = queueSpots(map);
+    const dry = dryLand(map);
     const slots = map.rides.flatMap(({ id, x: rideX, z: rideZ }, ride) => {
         const [x, z] = spots.get(id) ?? [rideX, rideZ];
-        return Array.from({ length: LONGEST }, (_, slot) => ({ x, z, ride, slot }));
+        return queueSlots(dry, [x, z]).map((slot, order) => ({ x, z, ride, order, slot }));
     });
     const geometry = new BufferGeometry();
     const put = (name: string, size: number, values: number[]) =>
@@ -38,8 +38,8 @@ export function createQueues(map: ResortMap, uniforms: Uniforms, random: Random)
     );
     put(
         'place',
-        2,
-        slots.flatMap(({ ride, slot }) => [ride, slot]),
+        3,
+        slots.flatMap(({ ride, order, slot }) => [ride, order, slot]),
     );
     put(
         'color',
@@ -51,16 +51,15 @@ export function createQueues(map: ResortMap, uniforms: Uniforms, random: Random)
     const material = new ShaderMaterial({
         uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, waits },
         vertexShader: `
-            attribute vec2 place;
+            attribute vec3 place;
             attribute vec3 color;
             varying vec3 vColour;
             uniform float time, pointSize;
             uniform float waits[${map.rides.length}];
             ${PERSON_LIGHT}
             void main() {
-                float slot = place.y;
-                float along = slot - fract(time * .45);
-                float shown = step(slot + .5, waits[int(place.x + .5)]);
+                float along = place.z - fract(time * .45);
+                float shown = step(place.y + .5, waits[int(place.x + .5)]);
                 vec2 around = vec2(cos(along * ${QUEUE_TURN}), sin(along * ${QUEUE_TURN}))
                     * (${QUEUE_START} + along * ${QUEUE_GROWTH});
                 vec3 world = position + vec3(around.x, 0., around.y);

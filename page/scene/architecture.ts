@@ -114,7 +114,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     // A Bavarian village: plaster, dark beams and steep coloured roofs.
     fantasy: kit(
         ['#efe1c4', '#e2caa2', '#ecd2c4'],
-        ['#456797', '#92463f', '#55806f', '#7d5b8c'],
+        ['#6c8083', '#a65145', '#7f7461', '#7e5a58'],
         '#6a4630',
         WALL.halfTimber,
         'gable',
@@ -255,6 +255,7 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     curios: { ...cars, walls: ['#b5503a'], pattern: WALL.planks },
     mission: { ...KITS.vineyard, pitch: 1 },
     // The plain roofs behind Main Street's shopfronts, which are drawn in main-street.ts.
+    tent: { ...KITS.plain, roofs: ['#f4f4f2'], trim: '#e4e6e8' },
     backlot: {
         ...KITS.plain,
         walls: ['#d9d2c2'],

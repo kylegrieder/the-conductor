@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { dryLand } from '../page/scene/dry-land';
 import { contains, ring } from '../page/scene/outline';
-import { queueRing, queueSpots } from '../page/scene/queue-spots';
+import { LONGEST_QUEUE, queueRing, queueSlots, queueSpots } from '../page/scene/queue-spots';
 import { RESORT } from './map-fixture';
 
 const spots = queueSpots(RESORT);
@@ -19,6 +20,27 @@ describe('queueSpots', () => {
             return inside.length > 45 * 0.4;
         });
         expect(hidden).toEqual([]);
+    });
+
+    it('winds every queue around the water, never over it', () => {
+        const dry = dryLand(RESORT);
+        const swimming = RESORT.rides.filter(({ id, x, z }) => {
+            const [left, top] = spots.get(id) ?? [x, z];
+            return queueSlots(dry, [left, top]).some((slot) => {
+                const [dx, dz] = queueRing(slot);
+                return !dry(left + dx, top + dz);
+            });
+        });
+        expect(swimming.map(({ id }) => id)).toEqual([]);
+    });
+
+    it('still finds room for an hour of waiting at every ride', () => {
+        const dry = dryLand(RESORT);
+        const lengths = RESORT.rides.map(({ id, x, z }) => {
+            return queueSlots(dry, spots.get(id) ?? [x, z]).length;
+        });
+        expect(Math.min(...lengths)).toBeGreaterThanOrEqual(60);
+        expect(Math.max(...lengths)).toBe(LONGEST_QUEUE);
     });
 
     it('keeps people out of the swings and the other spinning rides', () => {

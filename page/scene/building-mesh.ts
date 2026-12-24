@@ -100,6 +100,11 @@ function addCanopy(list: TriangleList, building: Building, kit: Kit, random: Ran
     addRoof(list, corners, { roof: 'hip', pitch, from: height, colour: roof, wall: roof }, random);
 }
 
+// Stars are mapped at the height of the masts, but are painted on the cloth below.
+function addStar(list: TriangleList, { outline, height }: Building): void {
+    addLid(list, ring(outline), height * HEIGHT_SCALE * 0.82, new Color('#4f9bd0'));
+}
+
 function addBuilding(list: TriangleList, building: Building, land: Kit, random: Random): void {
     const corners = ring(building.outline);
     const size = ringArea(corners);
@@ -133,7 +138,9 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
         if (insideLandmark(map, centre)) continue;
         const kit = kitFor(building.style, zoneAt(centre.x, centre.y));
         const dice = diceFor(building);
-        if (building.style === 'canopy') addCanopy(list, building, kit, dice);
+        if (building.style === 'star') addStar(list, building);
+        else if (building.style === 'canopy' || building.style === 'tent')
+            addCanopy(list, building, kit, dice);
         else addBuilding(list, building, kit, dice);
     }
     const hills: Hill[] = [...map.mesas];
@@ -166,7 +173,7 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
         const zone = zoneAt(centre.x, centre.y);
         const kit = kitFor(style, zone);
         const themed = zone !== 'plain' && size <= kit.largest;
-        if (style === 'canopy' || themed) return [];
+        if (/^(canopy|tent|star)$/.test(style ?? '') || themed) return [];
         if (size <= 5 || hasSlopedRoof(corners) || insideLandmark(map, centre)) return [];
         const [first, ...rest] = triangles(corners, holes.map(ring));
         if (!first) return [];
