@@ -74,7 +74,7 @@ if (pattern > 0) {
     if (pattern == 13) { cell = vec2(.5, .56); hole = vec4(.16, .84, .22, .86); frame = vec3(.12, .13, .14); border = .04; }
     vec2 grid = at / cell, f = fract(grid), w = fwidth(grid) + 1e-4;
     float detail = 1. - smoothstep(.35, .9, max(w.x, w.y));
-    float chance = hash(floor(grid) + vWall.z);
+    float chance = hash(floor(grid) + floor(vWall.z + .5));
     float fine = 1. - smoothstep(.02, .07, max(fwidth(at.x), fwidth(at.y)));
     if (pattern == 3) {
         float lean = mod(floor(grid.x), 2.) < 1. ? f.x : 1. - f.x;

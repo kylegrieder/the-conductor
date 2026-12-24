@@ -96,7 +96,7 @@ function addBuilding(list: TriangleList, building: Building, land: Kit, random: 
     const colour = shade(random, pick(random, kit.walls));
     const roof = shade(random, pick(random, kit.roofs));
     const pattern = size > SMALLEST_WITH_WINDOWS ? kit.pattern : WALL.bare;
-    const walls = { height, colour, seed: random() * 50, pattern };
+    const walls = { height, colour, seed: Math.floor(random() * 50), pattern };
     const rambling = !hasSlopedRoof(corners);
     const roofed = rambling && kit.roof !== 'flat' && kit.roof !== 'dome';
     if (kit.fronts && size > SMALLEST_WITH_WINDOWS) {

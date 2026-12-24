@@ -84,6 +84,11 @@ describe('buildingMesh', () => {
         expect([positions, colours, walls].every((list) => list.every(Number.isFinite))).toBe(true);
     });
 
+    it('seeds window lights with whole numbers, which stay steady across a wall', () => {
+        const { walls } = buildingMesh(RESORT, createRandom(1));
+        expect(walls.filter((_, i) => i % 3 === 2).every(Number.isInteger)).toBe(true);
+    });
+
     it('builds the same park twice', () => {
         const [a, b] = [1, 1].map((seed) => buildingMesh(RESORT, createRandom(seed)));
         expect(a?.positions).toEqual(b?.positions);

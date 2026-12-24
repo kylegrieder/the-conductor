@@ -97,7 +97,7 @@ export function addFronts(
             const alone = count === 1;
             const colour = alone ? walls.colour : shade(random, pick(random, kit.walls));
             const height = walls.height + (alone ? 0.03 : between(random, 0.02, parapet));
-            const seed = alone ? walls.seed : random() * 50;
+            const seed = alone ? walls.seed : Math.floor(random() * 50);
             addWall(list, from, to, along, { ...walls, height, colour, seed });
             if (length > SHORTEST_PATTERNED) addCornice(list, from, to, height, trim);
             if (roofed) addFrontRoof(list, corners, [from, to], { ...walls, colour }, kit, random);
