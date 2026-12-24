@@ -19,6 +19,7 @@ import { createLandmarks } from './landmarks';
 import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
+import { createMeter, type Figures } from './meter';
 import { createMickey } from './mickey';
 import { createPlanting } from './planting';
 import { governorFor, LEVELS, type LevelSettings } from './quality';
@@ -29,6 +30,7 @@ import { createRoute } from './route';
 import { createStillness } from './stillness';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
+import { createXray } from './xray';
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
@@ -40,6 +42,7 @@ export interface ParkOptions {
     readonly spot: HTMLElement;
     readonly cardShownFor: number;
     readonly onLost: () => void;
+    onFigures(figures: Figures): void;
 }
 
 const LONGEST_STEP = 0.05;
@@ -126,6 +129,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const park = buildPark(options.map, small, calm, LEVELS[level].people);
     const { scene, uniforms, lighting, columns, fireworks } = park;
     const renderer = createRenderer(canvas);
+    const xray = createXray(scene);
+    const meter = createMeter();
     const stillness = createStillness(calm);
     const viewer = createViewer(canvas, calm, stillness.wake);
     const mickey = createMickey();
@@ -195,11 +200,18 @@ export function startPark(options: ParkOptions): { stop(): void } {
         resize();
     }
 
+    function report(ms: number): void {
+        const fps = meter.add(ms);
+        if (fps !== undefined) options.onFigures({ fps, level, ...renderer.drawn() });
+    }
+
     function draw(at: number): void {
         const elapsed = Math.max(at - before, 0);
         const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
-        govern(elapsed);
+        // Lines cost more than solid shapes, which says nothing about how the park itself runs.
+        if (shown.panel !== 'hood') govern(elapsed);
+        else report(elapsed);
         if (governor.timing() || !stillness.due(at)) return;
         const frame = film.move(step, shown);
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
@@ -219,11 +231,12 @@ export function startPark(options: ParkOptions): { stop(): void } {
             shown.playing !== undefined,
         );
         if (onStage) moveMickey(step, frame);
+        const xrayed = shown.panel === 'hood';
         renderer.render({
             scene,
             camera: viewer.camera,
-            exposure,
-            night,
+            exposure: xrayed ? 1 : exposure,
+            night: xrayed ? 1 : night,
             time: uniforms.time.value,
             film: frame,
             stage: onStage ? mickey : undefined,
@@ -243,6 +256,10 @@ export function startPark(options: ParkOptions): { stop(): void } {
             watch();
         }
         if (state.route !== before.route) park.route.show(state.route);
+        if (state.panel !== before.panel) {
+            xray.set(state.panel === 'hood');
+            governor.restart();
+        }
         if (state.panel !== before.panel || state.intro !== before.intro) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
@@ -273,6 +290,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
         viewer.stop();
         stopUpdates();
         labels.stop();
+        // The park's own materials have to be back before they can be freed.
+        xray.set(false);
         dispose(
             scene,
             [uniforms.groundMap, uniforms.lampMap, uniforms.shadeMap].map((u) => u.value),

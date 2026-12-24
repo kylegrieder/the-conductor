@@ -28,6 +28,7 @@ export function createSkyDome({ zenith, horizon, sunDirection, night }: Uniforms
         moonlight: { value: 0 },
     };
     const material = new ShaderMaterial({
+        name: 'sky',
         side: BackSide,
         depthWrite: false,
         uniforms: { zenith, horizon, sunDirection, night, ...own },

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { ParkSnapshot } from '../shared/contract';
 import { askGuide } from '../functions/src/guide/ask';
+import { usedToday } from '../functions/src/guide/budget';
 import type { GuideDeps } from '../functions/src/guide/http';
 import { createModel, type Model, type Round } from '../functions/src/guide/model';
 import { memoryRecords } from '../functions/src/guide/records';
@@ -65,7 +66,11 @@ export function localGuide(snapshot: () => Promise<string | null>): GuideDeps {
         newId: randomUUID,
     };
     return {
-        status: async () => ({ open: true, siteKey: TEST_SITE_KEY }),
+        status: async () => ({
+            open: true,
+            siteKey: TEST_SITE_KEY,
+            usedToday: usedToday(await records.spending(), Date.now()),
+        }),
         sessionSecret: async () => 'local only',
         isHuman: async () => true,
         async ask(asked, send, left) {

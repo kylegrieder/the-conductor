@@ -78,9 +78,13 @@ export async function loadStatus(): Promise<GuideStatus> {
     try {
         const response = await fetch('/api/guide', { credentials: 'same-origin' });
         if (!response.ok) return { open: false };
-        const { open, siteKey } = fieldsOf(await response.json());
+        const { open, siteKey, usedToday } = fieldsOf(await response.json());
         if (open !== true) return { open: false };
-        return typeof siteKey === 'string' ? { open, siteKey } : { open };
+        return {
+            open,
+            ...(typeof siteKey === 'string' && { siteKey }),
+            ...(typeof usedToday === 'number' && { usedToday }),
+        };
     } catch {
         return { open: false };
     }

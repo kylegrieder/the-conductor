@@ -1,6 +1,6 @@
 import { NO_ROUTE, type AppState, type Store } from './store';
 
-export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip' | 'ask';
+export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip' | 'ask' | 'hood';
 
 // The page moves focus here, not the visitor, so no ring should appear until they press a key.
 const QUIETLY = { preventScroll: true, focusVisible: false };
@@ -29,6 +29,10 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return { intro: 'none' };
         case 'ask':
             return state.panel === 'ask' ? { panel: undefined, route: NO_ROUTE } : { panel: 'ask' };
+        case 'hood':
+            return state.panel === 'hood'
+                ? { panel: undefined }
+                : { ...UNFLOWN, panel: 'hood', park: undefined };
     }
 }
 
@@ -51,20 +55,22 @@ const isOn = (state: AppState, button: Button): boolean =>
     (button === 'film' && state.film) ||
     (button === 'sound' && state.sound);
 
+const openerOf = (buttons: readonly HTMLButtonElement[], panel: string) =>
+    buttons.find((node) => node.getAttribute('aria-controls') === panel);
+
 function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButtonElement[] {
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-press]')];
     for (const node of buttons) {
         const button = node.dataset.press as Button;
         node.addEventListener('click', () => store.set(press(store.get(), button)), { signal });
     }
-    const opener = buttons.find((node) => node.hasAttribute('aria-controls'));
     const escape = ({ key }: KeyboardEvent) => {
         const { intro, panel } = store.get();
         if (key !== 'Escape') return;
         if (intro !== 'none') return store.set(press(store.get(), 'skip'));
         if (panel === undefined) return;
-        store.set(press(store.get(), 'ask'));
-        opener?.focus();
+        store.set(press(store.get(), panel));
+        openerOf(buttons, panel)?.focus();
     };
     document.addEventListener('keydown', escape, { signal });
     return buttons;
@@ -76,8 +82,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     const card = document.querySelector<HTMLElement>('#card');
     const skip = document.querySelector<HTMLElement>('#skip');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
-    const opener = buttons.find((node) => node.hasAttribute('aria-controls'));
-    const panel = document.querySelector('#ask');
+    const panels = [...document.querySelectorAll('#ask, #hood')];
     if (replay) replay.hidden = calm;
 
     let wasPlaying = false;
@@ -87,7 +92,8 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         // Hiding a focused button drops keyboard visitors at the top of the page.
         if (!playing && document.activeElement === skip) replay?.focus(QUIETLY);
         // The panel's own close button disappears with it, taking the focus along.
-        if (state.panel === undefined && panel?.contains(document.activeElement)) opener?.focus();
+        const left = panels.find((panel) => panel.contains(document.activeElement));
+        if (left && left.id !== state.panel) openerOf(buttons, left.id)?.focus();
         document.body.classList.toggle('intro', playing);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;

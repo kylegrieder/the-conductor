@@ -67,6 +67,8 @@ export interface SceneRenderer {
     setStage(box: Box): void;
     resize(width: number, height: number, pixelRatio: number, detail: Detail): void;
     render(picture: Picture): void;
+    // What the last picture took to draw.
+    drawn(): { readonly draws: number; readonly triangles: number };
     dispose(): void;
 }
 
@@ -115,6 +117,8 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             `A shader failed: ${[context.getProgramInfoLog(program), ...log].join(' ')}`,
         );
     };
+    // One picture takes several passes, so the count restarts with each picture instead.
+    gl.info.autoReset = false;
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = PCFShadowMap;
     const light = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
@@ -189,6 +193,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         },
         render(picture) {
             const { scene, camera, exposure, night, time, film } = picture;
+            gl.info.reset();
             drawStage(picture);
             gl.setRenderTarget(light);
             gl.render(scene, camera);
@@ -201,6 +206,11 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             passes.finishing.wave.value = film.wave;
             passes.finishing.iris.value = film.iris;
             draw(passes.finish, null);
+        },
+        drawn() {
+            const { calls, triangles, lines } = gl.info.render;
+            // A wireframe draws three lines for every triangle.
+            return { draws: calls, triangles: triangles + Math.round(lines / 3) };
         },
         dispose() {
             [light, across, glow, stage].forEach((target) => target.dispose());

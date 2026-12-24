@@ -52,6 +52,16 @@ describe('the Ask Claude button', () => {
     });
 });
 
+describe('the Under the hood button', () => {
+    it('shows the whole resort, letting go of any park, ride or route', () => {
+        const flown = { ...state, park: 'dl', ride: 'a', route: ['a', 'b'], panel: 'ask' } as const;
+        const open = { ...flown, ...press(flown, 'hood') };
+        expect(open).toMatchObject({ panel: 'hood', park: undefined, ride: undefined, route: [] });
+        expect(press(open, 'hood')).toMatchObject({ panel: undefined });
+        expect(press(open, 'ask')).toMatchObject({ panel: 'ask' });
+    });
+});
+
 describe('startsWithIntro', () => {
     it('plays once per browser, and never with reduced motion', () => {
         expect(startsWithIntro(false, false)).toBe(true);

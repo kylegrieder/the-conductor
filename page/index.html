@@ -40,17 +40,68 @@
                     <button type="button" data-press="sound" aria-pressed="false">Sound</button>
                     <button type="button" data-press="intro">Replay intro</button>
                 </div>
-                <div id="ask-group" role="group" aria-labelledby="open-label" hidden>
+                <div role="group" aria-labelledby="open-label">
                     <span id="open-label">Open</span>
-                    <button type="button" data-press="ask" aria-pressed="false" aria-controls="ask">
+                    <button
+                        type="button"
+                        data-press="ask"
+                        aria-pressed="false"
+                        aria-controls="ask"
+                        hidden
+                    >
                         Ask Claude
+                    </button>
+                    <button
+                        type="button"
+                        data-press="hood"
+                        aria-pressed="false"
+                        aria-controls="hood"
+                    >
+                        Under the hood
                     </button>
                 </div>
             </nav>
         </header>
         <main>
+            <section id="hood" aria-label="Under the hood" hidden>
+                <div class="panel-top">
+                    <h2>Under the hood</h2>
+                    <button type="button" data-press="hood">Close</button>
+                </div>
+                <p>Those lines are the park's real shapes. These figures are live.</p>
+                <dl id="hood-figures"></dl>
+                <h3>How it works</h3>
+                <ol>
+                    <li>
+                        <strong>Collect.</strong> Every five minutes a cloud function reads each
+                        ride's wait and the weather, and checks the shape of every answer.
+                    </li>
+                    <li>
+                        <strong>Keep.</strong> It stores the last 24 hours, and fills gaps after an
+                        outage from the source's own history.
+                    </li>
+                    <li>
+                        <strong>Share.</strong> Every visitor gets the same small file, so a crowd
+                        costs no more than one person.
+                    </li>
+                    <li>
+                        <strong>Draw.</strong> Your graphics chip draws the park from open map data.
+                        The sun and moon are worked out for Anaheim, and detail drops by itself on
+                        slower devices.
+                    </li>
+                    <li id="hood-ask" hidden>
+                        <strong>Ask.</strong> Claude picks tools that read the same data. It never
+                        types a wait: the server fills in the ride and number.
+                    </li>
+                </ol>
+                <p>
+                    <a href="https://github.com/kylegrieder/the-conductor"
+                        >Read the code on GitHub</a
+                    >
+                </p>
+            </section>
             <section id="ask" aria-label="Ask Claude" hidden>
-                <div id="ask-top">
+                <div class="panel-top">
                     <h2>Ask Claude</h2>
                     <button type="button" data-press="ask">Close</button>
                 </div>

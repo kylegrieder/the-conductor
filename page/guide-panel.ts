@@ -15,7 +15,7 @@ function find<T extends Element>(selector: string, kind: new () => T): T {
 
 interface Parts {
     readonly panel: HTMLElement;
-    readonly group: HTMLElement;
+    readonly opener: HTMLElement;
     readonly form: HTMLFormElement;
     readonly input: HTMLInputElement;
     readonly send: HTMLButtonElement;
@@ -23,7 +23,7 @@ interface Parts {
 
 const findParts = (): Parts => ({
     panel: find('#ask', HTMLElement),
-    group: find('#ask-group', HTMLElement),
+    opener: find('#controls [data-press=ask]', HTMLElement),
     form: find('#ask-form', HTMLFormElement),
     input: find('#ask-input', HTMLInputElement),
     send: find('#ask-send', HTMLButtonElement),
@@ -81,7 +81,7 @@ function tokenSource({ siteKey }: GuideStatus): (signal: AbortSignal) => Promise
 
 export function showGuide(store: Store<AppState>): { stop(): void } {
     const parts = findParts();
-    const { panel, group, input, send } = parts;
+    const { panel, opener, input, send } = parts;
     const log = find('#ask-log', HTMLElement);
     const said = find('#ask-said', HTMLElement);
     const listeners = new AbortController();
@@ -110,14 +110,14 @@ export function showGuide(store: Store<AppState>): { stop(): void } {
     void loadStatus().then((status) => {
         if (signal.aborted || !status.open) return;
         getToken = tokenSource(status);
-        group.hidden = false;
+        opener.hidden = false;
     });
     return {
         stop() {
             listeners.abort();
             stopUpdates();
             conversation.cancel();
-            panel.hidden = group.hidden = true;
+            panel.hidden = opener.hidden = true;
         },
     };
 }

@@ -29,6 +29,11 @@ export type Reservation =
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' });
 export const dayOf = (now: number): string => dayFormat.format(now);
 
+export function usedToday(spending: Spending | undefined, now: number): number {
+    if (spending?.day !== dayOf(now)) return 0;
+    return Math.min(spending.daySpent / LIMITS.siteDay, 1);
+}
+
 // Turns the page on a new day or month, and charges questions whose server never reported back.
 function brought(spending: Spending | undefined, now: number): Spending {
     const day = dayOf(now);

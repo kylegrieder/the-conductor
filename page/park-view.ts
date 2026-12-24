@@ -1,4 +1,5 @@
 import { showControls } from './controls';
+import { showHood } from './hood-panel';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
@@ -70,6 +71,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controls = showControls(store, calm);
     const stopSound = startSound(store);
+    const hood = showHood(store, calm);
     const opened = performance.now();
     let timeline: { stop(): void } | undefined;
     let guide: { stop(): void } | undefined;
@@ -78,6 +80,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         stopSound();
         timeline?.stop();
         guide?.stop();
+        hood.stop();
         fallBack();
     };
     return openPark({
@@ -105,6 +108,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 spot: byId('mickey', HTMLElement),
                 cardShownFor: (performance.now() - opened) / 1000,
                 onLost: giveUp,
+                onFigures: hood.show,
             });
         },
         fallBack: giveUp,

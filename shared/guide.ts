@@ -24,4 +24,6 @@ export interface GuideQuestion {
 export interface GuideStatus {
     readonly open: boolean;
     readonly siteKey?: string;
+    // The share of today's budget that is spent, from 0 to 1.
+    readonly usedToday?: number;
 }

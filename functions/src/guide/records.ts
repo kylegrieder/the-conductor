@@ -28,6 +28,7 @@ export interface Records {
         keys: Keys,
         turn: (page: Page) => { readonly page?: Page; readonly result: T },
     ): Promise<T>;
+    spending(): Promise<Spending | undefined>;
     sweep(now: number): Promise<void>;
 }
 
@@ -52,6 +53,7 @@ export function memoryRecords(): Records & { peek(visitor: string): Books } {
             }
             return result;
         },
+        spending: async () => spending,
         async sweep() {},
         peek: (visitor) => ({ spending, visitor: visitors.get(visitor) }),
     };
@@ -87,6 +89,7 @@ export function firestoreRecords(db: Firestore, now: () => number = Date.now): R
                 }
                 return result;
             }),
+        spending: async () => read<Spending>((await spendingRef.get()).get('json')),
         async sweep(at) {
             const batch = db.batch();
             for (const name of ['guide-visitors', 'guide-sessions']) {

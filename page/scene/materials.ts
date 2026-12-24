@@ -178,6 +178,7 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
     const { surface, colour = '#ffffff', vertexColors = false } = options;
     const side = surface === 'ground' || surface === 'leaf' ? FrontSide : DoubleSide;
     const material = new MeshLambertMaterial({ color: colour, side, vertexColors });
+    material.name = surface;
     const { groundMap, lampMap, shadeMap, night, lamps } = uniforms;
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, { groundMap, lampMap, shadeMap, night, lamps });
