@@ -137,7 +137,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .42, .06), middle * far);`;
 const CAR = `
 if (vWall.x > .5) {
     diffuseColor.rgb = vWall.x < 1.5 ? vec3(.9) : vec3(.35, .01, .01);
-    totalEmissiveRadiance += (vWall.x < 1.5 ? vec3(1., .86, .6) : vec3(1., .04, .02)) * night * 2.4;
+    totalEmissiveRadiance += (vWall.x < 1.5 ? vec3(1., .86, .6) : vec3(1., .04, .02)) * night * 6.;
 }`;
 
 export type Surface = 'ground' | 'leaf' | 'wall' | 'plain' | 'road' | 'car';
@@ -152,7 +152,13 @@ const SURFACES: Readonly<Record<Surface, string>> = {
 // These need extra facts about each point, carried in the attribute named "wall".
 const DETAILED: ReadonlySet<Surface> = new Set(['wall', 'road', 'car']);
 
-function vertexShader(source: string, detailed: boolean): string {
+// Cars grow a little with distance, or they would vanish from the opening view.
+const GROW = `
+float away = distance(cameraPosition, (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz);
+transformed *= clamp(away / 45., 1., 1.7);`;
+
+function vertexShader(source: string, surface: Surface): string {
+    const detailed = DETAILED.has(surface);
     return source
         .replace(
             '#include <common>',
@@ -162,7 +168,8 @@ function vertexShader(source: string, detailed: boolean): string {
         )
         .replace(
             '#include <project_vertex>',
-            `#include <project_vertex>
+            `${surface === 'car' ? GROW : ''}
+            #include <project_vertex>
             vec4 worldPoint = vec4(transformed, 1.);
             #ifdef USE_INSTANCING
                 worldPoint = instanceMatrix * worldPoint;
@@ -208,7 +215,7 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
     const { groundMap, lampMap, shadeMap, night, lamps } = uniforms;
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, { groundMap, lampMap, shadeMap, night, lamps });
-        shader.vertexShader = vertexShader(shader.vertexShader, DETAILED.has(surface));
+        shader.vertexShader = vertexShader(shader.vertexShader, surface);
         shader.fragmentShader = fragmentShader(shader.fragmentShader, surface);
     };
     // Three.js would otherwise share one compiled shader between surfaces.
