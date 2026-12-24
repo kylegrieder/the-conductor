@@ -20,7 +20,7 @@ export interface Queues {
     show(looks: readonly RideLook[]): void;
 }
 
-// One figure for each minute of wait, winding outward from the foot of the column.
+// One figure for each minute of wait up to 90, winding outward from the foot of the column.
 export function createQueues(map: ResortMap, uniforms: Uniforms, random: Random): Queues {
     const slots = map.rides.flatMap(({ x, z }, ride) =>
         Array.from({ length: LONGEST }, (_, slot) => ({ x, z, ride, slot })),

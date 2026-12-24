@@ -90,6 +90,8 @@ export function eyeOf({ x, y, z, distance, turn, tilt }: Orbit): [number, number
     return [x + Math.sin(turn) * flat, y + Math.sin(tilt) * distance, z + Math.cos(turn) * flat];
 }
 
+const LARGEST_ZOOM_STEP = 0.25;
+
 interface Finger {
     readonly x: number;
     readonly y: number;
@@ -104,6 +106,12 @@ function keyPan(dx: number, dy: number): Move {
     return { kind: 'pan', dx: Math.sign(dx) * KEY_PAN, dy: Math.sign(dy) * KEY_PAN };
 }
 
+// Browsers report a trackpad pinch as tiny wheel steps with Ctrl held.
+function wheelZoom({ deltaY, ctrlKey }: WheelEvent): number {
+    const amount = deltaY * (ctrlKey ? 0.01 : 0.001);
+    return Math.exp(Math.min(Math.max(amount, -LARGEST_ZOOM_STEP), LARGEST_ZOOM_STEP));
+}
+
 export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void): () => void {
     const fingers = new Map<number, Finger>();
     let panning = false;
@@ -114,7 +122,8 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
         'pointerdown',
         ({ pointerId, button, shiftKey, clientX: x, clientY: y }) => {
             if (button !== 0 && button !== 2) return;
-            panning = button === 2 || shiftKey;
+            // Two fingers rarely lift together, so the last one down must not start a turn.
+            panning = fingers.size > 0 || button === 2 || shiftKey;
             target.setPointerCapture(pointerId);
             fingers.set(pointerId, { x, y });
         },
@@ -148,7 +157,7 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
         'wheel',
         (event) => {
             event.preventDefault();
-            onMove({ kind: 'zoom', factor: Math.exp(event.deltaY * 0.001) });
+            onMove({ kind: 'zoom', factor: wheelZoom(event) });
         },
         { signal, passive: false },
     );

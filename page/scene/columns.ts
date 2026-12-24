@@ -111,6 +111,7 @@ interface Column {
     readonly land: string;
     readonly foot: number;
     shape: ColumnShape | null;
+    standing: boolean;
     height: number;
     radius: number;
 }
@@ -156,6 +157,7 @@ export function createColumns(
         land: lands.get(id) ?? '',
         foot: feet.get(id) ?? 0,
         shape: null,
+        standing: false,
         height: 0,
         radius: 0,
     }));
@@ -195,7 +197,10 @@ export function createColumns(
             const known = new Map(looks.map((look) => [look.id, look]));
             columns.forEach((column, i) => {
                 const look = known.get(column.id);
-                column.shape = look ? columnShape(look, column.land) : null;
+                const shape = look ? columnShape(look, column.land) : null;
+                column.standing = shape !== null;
+                // A closing ride keeps its last look while its column shrinks away.
+                column.shape = shape ?? column.shape;
                 paint(column, i);
             });
             hollow.needsUpdate = true;
@@ -206,10 +211,11 @@ export function createColumns(
         move(step) {
             const share = calm ? 1 : 1 - Math.exp(-step * EASE_SPEED);
             columns.forEach((column, i) => {
-                const { height, radius } = column.shape ?? { height: 0, radius: 0 };
+                const goal = column.standing ? column.shape : null;
+                const { height, radius } = goal ?? { height: 0, radius: 0 };
                 column.height += (height - column.height) * share;
                 column.radius += (radius - column.radius) * share;
-                if (!column.shape && column.height < GONE) column.height = column.radius = 0;
+                if (!column.standing && column.height < GONE) column.height = column.radius = 0;
                 place(column, i);
             });
             [outer, core, ring].forEach((mesh) => (mesh.instanceMatrix.needsUpdate = true));

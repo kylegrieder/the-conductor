@@ -1,4 +1,4 @@
-import { Mesh, Points, Scene } from 'three';
+import { InstancedMesh, Mesh, Points, Scene } from 'three';
 
 import type { ResortMap } from '../map/types';
 import { parkNow, type RideLook } from '../park-now';
@@ -69,6 +69,7 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
     scene.traverse((object) => {
         if (!(object instanceof Mesh || object instanceof Points)) return;
         object.geometry.dispose();
+        if (object instanceof InstancedMesh) object.dispose();
         [object.material].flat().forEach((material) => material.dispose());
     });
     textures.forEach((texture) => texture.dispose());
@@ -145,6 +146,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
     window.addEventListener('resize', resize, { signal });
     document.addEventListener('visibilitychange', run, { signal });
     resize();
+    // Text changes size when its font arrives, which moves the areas labels must avoid.
+    void document.fonts.ready.then(() => signal.aborted || labels.measure());
     update(store.get());
     run();
     return { stop };

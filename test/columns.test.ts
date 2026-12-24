@@ -1,3 +1,4 @@
+import { InstancedMesh, Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { RideLook } from '../page/park-now';
@@ -64,6 +65,20 @@ describe('createColumns', () => {
         columns.show(waiting(60));
         columns.move(0);
         expect(columns.topOf(id)).toBeCloseTo(11.65);
+    });
+
+    it('keeps a hollow column hollow while it shrinks away', () => {
+        const columns = createColumns(RESORT, createUniforms(), false);
+        columns.show([{ id, kind: 'open' }]);
+        for (let i = 0; i < 40; i++) columns.move(0.05);
+        columns.show([{ id, kind: 'closed' }]);
+        columns.move(0.05);
+        expect(columns.topOf(id)).toBeGreaterThan(0.1);
+        const [, core] = columns.object.children;
+        const matrix = new Matrix4();
+        if (core instanceof InstancedMesh) core.getMatrixAt(0, matrix);
+        expect(core).toBeInstanceOf(InstancedMesh);
+        expect(matrix.elements[0]).toBe(0);
     });
 
     it('takes the column away when the wait is no longer known', () => {

@@ -147,6 +147,30 @@ describe('listenForMoves', () => {
         expect(zoom).toBeCloseTo(1);
     });
 
+    it('keeps panning when one of two fingers lifts first', () => {
+        const { moves, send } = listen();
+        send('pointerdown', { x: 0, id: 1 });
+        send('pointerdown', { x: 50, id: 2 });
+        send('pointerup', { x: 50, id: 2 });
+        send('pointermove', { x: 5, id: 1 });
+        send('pointerup', { x: 5, id: 1 });
+        send('pointerdown', { x: 0, id: 3 });
+        send('pointermove', { x: 5, id: 3 });
+        expect(moves.map(({ kind }) => kind)).toEqual(['pan', 'drag']);
+    });
+
+    it('zooms faster for a trackpad pinch, without leaping on Ctrl and the wheel', () => {
+        const zoomFor = (deltaY: number, ctrlKey: boolean) => {
+            const { moves, target } = listen();
+            target.dispatchEvent(Object.assign(new Event('wheel'), { deltaY, ctrlKey }));
+            const [move] = moves;
+            return move?.kind === 'zoom' ? move.factor : 1;
+        };
+        expect(zoomFor(5, true)).toBeGreaterThan(1.04);
+        expect(zoomFor(5, false)).toBeLessThan(1.01);
+        expect(zoomFor(120, true)).toBeLessThan(1.3);
+    });
+
     it('pans with Shift and an arrow key', () => {
         const { target, moves } = listen();
         const press = { key: 'ArrowLeft', shiftKey: true };

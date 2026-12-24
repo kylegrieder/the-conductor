@@ -64,5 +64,6 @@ describe('labelLimit', () => {
     it('shows at most 16 labels, or 6 on a phone', () => {
         expect(labelLimit(1440)).toBe(16);
         expect(labelLimit(390)).toBe(6);
+        expect(labelLimit(768)).toBe(16);
     });
 });

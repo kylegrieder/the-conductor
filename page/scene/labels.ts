@@ -22,7 +22,7 @@ const LABEL_HEIGHT = 44;
 const LETTER_WIDTH = 7.8;
 const NARROWEST = 64;
 const EDGE = 4;
-const SMALL_SCREEN = 820;
+const PHONE = 600;
 const DOWN_PRIORITY = 38;
 // Keeps a label that is already up from trading places with an equal one as the camera sways.
 const STAYING_BONUS = 4;
@@ -65,7 +65,7 @@ export function labelPriority(look: RideLook): number | null {
     return look.kind === 'open' ? 0 : null;
 }
 
-export const labelLimit = (width: number): number => (width <= SMALL_SCREEN ? 6 : 16);
+export const labelLimit = (width: number): number => (width <= PHONE ? 6 : 16);
 
 interface Label {
     readonly id: string;
