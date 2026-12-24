@@ -24,6 +24,51 @@ jobs:
             - run: npm test
             - run: npm run build
 
+    preview:
+        # Pull requests from other people's copies get no sign-in, so they cannot publish anything.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        needs: check
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            id-token: write
+            pull-requests: write
+        concurrency:
+            group: preview-${{ github.event.number }}
+            cancel-in-progress: true
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - uses: google-github-actions/auth@v3
+              with:
+                  workload_identity_provider: projects/725733300710/locations/global/workloadIdentityPools/github-previews/providers/pull-requests
+                  service_account: github-preview@the-conductor-kyleg.iam.gserviceaccount.com
+            - name: Publish the preview
+              id: publish
+              shell: bash
+              env:
+                  CHANNEL: pr-${{ github.event.number }}
+              run: |
+                  npx --yes firebase-tools@16.0.1 hosting:channel:deploy "$CHANNEL" --expires 14d --non-interactive | tee preview.log
+                  url=$(grep -oE "https://the-conductor-kyleg--$CHANNEL-[a-z0-9]+\.web\.app" preview.log | head -1)
+                  echo "url=$url" >> "$GITHUB_OUTPUT"
+            - name: Link it on the pull request
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  NUMBER: ${{ github.event.number }}
+                  COMMIT: ${{ github.event.pull_request.head.sha }}
+                  URL: ${{ steps.publish.outputs.url }}
+              run: |
+                  gh pr comment "$NUMBER" --edit-last --create-if-none --body "**Preview:** [3D park]($URL/?view=park) · [front page]($URL/)
+
+                  Shows this pull request's page at ${COMMIT:0:7}, with the live site's data and server code. The link lasts 14 days."
+
     deploy:
         if: github.event_name == 'push'
         needs: check
