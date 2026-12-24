@@ -146,11 +146,16 @@ function addWalls(list: TriangleList, corners: Ring, walls: Walls): void {
 }
 
 function addPosts(list: TriangleList, corners: Ring, height: number, colour: Color): void {
-    const centre = ringCentre(corners);
-    const every = Math.ceil(corners.length / 6);
+    const pieces = triangles(corners);
+    const every = Math.ceil(corners.length / 8);
     for (const corner of corners.filter((_, i) => i % every === 0)) {
-        const { x, y } = corner.clone().lerp(centre, 0.12);
-        const post = ring([x, y, x + 0.05, y, x + 0.05, y + 0.05, x, y + 0.05]);
+        const piece = pieces.find((triangle) => triangle.includes(corner));
+        if (!piece) continue;
+        // The middle of a triangle is always under the roof, even where the outline bends inwards.
+        const { x, y } = corner.clone().lerp(ringCentre(piece), 0.15);
+        const post = ring(
+            [-1, -1, 1, -1, 1, 1, -1, 1].map((side, i) => (i % 2 ? y : x) + side * 0.025),
+        );
         addWalls(list, post, { height, colour, seed: 0, windows: false });
     }
 }
@@ -228,7 +233,8 @@ export interface Box {
 
 // Air conditioners and vents, so the big show buildings do not look like blank slabs.
 export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
-    return map.buildings.flatMap(({ height, outline, holes = [] }) => {
+    return map.buildings.flatMap(({ height, outline, holes = [], style }) => {
+        if (style === 'canopy') return [];
         const corners = ring(outline);
         const size = ringArea(corners);
         if (size <= 5 || hasSlopedRoof(corners) || insideLandmark(map, ringCentre(corners))) {

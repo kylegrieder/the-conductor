@@ -48,6 +48,14 @@ describe('buildMap', () => {
         expect(props).toEqual([{ kind: 'falcon', x: 1, z: 1, turn: 0.72, base: 1 }]);
     });
 
+    it('drops the mapped parts of a ship along with the ship', () => {
+        const boat = way(108426829, { building: 'yes' }, square(0, 0, 2));
+        const cabin = way(1, { 'building:part': 'yes', layer: '2' }, square(0.5, 0.5, 1));
+        const { buildings, props } = buildMap([...base, boat, cabin], {});
+        expect(buildings).toEqual([]);
+        expect(props.map((prop) => prop.base)).toEqual([0]);
+    });
+
     it.each([
         [{ building: 'roof' }, 'canopy'],
         [{ building: 'yes', man_made: 'bridge' }, 'canopy'],

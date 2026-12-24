@@ -203,14 +203,14 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     addCastle(pieces.group(castle[0], castle[1], 1.3));
     addGuardiansTower(pieces.group(guardians[0], guardians[1]));
 
-    const solid = pieces.build(uniforms);
+    const solid = new Group().add(pieces.build(uniforms), createProps(map, uniforms));
     const { object: pier, move } = createPalARound(uniforms);
     const { x, z } = placeOf(map, 'Pixar Pal-A-Round');
     pier.position.set(x, 2.85, z);
     // The mapped wheel runs from north-west to south-east.
     pier.rotation.y = -0.7;
     return {
-        object: new Group().add(solid, pier, createProps(map, uniforms)),
+        object: new Group().add(solid, pier),
         solid,
         move,
     };

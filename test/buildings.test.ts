@@ -10,7 +10,8 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import type { ResortMap } from '../page/map/types';
-import { buildingMesh } from '../page/scene/building-mesh';
+import { buildingMesh, roofUnits } from '../page/scene/building-mesh';
+import { contains, ring } from '../page/scene/outline';
 import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
 
@@ -85,5 +86,26 @@ describe('buildingMesh', () => {
     it('builds the same park twice', () => {
         const [a, b] = [1, 1].map((seed) => buildingMesh(RESORT, createRandom(seed)));
         expect(a?.positions).toEqual(b?.positions);
+    });
+});
+
+describe('an open canopy', () => {
+    const outline = [-20, 0, -8, 0, -8, 2, -18, 2, -18, 12, -20, 12];
+    const map = withBuildings([{ height: 1, outline, style: 'canopy' }]);
+
+    it('stands only on posts, all of them under its roof', () => {
+        const { positions } = buildingMesh(map, createRandom(1));
+        const feet = Array.from({ length: positions.length / 3 }, (_, i) =>
+            positions.slice(i * 3, i * 3 + 3),
+        ).filter(([, y]) => y === 0);
+        expect(feet.length).toBeGreaterThan(0);
+        const outside = feet.filter(([x = 0, , z = 0]) => !contains(ring(outline), x, z));
+        expect(outside).toEqual([]);
+        const corners = feet.filter(([x = 0, , z = 0]) => x === -20 && z === 0);
+        expect(corners).toEqual([]);
+    });
+
+    it('carries no air conditioners', () => {
+        expect(roofUnits(map, createRandom(1))).toEqual([]);
     });
 });

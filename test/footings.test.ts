@@ -21,6 +21,10 @@ describe('footings', () => {
         expect(under('Guardians of the Galaxy')).toBeGreaterThan(5);
     });
 
+    it('stands the treehouse column on top of its tree', () => {
+        expect(under('Adventureland Treehouse')).toBeGreaterThan(1.5);
+    });
+
     it('stands a column on the ground in the open air', () => {
         expect(under('Dumbo the Flying Elephant')).toBe(0);
     });

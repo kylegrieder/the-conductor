@@ -61,11 +61,19 @@ export function placeLabels(
     return shown;
 }
 
+// A park with no more than this share of its rides running is closing or closed.
+const STRAGGLERS = 0.2;
 const PARKS = new Map(RIDES.map(({ id, park }) => [id, park]));
 
 export function openParks(looks: readonly RideLook[]): ReadonlySet<Park> {
-    const running = looks.filter(({ kind }) => kind !== 'closed' && kind !== 'unknown');
-    return new Set(running.flatMap(({ id }) => PARKS.get(id) ?? []));
+    const parks = new Set(PARKS.values());
+    return new Set(
+        [...parks].filter((park) => {
+            const rides = looks.filter(({ id }) => PARKS.get(id) === park);
+            const running = rides.filter(({ kind }) => kind !== 'closed' && kind !== 'unknown');
+            return running.length > rides.length * STRAGGLERS;
+        }),
+    );
 }
 
 // A closed ride is only worth naming while the rest of its park runs, or it looks like a mistake.

@@ -87,6 +87,16 @@ describe('openParks', () => {
     });
 });
 
+describe('a park winding down', () => {
+    it('counts as closed once only a stray ride is left', () => {
+        const rides = RIDES.filter(({ park }) => park === 'dl');
+        const looks = rides.map(
+            ({ id }, i) => ({ id, kind: i === 0 ? 'down' : 'closed' }) as const,
+        );
+        expect([...openParks(looks)]).toEqual([]);
+    });
+});
+
 describe('labelLimit', () => {
     it('shows at most 16 labels, or 6 on a phone', () => {
         expect(labelLimit(1440)).toBe(16);

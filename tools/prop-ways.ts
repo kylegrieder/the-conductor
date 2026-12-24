@@ -18,7 +18,7 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map([
     // Quinjet above Avengers Campus
     [983358329, { kind: 'quinjet', turn: -2.4 }],
     // Plane at Grizzly Peak Airfield
-    [132789411, { kind: 'plane', turn: -2.07 }],
+    [132789411, { kind: 'plane', turn: 1.07 }],
     // Pizza Planet's rocket
     [1343857736, { kind: 'rocket', turn: 0 }],
     // Donald's Boat

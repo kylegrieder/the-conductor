@@ -116,9 +116,18 @@ function styleOf({ building, name = '', ...tags }: Way['tags']): BuildingStyle |
     return tags.man_made || /Marque/.test(name) ? 'plain' : undefined;
 }
 
+// A ship's cabin or a statue's base is often mapped as a part of its own.
+function isPropPart({ tags, points: corners }: Way, props: readonly Way[]): boolean {
+    if (tags.building || !tags['building:part']) return false;
+    const { x, z } = bounds(corners);
+    return props.some((prop) => contains(points(flat(prop.points)), x, z));
+}
+
 function findBuildings(ways: readonly Way[]): ResortMap['buildings'] {
+    const props = ways.filter(({ id }) => PROP_WAYS.has(id));
     return ways
         .filter((way) => isBuilding(way) && way.closed && !landmarkOf(way))
+        .filter((way) => !isPropPart(way, props))
         .flatMap((way) => {
             const outline = outlineOf(way, 0.07, 0.12);
             const footprint = area(simplify(way.points.slice(0, -1), 0.07));

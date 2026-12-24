@@ -46,6 +46,18 @@ describe('createProps', () => {
 });
 
 describe('the resort', () => {
+    it('points the plane at Grizzly Peak the way it is mapped', () => {
+        const plane = RESORT.props.find(({ kind }) => kind === 'plane');
+        expect(plane?.turn).toBeCloseTo(1.07);
+    });
+
+    it('stands the boats on the ground and the Observatron on the old PeopleMover roof', () => {
+        const bases = (kind: PropKind) =>
+            RESORT.props.filter((prop) => prop.kind === kind).map(({ base }) => base);
+        expect(bases('boat')).toEqual([0, 0]);
+        expect(bases('observatron')).toEqual([0.5]);
+    });
+
     it('has the ships of Galaxy’s Edge, with no building in their place', () => {
         const ships = RESORT.props.filter(({ kind }) => ['falcon', 'xwing', 'tie'].includes(kind));
         expect(ships.map(({ kind }) => kind).sort()).toEqual(['falcon', 'tie', 'xwing', 'xwing']);
