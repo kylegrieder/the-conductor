@@ -1,5 +1,5 @@
 import type { ParkSnapshot } from '../shared/contract';
-import { freshness } from './ride-rows';
+import { freshness } from '../shared/ride-rows';
 import type { AppState, Store } from './store';
 
 // Matches the status line in index.html, so nothing changes before the first answer.

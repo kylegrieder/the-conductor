@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { lookLabel, parkNow } from '../page/park-now';
-import { rideRows } from '../page/ride-rows';
+import { lookLabel, parkNow } from '../shared/park-now';
+import { rideRows } from '../shared/ride-rows';
 import { SAMPLES, STEP_MS } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 import { inventedDay } from '../tools/invented-day';

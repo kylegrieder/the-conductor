@@ -77,6 +77,17 @@ describe('applyLive', () => {
         expect(applyLive(state, live(NOW - MINUTE, 90), NOW - MINUTE)).toBe(state);
     });
 
+    it('drops a show called off minutes after it was due to begin', () => {
+        const minute = 60_000;
+        const shows = [{ name: 'Fantasmic!', starts: [NOW + minute] }];
+        const before = applyLive(EMPTY_STATE, live(NOW, 5, { showtimes: shows }), NOW);
+        const at = NOW + 8 * minute;
+        expect(toSnapshot(applyLive(before, live(at, 5), at)).shows).toEqual([]);
+        expect(
+            toSnapshot(applyLive(before, live(at, 5, { showtimes: shows }), at)).shows,
+        ).toHaveLength(1);
+    });
+
     it('shows an outage as no data', () => {
         const before = watch(EMPTY_STATE, NOW - 6 * HOUR, NOW - 3 * HOUR, 40);
         const state = applyLive(before, live(NOW, 40), NOW);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { busiestHour, freshness, rideRows } from '../page/ride-rows';
+import { busiestHour, freshness, rideRows } from '../shared/ride-rows';
 import { CLOSED, DOWN, NOT_OBSERVED, OPEN_NO_WAIT } from '../shared/contract';
 import { RIDES, type Ride } from '../shared/rides';
 import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';

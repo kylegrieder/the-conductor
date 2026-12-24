@@ -52,6 +52,15 @@ export const PROP_KINDS = [
 export type PropKind = (typeof PROP_KINDS)[number];
 export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 
+export type StreetKind = 'freeway' | 'avenue' | 'street';
+export interface Street {
+    readonly kind: StreetKind;
+    // Lanes in both directions together, unless the street runs one way along its line.
+    readonly lanes: number;
+    readonly oneWay: boolean;
+    readonly line: Flat;
+}
+
 // Every length is in units of 10 m, with x east and z south, and outlines are x, z, x, z.
 export interface ResortMap {
     readonly version: 1;
@@ -72,6 +81,7 @@ export interface ResortMap {
     readonly paths: readonly Flat[];
     readonly plazas: readonly Flat[];
     readonly roads: readonly Flat[];
+    readonly streets: readonly Street[];
     readonly parking: readonly Flat[];
     readonly green: readonly { readonly kind: GreenKind; readonly outline: Flat }[];
     readonly rocks: readonly Flat[];

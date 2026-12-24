@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { downtownCrowd, lookLabel, parkNow } from '../page/park-now';
+import { downtownCrowd, lookLabel, parkNow } from '../shared/park-now';
 import { CLOSED, DOWN, NOT_OBSERVED, OPEN_NO_WAIT, type WeatherHour } from '../shared/contract';
 import { RIDES } from '../shared/rides';
+import { trafficAt } from '../shared/traffic';
 import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';
 
 const HOUR = 3_600_000;
@@ -66,6 +67,7 @@ describe('parkNow', () => {
 
     it('keeps the lamps on when nothing is known', () => {
         expect(parkNow(undefined, NOW)).toEqual({
+            traffic: trafficAt(NOW),
             rides: [],
             average: 0,
             openShare: 1,
@@ -126,5 +128,77 @@ describe('downtownCrowd', () => {
         const closed = parkNow(withSamples(CLOSED), NOW);
         expect(closed.crowd).toBe(0);
         expect(closed.downtown).toBeGreaterThan(0);
+    });
+});
+
+describe('looking back and ahead', () => {
+    const [first, second] = RIDES.map(({ id }) => id);
+    const snapshot = makeSnapshot({
+        rides: [
+            { id: first ?? '', series: flatSeries(45, 10) },
+            { id: second ?? '', series: flatSeries(20) },
+        ],
+        forecast: [
+            {
+                id: first ?? '',
+                points: [
+                    { at: NOW + HOUR, wait: 30 },
+                    { at: NOW + 2 * HOUR, wait: 60 },
+                ],
+            },
+        ],
+    });
+
+    it('shows what was measured at a past time, however old the data is', () => {
+        expect(parkNow(snapshot, NOW, NOW - HOUR).rides[0]).toMatchObject({ minutes: 10 });
+        expect(parkNow(snapshot, NOW + 9 * HOUR, NOW - HOUR).rides[0]).toMatchObject({
+            kind: 'wait',
+            minutes: 10,
+        });
+        expect(parkNow(snapshot, NOW, NOW - 30 * HOUR).rides[0]).toMatchObject({ kind: 'unknown' });
+    });
+
+    it('joins hourly forecasts, and never guesses one', () => {
+        const { rides, average } = parkNow(snapshot, NOW, NOW + 1.5 * HOUR);
+        expect(rides).toEqual([
+            { id: first, kind: 'forecast', minutes: 45 },
+            { id: second, kind: 'no-forecast' },
+        ]);
+        expect(average).toBe(45);
+        expect(parkNow(snapshot, NOW, NOW + 3 * HOUR).rides[0]?.kind).toBe('no-forecast');
+    });
+
+    it('never words a forecast like a measurement', () => {
+        expect(lookLabel({ id: 'a', kind: 'forecast', minutes: 43 })).toBe('about 45 min');
+        expect(lookLabel({ id: 'a', kind: 'no-forecast' })).toBe('no forecast');
+    });
+
+    it('uses the clouds of the time shown', () => {
+        const cloudy = { ...snapshot, weather: [hour(NOW - 5 * HOUR, 80), hour(NOW, 10)] };
+        expect(parkNow(cloudy, NOW, NOW - 5 * HOUR).cloud).toBe(0.8);
+    });
+});
+
+describe('what is not known', () => {
+    const id = RIDES[0]?.id ?? '';
+    const MINUTE = 60_000;
+
+    it('claims no forecast for the hours before the first one', () => {
+        const points = [{ at: NOW + 3 * HOUR, wait: 20 }];
+        const snapshot = makeSnapshot({
+            rides: [{ id, series: flatSeries(CLOSED) }],
+            forecast: [{ id, points }],
+        });
+        const { rides, crowd } = parkNow(snapshot, NOW, NOW + HOUR);
+        expect(rides[0]?.kind).toBe('no-forecast');
+        expect(crowd).toBe(0);
+        expect(parkNow(snapshot, NOW, NOW + 2.5 * HOUR).rides[0]?.kind).toBe('forecast');
+    });
+
+    it('does not stretch the last reading over an outage', () => {
+        const snapshot = makeSnapshot({ rides: [{ id, series: flatSeries(30) }] });
+        const later = NOW + 5 * HOUR;
+        expect(parkNow(snapshot, later, NOW + HOUR).rides[0]?.kind).toBe('unknown');
+        expect(parkNow(snapshot, NOW + 6 * MINUTE).rides[0]?.kind).toBe('wait');
     });
 });

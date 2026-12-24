@@ -1,4 +1,4 @@
-export type Level = 'high' | 'medium' | 'low';
+export type Level = 'high' | 'medium' | 'low' | 'lowest';
 
 export interface LevelSettings {
     readonly pixelRatio: number;
@@ -7,6 +7,7 @@ export interface LevelSettings {
     readonly shadowSize: number;
     readonly plantShare: number;
     readonly people: number;
+    readonly cars: number;
     readonly glow: boolean;
 }
 
@@ -17,6 +18,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         shadowSize: 4096,
         plantShare: 1,
         people: 13_000,
+        cars: 900,
         glow: true,
     },
     medium: {
@@ -25,6 +27,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         shadowSize: 2048,
         plantShare: 0.7,
         people: 7000,
+        cars: 600,
         glow: true,
     },
     low: {
@@ -33,11 +36,26 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         shadowSize: 1024,
         plantShare: 0.35,
         people: 3000,
+        cars: 250,
+        glow: false,
+    },
+    lowest: {
+        pixelRatio: 0.7,
+        smoothing: 0,
+        shadowSize: 1024,
+        plantShare: 0.15,
+        people: 1200,
+        cars: 80,
         glow: false,
     },
 };
 
-const LOWER: Readonly<Record<Level, Level>> = { high: 'medium', medium: 'low', low: 'low' };
+const LOWER: Readonly<Record<Level, Level>> = {
+    high: 'medium',
+    medium: 'low',
+    low: 'lowest',
+    lowest: 'lowest',
+};
 const SCREEN_FRAMES = 12;
 const SCREEN_SLACK = 1.05;
 const SETTLING_MS = 1000;
@@ -46,8 +64,13 @@ const WINDOW_MS = 3000;
 const FEWEST_FRAMES = 5;
 const HITCHES = 0.1;
 const PAUSE_MS = 250;
-// Low looks much barer than medium, so it takes a slower screen to get there.
-const SLOW_MS: Readonly<Record<Level, number>> = { high: 17.5, medium: 22, low: Infinity };
+// Each step down looks barer than the last, so it takes a slower screen to get there.
+const SLOW_MS: Readonly<Record<Level, number>> = {
+    high: 17.5,
+    medium: 22,
+    low: 30,
+    lowest: Infinity,
+};
 const SLOW_ON_PHONE_MS = 40;
 
 export interface Governor {
@@ -56,6 +79,8 @@ export interface Governor {
     // While this is true nothing should be drawn, so the frames show the speed of the screen alone.
     timing(): boolean;
     restart(): void;
+    // Lines cost more than solid shapes, which says nothing about how the park itself runs.
+    pause(paused: boolean): void;
 }
 
 const ascending = (times: readonly number[]) => times.toSorted((a, b) => a - b);
@@ -94,6 +119,7 @@ export function createGovernor(start: Level, phone: boolean): Governor {
     let settling = SETTLING_MS;
     let slowBefore = false;
     let pausedBefore = false;
+    let paused = false;
 
     function restart(): void {
         recent.clear();
@@ -109,7 +135,7 @@ export function createGovernor(start: Level, phone: boolean): Governor {
     function judge(ms: number): void {
         const lonePause = ms > PAUSE_MS && !pausedBefore;
         pausedBefore = ms > PAUSE_MS;
-        if (level === 'low' || lonePause) return;
+        if (level === 'lowest' || lonePause) return;
         if (settling > 0) {
             settling -= ms;
             return;
@@ -128,9 +154,13 @@ export function createGovernor(start: Level, phone: boolean): Governor {
         level: () => level,
         timing,
         restart,
+        pause(next) {
+            paused = next;
+            restart();
+        },
         frame(ms) {
             if (timing()) screen.push(ms);
-            else judge(ms);
+            else if (!paused) judge(ms);
             return level;
         },
     };
@@ -138,7 +168,13 @@ export function createGovernor(start: Level, phone: boolean): Governor {
 
 export function governorFor(search: string, phone: boolean): Governor {
     const wanted = new URLSearchParams(search).get('quality');
-    const fixed = (['high', 'medium', 'low'] as const).find((level) => level === wanted);
+    const fixed = (['high', 'medium', 'low', 'lowest'] as const).find((level) => level === wanted);
     if (!fixed) return createGovernor(phone ? 'medium' : 'high', phone);
-    return { level: () => fixed, frame: () => fixed, timing: () => false, restart: () => {} };
+    return {
+        level: () => fixed,
+        frame: () => fixed,
+        timing: () => false,
+        restart: () => {},
+        pause: () => {},
+    };
 }

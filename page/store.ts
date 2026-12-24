@@ -1,10 +1,45 @@
-import type { ParkSnapshot } from '../shared/contract';
+import type { Park, ParkSnapshot } from '../shared/contract';
+
+export type Intro = 'none' | 'card' | 'opening';
 
 export interface AppState {
     readonly snapshot: ParkSnapshot | undefined;
     readonly now: number;
     readonly status: string;
+    // The park the camera has flown to, or neither for the whole resort.
+    readonly park: Park | undefined;
+    readonly film: boolean;
+    readonly sound: boolean;
+    readonly intro: Intro;
+    // The moment on the timeline, or undefined to stay with the present.
+    readonly at: number | undefined;
+    readonly playing: 'day' | 'rest' | undefined;
+    readonly panel: 'ask' | 'hood' | undefined;
+    // The ride the camera has flown to.
+    readonly ride: string | undefined;
+    readonly route: readonly string[];
+    // Counts flights, so flying to the same ride again still moves the camera.
+    readonly flights: number;
 }
+
+// One shared value, so clearing an empty route is not mistaken for a change.
+export const NO_ROUTE: readonly string[] = [];
+
+export const freshState = (now: number, status = ''): AppState => ({
+    snapshot: undefined,
+    now,
+    status,
+    park: undefined,
+    film: false,
+    sound: false,
+    intro: 'none',
+    at: undefined,
+    playing: undefined,
+    panel: undefined,
+    ride: undefined,
+    route: NO_ROUTE,
+    flights: 0,
+});
 
 export interface Store<T> {
     get(): T;

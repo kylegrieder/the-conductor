@@ -3,7 +3,7 @@ import { Vector3, type PerspectiveCamera } from 'three';
 import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
-import { lookLabel, type RideLook } from '../park-now';
+import { lookLabel, type RideLook } from '../../shared/park-now';
 
 export interface LabelBox {
     readonly id: string;
@@ -21,6 +21,7 @@ export interface Area {
 
 const LABEL_HEIGHT = 44;
 const LETTER_WIDTH = 7.8;
+const WAIT_LETTER_WIDTH = 12;
 const NARROWEST = 64;
 const EDGE = 4;
 const PHONE = 600;
@@ -61,6 +62,7 @@ export function placeLabels(
     return shown;
 }
 
+const IDLE: ReadonlySet<RideLook['kind']> = new Set(['closed', 'unknown', 'no-forecast']);
 // A park with no more than this share of its rides running is closing or closed.
 const STRAGGLERS = 0.2;
 const PARKS = new Map(RIDES.map(({ id, park }) => [id, park]));
@@ -70,7 +72,7 @@ export function openParks(looks: readonly RideLook[]): ReadonlySet<Park> {
     return new Set(
         [...parks].filter((park) => {
             const rides = looks.filter(({ id }) => PARKS.get(id) === park);
-            const running = rides.filter(({ kind }) => kind !== 'closed' && kind !== 'unknown');
+            const running = rides.filter(({ kind }) => !IDLE.has(kind));
             return running.length > rides.length * STRAGGLERS;
         }),
     );
@@ -78,11 +80,16 @@ export function openParks(looks: readonly RideLook[]): ReadonlySet<Park> {
 
 // A closed ride is only worth naming while the rest of its park runs, or it looks like a mistake.
 export function labelPriority(look: RideLook, parkOpen = true): number | null {
-    if (look.kind === 'wait') return look.minutes;
+    if ('minutes' in look) return look.minutes;
     if (look.kind === 'down') return DOWN_PRIORITY;
-    if (look.kind === 'closed') return parkOpen ? CLOSED_PRIORITY : null;
+    if (look.kind === 'closed' || look.kind === 'no-forecast')
+        return parkOpen ? CLOSED_PRIORITY : null;
     return look.kind === 'open' ? 0 : null;
 }
+
+// Forecast waits are longer than the names of some rides.
+export const labelWidth = (name: string, wait: string): number =>
+    Math.max(name.length * LETTER_WIDTH, wait.length * WAIT_LETTER_WIDTH, NARROWEST);
 
 export const labelLimit = (width: number): number => (width <= PHONE ? 6 : 16);
 
@@ -92,7 +99,8 @@ interface Label {
     readonly foot: Vector3;
     readonly node: HTMLElement;
     readonly wait: HTMLElement;
-    readonly width: number;
+    readonly name: string;
+    width: number;
     priority: number | null;
     shown: boolean;
 }
@@ -109,14 +117,14 @@ function createLabel(id: string, x: number, z: number): Label {
     const node = document.createElement('div');
     const wait = document.createElement('b');
     node.append(wait, name);
-    const width = Math.max(name.length * LETTER_WIDTH, NARROWEST);
     return {
         id,
         park,
         foot: new Vector3(x, 0, z),
         node,
         wait,
-        width,
+        name,
+        width: labelWidth(name, ''),
         priority: null,
         shown: false,
     };
@@ -124,11 +132,13 @@ function createLabel(id: string, x: number, z: number): Label {
 
 function textAreas(): Area[] {
     const text = document.querySelectorAll('header > *, main > p, footer > *');
-    return [...text].map((element) => {
+    const areas = [...text].map((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
         return range.getBoundingClientRect();
     });
+    const solid = [...document.querySelectorAll('#mickey, #ask, #hood')];
+    return [...areas, ...solid.map((element) => element.getBoundingClientRect())];
 }
 
 export function createLabels(host: HTMLElement, map: ResortMap): Labels {
@@ -146,9 +156,14 @@ export function createLabels(host: HTMLElement, map: ResortMap): Labels {
             for (const label of labels) {
                 const look = known.get(label.id);
                 label.priority = look ? labelPriority(look, open.has(label.park)) : null;
-                if (look) label.wait.textContent = lookLabel(look);
+                const wait = look ? lookLabel(look) : '';
+                if (look) label.wait.textContent = wait;
+                label.width = labelWidth(label.name, wait);
                 label.node.classList.toggle('down', look?.kind === 'down');
-                label.node.classList.toggle('closed', look?.kind === 'closed');
+                label.node.classList.toggle(
+                    'closed',
+                    look?.kind === 'closed' || look?.kind === 'no-forecast',
+                );
             }
         },
         place(camera, topOf) {

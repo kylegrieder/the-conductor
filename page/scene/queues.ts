@@ -8,7 +8,7 @@ import {
 } from 'three';
 
 import type { ResortMap } from '../map/types';
-import type { RideLook } from '../park-now';
+import type { RideLook } from '../../shared/park-now';
 import type { Uniforms } from './materials';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
 import { QUEUE_GROWTH, QUEUE_START, QUEUE_TURN, queueSpots } from './queue-spots';

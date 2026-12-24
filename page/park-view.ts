@@ -1,6 +1,9 @@
+import { showControls } from './controls';
+import { showHood } from './hood-panel';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
+import { startSound } from './sound';
 import type { AppState, Store } from './store';
 import { chooseView } from './view';
 
@@ -29,22 +32,31 @@ function showSwitch(label: string, href: string): void {
 
 function showNote(text: string): void {
     const note = byId('note', HTMLElement);
-    note.textContent = text;
+    // Screen readers only announce a change inside a line that is already showing.
     note.hidden = text === '';
+    note.textContent = text;
 }
 
 function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
     byId('park', HTMLCanvasElement).hidden = !visible;
     byId('labels', HTMLElement).hidden = !visible;
+    byId('controls', HTMLElement).hidden = !visible;
+    byId('mickey', HTMLElement).hidden = !visible;
+    byId('timeline', HTMLElement).hidden = !visible;
     byId('crowd-note', HTMLElement).hidden = !visible;
     byId('map-credit', HTMLElement).hidden = !visible;
 }
 
 function fallBack(): void {
+    const { activeElement } = document;
+    const hiding = ['park', 'controls', 'timeline'].map((id) => byId(id, HTMLElement));
+    const wasFocused = hiding.some((part) => part.contains(activeElement));
     setParkVisible(false);
     showNote(STOPPED);
-    showSwitch('Try the 3D park again', '/?view=park');
+    showSwitch('Try the 3D park again', '/');
+    // Keyboard visitors would otherwise be sent back to the top of the page.
+    if (wasFocused) byId('switch', HTMLAnchorElement).focus();
 }
 
 async function loadMap(): Promise<ResortMap> {
@@ -56,23 +68,50 @@ async function loadMap(): Promise<ResortMap> {
 function openParkOver(store: Store<AppState>): Promise<void> {
     showNote('Loading the 3D park.');
     showSwitch('List view', '/?view=list');
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const controls = showControls(store, calm);
+    const stopSound = startSound(store);
+    const hood = showHood(store, calm);
+    const opened = performance.now();
+    let timeline: { stop(): void } | undefined;
+    let guide: { stop(): void } | undefined;
+    const giveUp = () => {
+        controls.stop();
+        stopSound();
+        timeline?.stop();
+        guide?.stop();
+        hood.stop();
+        fallBack();
+    };
     return openPark({
-        load: () => Promise.all([import('./scene'), loadMap()]),
+        load: () =>
+            Promise.all([
+                import('./scene'),
+                import('./timeline-view'),
+                import('./guide-panel'),
+                loadMap(),
+            ]),
         show() {
             showNote('');
             setParkVisible(true);
         },
-        start([{ startPark }, map]) {
+        start([{ startPark }, { showTimeline }, { showGuide }, map]) {
+            timeline = showTimeline(store);
+            // Before the park, so the panel is in place when labels are told to avoid it.
+            guide = showGuide(store);
             startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),
                 map,
                 store,
-                calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-                onLost: fallBack,
+                calm,
+                spot: byId('mickey', HTMLElement),
+                cardShownFor: (performance.now() - opened) / 1000,
+                onLost: giveUp,
+                onFigures: hood.show,
             });
         },
-        fallBack,
+        fallBack: giveUp,
     });
 }
 
@@ -83,8 +122,5 @@ export function showView(store: Store<AppState>): void {
     const { view, note } = chooseView(search, wantsPark && has3d());
     showNote(note);
     if (view === 'park') void openParkOver(store);
-    // The unfinished park is only linked for people who came looking for it.
-    else if (new URLSearchParams(search).has('view') && !note) {
-        showSwitch('3D park', '/?view=park');
-    }
+    else if (!note) showSwitch('3D park', '/');
 }

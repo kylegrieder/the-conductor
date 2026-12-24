@@ -1,14 +1,17 @@
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
 import type { ParkSnapshot } from '../shared/contract';
 import { handleApi } from '../functions/src/api';
+import { GUIDE_PATHS } from '../functions/src/guide/http';
+import { serveGuide } from '../functions/src/guide/serve';
 import { createFeedClient } from '../functions/src/feed/client';
 import type { ParkState } from '../functions/src/park-state';
 import { poll, type Store } from '../functions/src/poll';
 import config from '../firebase.json';
 import { inventedDay } from './invented-day';
+import { localGuide } from './local-guide';
 
 let saved: { state: ParkState; snapshot: ParkSnapshot } | null = null;
 const store: Store = {
@@ -44,6 +47,18 @@ const siteHeaders = Object.fromEntries(
         .flatMap(({ headers }) => headers.map(({ key, value }) => [key, value])),
 );
 
+const guide = localGuide(served.snapshot);
+
+async function bodyOf(request: IncomingMessage): Promise<unknown> {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(Buffer.from(chunk));
+    try {
+        return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    } catch {
+        return undefined;
+    }
+}
+
 async function handleFile(pathname: string) {
     const file = normalize(pathname === '/' ? '/index.html' : pathname);
     const type = TYPES[extname(file)];
@@ -58,6 +73,11 @@ async function handleFile(pathname: string) {
 
 createServer(async (request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+    if (GUIDE_PATHS.includes(pathname)) {
+        const body = await bodyOf(request);
+        await serveGuide(Object.assign(request, { path: pathname, body }), response, guide);
+        return;
+    }
     const result = pathname.startsWith('/api/')
         ? await handleApi({ method: request.method ?? 'GET', path: pathname }, served)
         : await handleFile(pathname);

@@ -151,6 +151,33 @@ describe('parseHistory', () => {
         expect(parseHistory(historyPayload([entity])).readings).toHaveLength(1);
     });
 
+    it('leaves out a show cancelled before it began, but not one that ended', () => {
+        const [first, second] = ['2026-07-14T20:00:00Z', '2026-07-14T23:00:00Z'];
+        const listing = (...starts: string[]) => starts.map((startTime) => ({ startTime }));
+        const entity = show({
+            opening: { time: '2026-07-14T15:00:00Z', showtimes: listing(first, second) },
+            history: [
+                { time: '2026-07-14T21:00:00Z', showtimes: listing(second) },
+                { time: '2026-07-14T22:00:00Z', showtimes: [] },
+            ],
+        });
+        expect(parseHistory(historyPayload([entity])).showtimes[0]?.starts).toEqual([
+            Date.parse(first),
+        ]);
+    });
+
+    it('leaves out a show called off just after it was due to begin', () => {
+        const starts = ['2026-07-14T20:00:00Z', '2026-07-14T23:00:00Z'];
+        const listing = (list: string[]) => list.map((startTime) => ({ startTime }));
+        const entity = show({
+            opening: { time: '2026-07-14T15:00:00Z', showtimes: listing(starts) },
+            history: [{ time: '2026-07-14T23:07:00Z', showtimes: listing(starts.slice(0, 1)) }],
+        });
+        expect(parseHistory(historyPayload([entity])).showtimes[0]?.starts).toEqual([
+            Date.parse('2026-07-14T20:00:00Z'),
+        ]);
+    });
+
     it('collects each showtime once', () => {
         const showtimes = [{ startTime: TIME }];
         const entity = show({

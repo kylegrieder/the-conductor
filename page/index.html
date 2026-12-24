@@ -4,7 +4,10 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="dark" />
-        <meta name="description" content="Live ride waits at the Disneyland Resort in Anaheim." />
+        <meta
+            name="description"
+            content="A living 3D map of the Disneyland Resort in Anaheim, with live ride waits as columns of light."
+        />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <title>The Conductor</title>
         <script type="module" src="./main.ts"></script>
@@ -14,19 +17,123 @@
             id="park"
             role="img"
             tabindex="0"
-            aria-label="3D map of the Disneyland Resort with ride waits as columns of light. Drag or use the arrow keys to turn, hold Shift to move across the park, and press plus or minus to zoom."
+            aria-label="3D map of the Disneyland Resort with ride waits as columns of light, conducted by a cartoon mouse. Drag or use the arrow keys to turn, hold Shift to move across the park, and press plus or minus to zoom."
             hidden
         ></canvas>
         <div id="labels" aria-hidden="true" hidden></div>
         <header>
-            <h1>The Conductor</h1>
-            <p>
-                Live waits at the Disneyland Resort in Anaheim<span class="coming"
-                    >, with the 3D park coming next</span
-                >.
-            </p>
+            <div>
+                <h1>The Conductor</h1>
+                <p>Live waits at the Disneyland Resort in Anaheim.</p>
+            </div>
+            <nav id="controls" aria-label="Controls" hidden>
+                <div role="group" aria-labelledby="fly-to">
+                    <span id="fly-to">Fly to</span>
+                    <button type="button" data-press="dl" aria-pressed="false">Disneyland</button>
+                    <button type="button" data-press="dca" aria-pressed="false">
+                        California Adventure
+                    </button>
+                </div>
+                <div role="group" aria-labelledby="effects">
+                    <span id="effects">Effects</span>
+                    <button type="button" data-press="film" aria-pressed="false">1928</button>
+                    <button type="button" data-press="sound" aria-pressed="false">Sound</button>
+                    <button type="button" data-press="intro">Replay intro</button>
+                </div>
+                <div role="group" aria-labelledby="open-label">
+                    <span id="open-label">Open</span>
+                    <button
+                        type="button"
+                        data-press="ask"
+                        aria-pressed="false"
+                        aria-controls="ask"
+                        hidden
+                    >
+                        Ask Claude
+                    </button>
+                    <button
+                        type="button"
+                        data-press="hood"
+                        aria-pressed="false"
+                        aria-controls="hood"
+                    >
+                        Under the hood
+                    </button>
+                </div>
+            </nav>
         </header>
         <main>
+            <section id="hood" aria-label="Under the hood" hidden>
+                <div class="panel-top">
+                    <h2>Under the hood</h2>
+                    <button type="button" data-press="hood">Close</button>
+                </div>
+                <p>Those lines are the park's real shapes. These figures are live.</p>
+                <dl id="hood-figures"></dl>
+                <h3>How it works</h3>
+                <ol>
+                    <li>
+                        <strong>Collect.</strong> Every five minutes a cloud function reads every
+                        ride's wait, and checks the shape of each answer. The weather follows every
+                        fifteen.
+                    </li>
+                    <li>
+                        <strong>Keep.</strong> It stores the last 24 hours, and fills gaps after an
+                        outage from the source's own history.
+                    </li>
+                    <li>
+                        <strong>Share.</strong> Every visitor gets the same small file, so a crowd
+                        costs no more than one person.
+                    </li>
+                    <li>
+                        <strong>Draw.</strong> Your graphics chip draws the park from open map data.
+                        The sun and moon are worked out for Anaheim, and detail drops by itself on
+                        slower devices.
+                    </li>
+                    <li id="hood-ask" hidden>
+                        <strong>Ask.</strong> Claude picks tools that read the same data. It is told
+                        never to type a wait, and the server fills in the ride and number.
+                    </li>
+                </ol>
+                <p>
+                    <a href="https://github.com/kylegrieder/the-conductor"
+                        >Read the code on GitHub</a
+                    >
+                </p>
+            </section>
+            <section id="ask" aria-label="Ask Claude" hidden>
+                <div class="panel-top">
+                    <h2>Ask Claude</h2>
+                    <button type="button" data-press="ask">Close</button>
+                </div>
+                <p>Ask anything about the Disneyland Resort, or Disney in general.</p>
+                <div id="ask-examples">
+                    <button type="button" data-example="ride">What should I ride right now?</button>
+                    <button type="button" data-example="quiet">
+                        When will it be quietest today?
+                    </button>
+                    <button type="button" data-example="broken">
+                        Which rides broke down today?
+                    </button>
+                </div>
+                <div
+                    id="ask-log"
+                    role="log"
+                    aria-live="off"
+                    aria-label="Questions and answers"
+                ></div>
+                <p id="ask-said" role="status"></p>
+                <div id="ask-check"></div>
+                <form id="ask-form">
+                    <label for="ask-input">Your question</label>
+                    <input id="ask-input" type="text" autocomplete="off" enterkeyhint="send" />
+                    <button type="submit" id="ask-send">Ask</button>
+                </form>
+                <p id="ask-small">
+                    Questions are sent to Claude, an AI made by Anthropic, which can be wrong.
+                    Please leave out personal details.
+                </p>
+            </section>
             <p id="status" role="status">Loading the latest waits.</p>
             <p id="busiest" hidden></p>
             <p id="note" role="status" hidden></p>
@@ -55,7 +162,42 @@
             <noscript><p>This page needs JavaScript to show the waits.</p></noscript>
         </main>
         <footer>
-            <p>
+            <div id="mickey" hidden></div>
+            <section id="timeline" aria-label="Timeline" hidden>
+                <p id="moment-now">
+                    <b id="clock"></b> <span>Anaheim time</span> <span id="moment"></span>
+                </p>
+                <div id="day">
+                    <div id="marks" aria-hidden="true"></div>
+                    <svg
+                        id="chart"
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                    ></svg>
+                    <span id="ahead" aria-hidden="true" hidden>Forecast</span>
+                    <input
+                        id="time"
+                        type="range"
+                        min="0"
+                        max="1440"
+                        step="5"
+                        value="1440"
+                        aria-label="Time, from 24 hours ago to the end of today's forecast"
+                    />
+                    <div id="hours" aria-hidden="true"></div>
+                </div>
+                <div id="play">
+                    <button type="button" data-time="day" aria-pressed="false">
+                        Replay 24 hours
+                    </button>
+                    <button type="button" data-time="rest" aria-pressed="false" hidden>
+                        Rest of today
+                    </button>
+                    <button type="button" data-time="now">Now</button>
+                </div>
+            </section>
+            <p class="credit">
                 <a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a>.
                 <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>.
                 <span id="map-credit" hidden
@@ -64,8 +206,16 @@
                     >.</span
                 >
             </p>
-            <p id="crowd-note" hidden>Crowds are estimated from ride waits and the time of day.</p>
-            <p>Unofficial. Not affiliated with Disney.</p>
+            <p class="credit" id="crowd-note" hidden>
+                Crowd and car numbers are estimates.
+                <span id="traffic-note"></span>
+            </p>
+            <p class="credit">Unofficial. Not affiliated with Disney.</p>
         </footer>
+        <div id="card" hidden>
+            <p>The Conductor</p>
+            <p>in which a mouse leads two parks<br />through a busy day</p>
+        </div>
+        <button type="button" id="skip" data-press="skip" hidden>Skip intro</button>
     </body>
 </html>

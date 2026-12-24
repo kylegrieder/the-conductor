@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { chooseView, DEFAULT_VIEW } from '../page/view';
 
 describe('chooseView', () => {
+    it('opens on the park', () => {
+        expect(chooseView('', true)).toEqual({ view: 'park', note: '' });
+    });
+
     it('follows the address', () => {
         expect(chooseView('?view=park', true).view).toBe('park');
         expect(chooseView('?view=list', true).view).toBe('list');

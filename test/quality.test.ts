@@ -47,13 +47,17 @@ describe('createGovernor', () => {
         expect(run(timed('high'), 60, 20)).toBe('medium');
     });
 
-    it('goes on to low when medium is still slow, and stops there', () => {
-        expect(run(timed('high'), 60, 40)).toBe('low');
+    it('keeps the fuller low level on a screen that is only a little slow', () => {
+        expect(run(timed('high'), 60, 26)).toBe('low');
+    });
+
+    it('goes on down while frames are still slow, and stops at the lowest', () => {
+        expect(run(timed('high'), 60, 40)).toBe('lowest');
     });
 
     it('allows a phone slower frames', () => {
         expect(run(timed('medium', { phone: true }), 60, 36)).toBe('medium');
-        expect(run(timed('medium', { phone: true }), 60, 45)).toBe('low');
+        expect(run(timed('medium', { phone: true }), 60, 45)).toBe('lowest');
     });
 
     it('never raises the level by itself', () => {
@@ -66,7 +70,7 @@ describe('createGovernor', () => {
     });
 
     it('lowers a computer that takes a third of a second per frame', () => {
-        expect(run(timed('high'), 30, 333)).toBe('low');
+        expect(run(timed('high'), 30, 333)).toBe('lowest');
     });
 
     it('does not blame the computer for a slow screen', () => {
@@ -120,6 +124,7 @@ describe('LEVELS', () => {
             'shadowSize',
             'plantShare',
             'people',
+            'cars',
         ] as const) {
             expect(high[key]).toBeGreaterThanOrEqual(medium[key]);
             expect(medium[key]).toBeGreaterThanOrEqual(low[key]);

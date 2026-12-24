@@ -19,7 +19,7 @@ import {
 
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
-import type { RideLook } from '../park-now';
+import type { RideLook } from '../../shared/park-now';
 import type { Uniforms } from './materials';
 import { landColour } from './zones';
 
@@ -28,6 +28,7 @@ export interface ColumnShape {
     readonly radius: number;
     readonly colour: string;
     readonly hollow: boolean;
+    readonly striped?: boolean;
 }
 
 const DOWN_RED = '#ff2413';
@@ -35,16 +36,23 @@ const UNMAPPED_LAND = '#ffffff';
 const EASE_SPEED = 6;
 const GONE = 0.01;
 
+const heightOf = (minutes: number) => minutes * 0.105 + 0.35;
+
 export function columnShape(look: RideLook, land: string): ColumnShape | null {
     const colour = landColour(land) ?? UNMAPPED_LAND;
     switch (look.kind) {
         case 'wait':
-            return { height: look.minutes * 0.105 + 0.35, radius: 0.62, colour, hollow: false };
+            return { height: heightOf(look.minutes), radius: 0.62, colour, hollow: false };
+        case 'forecast': {
+            const height = heightOf(look.minutes);
+            return { height, radius: 0.62, colour, hollow: true, striped: true };
+        }
         case 'down':
             return { height: 1, radius: 0.42, colour: DOWN_RED, hollow: false };
         case 'open':
             return { height: 0.6, radius: 0.62, colour, hollow: true };
         case 'closed':
+        case 'no-forecast':
         case 'unknown':
             return null;
     }
@@ -53,9 +61,10 @@ export function columnShape(look: RideLook, land: string): ColumnShape | null {
 const VERTEX = `
 attribute float hollow;
 varying vec3 vColour;
-varying float vHeight, vFacing, vHollow;
+varying float vHeight, vFacing, vHollow, vTall;
 void main() {
     vColour = instanceColor;
+    vTall = uv.y * instanceMatrix[1][1];
     vHeight = uv.y;
     vHollow = hollow;
     vec4 view = modelViewMatrix * instanceMatrix * vec4(position, 1.);
@@ -66,7 +75,7 @@ void main() {
 
 const FRAGMENT = `
 varying vec3 vColour;
-varying float vHeight, vFacing, vHollow;
+varying float vHeight, vFacing, vHollow, vTall;
 uniform float time, night, softness, glow, cover;
 void main() {
     float y = clamp(vHeight, 0., 1.);
@@ -79,7 +88,8 @@ void main() {
     float solid = cover * (.42 + .4 * rim + .5 * cap);
     vec3 glass = mix(vColour * 1.15, vec3(1.3), .25 * rim + .35 * cap + .12 * ripple) * solid;
     float edges = max(max(smoothstep(.84, .9, y), 1. - smoothstep(.1, .16, y)), smoothstep(.75, .95, rim));
-    float shown = mix(1., edges, vHollow);
+    float stripes = max(smoothstep(.5, .58, fract(vTall * 1.6)), smoothstep(.94, .97, y));
+    float shown = vHollow > 1.5 ? stripes : mix(1., edges, vHollow);
     gl_FragColor = vec4(mix(glass, glowing, night), clamp(solid, 0., 1.) * (1. - night)) * shown;
 }`;
 
@@ -119,7 +129,8 @@ interface Column {
 export interface Columns {
     readonly object: Object3D;
     show(looks: readonly RideLook[]): void;
-    move(step: number): void;
+    // The intro grows every column from the ground by raising its share from 0 to 1.
+    move(step: number, grown?: number): void;
     topOf(id: string): number;
 }
 
@@ -163,6 +174,7 @@ export function createColumns(
     }));
     const byId = new Map(columns.map((column) => [column.id, column]));
     const { hollow, flat, outer, core, ring } = meshesFor(columns.length, uniforms);
+    let share = 1;
     const matrix = new Matrix4();
     const colour = new Color();
 
@@ -170,7 +182,7 @@ export function createColumns(
         if (!column.shape) return;
         colour.set(column.shape.colour);
         [outer, core, ring].forEach((mesh) => mesh.setColorAt(i, colour));
-        hollow.setX(i, column.shape.hollow ? 1 : 0);
+        hollow.setX(i, column.shape.striped ? 2 : column.shape.hollow ? 1 : 0);
     }
 
     function place(column: Column, i: number): void {
@@ -179,7 +191,7 @@ export function createColumns(
         const pulse = down && !calm ? 0.6 + 0.4 * Math.sin(uniforms.time.value * 3 + i) : 1;
         const put = (mesh: InstancedMesh, width: number, tall: number) =>
             mesh.setMatrixAt(i, matrix.makeScale(width, tall, width).setPosition(x, foot + 0.1, z));
-        const tall = Math.max(height, 0.001);
+        const tall = Math.max(height * share, 0.001);
         const inner = shape?.hollow ? 0 : down ? 0.3 * pulse : 0.27;
         put(outer, radius, tall);
         put(core, radius * inner, tall);
@@ -208,13 +220,14 @@ export function createColumns(
                 if (instanceColor) instanceColor.needsUpdate = true;
             }
         },
-        move(step) {
-            const share = calm ? 1 : 1 - Math.exp(-step * EASE_SPEED);
+        move(step, grown = 1) {
+            share = grown;
+            const eased = calm ? 1 : 1 - Math.exp(-step * EASE_SPEED);
             columns.forEach((column, i) => {
                 const goal = column.standing ? column.shape : null;
                 const { height, radius } = goal ?? { height: 0, radius: 0 };
-                column.height += (height - column.height) * share;
-                column.radius += (radius - column.radius) * share;
+                column.height += (height - column.height) * eased;
+                column.radius += (radius - column.radius) * eased;
                 if (!column.standing && column.height < GONE) column.height = column.radius = 0;
                 place(column, i);
             });

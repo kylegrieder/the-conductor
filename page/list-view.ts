@@ -1,4 +1,4 @@
-import { busiestHour, rideRows, type RideRow } from './ride-rows';
+import { busiestHour, rideRows, type RideRow } from '../shared/ride-rows';
 import type { AppState, Store } from './store';
 
 function element<T extends Element>(selector: string): T {
@@ -42,10 +42,13 @@ export function showList(store: Store<AppState>): () => void {
     const table = element<HTMLTableElement>('#rides');
     const body = element<HTMLTableSectionElement>('#rides tbody');
     let shownRows = '';
+    let before: Pick<AppState, 'snapshot' | 'now'> | undefined;
 
     return store.subscribe(({ snapshot, now, status }) => {
         setText(statusLine, status);
-        if (!snapshot) return;
+        // The timeline changes the state many times a second, but the list always stays live.
+        if (!snapshot || (before?.snapshot === snapshot && before.now === now)) return;
+        before = { snapshot, now };
         const rows = rideRows(snapshot, now);
         const key = JSON.stringify(rows);
         if (key !== shownRows) {

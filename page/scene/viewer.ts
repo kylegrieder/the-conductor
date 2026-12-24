@@ -1,5 +1,6 @@
 import { PerspectiveCamera } from 'three';
 
+import { SMALL_SCREEN } from '../view';
 import {
     drifted,
     eased,
@@ -8,11 +9,11 @@ import {
     fitted,
     listenForMoves,
     moved,
+    type Orbit,
     pullBackFor,
     WHOLE_RESORT,
 } from './camera';
 
-export const SMALL_SCREEN = 820;
 const CAMERA_SPEED = 2.3;
 
 export interface Viewer {
@@ -20,11 +21,14 @@ export interface Viewer {
     pullBack(): number;
     resize(aspect: number): void;
     move(step: number): void;
+    flyTo(view: Orbit): void;
+    // Starts low and close, so the opening shot rises over the park.
+    swoop(): void;
     stop(): void;
 }
 
 // Turns the visitor's moves into a camera that glides after them, or jumps when motion is reduced.
-export function createViewer(canvas: HTMLCanvasElement, calm: boolean): Viewer {
+export function createViewer(canvas: HTMLCanvasElement, calm: boolean, onMove: () => void): Viewer {
     const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 1200);
     const small = () => window.innerWidth <= SMALL_SCREEN;
     const pullBack = () => pullBackFor(camera.aspect, small());
@@ -34,11 +38,20 @@ export function createViewer(canvas: HTMLCanvasElement, calm: boolean): Viewer {
     const stop = listenForMoves(canvas, (change) => {
         goal = moved(goal, change, pullBack());
         untouchedFor = 0;
+        onMove();
     });
     return {
         camera,
         pullBack,
         stop,
+        flyTo(view) {
+            goal = view;
+            untouchedFor = 0;
+        },
+        swoop() {
+            goal = WHOLE_RESORT;
+            shown = { ...goal, distance: goal.distance * 0.5, tilt: 0.24 };
+        },
         resize(aspect) {
             camera.aspect = aspect;
             camera.updateProjectionMatrix();

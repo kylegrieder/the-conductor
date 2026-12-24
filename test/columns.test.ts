@@ -1,7 +1,7 @@
 import { InstancedMesh, Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import type { RideLook } from '../page/park-now';
+import type { RideLook } from '../shared/park-now';
 import { columnShape, createColumns } from '../page/scene/columns';
 import { createUniforms } from '../page/scene/materials';
 import { landColour } from '../page/scene/zones';
@@ -28,6 +28,13 @@ describe('columnShape', () => {
         expect(shape).toMatchObject({ height: 0.6, colour: '#ff5f8c', hollow: true });
     });
 
+    it('stripes a forecast, so it never looks measured', () => {
+        const shape = columnShape({ id: 'a', kind: 'forecast', minutes: 60 }, LAND);
+        expect(shape).toMatchObject({ hollow: true, striped: true });
+        expect(shape?.height).toBeCloseTo(6.65);
+        expect(columnShape({ id: 'a', kind: 'no-forecast' }, LAND)).toBeNull();
+    });
+
     it('shows nothing for closed or unknown rides', () => {
         expect(columnShape({ id: 'a', kind: 'closed' }, LAND)).toBeNull();
         expect(columnShape({ id: 'a', kind: 'unknown' }, LAND)).toBeNull();
@@ -42,6 +49,19 @@ describe('createColumns', () => {
     const [ride] = RESORT.rides;
     const id = ride?.id ?? '';
     const waiting = (minutes: number): RideLook[] => [{ id, kind: 'wait', minutes }];
+
+    it('tells the graphics chip which columns to stripe', () => {
+        const columns = createColumns(RESORT, createUniforms(), false);
+        const [outer] = columns.object.children;
+        const style = () =>
+            outer instanceof InstancedMesh ? outer.geometry.getAttribute('hollow').getX(0) : NaN;
+        columns.show([{ id, kind: 'forecast', minutes: 30 }]);
+        expect(style()).toBe(2);
+        columns.show([{ id, kind: 'open' }]);
+        expect(style()).toBe(1);
+        columns.show(waiting(30));
+        expect(style()).toBe(0);
+    });
 
     it('eases to a new wait in about half a second', () => {
         const columns = createColumns(RESORT, createUniforms(), false);

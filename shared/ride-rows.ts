@@ -6,8 +6,8 @@ import {
     type ForecastPoint,
     type Park,
     type ParkSnapshot,
-} from '../shared/contract';
-import { RIDES } from '../shared/rides';
+} from './contract';
+import { RIDES } from './rides';
 
 export interface RideRow {
     readonly name: string;
@@ -38,6 +38,14 @@ const hourFormat = new Intl.DateTimeFormat('en-US', {
 });
 const dayFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles' });
 
+const clockFormat = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    hour: 'numeric',
+    minute: '2-digit',
+});
+
+export const clockAt = (at: number): string => clockFormat.format(at).toLowerCase();
+
 function hourLabel(at: number): string {
     const parts = hourFormat.formatToParts(at);
     const part = (type: Intl.DateTimeFormatPartTypes) =>
@@ -59,12 +67,14 @@ function highText(series: readonly number[]): string {
     return waits.length === 0 ? '–' : `${Math.max(...waits)} min`;
 }
 
+export const calendarDay = (at: number): string => dayFormat.format(at);
+
 // Late nights belong to the day before, so a park day runs from 4 am to 4 am.
-function parkDay(at: number): string {
+export function parkDay(at: number): string {
     return dayFormat.format(at - 4 * 60 * MINUTE);
 }
 
-function laterToday(points: readonly ForecastPoint[], now: number): ForecastPoint[] {
+export function laterToday(points: readonly ForecastPoint[], now: number): ForecastPoint[] {
     const today = parkDay(now);
     return points.filter(
         (point) => point.at > now && isWait(point.wait) && parkDay(point.at) === today,

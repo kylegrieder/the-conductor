@@ -109,6 +109,7 @@ export function createPlanting(map: ResortMap, uniforms: Uniforms, random: Rando
     const list = plants(map, random);
     const leaf = litMaterial(uniforms, { surface: 'leaf' });
     const plain = litMaterial(uniforms, { surface: 'plain', vertexColors: true });
+    leaf.name = plain.name = 'plant';
     const zones = createZones(map);
     const [detailed, simple]: [Plant[], Plant[]] = [[], []];
     for (const plant of list) {

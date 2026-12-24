@@ -1,4 +1,5 @@
 import {
+    CALLED_OFF_MS,
     NOT_OBSERVED,
     SAMPLES,
     STEP_MS,
@@ -38,6 +39,8 @@ export interface ParkState {
     readonly shows: readonly Show[];
     readonly weather: readonly WeatherHour[];
     readonly forecast: Readonly<Record<string, readonly ForecastPoint[]>>;
+    // Missing from states saved before traffic was read.
+    readonly traffic?: readonly TimedValue[];
 }
 
 export interface HistoryInput {
@@ -85,11 +88,24 @@ export function applyLive(
             updatedAt: now,
             readings,
             spans: extendSpans(state.spans, now),
-            shows: uniqueShows([...state.shows.filter((show) => show.at <= now), ...announced]),
+            shows: uniqueShows([
+                ...state.shows.filter((show) => show.at <= now - CALLED_OFF_MS),
+                ...announced,
+            ]),
             forecast,
         },
         now,
     );
+}
+
+export function applyTraffic(state: ParkState, mph: number | null, now: number): ParkState {
+    const known = [...(state.traffic ?? [])];
+    const [before, latest] = state.spans.slice(-2);
+    // Ride history can fill an outage, but nothing records what the traffic did.
+    if (before && latest?.from === now) known.push([before.to + 1, NOT_OBSERVED]);
+    const value = mph ?? NOT_OBSERVED;
+    if (valueAt(known, now) !== value) known.push([now, value]);
+    return { ...state, traffic: known };
 }
 
 export function needsBackfill(state: ParkState, now: number): boolean {
@@ -134,6 +150,7 @@ export function toSnapshot(state: ParkState): ParkSnapshot {
         })),
         shows: state.shows,
         weather: state.weather,
+        traffic: buildSeries(state.traffic ?? [], state.spans, end),
         forecast: RIDES.flatMap(({ id }) => {
             const points = futurePoints(state.forecast[id] ?? [], end);
             return points.length > 0 ? [{ id, points }] : [];
@@ -170,15 +187,20 @@ function uniqueShows(shows: readonly Show[]): Show[] {
 
 function prune(state: ParkState, now: number): ParkState {
     const cutoff = now - KEEP_MS;
+    const recent = (known: readonly TimedValue[]) =>
+        known.slice(
+            Math.max(
+                known.findLastIndex(([at]) => at <= cutoff),
+                0,
+            ),
+        );
     const readings = Object.fromEntries(
-        Object.entries(state.readings).map(([id, known]) => {
-            const first = known.findLastIndex(([at]) => at <= cutoff);
-            return [id, known.slice(Math.max(first, 0))];
-        }),
+        Object.entries(state.readings).map(([id, known]) => [id, recent(known)]),
     );
     return {
         ...state,
         readings,
+        traffic: recent(state.traffic ?? []),
         spans: state.spans.filter((span) => span.to >= cutoff),
         shows: state.shows.filter((show) => show.at >= cutoff),
     };

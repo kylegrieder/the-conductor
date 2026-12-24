@@ -2,7 +2,20 @@
 
 A living map of the Disneyland Resort in Anaheim, conducted by a 1930-style cartoon mouse. Live ride waits, the last 24 hours, and the rest of today's forecast.
 
-**Status:** milestone 1 of 6. This version records the data and shows it as a table. The 3D park comes next.
+**Status:** milestone 4 of 6. The page opens on a live 3D park under Anaheim's real sky, conducted by Mickey, with a timeline that replays the last 24 hours and plays the rest of today's forecast. A plain table is one click away. The Claude guide and the engineering view come next.
+
+## Ask Claude
+
+A question passes from the cheapest check to the dearest, so most abuse costs nothing:
+
+1. A signed session, which needs a human check (Cloudflare Turnstile).
+2. Limits for each visitor, and a reservation from the site's daily and monthly budget.
+3. A small model decides whether the question is about Disney.
+4. Claude answers with eight tools: five read the park's data, and three move the 3D view.
+
+Claude is told never to type a wait. Tools hand it references such as `{{w3}}`, and the server swaps in the real ride and number, so those figures cannot drift or attach to the wrong ride.
+
+It is closed until the settings document in Firestore opens it. `tools/setup-guide.sh` stores the keys, and `npm run eval` measures the guard and the answers against the real models, which costs money.
 
 ## How it works
 
@@ -39,6 +52,6 @@ Each pull request gets a comment linking a preview of its page, which uses the l
 
 ## Credits
 
-[Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](page/map/LICENSE.md).
+[Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Freeway speeds by [Caltrans](https://cwwp2.dot.ca.gov/). Hourly traffic shares by the [Federal Highway Administration](https://www.fhwa.dot.gov/policyinformation/pubs/our_nations_highways_2026/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](page/map/LICENSE.md).
 
 Unofficial. Not affiliated with Disney.

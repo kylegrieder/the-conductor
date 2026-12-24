@@ -9,6 +9,8 @@ const MOONLIGHT = '#8fb0ff';
 const DARK_SKY: Vec3 = [-0.3, 0.8, 0.5];
 // Redrawing shadows is slow, so they wait until the light has turned about a quarter of a degree.
 const SHADOW_STEP = 0.004;
+// While the timeline plays, the sun races and shadows would otherwise be redrawn every frame.
+const HURRIED_SHADOW_STEP = 0.035;
 const FOG_FROM = 150;
 const FOG_TO = 430;
 
@@ -52,10 +54,13 @@ function createSun(): DirectionalLight {
 
 export interface Lighting {
     setShadowSize(size: number): void;
+    // Off while the park is drawn as lines, which would cast shadows like wire.
+    setShadows(on: boolean): void;
     update(
         ms: number,
         cloud: number,
         pullBack: number,
+        hurried: boolean,
     ): { readonly exposure: number; readonly night: number };
 }
 
@@ -65,6 +70,7 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
     const fog = new Fog('#ffffff', FOG_FROM, FOG_TO);
     const dome = createSkyDome(uniforms);
     const shadowsFrom = new Vector3();
+    let shadows = true;
     scene.fog = fog;
     scene.add(sun, sun.target, fill, dome.object);
     return {
@@ -76,14 +82,19 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             sun.shadow.map = null;
             sun.shadow.needsUpdate = true;
         },
-        update(ms, cloud, pullBack) {
+        setShadows(on) {
+            shadows = on;
+            if (on) sun.shadow.needsUpdate = true;
+        },
+        update(ms, cloud, pullBack, hurried) {
             const sky = skyAt(ms);
             const light = lightAt(sky.sun.altitude);
             const { direction, colour, strength } = brightestSource(sky, light, cloud);
             sun.color.copy(colour);
             sun.intensity = strength;
             sun.position.copy(sun.target.position).addScaledVector(direction, 200);
-            if (shadowsFrom.distanceTo(direction) > SHADOW_STEP) {
+            const turned = shadowsFrom.distanceTo(direction);
+            if (shadows && turned > (hurried ? HURRIED_SHADOW_STEP : SHADOW_STEP)) {
                 shadowsFrom.copy(direction);
                 sun.shadow.needsUpdate = true;
             }

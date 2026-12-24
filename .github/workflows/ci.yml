@@ -69,7 +69,7 @@ jobs:
                   COMMIT: ${{ github.event.pull_request.head.sha }}
                   URL: ${{ steps.publish.outputs.url }}
               run: |
-                  gh pr comment "$NUMBER" --edit-last --create-if-none --body "**Preview:** [3D park]($URL/?view=park) · [front page]($URL/)
+                  gh pr comment "$NUMBER" --edit-last --create-if-none --body "**Preview:** [3D park]($URL/) · [list view]($URL/?view=list)
 
                   Shows this pull request's page at ${COMMIT:0:7}, with the live site's data and server code. The link lasts 14 days."
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LOADING, startFeed } from '../page/feed';
-import { createStore, type AppState } from '../page/store';
+import { createStore, freshState } from '../page/store';
 import { makeSnapshot, NOW } from './snapshot-fixture';
 
 const SECOND = 1000;
@@ -14,7 +14,7 @@ const page = Object.assign(new EventTarget(), { hidden: false });
 let stop = () => {};
 
 function start() {
-    const store = createStore<AppState>({ snapshot: undefined, now: Date.now(), status: LOADING });
+    const store = createStore(freshState(Date.now(), LOADING));
     stop = startFeed(store);
     return store;
 }
