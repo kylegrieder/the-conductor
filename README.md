@@ -37,6 +37,6 @@ Merging to `main` runs the checks, deploys to Firebase and confirms the live dat
 
 ## Credits
 
-[Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+[Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](page/map/LICENSE.md).
 
 Unofficial. Not affiliated with Disney.

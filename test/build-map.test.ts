@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildMap, type OsmElement } from '../tools/build-map';
+
+const LON = -117.919;
+const LAT = 33.8091;
+
+// Offsets are in map units, so a test can say where a corner should land.
+const at = (x: number, z: number) => ({ lon: LON + x / 9249, lat: LAT - z / 11095 });
+const square = (x: number, z: number, size: number) => [
+    at(x, z),
+    at(x + size, z),
+    at(x + size, z + size),
+    at(x, z + size),
+    at(x, z),
+];
+const way = (
+    id: number,
+    tags: Record<string, string>,
+    geometry: ReturnType<typeof at>[],
+): OsmElement => ({ type: 'way', id, tags, geometry });
+
+const landmarks = [
+    'Matterhorn Bobsleds',
+    'Sleeping Beauty Castle',
+    'Space Mountain',
+    'Guardians of the Galaxy: Mission Breakout',
+    'Grizzly Peak',
+    "Willy's Butte",
+].map((name, i) => way(900 + i, { building: 'yes', name }, square(-40 + i * 5, -60, 3)));
+const railroad = way(990, { railway: 'narrow_gauge' }, [at(-30, -70), at(0, -72), at(10, -70)]);
+const base = [...landmarks, railroad];
+
+describe('buildMap', () => {
+    it('turns a building way into a closed outline in map units', () => {
+        const map = buildMap(
+            [...base, way(1, { building: 'yes', height: '20' }, square(0, 0, 4))],
+            {},
+        );
+        expect(map.buildings).toEqual([{ height: 2, outline: [0, 0, 4, 0, 4, 4, 0, 4] }]);
+    });
+
+    it('keeps a lake island as a hole', () => {
+        const lake: OsmElement = {
+            type: 'relation',
+            id: 2,
+            tags: { natural: 'water' },
+            members: [
+                { role: 'outer', geometry: square(0, 0, 10) },
+                { role: 'inner', geometry: square(3, 3, 2) },
+            ],
+        };
+        expect(buildMap([...base, lake], {}).water[0]?.holes).toHaveLength(1);
+    });
+
+    it('joins coaster pieces that share an end', () => {
+        const track = { roller_coaster: 'track' };
+        const map = buildMap(
+            [...base, way(3, track, [at(0, 0), at(5, 1)]), way(4, track, [at(9, 0), at(5, 1)])],
+            {},
+        );
+        expect(map.coasters).toEqual([[0, 0, 5, 1, 9, 0]]);
+    });
+
+    it('places a ride at the centre of its map feature', () => {
+        const map = buildMap([...base, way(5, { attraction: 'carousel' }, square(2, 4, 6))], {
+            ride: { way: 5 },
+        });
+        expect(map.rides).toEqual([{ id: 'ride', x: 5, z: 7 }]);
+    });
+
+    it('accepts a hand-placed ride', () => {
+        const map = buildMap(base, { ride: { at: [-3.5, 8] } });
+        expect(map.rides).toEqual([{ id: 'ride', x: -3.5, z: 8 }]);
+    });
+
+    it('fails, naming the ride, when its map feature no longer exists', () => {
+        expect(() => buildMap(base, { 'some-ride': { way: 77 } })).toThrow('some-ride');
+    });
+
+    it('fails when a landmark is missing', () => {
+        expect(() => buildMap(base.slice(1), {})).toThrow('matterhorn');
+    });
+});

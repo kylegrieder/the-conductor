@@ -1,0 +1,210 @@
+import type { Flat, GreenKind, Landmark, ResortMap } from '../page/map/types';
+import {
+    area,
+    bounds,
+    flat,
+    lineLength,
+    project,
+    round1,
+    simplify,
+    stitch,
+    touching,
+    type GeoPoint,
+    type Point,
+} from './map-geometry';
+
+export interface OsmElement {
+    readonly type: 'node' | 'way' | 'relation';
+    readonly id: number;
+    readonly tags?: Readonly<Record<string, string>>;
+    readonly lon?: number;
+    readonly lat?: number;
+    readonly geometry?: readonly (GeoPoint | null)[];
+    readonly members?: readonly {
+        readonly role: string;
+        readonly geometry?: readonly (GeoPoint | null)[];
+    }[];
+}
+export type RidePlaces = Readonly<
+    Record<string, { readonly way: number } | { readonly at: readonly [x: number, z: number] }>
+>;
+
+interface Way {
+    readonly id: number;
+    readonly tags: Readonly<Record<string, string>>;
+    readonly points: readonly Point[];
+    readonly closed: boolean;
+}
+
+const LANDMARKS: Readonly<Record<Landmark, RegExp>> = {
+    matterhorn: /^Matterhorn Bobsleds$/,
+    space: /^Space Mountain$/,
+    butte: /^Willy's Butte$/,
+    grizzly: /^Grizzly Peak$/,
+    guardians: /^Guardians of the Galaxy: Mission/,
+    castle: /^Sleeping Beauty Castle$/,
+};
+
+const isPoint = (point: GeoPoint | null): point is GeoPoint => point !== null;
+const isFlat = (outline: Flat | null): outline is Flat => outline !== null;
+const isBuilding = ({ tags }: Way) => Boolean(tags.building || tags['building:part']);
+
+function inResort(points: readonly Point[]): boolean {
+    const x = points.reduce((sum, point) => sum + point[0], 0) / points.length;
+    const z = points.reduce((sum, point) => sum + point[1], 0) / points.length;
+    return x > -52 && x < 36 && z > -80 && z < 62;
+}
+
+function outlineOf({ points }: Way, tolerance: number, smallest: number): Flat | null {
+    const corners = simplify(points.slice(0, -1), tolerance);
+    return corners.length > 2 && area(corners) > smallest ? flat(corners) : null;
+}
+
+function landmarkOf(way: Way): Landmark | undefined {
+    if (!isBuilding(way)) return undefined;
+    const names = Object.keys(LANDMARKS) as Landmark[];
+    return names.find((name) => LANDMARKS[name].test(way.tags.name ?? ''));
+}
+
+function findLandmarks(ways: readonly Way[]): ResortMap['landmarks'] {
+    const place = (name: Landmark) => {
+        const [largest] = ways
+            .filter((way) => landmarkOf(way) === name)
+            .map(({ points }) => bounds(points))
+            .sort((a, b) => b.halfWidth - a.halfWidth);
+        if (!largest) throw new Error(`The map has no ${name}`);
+        const { x, z, halfWidth, halfDepth } = largest;
+        return [round1(x), round1(z), round1(halfWidth), round1(halfDepth)] as const;
+    };
+    return {
+        matterhorn: place('matterhorn'),
+        space: place('space'),
+        butte: place('butte'),
+        grizzly: place('grizzly'),
+        guardians: place('guardians'),
+        castle: place('castle'),
+    };
+}
+
+// Few buildings here have a mapped height, so the rest are guessed from their footprint, in metres.
+function buildingHeight(tags: Way['tags'], footprint: number): number {
+    const mapped = parseFloat(tags.height ?? '') || parseFloat(tags['building:levels'] ?? '') * 4;
+    return round1(Math.max(mapped || Math.min(11, 4 + Math.sqrt(footprint) * 1.2), 2.8) / 10);
+}
+
+function findBuildings(ways: readonly Way[]): ResortMap['buildings'] {
+    return ways
+        .filter((way) => isBuilding(way) && way.closed && !landmarkOf(way))
+        .flatMap((way) => {
+            const outline = outlineOf(way, 0.07, 0.12);
+            const footprint = area(simplify(way.points.slice(0, -1), 0.07));
+            return outline ? [{ height: buildingHeight(way.tags, footprint), outline }] : [];
+        });
+}
+
+function findWater(elements: readonly OsmElement[], ways: readonly Way[]): ResortMap['water'] {
+    const lakes = elements.flatMap(({ type, tags, members }) => {
+        if (type !== 'relation' || tags?.natural !== 'water') return [];
+        const rings = (role: string) =>
+            stitch(
+                (members ?? [])
+                    .filter((member) => member.role === role && member.geometry)
+                    .map((member) => (member.geometry ?? []).filter(isPoint).map(project)),
+            );
+        const holes = rings('inner').map((ring) => flat(simplify(ring, 0.12)));
+        return rings('outer')
+            .filter(inResort)
+            .map((ring) => ({ outline: flat(simplify(ring, 0.12)), holes }));
+    });
+    const ponds = ways
+        .filter(({ tags, closed }) => tags.natural === 'water' && closed)
+        .map(({ points }) => ({ outline: flat(simplify(points, 0.08)), holes: [] }));
+    return [...lakes, ...ponds];
+}
+
+function greenKind({ landuse, leisure, natural }: Way['tags']): GreenKind | undefined {
+    if (landuse === 'forest') return 'wood';
+    if (natural === 'scrub' || natural === 'sand') return natural;
+    return landuse === 'grass' || leisure === 'garden' ? 'grass' : undefined;
+}
+
+function findGreen(ways: readonly Way[]): ResortMap['green'] {
+    return ways.flatMap((way) => {
+        const kind = way.closed ? greenKind(way.tags) : undefined;
+        const outline = kind && outlineOf(way, 0.09, 0.06);
+        return outline ? [{ kind, outline }] : [];
+    });
+}
+
+function findLines(
+    ways: readonly Way[],
+    kind: RegExp,
+    tolerance: number,
+    shortest: number,
+): readonly Flat[] {
+    return ways
+        .filter(({ tags, closed }) => {
+            const plaza = closed && tags.highway === 'pedestrian';
+            return kind.test(tags.highway ?? '') && !plaza;
+        })
+        .map(({ points }) => simplify(points, tolerance))
+        .filter((line) => lineLength(line) > shortest)
+        .map(flat);
+}
+
+function findTracks(ways: readonly Way[], wanted: (tags: Way['tags']) => boolean) {
+    return stitch(ways.filter(({ tags }) => wanted(tags)).map(({ points }) => points)).toSorted(
+        (a, b) => lineLength(b) - lineLength(a),
+    );
+}
+
+function placeRides(elements: readonly OsmElement[], places: RidePlaces): ResortMap['rides'] {
+    const byId = new Map(elements.filter(({ type }) => type === 'way').map((way) => [way.id, way]));
+    return Object.entries(places).map(([id, place]) => {
+        if ('at' in place) return { id, x: place.at[0], z: place.at[1] };
+        const points = byId.get(place.way)?.geometry?.filter(isPoint).map(project);
+        if (!points?.length) throw new Error(`Ride ${id} uses map way ${place.way}, which is gone`);
+        const { x, z } = bounds(points);
+        return { id, x: round1(x), z: round1(z) };
+    });
+}
+
+export function buildMap(elements: readonly OsmElement[], places: RidePlaces): ResortMap {
+    const ways = elements.flatMap(({ type, id, tags, geometry }): Way[] => {
+        const points = type === 'way' ? (geometry ?? []).filter(isPoint).map(project) : [];
+        if (!points.length || !inResort(points)) return [];
+        const closed = points.length > 3 && touching(points[0], points.at(-1));
+        return [{ id, tags: tags ?? {}, points, closed }];
+    });
+    const areas = (wanted: (tags: Way['tags']) => boolean, tolerance: number, smallest: number) =>
+        ways
+            .filter((way) => way.closed && !isBuilding(way) && wanted(way.tags))
+            .map((way) => outlineOf(way, tolerance, smallest))
+            .filter(isFlat);
+    const trees = elements.flatMap(({ type, lon, lat }): Point[] =>
+        type === 'node' && lon !== undefined && lat !== undefined ? [project({ lon, lat })] : [],
+    );
+    const [railroad] = findTracks(ways, ({ railway }) => railway === 'narrow_gauge');
+    if (!railroad) throw new Error('The map has no railroad');
+    return {
+        version: 1,
+        buildings: findBuildings(ways),
+        water: findWater(elements, ways),
+        paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),
+        plazas: areas(({ highway }) => highway === 'pedestrian', 0.09, 0.3),
+        roads: findLines(ways, /^service$/, 0.12, 1.5),
+        parking: areas(({ amenity }) => amenity === 'parking', 0.15, 1),
+        green: findGreen(ways),
+        rocks: areas(({ natural }) => natural === 'bare_rock', 0.1, 0.06),
+        trees: flat(trees.filter((tree) => inResort([tree]))),
+        railroad: flat(simplify(railroad, 0.05)),
+        monorail: findTracks(ways, ({ railway }) => railway === 'monorail')
+            .filter((line) => lineLength(line) > 8)
+            .map((line) => flat(simplify(line, 0.05))),
+        coasters: findTracks(ways, (tags) => tags.roller_coaster === 'track')
+            .filter((line) => lineLength(line) > 3)
+            .map((line) => flat(simplify(line, 0.04))),
+        landmarks: findLandmarks(ways),
+        rides: placeRides(elements, places),
+    };
+}
