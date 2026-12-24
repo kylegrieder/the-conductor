@@ -1,0 +1,27 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+
+import { describe, expect, it } from 'vitest';
+
+const ASSETS = 'dist/assets';
+const LIMIT = 450_000;
+
+// Runs after a build, which the ordinary test run does not make.
+describe.skipIf(!existsSync(ASSETS))('the built page', () => {
+    const files = existsSync(ASSETS) ? readdirSync(ASSETS) : [];
+    const code = files.filter((file) => /\.(js|css|json)$/.test(file));
+    const read = (file: string) => readFileSync(`${ASSETS}/${file}`);
+
+    it('keeps the park within its download budget', () => {
+        const total = code.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
+        expect(code.length).toBeGreaterThan(1);
+        expect(total).toBeLessThan(LIMIT);
+    });
+
+    it('leaves the 3D code out of the list view', () => {
+        const page = readFileSync('dist/index.html', 'utf8');
+        const first = code.filter((file) => page.includes(file) && file.endsWith('.js'));
+        expect(first.length).toBeGreaterThan(0);
+        for (const file of first) expect(read(file).toString()).not.toContain('WebGLRenderer');
+    });
+});

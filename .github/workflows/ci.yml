@@ -23,6 +23,8 @@ jobs:
             - run: npm run typecheck
             - run: npm test
             - run: npm run build
+            - name: Check the download size
+              run: npx vitest run test/build-size.test.ts
 
     preview:
         # Pull requests from other people's copies get no sign-in, so they cannot publish anything.

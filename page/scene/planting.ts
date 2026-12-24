@@ -98,7 +98,20 @@ function fairyLights(list: readonly Plant[], zones: Zones, uniforms: Uniforms, r
     return createGlow(positions, colours, { size: 0.34, strength: 0.85 }, uniforms);
 }
 
-export function createPlanting(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
+export interface Planting {
+    readonly object: Object3D;
+    setShare(share: number): void;
+}
+
+// In no order, so that drawing only the first part thins the whole park evenly.
+function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
+    return list
+        .map((item) => ({ item, order: random() }))
+        .sort((a, b) => a.order - b.order)
+        .map(({ item }) => item);
+}
+
+export function createPlanting(map: ResortMap, uniforms: Uniforms, random: Random): Planting {
     const list = plants(map, random);
     const leaf = litMaterial(uniforms, { surface: 'leaf' });
     const plain = litMaterial(uniforms, { surface: 'plain', vertexColors: true });
@@ -110,13 +123,20 @@ export function createPlanting(map: ResortMap, uniforms: Uniforms, random: Rando
         if (kind === 'round') (nearRide ? detailed : simple).push(plant);
         if (kind === 'shrub') simple.push(plant);
     }
-    const place = (plants: readonly Plant[]) => plants.map((plant) => instanceOf(plant, random));
+    const place = (plants: readonly Plant[]) =>
+        shuffled(plants, random).map((plant) => instanceOf(plant, random));
     const all = (kind: Plant['kind']) => place(list.filter((plant) => plant.kind === kind));
-    return new Group().add(
+    const meshes = [
         instanced(lumpy(1), leaf, place(detailed)),
         instanced(lumpy(0), leaf, place(simple)),
         instanced(new ConeGeometry(0.42, 1, 7, 1).translate(0, 0.5, 0), leaf, all('conifer')),
         instanced(palmGeometry(), plain, all('palm')),
-        fairyLights(list, zones, uniforms, random),
-    );
+    ];
+    const counts = meshes.map(({ count }) => count);
+    return {
+        object: new Group().add(...meshes, fairyLights(list, zones, uniforms, random)),
+        setShare(share) {
+            meshes.forEach((mesh, i) => (mesh.count = Math.round((counts[i] ?? 0) * share)));
+        },
+    };
 }

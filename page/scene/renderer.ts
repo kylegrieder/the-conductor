@@ -14,6 +14,8 @@ import {
     type Texture,
 } from 'three';
 
+import type { LevelSettings } from './quality';
+
 const FULL_SCREEN = `
 varying vec2 vUv;
 void main() {
@@ -53,8 +55,10 @@ void main() {
     gl_FragColor = vec4(colour, 1.);
 }`;
 
+type Detail = Pick<LevelSettings, 'smoothing' | 'glow'>;
+
 export interface SceneRenderer {
-    resize(width: number, height: number, pixelRatio: number): void;
+    resize(width: number, height: number, pixelRatio: number, detail: Detail): void;
     render(scene: Scene, camera: PerspectiveCamera, exposure: number, night: number): void;
     dispose(): void;
 }
@@ -105,6 +109,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     quad.frustumCulled = false;
     const screen = new Scene().add(quad);
     const flat = new Camera();
+    let glowing = true;
 
     function draw(material: ShaderMaterial, target: WebGLRenderTarget | null): void {
         quad.material = material;
@@ -112,8 +117,25 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         gl.render(screen, flat);
     }
 
+    // Blurs the brightest parts at a quarter of the size.
+    function spread(night: number): void {
+        passes.source.value = light.texture;
+        passes.threshold.value = 1.5 + (0.55 - 1.5) * night;
+        passes.stride.value.set(1.4 / across.width, 0);
+        draw(passes.blur, across);
+        passes.source.value = across.texture;
+        passes.threshold.value = 0;
+        passes.stride.value.set(0, 1.4 / glow.height);
+        draw(passes.blur, glow);
+    }
+
     return {
-        resize(width, height, pixelRatio) {
+        resize(width, height, pixelRatio, detail) {
+            glowing = detail.glow;
+            if (light.samples !== detail.smoothing) {
+                light.samples = detail.smoothing;
+                light.dispose();
+            }
             gl.setPixelRatio(pixelRatio);
             gl.setSize(width, height, false);
             const [w, h] = [Math.round(width * pixelRatio), Math.round(height * pixelRatio)];
@@ -124,16 +146,9 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         render(scene, camera, exposure, night) {
             gl.setRenderTarget(light);
             gl.render(scene, camera);
-            passes.source.value = light.texture;
-            passes.threshold.value = 1.5 + (0.55 - 1.5) * night;
-            passes.stride.value.set(1.4 / across.width, 0);
-            draw(passes.blur, across);
-            passes.source.value = across.texture;
-            passes.threshold.value = 0;
-            passes.stride.value.set(0, 1.4 / glow.height);
-            draw(passes.blur, glow);
+            if (glowing) spread(night);
             passes.finishing.source.value = light.texture;
-            passes.finishing.glow.value = glow.texture;
+            passes.finishing.glow.value = glowing ? glow.texture : null;
             passes.finishing.exposure.value = exposure;
             passes.finishing.night.value = night;
             draw(passes.finish, null);
