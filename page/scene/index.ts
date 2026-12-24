@@ -7,7 +7,7 @@ import type { AppState, Store } from '../store';
 import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
 import { createBuildings } from './buildings';
-import { viewOf } from './camera';
+import { rideView, viewOf } from './camera';
 import { createColumns } from './columns';
 import { createCrowd } from './crowd';
 import { createFireworks } from './fireworks';
@@ -25,6 +25,7 @@ import { governorFor, LEVELS, type LevelSettings } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
+import { createRoute } from './route';
 import { createStillness } from './stillness';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
@@ -59,6 +60,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const ground = createGround(map, uniforms, random, small);
     const planting = createPlanting(map, uniforms, random);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
+    const route = createRoute(map, uniforms, feet, calm);
     const lighting = createLighting(scene, uniforms);
     scene.add(
         ground,
@@ -70,6 +72,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         crowd.object,
         columns.object,
         fireworks.object,
+        route.object,
     );
     return {
         scene,
@@ -77,6 +80,8 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         columns,
         fireworks,
         lighting,
+        route,
+        feet,
         setDetail({ shadowSize, plantShare, people: limit }: LevelSettings) {
             lighting.setShadowSize(shadowSize);
             planting.setShare(plantShare);
@@ -103,6 +108,14 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
         [object.material].flat().forEach((material) => material.dispose());
     });
     textures.forEach((texture) => texture.dispose());
+}
+
+function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppState) {
+    const { ride, park, panel } = state;
+    // On small screens the panel is a sheet over the middle of the park.
+    const lifted = panel !== undefined && window.innerWidth <= SMALL_SCREEN;
+    const near = ride ? rideView(map, ride, feet.get(ride), lifted) : undefined;
+    return near ?? viewOf(park);
 }
 
 export function startPark(options: ParkOptions): { stop(): void } {
@@ -221,10 +234,12 @@ export function startPark(options: ParkOptions): { stop(): void } {
     function update(state: AppState): void {
         const before = shown;
         shown = state;
-        if (state.park !== before.park) {
-            viewer.flyTo(viewOf(state.park));
+        if (state.park !== before.park || state.ride !== before.ride) {
+            viewer.flyTo(goalFor(options.map, park.feet, state));
             watch();
         }
+        if (state.route !== before.route) park.route.show(state.route);
+        if (state.panel !== before.panel || state.intro !== before.intro) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
             celebrated = false;

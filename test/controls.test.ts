@@ -9,8 +9,8 @@ describe('the buttons', () => {
     it('fly to one park at a time, and back out when pressed again', () => {
         const flown = { ...state, ...press(state, 'dl') };
         expect(flown.park).toBe('dl');
-        expect(press(flown, 'dca')).toEqual({ park: 'dca' });
-        expect(press(flown, 'dl')).toEqual({ park: undefined });
+        expect(press(flown, 'dca')).toMatchObject({ park: 'dca' });
+        expect(press(flown, 'dl')).toMatchObject({ park: undefined });
     });
 
     it('switch the 1928 look and the sound separately', () => {
@@ -29,6 +29,26 @@ describe('the buttons', () => {
             sound: true,
         });
         expect(press({ ...state, intro: 'opening' }, 'skip')).toEqual({ intro: 'none' });
+    });
+});
+
+describe('the Ask Claude button', () => {
+    const asked = { ...state, panel: 'ask', ride: 'a', route: ['a', 'b'] } as const;
+
+    it('opens the panel, and closes it when pressed again, taking the route with it', () => {
+        expect(press(state, 'ask')).toEqual({ panel: 'ask' });
+        expect({ ...asked, ...press(asked, 'ask') }).toMatchObject({
+            panel: undefined,
+            route: [],
+            ride: 'a',
+        });
+    });
+
+    it('lets go of the ride and route when a park is chosen or the intro replayed', () => {
+        for (const button of ['dl', 'dca', 'intro'] as const) {
+            const after = { ...asked, ...press(asked, button) };
+            expect(after).toMatchObject({ ride: undefined, route: [] });
+        }
     });
 });
 

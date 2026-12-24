@@ -3,17 +3,17 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "local": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/local.js && node functions/lib/local.js",
+        "local": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --external:@anthropic-ai/sdk --outfile=functions/lib/local.js && node functions/lib/local.js",
         "map": "esbuild tools/map.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/map.js && node functions/lib/map.js",
         "build": "npm run build:page && npm run build:functions",
         "build:page": "vite build",
-        "build:functions": "esbuild functions/src/index.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/index.js --external:firebase-admin --external:firebase-functions --external:zod",
+        "build:functions": "esbuild functions/src/index.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/index.js --external:firebase-admin --external:firebase-functions --external:zod --external:@anthropic-ai/sdk",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
-        "measure": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/local.js && esbuild tools/measure.ts --bundle --platform=node --target=node22 --format=esm --external:playwright-core --outfile=functions/lib/measure.js && node functions/lib/measure.js",
-        "shots": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --outfile=functions/lib/local.js && esbuild tools/shots.ts --bundle --platform=node --target=node22 --format=esm --external:playwright-core --outfile=functions/lib/shots.js && node functions/lib/shots.js"
+        "measure": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --external:@anthropic-ai/sdk --outfile=functions/lib/local.js && esbuild tools/measure.ts --bundle --platform=node --target=node22 --format=esm --external:playwright-core --outfile=functions/lib/measure.js && node functions/lib/measure.js",
+        "shots": "npm run build:page && esbuild tools/local.ts --bundle --platform=node --target=node22 --format=esm --external:@anthropic-ai/sdk --outfile=functions/lib/local.js && esbuild tools/shots.ts --bundle --platform=node --target=node22 --format=esm --external:playwright-core --outfile=functions/lib/shots.js && node functions/lib/shots.js"
     },
     "devDependencies": {
         "@anthropic-ai/sdk": "^1.25.0",

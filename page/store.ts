@@ -14,7 +14,14 @@ export interface AppState {
     // The moment on the timeline, or undefined to stay with the present.
     readonly at: number | undefined;
     readonly playing: 'day' | 'rest' | undefined;
+    readonly panel: 'ask' | undefined;
+    // The ride the camera has flown to.
+    readonly ride: string | undefined;
+    readonly route: readonly string[];
 }
+
+// One shared value, so clearing an empty route is not mistaken for a change.
+export const NO_ROUTE: readonly string[] = [];
 
 export const freshState = (now: number, status = ''): AppState => ({
     snapshot: undefined,
@@ -26,6 +33,9 @@ export const freshState = (now: number, status = ''): AppState => ({
     intro: 'none',
     at: undefined,
     playing: undefined,
+    panel: undefined,
+    ride: undefined,
+    route: NO_ROUTE,
 });
 
 export interface Store<T> {

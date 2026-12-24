@@ -629,3 +629,173 @@ button[aria-disabled='true'] {
         display: block;
     }
 }
+
+#controls span + button:last-child {
+    border-radius: 4px;
+}
+
+#ask {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 14px 12px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgb(14 23 56 / 96%);
+    color: var(--ink);
+    text-shadow: none;
+    pointer-events: auto;
+}
+
+/* Fills the space between the header and the timeline, clear of Mickey on the left. */
+.park-view #ask {
+    position: absolute;
+    top: 4px;
+    right: 0;
+    bottom: 4px;
+    z-index: 2;
+    width: min(380px, 100%);
+}
+
+.park-view #ask p {
+    margin: 0;
+}
+
+/* Keeps the close button in reach however far the panel is scrolled. */
+#ask-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    padding-bottom: 6px;
+    background: var(--panel);
+}
+
+#ask h2 {
+    margin: 0;
+    color: var(--amber);
+    font:
+        400 1.5rem/1.1 Limelight,
+        Georgia,
+        serif;
+}
+
+#ask button {
+    border-radius: 4px;
+}
+
+#ask-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#ask-examples button {
+    font-size: 0.875rem;
+}
+
+#ask-log {
+    flex: 1 0 6rem;
+    height: 6rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+.ask-entry {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+}
+
+.park-view #ask .ask-question {
+    color: var(--amber);
+    font-weight: 600;
+}
+
+.ask-steps {
+    margin: 4px 0;
+    padding-left: 1.5rem;
+    color: var(--dim);
+    font-size: 0.875rem;
+}
+
+.ask-answer {
+    white-space: pre-wrap;
+}
+
+.ask-note,
+.ask-label,
+.ask-source,
+#ask-small {
+    color: var(--dim);
+    font-size: 0.8125rem;
+}
+
+.ask-source a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+/* Heard by screen readers, and already on screen in the log. */
+.park-view #ask #ask-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+#ask-check {
+    flex: none;
+}
+
+#ask-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 6px;
+}
+
+#ask-form label {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+}
+
+#ask-input {
+    min-height: 44px;
+    padding: 6px 10px 2px;
+    border: 1px solid var(--dim);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    /* iPhones zoom the page when a smaller field takes the focus. */
+    font: inherit;
+    font-size: 1rem;
+}
+
+#ask-input:focus-visible {
+    outline: 3px solid var(--amber);
+}
+
+.intro #ask {
+    display: none;
+}
+
+/* A sheet along the bottom, raised above the on-screen keyboard when there is one. */
+@media (max-width: 820px) {
+    .park-view #ask {
+        position: fixed;
+        top: auto;
+        right: 0;
+        bottom: var(--covered, 0px);
+        left: 0;
+        z-index: 10;
+        width: auto;
+        height: min(60dvh, var(--room, 100dvh));
+        border-radius: 12px 12px 0 0;
+    }
+}

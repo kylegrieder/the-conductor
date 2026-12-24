@@ -137,8 +137,8 @@ function textAreas(): Area[] {
         range.selectNodeContents(element);
         return range.getBoundingClientRect();
     });
-    const mickey = document.querySelector('#mickey')?.getBoundingClientRect();
-    return mickey ? [...areas, mickey] : areas;
+    const solid = [...document.querySelectorAll('#mickey, #ask')];
+    return [...areas, ...solid.map((element) => element.getBoundingClientRect())];
 }
 
 export function createLabels(host: HTMLElement, map: ResortMap): Labels {

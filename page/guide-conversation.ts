@@ -1,0 +1,107 @@
+import type { GuideEvent, GuideQuestion, SceneAction, StopReason } from '../shared/guide';
+import { plainAnswer, type Example } from './plain-answers';
+import { NO_ROUTE, type AppState, type Store } from './store';
+import { choose, rangeOf } from './timeline';
+
+export const STOP_WORDS: Readonly<Record<StopReason, string>> = {
+    off_topic: 'I only know Disney. Ask me about the parks, the films or the characters.',
+    visitor_limit: "You've asked a lot today, so I need a rest. The examples below still work.",
+    busy: "I'm answering someone else. Try again in a few seconds.",
+    budget_spent: "I've used up my budget for now. The examples below still work.",
+    unavailable: 'Something went wrong on my side. Please try again.',
+};
+
+// One question and its answer, as shown in the log.
+export interface Entry {
+    step(detail: string): void;
+    text(delta: string): void;
+    finish(note?: string): void;
+    plain(answer: string): void;
+}
+
+export interface ConversationOptions {
+    readonly store: Store<AppState>;
+    addEntry(question: string): Entry;
+    ask(question: GuideQuestion, signal: AbortSignal): AsyncIterable<GuideEvent>;
+    setBusy(busy: boolean): void;
+}
+
+export interface Conversation {
+    ask(question: string): Promise<void>;
+    example(which: Example, question: string): Promise<void>;
+    cancel(): void;
+}
+
+function changeFor(state: AppState, action: SceneAction): Partial<AppState> {
+    switch (action.kind) {
+        case 'fly':
+            return { ride: action.ride, park: undefined };
+        case 'time':
+            // Keeps the moment on the timeline, and treats the present as following along.
+            return choose(rangeOf(state.snapshot, state.now), action.at);
+        case 'route':
+            return { route: action.rides };
+    }
+}
+
+// Nothing more can be asked of Claude today after either of these.
+const usedUp = (reason: StopReason) => reason === 'visitor_limit' || reason === 'budget_spent';
+
+function show(store: Store<AppState>, entry: Entry, event: GuideEvent): void {
+    if (event.type === 'step') entry.step(event.detail);
+    if (event.type === 'text') entry.text(event.delta);
+    if (event.type === 'scene') store.set(changeFor(store.get(), event.action));
+}
+
+export function createConversation(options: ConversationOptions): Conversation {
+    const { store, addEntry, setBusy } = options;
+    let current: { readonly abort: AbortController; readonly entry: Entry } | undefined;
+    let limited = false;
+
+    function cancel(): void {
+        if (!current) return;
+        const { abort, entry } = current;
+        current = undefined;
+        abort.abort();
+        entry.finish('Stopped.');
+        setBusy(false);
+    }
+
+    function start(question: string): Entry {
+        cancel();
+        store.set({ route: NO_ROUTE });
+        return addEntry(question);
+    }
+
+    async function send(typed: string): Promise<void> {
+        const question = typed.trim();
+        if (!question) return;
+        const entry = start(question);
+        const abort = new AbortController();
+        current = { abort, entry };
+        setBusy(true);
+        const { at, now } = store.get();
+        let note: string | undefined;
+        for await (const event of options.ask({ question, viewingAt: at ?? now }, abort.signal)) {
+            if (abort.signal.aborted) return;
+            show(store, entry, event);
+            if (event.type !== 'stopped') continue;
+            note = STOP_WORDS[event.reason];
+            limited ||= usedUp(event.reason);
+        }
+        if (abort.signal.aborted) return;
+        current = undefined;
+        entry.finish(note);
+        setBusy(false);
+    }
+
+    return {
+        ask: send,
+        cancel,
+        async example(which, question) {
+            if (!limited) return send(question);
+            const { snapshot, now } = store.get();
+            start(question).plain(plainAnswer(which, snapshot, now));
+        },
+    };
+}

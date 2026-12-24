@@ -5,6 +5,7 @@ import {
     fitted,
     listenForMoves,
     moved,
+    rideView,
     viewOf,
     WHOLE_RESORT,
     type Move,
@@ -195,5 +196,26 @@ describe('flying to a park', () => {
         expect(north.distance).toBeLessThan(WHOLE_RESORT.distance * 0.7);
         expect(south.distance).toBeLessThan(WHOLE_RESORT.distance * 0.7);
         expect(viewOf(undefined)).toBe(WHOLE_RESORT);
+    });
+});
+
+describe('rideView', () => {
+    const map = { rides: [{ id: 'a', x: 3, z: -20 }] };
+
+    it('looks closely at the ride, from the height it stands at', () => {
+        const view = rideView(map, 'a', 4);
+        expect(view).toMatchObject({ x: 3, z: -20 });
+        expect(view?.y).toBeGreaterThan(4);
+        expect(view?.distance).toBeLessThan(viewOf('dl').distance / 2);
+    });
+
+    it('aims short of the ride when something covers the bottom of the screen', () => {
+        const plain = rideView(map, 'a');
+        const lifted = rideView(map, 'a', 0, true);
+        expect(lifted?.z).toBeGreaterThan(plain?.z ?? 0);
+    });
+
+    it('has nothing to say about a ride that is not on the map', () => {
+        expect(rideView(map, 'b')).toBeUndefined();
     });
 });

@@ -1,4 +1,5 @@
 import type { Park } from '../../shared/contract';
+import type { ResortMap } from '../map/types';
 
 export interface Orbit {
     readonly x: number;
@@ -22,6 +23,27 @@ const PARK_VIEWS: Readonly<Record<Park, Orbit>> = {
 };
 export const viewOf = (park: Park | undefined): Orbit => (park ? PARK_VIEWS[park] : WHOLE_RESORT);
 export const FIELD_OF_VIEW = 38;
+const RIDE_VIEW = { distance: 30, turn: 0.2, tilt: 0.55 } as const;
+// Aiming this far short of a ride draws it in the top part of the screen.
+const LIFT = 10;
+
+export function rideView(
+    map: Pick<ResortMap, 'rides'>,
+    id: string,
+    foot = 0,
+    lifted = false,
+): Orbit | undefined {
+    const ride = map.rides.find((other) => other.id === id);
+    if (!ride) return undefined;
+    const short = lifted ? LIFT : 0;
+    const { turn } = RIDE_VIEW;
+    return {
+        ...RIDE_VIEW,
+        x: ride.x + Math.sin(turn) * short,
+        y: foot + 2,
+        z: ride.z + Math.cos(turn) * short,
+    };
+}
 const EDGES = { west: -50, east: 34, north: -78, south: 60 } as const;
 const KEY_STEP = 40;
 const KEY_PAN = 0.08;

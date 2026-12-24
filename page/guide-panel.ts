@@ -1,0 +1,122 @@
+import { LONGEST_QUESTION, type GuideStatus } from '../shared/guide';
+import { ask, loadStatus } from './guide-client';
+import { createConversation, type Conversation } from './guide-conversation';
+import { addEntry } from './guide-entry';
+import type { Example } from './plain-answers';
+import { sheetRoom } from './sheet-room';
+import type { AppState, Store } from './store';
+import { createTurnstile } from './turnstile';
+
+function find<T extends Element>(selector: string, kind: new () => T): T {
+    const found = document.querySelector(selector);
+    if (!(found instanceof kind)) throw new Error(`Missing element ${selector}`);
+    return found;
+}
+
+interface Parts {
+    readonly panel: HTMLElement;
+    readonly group: HTMLElement;
+    readonly form: HTMLFormElement;
+    readonly input: HTMLInputElement;
+    readonly send: HTMLButtonElement;
+}
+
+const findParts = (): Parts => ({
+    panel: find('#ask', HTMLElement),
+    group: find('#ask-group', HTMLElement),
+    form: find('#ask-form', HTMLFormElement),
+    input: find('#ask-input', HTMLInputElement),
+    send: find('#ask-send', HTMLButtonElement),
+});
+
+function listen(parts: Parts, conversation: Conversation, signal: AbortSignal): void {
+    const { panel, form, input, send } = parts;
+    const submit = () => {
+        void conversation.ask(input.value);
+        input.value = '';
+    };
+    form.addEventListener(
+        'submit',
+        (event) => {
+            event.preventDefault();
+            if (send.dataset.busy) conversation.cancel();
+            else submit();
+        },
+        { signal },
+    );
+    // Enter asks a new question even while the button reads Stop.
+    input.addEventListener(
+        'keydown',
+        (event) => {
+            if (event.key !== 'Enter' || event.isComposing || !input.value.trim()) return;
+            event.preventDefault();
+            submit();
+        },
+        { signal },
+    );
+    for (const chip of panel.querySelectorAll<HTMLButtonElement>('button[data-example]')) {
+        const which = chip.dataset.example as Example;
+        const press = () => void conversation.example(which, chip.textContent.trim());
+        chip.addEventListener('click', press, { signal });
+    }
+}
+
+function watchKeyboard(panel: HTMLElement, signal: AbortSignal): void {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const fit = () => {
+        const { covered, room } = sheetRoom(window.innerHeight, viewport);
+        panel.style.setProperty('--covered', `${covered}px`);
+        panel.style.setProperty('--room', `${room}px`);
+    };
+    viewport.addEventListener('resize', fit, { signal });
+    viewport.addEventListener('scroll', fit, { signal });
+    fit();
+}
+
+function tokenSource({ siteKey }: GuideStatus): (signal: AbortSignal) => Promise<string> {
+    if (siteKey) return createTurnstile(find('#ask-check', HTMLElement), siteKey);
+    return () => Promise.reject(new Error('There is no key for the human check'));
+}
+
+export function showGuide(store: Store<AppState>): { stop(): void } {
+    const parts = findParts();
+    const { panel, group, input, send } = parts;
+    const log = find('#ask-log', HTMLElement);
+    const said = find('#ask-said', HTMLElement);
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    let getToken = tokenSource({ open: false });
+    const conversation = createConversation({
+        store,
+        addEntry: (question) => addEntry(log, said, question),
+        ask: (question, stop) => ask(question, stop, () => getToken(stop)),
+        setBusy(busy) {
+            send.textContent = busy ? 'Stop' : 'Ask';
+            send.dataset.busy = busy ? 'yes' : '';
+        },
+    });
+    const show = ({ panel: open, intro }: AppState) => {
+        panel.hidden = open !== 'ask';
+        if (panel.hidden || intro !== 'none') conversation.cancel();
+    };
+
+    input.maxLength = LONGEST_QUESTION;
+    listen(parts, conversation, signal);
+    watchKeyboard(panel, signal);
+    const stopUpdates = store.subscribe(show);
+    show(store.get());
+    void loadStatus().then((status) => {
+        if (signal.aborted || !status.open) return;
+        getToken = tokenSource(status);
+        group.hidden = false;
+    });
+    return {
+        stop() {
+            listeners.abort();
+            stopUpdates();
+            conversation.cancel();
+            panel.hidden = group.hidden = true;
+        },
+    };
+}

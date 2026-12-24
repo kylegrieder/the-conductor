@@ -1,22 +1,24 @@
-import type { AppState, Store } from './store';
+import { NO_ROUTE, type AppState, type Store } from './store';
 
-export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip';
+export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip' | 'ask';
 
 // The page moves focus here, not the visitor, so no ring should appear until they press a key.
 const QUIETLY = { preventScroll: true, focusVisible: false };
 const SEEN = 'conductor:intro-seen';
+const UNFLOWN = { ride: undefined, route: NO_ROUTE };
 
 export function press(state: AppState, button: Button): Partial<AppState> {
     switch (button) {
         case 'dl':
         case 'dca':
-            return { park: state.park === button ? undefined : button };
+            return { ...UNFLOWN, park: state.park === button ? undefined : button };
         case 'film':
             return { film: !state.film };
         case 'sound':
             return { sound: !state.sound };
         case 'intro':
             return {
+                ...UNFLOWN,
                 intro: 'card',
                 park: undefined,
                 film: false,
@@ -25,6 +27,8 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             };
         case 'skip':
             return { intro: 'none' };
+        case 'ask':
+            return state.panel === 'ask' ? { panel: undefined, route: NO_ROUTE } : { panel: 'ask' };
     }
 }
 
@@ -43,6 +47,7 @@ function seenBefore(): boolean {
 
 const isOn = (state: AppState, button: Button): boolean =>
     button === state.park ||
+    button === state.panel ||
     (button === 'film' && state.film) ||
     (button === 'sound' && state.sound);
 
@@ -52,10 +57,16 @@ function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButto
         const button = node.dataset.press as Button;
         node.addEventListener('click', () => store.set(press(store.get(), button)), { signal });
     }
-    const skip = ({ key }: KeyboardEvent) => {
-        if (key === 'Escape' && store.get().intro !== 'none') store.set(press(store.get(), 'skip'));
+    const opener = buttons.find((node) => node.hasAttribute('aria-controls'));
+    const escape = ({ key }: KeyboardEvent) => {
+        const { intro, panel } = store.get();
+        if (key !== 'Escape') return;
+        if (intro !== 'none') return store.set(press(store.get(), 'skip'));
+        if (panel === undefined) return;
+        store.set(press(store.get(), 'ask'));
+        opener?.focus();
     };
-    document.addEventListener('keydown', skip, { signal });
+    document.addEventListener('keydown', escape, { signal });
     return buttons;
 }
 
@@ -65,6 +76,8 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     const card = document.querySelector<HTMLElement>('#card');
     const skip = document.querySelector<HTMLElement>('#skip');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
+    const opener = buttons.find((node) => node.hasAttribute('aria-controls'));
+    const panel = document.querySelector('#ask');
     if (replay) replay.hidden = calm;
 
     let wasPlaying = false;
@@ -73,6 +86,8 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         const playing = state.intro !== 'none';
         // Hiding a focused button drops keyboard visitors at the top of the page.
         if (!playing && document.activeElement === skip) replay?.focus(QUIETLY);
+        // The panel's own close button disappears with it, taking the focus along.
+        if (state.panel === undefined && panel?.contains(document.activeElement)) opener?.focus();
         document.body.classList.toggle('intro', playing);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;
@@ -96,6 +111,8 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
                 sound: false,
                 at: undefined,
                 playing: undefined,
+                panel: undefined,
+                ...UNFLOWN,
             });
             stopUpdates();
         },

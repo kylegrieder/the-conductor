@@ -40,9 +40,48 @@
                     <button type="button" data-press="sound" aria-pressed="false">Sound</button>
                     <button type="button" data-press="intro">Replay intro</button>
                 </div>
+                <div id="ask-group" role="group" aria-labelledby="open-label" hidden>
+                    <span id="open-label">Open</span>
+                    <button type="button" data-press="ask" aria-pressed="false" aria-controls="ask">
+                        Ask Claude
+                    </button>
+                </div>
             </nav>
         </header>
         <main>
+            <section id="ask" aria-label="Ask Claude" hidden>
+                <div id="ask-top">
+                    <h2>Ask Claude</h2>
+                    <button type="button" data-press="ask">Close</button>
+                </div>
+                <p>Ask anything about the Disneyland Resort, or Disney in general.</p>
+                <div id="ask-examples">
+                    <button type="button" data-example="ride">What should I ride right now?</button>
+                    <button type="button" data-example="quiet">
+                        When will it be quietest today?
+                    </button>
+                    <button type="button" data-example="broken">
+                        Which rides broke down today?
+                    </button>
+                </div>
+                <div
+                    id="ask-log"
+                    role="log"
+                    aria-live="off"
+                    aria-label="Questions and answers"
+                ></div>
+                <p id="ask-said" role="status"></p>
+                <div id="ask-check"></div>
+                <form id="ask-form">
+                    <label for="ask-input">Your question</label>
+                    <input id="ask-input" type="text" autocomplete="off" enterkeyhint="send" />
+                    <button type="submit" id="ask-send">Ask</button>
+                </form>
+                <p id="ask-small">
+                    Questions are sent to Claude, an AI made by Anthropic, which can be wrong.
+                    Please leave out personal details.
+                </p>
+            </section>
             <p id="status" role="status">Loading the latest waits.</p>
             <p id="busiest" hidden></p>
             <p id="note" role="status" hidden></p>
