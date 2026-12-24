@@ -1,7 +1,7 @@
 import type { BuildingStyle, MesaKind, ResortMap } from '../page/map/types';
 
 // Buildings with a look of their own, by OpenStreetMap way.
-export const BUILDING_STYLES: ReadonlyMap<number, BuildingStyle> = new Map([
+export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     // Mickey's House
     [186539115, 'mickeys'],
     // Minnie's House
@@ -10,8 +10,10 @@ export const BUILDING_STYLES: ReadonlyMap<number, BuildingStyle> = new Map([
     [188307537, 'goofys'],
     // "it's a small world"
     [499783300, 'smallworld'],
-    // City Hall
-    [249854260, 'brickhall'],
+    // First Aid
+    [77334979, 'cottage'],
+    // The Jolly Holiday Bakery Café
+    [631985983, 'cottage'],
     // Rancho del Zocalo
     [210671491, 'mission'],
     // Flo's V8 Café
@@ -24,6 +26,19 @@ export const BUILDING_STYLES: ReadonlyMap<number, BuildingStyle> = new Map([
     [112392312, 'curios'],
 ]);
 
+// Main Street's blocks, whose shopfronts are drawn one by one in main-street.ts.
+const BACKLOTS = [
+    // City Hall, the Opera House, the Plaza Inn and the lockers
+    249854260, 132551289, 29653788, 205033412,
+    // The Emporium's block, and the block of the Magic Shop and the Cinema
+    185026162, 377262675,
+    // Carnation Café to Refreshment Corner
+    1409846708, 1409846707, 1409846706, 185026174, 185026169,
+    // Disney Clothiers to Main Street Photo Supply
+    205033411,
+];
+BACKLOTS.forEach((way) => BUILDING_STYLES.set(way, 'backlot'));
+
 // Pieces of something that is already drawn whole.
 export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     // The Fantasyland Theatre, inside its own tent
@@ -32,6 +47,18 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     135699826, 285388485,
     // The canopy of the Silly Symphony Swings
     151678432,
+    // The railroad station's platforms, drawn with the station
+    193657779, 443327358,
+    // Raised parts of City Hall, the Opera House and the Plaza Inn
+    135567112, 135567113, 185572639, 135567304, 135567305, 135567307, 177629827, 177633124,
+    134712812, 134712815, 134712826, 134712827, 134712828,
+    // Parts of the Emporium's block
+    184549145, 184549148, 185023406, 186352251, 1409846709, 1409846710, 1409846711, 1409846712,
+    // Parts of the two eastern blocks
+    185025988, 185025989, 185025990, 185025994, 185026553, 186352256, 311072157, 185026168,
+    185026171,
+    // Parts of the Jolly Holiday Bakery Café
+    186257002, 616456231,
 ]);
 
 // Hills and rockwork that are mapped as buildings. Heights are in map units.

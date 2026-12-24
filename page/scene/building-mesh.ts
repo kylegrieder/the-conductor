@@ -4,7 +4,7 @@ import type { ResortMap } from '../map/types';
 import { kitFor, KITS, WALL, type Kit, type Palette } from './architecture';
 import { mesaTriangles, type Hill } from './mesa-mesh';
 import { ring, ringArea, ringCentre, triangles, type Ring } from './outline';
-import { between, pick, type Random } from './random';
+import { between, createRandom, pick, type Random } from './random';
 import { addLid, addRoof, addSlope, hasSlopedRoof, shade } from './roofs';
 import { createTriangleList, type Mesh3, type TriangleList } from './triangle-list';
 import { addFronts, addWalls } from './walls';
@@ -75,6 +75,13 @@ function addRock(list: TriangleList, outline: Ring, zone: Zone, random: Random):
 
 type Building = ResortMap['buildings'][number];
 
+const heightOf = ({ height }: Pick<Building, 'height'>, { tallest = Infinity }: Kit): number =>
+    Math.min(height, tallest) * HEIGHT_SCALE;
+
+// Each building has its own dice, so changing one never repaints the rest of the park.
+const diceFor = ({ outline: [x = 0, z = 0] }: Building): Random =>
+    createRandom(Math.round((x + 100) * 10) * 4096 + Math.round((z + 100) * 10));
+
 function addCanopy(list: TriangleList, building: Building, kit: Kit, random: Random): void {
     const corners = ring(building.outline);
     const height = building.height * HEIGHT_SCALE;
@@ -91,8 +98,9 @@ function addCanopy(list: TriangleList, building: Building, kit: Kit, random: Ran
 function addBuilding(list: TriangleList, building: Building, land: Kit, random: Random): void {
     const corners = ring(building.outline);
     const size = ringArea(corners);
-    const kit = size > land.largest ? KITS.plain : land;
-    const height = building.height * HEIGHT_SCALE;
+    // A block behind shopfronts is meant to be plain, so its own colours stand.
+    const kit = size > land.largest && land.largest > 0 ? KITS.plain : land;
+    const height = heightOf(building, land);
     const colour = shade(random, pick(random, kit.walls));
     const roof = shade(random, pick(random, kit.roofs));
     const pattern = size > SMALLEST_WITH_WINDOWS ? kit.pattern : WALL.bare;
@@ -119,8 +127,9 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
         const centre = ringCentre(ring(building.outline));
         if (insideLandmark(map, centre)) continue;
         const kit = kitFor(building.style, zoneAt(centre.x, centre.y));
-        if (building.style === 'canopy') addCanopy(list, building, kit, random);
-        else addBuilding(list, building, kit, random);
+        const dice = diceFor(building);
+        if (building.style === 'canopy') addCanopy(list, building, kit, dice);
+        else addBuilding(list, building, kit, dice);
     }
     const hills: Hill[] = [...map.mesas];
     for (const outline of map.rocks) {
@@ -150,7 +159,8 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
         const size = ringArea(corners);
         const centre = ringCentre(corners);
         const zone = zoneAt(centre.x, centre.y);
-        const themed = zone !== 'plain' && size <= kitFor(style, zone).largest;
+        const kit = kitFor(style, zone);
+        const themed = zone !== 'plain' && size <= kit.largest;
         if (style === 'canopy' || themed) return [];
         if (size <= 5 || hasSlopedRoof(corners) || insideLandmark(map, centre)) return [];
         const [first, ...rest] = triangles(corners, holes.map(ring));
@@ -163,7 +173,7 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
             const z = a.y + (b.y - a.y) * u + (c.y - a.y) * v;
             const width = () => between(random, 0.16, 0.5);
             return {
-                at: [x, height * HEIGHT_SCALE, z],
+                at: [x, heightOf({ height }, kit), z],
                 size: [width(), between(random, 0.08, 0.22), width()],
             };
         });

@@ -1,10 +1,12 @@
 import {
     BoxGeometry,
     BufferGeometry,
+    Color,
     ConeGeometry,
     CylinderGeometry,
     Float32BufferAttribute,
     SphereGeometry,
+    type Object3D,
 } from 'three';
 
 import { WALL } from './architecture';
@@ -16,7 +18,7 @@ export type Crown = 'pediment' | 'arch' | 'stepped';
 export interface Turret {
     // Which end of the front it stands at, walking the same way as its row.
     readonly at: 'start' | 'middle' | 'end';
-    readonly top: 'cone' | 'dome';
+    readonly top: 'cone' | 'dome' | 'mansard';
     readonly colour: string;
 }
 
@@ -36,6 +38,8 @@ export interface Front {
     readonly bays?: number;
     readonly turret?: Turret;
     readonly balcony?: boolean;
+    // The colour of an iron rail along the top of the roof.
+    readonly cresting?: string;
 }
 
 type Spot = readonly [x: number, z: number];
@@ -49,7 +53,15 @@ export interface Row {
 }
 
 const STOREY = 0.44;
-const TAR = '#7d7a74';
+// Bright sun turns brick orange, so walls are painted a little greyer than they photograph.
+function weathered(wall: string): Color {
+    const colour = new Color(wall);
+    const { h, s, l } = colour.getHSL({ h: 0, s: 0, l: 0 });
+    return colour.setHSL(h, s * 0.84, l);
+}
+
+const TAR = '#cfccc4';
+const MANSARD = 0.28;
 
 // A roof with its ridge running back from the street.
 export function wedge(width: number, height: number, depth: number): BufferGeometry {
@@ -111,8 +123,16 @@ function addRoof({ put, x, width, depth, eaves }: Place, { roof, wall }: Front):
         put(wedge(width * 0.9, height * 0.84, 0.03), wall, [x, eaves, 0.01]);
         return;
     }
-    const share = roof.kind === 'mansard' ? 0.72 : 0.12;
-    const shape = slopes(width, height, depth, share);
+    if (roof.kind === 'mansard') {
+        const lean = (piece: Object3D) => {
+            piece.rotation.x = -0.32;
+        };
+        put(new BoxGeometry(width, MANSARD, 0.05), roof.colour, [x, eaves + 0.13, -0.07], lean);
+        const top = [x, eaves + 0.12, middle - 0.06] as const;
+        put(new BoxGeometry(width * 0.98, 0.24, depth - 0.14), roof.colour, top);
+        return;
+    }
+    const shape = slopes(width, height, depth, 0.12);
     put(shape, roof.colour, [x, eaves + height / 2, middle]);
 }
 
@@ -165,12 +185,41 @@ function addBays({ put, x, width, eaves }: Place, { bays = 0, trim, wall }: Fron
     }
 }
 
+// A square tower under a steep roof that is cut off flat.
+function addTower({ put, eaves }: Place, x: number, colour: string, front: Front): void {
+    const wide = 0.44;
+    const z = -wide / 2 + 0.05;
+    const height = eaves + 0.16;
+    const wall = new BoxGeometry(wide, height, wide);
+    put(wall, front.wall, [x, height / 2, z], undefined, WALL.victorian);
+    put(new BoxGeometry(wide * 1.16, 0.06, wide * 1.16), front.trim, [x, height, z]);
+    put(slopes(wide * 1.04, 0.42, wide * 1.04, 0.55), colour, [x, height + 0.24, z]);
+    put(new BoxGeometry(wide * 0.64, 0.04, wide * 0.64), front.trim, [x, height + 0.46, z]);
+    put(new BoxGeometry(0.1, 0.2, 0.06), front.trim, [x, height + 0.17, z + wide * 0.46]);
+    put(new CylinderGeometry(0.008, 0.008, 0.36, 4), '#e8e4d8', [x, height + 0.66, z]);
+}
+
+function addDormers({ put, x, width, eaves }: Place, { roof, trim, cresting }: Front): void {
+    if (roof?.kind === 'mansard') {
+        const count = Math.max(1, Math.round(width / 0.3));
+        for (let i = 0; i < count; i++) {
+            const at = x + ((i + 0.5) / count - 0.5) * width * 0.86;
+            put(new BoxGeometry(0.1, 0.15, 0.08), trim, [at, eaves + 0.1, -0.03]);
+        }
+    }
+    if (cresting) {
+        const height = roof ? MANSARD : 0.1;
+        put(new BoxGeometry(width * 0.9, 0.07, 0.012), cresting, [x, eaves + height + 0.03, -0.1]);
+    }
+}
+
 function addTurret(place: Place, { at, top, colour }: Turret, front: Front, along: number): void {
     const { put, x, width, eaves } = place;
     const radius = Math.min(0.26, width * 0.24);
     const side = { start: -along, middle: 0, end: along }[at];
     const [centre, height] = [x + side * (width / 2 - radius * 0.8), eaves + 0.24];
     const z = -radius * 0.55;
+    if (top === 'mansard') return addTower(place, centre, colour, front);
     const walls = new CylinderGeometry(radius, radius, height, 8);
     put(walls, front.wall, [centre, height / 2, z], undefined, WALL.victorian);
     put(new CylinderGeometry(radius * 1.16, radius * 1.05, 0.06, 8), front.trim, [
@@ -193,7 +242,8 @@ function addTurret(place: Place, { at, top, colour }: Turret, front: Front, alon
 
 function addFront(place: Place, front: Front, along: number): void {
     const { put, x, width, depth, eaves } = place;
-    const { wall, trim, pattern = WALL.victorian, awning, turret, balcony } = front;
+    const { trim, pattern = WALL.victorian, awning, turret, balcony } = front;
+    const wall = weathered(front.wall);
     put(new BoxGeometry(width, eaves, depth), wall, [x, eaves / 2, -depth / 2], undefined, pattern);
     // Shop windows, in a frame that hides the upstairs pattern on the ground floor.
     const shop = [x, STOREY * 0.46, 0.012] as const;
@@ -203,6 +253,7 @@ function addFront(place: Place, front: Front, along: number): void {
     addRoof(place, front);
     addCrown(place, front);
     addBays(place, front);
+    addDormers(place, front);
     if (awning) addAwning(place, awning);
     if (balcony) {
         put(new BoxGeometry(width * 0.9, 0.03, 0.2), trim, [x, STOREY + 0.02, 0.1]);
