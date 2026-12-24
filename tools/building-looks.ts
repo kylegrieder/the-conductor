@@ -26,6 +26,8 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [428705532, 'ramones'],
     // Luigi's
     [113656587, 'luigis'],
+    // Space Mountain and the Magic Eye Theater
+    [372931495, 'spaceport'],
     // Radiator Springs Curios
     [112392312, 'curios'],
 ]);
@@ -73,6 +75,12 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     185571548, 299167013, 289703841, 359403613,
     // Parts of the Jolly Holiday Bakery Café
     186257002, 616456231,
+    // Tomorrowland's old PeopleMover track and its station, drawn in tomorrowland.ts
+    371961449,
+    // The Galactic Grill's roofs and stage, the monorail station, and the ramp to its dock
+    203536035, 146334830, 146334834, 288608886, 191893874, 191893876, 191893878, 316758022,
+    // Another outline and inner parts of Launch Bay, and of Autopia's station
+    30658951, 168833461, 168833462, 168833465,
 ]);
 
 // Service alleys that the map shows as open to guests.
@@ -93,6 +101,8 @@ export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly 
         [193659656, { kind: 'cap', height: 1.7 }],
         // The bluff of Tiana's Bayou Adventure
         [361504826, { kind: 'bluff', height: 1.7 }],
+        // The hill over the Finding Nemo Submarine Voyage
+        [134991863, { kind: 'lagoon', height: 0.45 }],
         // Castle Rock on Tom Sawyer Island
         [201225819, { kind: 'bluff', height: 0.9 }],
     ]);

@@ -13,6 +13,7 @@ import { HEIGHT_SCALE } from './building-mesh';
 import type { Uniforms } from './materials';
 import * as disneyland from './disneyland-models';
 import { createPieces, type Put } from './pieces';
+import * as tomorrowland from './tomorrowland-models';
 
 const HULL = '#b8b8b0';
 const PANEL = '#8c8c86';
@@ -103,20 +104,6 @@ function plane(put: Put): void {
     put(new BoxGeometry(0.16, 0.18, 0.08), DARK, [0, 0.09, 0.16]);
 }
 
-function rocket(put: Put): void {
-    put(new CylinderGeometry(0.13, 0.17, 1, 14), '#f4f4ee', [0, 0.65, 0]);
-    put(new CylinderGeometry(0.155, 0.16, 0.14, 14), '#c8352b', [0, 0.72, 0]);
-    put(new ConeGeometry(0.13, 0.42, 14), '#c8352b', [0, 1.36, 0]);
-    put(new CylinderGeometry(0.1, 0.15, 0.15, 12), DARK, [0, 0.08, 0]);
-    for (let i = 0; i < 3; i++) {
-        const angle = (i / 3) * Math.PI * 2;
-        const at = [Math.sin(angle) * 0.22, 0.24, Math.cos(angle) * 0.22] as const;
-        put(new BoxGeometry(0.03, 0.45, 0.2), '#c8352b', at, (fin) => {
-            fin.rotation.y = angle;
-        });
-    }
-}
-
 function boat(put: Put): void {
     put(new BoxGeometry(0.42, 0.2, 0.6), '#3f6fa0', [0, 0.12, -0.12]);
     put(new CylinderGeometry(0.21, 0.17, 0.2, 4).scale(1, 1, 2), '#3f6fa0', [0, 0.12, 0.18]);
@@ -125,21 +112,6 @@ function boat(put: Put): void {
     put(new BoxGeometry(0.34, 0.04, 0.34), '#c23b2e', [0, 0.48, -0.16]);
     put(new CylinderGeometry(0.05, 0.05, 0.2, 8), '#e9b93a', [0, 0.58, -0.2]);
     put(new CylinderGeometry(0.012, 0.015, 0.6, 5), '#6b4a30', [0, 0.52, 0.14]);
-}
-
-function observatron(put: Put): void {
-    put(new CylinderGeometry(0.7, 0.95, 0.5, 18), '#8f7a4c', [0, 0.25, 0]);
-    put(new CylinderGeometry(0.16, 0.3, 1.2, 12), '#b8954a', [0, 1, 0]);
-    put(new SphereGeometry(0.22, 14, 10), '#d6b25c', [0, 1.7, 0]);
-    for (let i = 0; i < 8; i++) {
-        const angle = (i / 8) * Math.PI * 2;
-        const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        put(new BoxGeometry(0.05, 0.05, 0.75), '#b8954a', [x * 0.45, 1.35, z * 0.45], (arm) => {
-            arm.rotation.order = 'YXZ';
-            arm.rotation.set(-0.5, angle, 0);
-        });
-        put(new SphereGeometry(0.11, 10, 8), '#5b88a8', [x * 0.8, 1.55, z * 0.8]);
-    }
 }
 
 function watertower(put: Put): void {
@@ -174,13 +146,12 @@ const MODELS: Readonly<Record<PropKind, (put: Put) => void>> = {
     tie,
     quinjet,
     plane,
-    rocket,
     boat,
-    observatron,
     watertower,
     greattree,
     ...california,
     ...disneyland,
+    ...tomorrowland,
 };
 
 export function createProps(map: ResortMap, uniforms: Uniforms): Mesh {

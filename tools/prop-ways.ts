@@ -30,7 +30,15 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     // Unnamed ship beside the Rivers of America
     [156768541, { kind: 'boat', turn: 2.29 }],
     // Tomorrowland's Observatron
-    [107804130, { kind: 'observatron', turn: 0 }],
+    [107804130, { kind: 'observatron', turn: 0, base: 0 }],
+    // Astro Orbitor
+    [761611922, { kind: 'astro', turn: 0, base: 0 }],
+    // Launch Bay, in the old Carousel of Progress
+    [146432488, { kind: 'launchbay', turn: 0, base: 0 }],
+    // Autopia's round station
+    [168833464, { kind: 'autopia', turn: 0, base: 0 }],
+    // Tomorrowland's railroad stop
+    [107403768, { kind: 'trainstop', turn: -0.28, base: 0 }],
     // Water tower in Hollywood Land
     [108865247, { kind: 'watertower', turn: 0 }],
     // Adventureland Treehouse

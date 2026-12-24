@@ -355,9 +355,9 @@ function findLineBridges(
 ): ResortMap['bridges'] {
     const decks = mapped.map(({ outline }) => outline);
     return ways.flatMap((way) => {
-        const { tags, closed } = way;
+        const { id, tags, closed } = way;
         const footbridge = tags.bridge === 'yes' && /footway|pedestrian/.test(tags.highway ?? '');
-        if (closed || !footbridge || isPrivate(tags)) return [];
+        if (closed || !footbridge || isPrivate(tags) || HIDDEN_WAYS.has(id)) return [];
         if (!water.some(({ outline }) => crosses(way, outline))) return [];
         if (decks.some((deck) => crosses(way, deck))) return [];
         return [{ kind: 'wood' as const, outline: deckAlong(simplify(way.points, 0.05)) }];
@@ -385,6 +385,9 @@ function findTracks(ways: readonly Way[], wanted: (tags: Way['tags']) => boolean
         (a, b) => lineLength(b) - lineLength(a),
     );
 }
+
+const isPeopleMover = ({ railway = '', name = '' }: Way['tags']) =>
+    /^(abandoned|disused)$/.test(railway) && /PeopleMover/.test(name);
 
 function placeRides(elements: readonly OsmElement[], places: RidePlaces): ResortMap['rides'] {
     const byId = new Map(elements.filter(({ type }) => type === 'way').map((way) => [way.id, way]));
@@ -440,6 +443,9 @@ export function buildMap(
         monorail: findTracks(ways, ({ railway }) => railway === 'monorail')
             .filter((line) => lineLength(line) > 8)
             .map((line) => flat(simplify(line, 0.05))),
+        peoplemover: findTracks(ways, isPeopleMover)
+            .filter((line) => lineLength(line) > 0.5)
+            .map((line) => flat(simplify(line, 0.03))),
         coasters: findTracks(ways, (tags) => tags.roller_coaster === 'track')
             .filter((line) => lineLength(line) > 3)
             .map((line) => flat(simplify(line, 0.04))),

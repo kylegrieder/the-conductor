@@ -75,6 +75,10 @@ const RIDE_RADIUS: Readonly<Partial<Record<PropKind, number>>> = {
     swings: 1.4,
     zephyr: 1.4,
     carrousel: 1.2,
+    astro: 1.2,
+    autopia: 1,
+    observatron: 0.7,
+    launchbay: 3,
 };
 
 function footprints(map: ResortMap): readonly Footprint[] {

@@ -52,9 +52,9 @@ describe('queueSpots', () => {
 
     it('keeps people out of the swings and the other spinning rides', () => {
         const spinning = RESORT.props.filter(({ kind }) =>
-            ['swings', 'zephyr', 'carrousel'].includes(kind),
+            ['swings', 'zephyr', 'carrousel', 'astro'].includes(kind),
         );
-        expect(spinning).toHaveLength(3);
+        expect(spinning).toHaveLength(4);
         const inside = lines.filter(({ people }) =>
             people.some(([px, pz]) =>
                 spinning.some(({ x, z }) => Math.hypot(px - x, pz - z) < 1.1),

@@ -24,6 +24,7 @@ const ROCKS: Readonly<Record<MesaKind | 'granite' | 'badlands', Rock>> = {
     range: { bands: ['#c96f3b', '#e29a60', '#a65429'], climb: 0.95, fins: 9 },
     cap: { bands: ['#cf7842', '#e8a76d', '#ad5a2d'], climb: 1.1, fins: 0 },
     bluff: { bands: ['#8a6f50', '#9c8262', '#705a42'], top: '#5d7a3c', climb: 1.5, fins: 0 },
+    lagoon: { bands: ['#8d8272', '#a39579', '#756c61'], top: '#5f7a45', climb: 1.5, fins: 0 },
     granite: { bands: ['#93816c', '#a8967f', '#76675a'], top: '#56703c', climb: 1.8, fins: 0 },
     badlands: { bands: ['#93836d', '#a5947b', '#7c6e5c'], climb: 1.3, fins: 4 },
 };

@@ -48,16 +48,16 @@ describe('the resort', () => {
         expect(plane?.turn).toBeCloseTo(1.07);
     });
 
-    it('stands the boats on the ground and the Observatron on the old PeopleMover roof', () => {
+    it('stands the boats on the ground, and the Observatron with its own platform', () => {
         const bases = (kind: PropKind) =>
             RESORT.props.filter((prop) => prop.kind === kind).map(({ base }) => base);
         expect(bases('boat')).toEqual([0, 0]);
-        expect(bases('observatron')).toEqual([0.5]);
+        expect(bases('observatron')).toEqual([0]);
     });
 
     it('stands everything on the ground except what stands on a roof or a bank', () => {
         const raised = RESORT.props.filter(({ base }) => base > 0).map(({ kind }) => kind);
-        expect(raised.sort()).toEqual(['observatron', 'quinjet', 'station']);
+        expect(raised.sort()).toEqual(['quinjet', 'station']);
     });
 
     it('leaves no mapped block around the small world clock or the hub of the swings', () => {

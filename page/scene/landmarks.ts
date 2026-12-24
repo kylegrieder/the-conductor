@@ -12,10 +12,13 @@ import {
 
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
+import { createAstroRockets } from './astro-orbitor';
 import type { Uniforms } from './materials';
+import { matterhornGeometry } from './matterhorn';
 import { createPalARound } from './pal-a-round';
-import { around, createPieces, type Put } from './pieces';
+import { createPieces, type Put } from './pieces';
 import { createProps } from './props';
+import { addSpaceMountain } from './space-mountain';
 
 const BIG_THUNDER = [
     [-11.6, -45.6, 1, 3.9],
@@ -66,16 +69,6 @@ function crag({ width, depth, height, roughness, lean }: Crag, paint: Paint): Bu
     return geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
 }
 
-function addMatterhorn(put: Put): void {
-    const [light, dark, snow] = palette('#8d8f92', '#76716c', '#f7fbff') as [Color, Color, Color];
-    const shape = { width: 3.2, depth: 4, height: 6.6, roughness: 0.2, lean: 0.1 };
-    const paint: Paint = (y, up, x) => {
-        if (y > 0.42 + 0.1 * Math.sin(x * 5) || (up > 0.42 && y > 0.18)) return snow;
-        return Math.sin(y * 30 + x * 3) > 0 ? light : dark;
-    };
-    put(crag(shape, paint), 'painted', [0, 0, 0]);
-}
-
 // The summit is carved like a bear with its head thrown back.
 function addBearHead(put: Put): void {
     const [granite, dark] = ['#8d7d6a', '#5f5346'];
@@ -112,22 +105,6 @@ function addButte(put: Put, radius: number, height: number): void {
     put(crag(shape, paint), 'painted', [0, 0, 0]);
 }
 
-function addSpaceMountain(put: Put, radius: number): void {
-    put(new CylinderGeometry(radius * 1.06, radius * 1.1, 0.8, 64), '#dfe6ea', [0, 0.4, 0]);
-    put(new CylinderGeometry(0.5, radius, 3.5, 64, 1), '#f4f7f9', [0, 2.5, 0]);
-    around(32, (angle) => {
-        const [x, z] = [Math.cos(angle) * radius * 0.58, Math.sin(angle) * radius * 0.58];
-        put(new BoxGeometry(0.07, 0.12, 4.35), '#c5d0d8', [x, 2.56, z], (rib) =>
-            rib.lookAt(0, 4.42, 0),
-        );
-    });
-    around(10, (angle) => {
-        const at = [Math.cos(angle) * 1.05, 4.4, Math.sin(angle) * 1.05] as const;
-        put(new ConeGeometry(0.07, 2.1, 8), '#ffffff', at);
-    });
-    put(new ConeGeometry(0.1, 2.6, 8), '#ffffff', [0, 5.2, 0]);
-}
-
 function addGuardiansTower(put: Put): void {
     put(new BoxGeometry(4.2, 1.7, 4.4), '#8a7a6a', [0, 0.85, 0]);
     put(new BoxGeometry(3.1, 5.4, 2.7), '#a8703c', [0, 2.9, 0.2]);
@@ -159,7 +136,7 @@ export interface Landmarks {
 export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     const pieces = createPieces();
     const { matterhorn, space, butte, grizzly, guardians } = map.landmarks;
-    addMatterhorn(pieces.group(matterhorn[0], matterhorn[1]));
+    pieces.group(matterhorn[0], matterhorn[1])(matterhornGeometry(), 'painted', [0, 0, 0]);
     addGrizzlyPeak(pieces.group(grizzly[0], grizzly[1]));
     for (const [x, z, radius, height] of [...BIG_THUNDER, [butte[0], butte[1], 1.3, 3] as const]) {
         addButte(pieces.group(x, z), radius, height);
@@ -173,9 +150,15 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     pier.position.set(x, 2.85, z);
     // The mapped wheel runs from north-west to south-east.
     pier.rotation.y = -0.7;
+    const rockets = createAstroRockets(uniforms);
+    const orbitor = placeOf(map, 'Astro Orbitor');
+    rockets.object.position.set(orbitor.x, 0, orbitor.z);
     return {
-        object: new Group().add(solid, pier),
+        object: new Group().add(solid, pier, rockets.object),
         solid,
-        move,
+        move(seconds) {
+            move(seconds);
+            rockets.move(seconds);
+        },
     };
 }
