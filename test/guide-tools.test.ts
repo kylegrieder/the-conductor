@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createReferences } from '../functions/src/guide/references';
+import { createReferences, type References } from '../functions/src/guide/references';
 import { runTool, TOOLS, type ToolContext } from '../functions/src/guide/tools';
 import { CLOSED, DOWN, SAMPLES } from '../shared/contract';
 import { RIDES } from '../shared/rides';
@@ -31,12 +31,15 @@ const snapshot = makeSnapshot({
     shows: [{ name: 'Fantasmic!', park: 'dl', at: NOW + 7 * HOUR, kind: 'show' }],
 });
 
+// Each reference is filled as if it began an answer, because a second one drops the ride's name.
+const fillEach = (text: string, references: References) =>
+    text.replace(/\{\{w\d+\}\}/g, (ref) => references.filler().push(ref));
+
 function use(name: string, input: unknown = {}, viewingAt = NOW) {
     const references = createReferences();
     const context: ToolContext = { snapshot, now: NOW, viewingAt, references };
     const result = runTool(name, input, context);
-    const filler = references.filler();
-    return { ...result, filled: filler.push(result.content) + filler.end() };
+    return { ...result, filled: fillEach(result.content, references) };
 }
 
 describe('guide tools', () => {
@@ -116,8 +119,7 @@ describe('figures from another time', () => {
         const references = createReferences();
         const context = { snapshot, now: NOW, viewingAt: NOW, references, ...over };
         const { content, step, failed } = runTool(name, input, context);
-        const filler = references.filler();
-        return { text: filler.push(content) + filler.end(), step, failed };
+        return { text: fillEach(content, references), step, failed };
     };
 
     it('say when they are from', () => {

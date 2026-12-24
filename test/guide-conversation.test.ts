@@ -113,8 +113,8 @@ describe('the examples', () => {
         },
     );
 
-    it('still go to Claude after a passing problem', async () => {
-        const { conversation, asked } = setup([{ type: 'stopped', reason: 'busy' }]);
+    it.each(['busy', 'unchecked'] as const)('still go to Claude after %s', async (reason) => {
+        const { conversation, asked } = setup([{ type: 'stopped', reason }]);
         await conversation.ask('one');
         await conversation.example('ride', 'What should I ride right now?');
         expect(asked).toHaveLength(2);

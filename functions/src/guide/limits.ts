@@ -19,7 +19,7 @@ export const LIMITS = {
     perWindow: 12,
     perDay: 30,
     openPerVisitor: 2,
-    // Hosting ends every request after 60 seconds.
+    // The function ends every request after 60 seconds.
     answerMs: 50_000,
     // Longer than any answer can take, so only a question whose server died is ever this old.
     reservationMs: 2 * MINUTE,

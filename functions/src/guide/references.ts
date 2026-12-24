@@ -14,12 +14,25 @@ export interface References {
 
 const LONGEST = 12;
 
+interface Entry {
+    readonly shown: string;
+    // The figure alone, for when the answer has just named the ride.
+    readonly figure: string;
+    readonly kept: string;
+}
+
+function figureOf(shown: string, kept: string): string {
+    const lead = `${kept} (`;
+    return shown.startsWith(lead) ? shown.slice(lead.length, -1) : shown;
+}
+
 export function createReferences(): References {
-    const entries = new Map<string, { readonly shown: string; readonly kept: string }>();
+    const entries = new Map<string, Entry>();
 
     function filler(): Filler {
         let waiting = '';
         let kept = '';
+        let subject = '';
 
         function take(text: string): string {
             kept += text;
@@ -46,7 +59,8 @@ export function createReferences(): References {
                 }
                 const entry = entries.get(waiting.slice(2, end).trim());
                 if (!entry) throw new UnknownReference(waiting.slice(0, end + 2));
-                out += entry.shown;
+                out += entry.kept === subject ? entry.figure : entry.shown;
+                subject = entry.kept;
                 kept += entry.kept;
                 waiting = waiting.slice(end + 2);
             }
@@ -67,7 +81,7 @@ export function createReferences(): References {
     return {
         add(shown, kept) {
             const id = `w${entries.size + 1}`;
-            entries.set(id, { shown, kept });
+            entries.set(id, { shown, figure: figureOf(shown, kept), kept });
             return `{{${id}}}`;
         },
         filler,

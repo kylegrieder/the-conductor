@@ -27,6 +27,17 @@ describe('references', () => {
         expect(filled(['Ride {{w1}} next.']).kept).toBe('Ride Space Mountain next.');
     });
 
+    it('names a ride once while the answer stays on it', () => {
+        const references = createReferences();
+        references.add('Dumbo (10 min at 9:00 am)', 'Dumbo');
+        references.add('Dumbo (25 min at 1:00 pm)', 'Dumbo');
+        references.add('Matterhorn (30 min)', 'Matterhorn');
+        const filler = references.filler();
+        expect(filler.push('{{w1}} rose to {{w2}}. {{w3}} beats {{w1}}.')).toBe(
+            'Dumbo (10 min at 9:00 am) rose to 25 min at 1:00 pm. Matterhorn (30 min) beats Dumbo (10 min at 9:00 am).',
+        );
+    });
+
     it('leaves ordinary brackets alone', () => {
         expect(filled(['a { b } c {']).text).toBe('a { b } c {');
     });

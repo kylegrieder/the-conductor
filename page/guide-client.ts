@@ -1,12 +1,14 @@
-import type {
-    GuideEvent,
-    GuideQuestion,
-    GuideStatus,
-    SceneAction,
-    StopReason,
+import {
+    SESSION_HEADER,
+    type GuideEvent,
+    type GuideQuestion,
+    type GuideStatus,
+    type SceneAction,
+    type StopReason,
 } from '../shared/guide';
 
 const UNAVAILABLE: GuideEvent = { type: 'stopped', reason: 'unavailable' };
+const UNCHECKED: GuideEvent = { type: 'stopped', reason: 'unchecked' };
 const REASONS: readonly unknown[] = [
     'off_topic',
     'visitor_limit',
@@ -78,11 +80,12 @@ export async function loadStatus(): Promise<GuideStatus> {
     try {
         const response = await fetch('/api/guide', { credentials: 'same-origin' });
         if (!response.ok) return { open: false };
-        const { open, siteKey, usedToday } = fieldsOf(await response.json());
+        const { open, siteKey, askUrl, usedToday } = fieldsOf(await response.json());
         if (open !== true) return { open: false };
         return {
             open,
             ...(typeof siteKey === 'string' && { siteKey }),
+            ...(typeof askUrl === 'string' && { askUrl }),
             ...(typeof usedToday === 'number' && { usedToday }),
         };
     } catch {
@@ -90,42 +93,54 @@ export async function loadStatus(): Promise<GuideStatus> {
     }
 }
 
-const post = (question: GuideQuestion, signal: AbortSignal): Promise<Response> =>
-    fetch('/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(question),
-        signal,
-    });
+class CheckFailed extends Error {}
 
-async function send(
-    question: GuideQuestion,
-    signal: AbortSignal,
-    getToken: () => Promise<string>,
-): Promise<Response> {
-    const response = await post(question, signal);
-    if (response.status !== 401) return response;
-    const turnstileToken = await getToken();
-    return post({ ...question, turnstileToken }, signal);
-}
+export type Ask = (question: GuideQuestion, signal: AbortSignal) => AsyncGenerator<GuideEvent>;
 
-export async function* ask(
-    question: GuideQuestion,
-    signal: AbortSignal,
-    getToken: () => Promise<string>,
-): AsyncGenerator<GuideEvent> {
-    try {
-        const response = await send(question, signal, getToken);
-        if (response.ok && response.body) {
-            for await (const event of readEvents(response.body)) {
-                if (signal.aborted) return;
-                yield event;
-                if (event.type === 'done' || event.type === 'stopped') return;
-            }
-        }
-    } catch {
-        // Every failure looks the same to the visitor, and is reported just below.
+export function createAsk(url: string, getToken: (signal: AbortSignal) => Promise<string>): Ask {
+    // Kept only in memory: browsers drop another host's cookies, and a reload is cheap to check.
+    let session = '';
+
+    async function post(question: GuideQuestion, signal: AbortSignal): Promise<Response> {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(session && { [SESSION_HEADER]: session }),
+            },
+            body: JSON.stringify(question),
+            signal,
+        });
+        session = response.headers.get(SESSION_HEADER) ?? session;
+        return response;
     }
-    if (!signal.aborted) yield UNAVAILABLE;
+
+    async function send(question: GuideQuestion, signal: AbortSignal): Promise<Response> {
+        const response = await post(question, signal);
+        if (response.status !== 401) return response;
+        const turnstileToken = await getToken(signal).catch((err: unknown) => {
+            throw new CheckFailed('No token', { cause: err });
+        });
+        const checked = await post({ ...question, turnstileToken }, signal);
+        if (checked.status === 401) throw new CheckFailed('The server refused the token');
+        return checked;
+    }
+
+    return async function* ask(question, signal) {
+        let ending = UNAVAILABLE;
+        try {
+            const response = await send(question, signal);
+            if (response.ok && response.body) {
+                for await (const event of readEvents(response.body)) {
+                    if (signal.aborted) return;
+                    yield event;
+                    if (event.type === 'done' || event.type === 'stopped') return;
+                }
+            }
+        } catch (err) {
+            // Every other failure looks the same to the visitor.
+            if (err instanceof CheckFailed) ending = UNCHECKED;
+        }
+        if (!signal.aborted) yield ending;
+    };
 }

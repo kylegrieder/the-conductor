@@ -7,6 +7,7 @@ import { handleApi, rememberSnapshot } from './api';
 import { createGuide } from './guide';
 import { serveGuide } from './guide/serve';
 import { GUIDE_PATHS } from './guide/http';
+import { askUrl } from './guide/settings';
 import { createFeedClient } from './feed/client';
 import { poll as runPoll } from './poll';
 import { createStore } from './store';
@@ -16,7 +17,7 @@ const PROJECT = process.env.GCLOUD_PROJECT ?? '';
 const db = getFirestore(initializeApp());
 const store = createStore(db);
 const remembered = rememberSnapshot(store);
-const guide = createGuide(db, PROJECT, remembered);
+const guide = createGuide(db, { project: PROJECT, askUrl: askUrl(REGION, PROJECT) }, remembered);
 
 export const api = onRequest(
     {

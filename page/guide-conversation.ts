@@ -9,6 +9,7 @@ export const STOP_WORDS: Readonly<Record<StopReason, string>> = {
     busy: "I'm still busy with another answer. Try again in a few seconds.",
     budget_spent: "I've used up my budget for now. The examples below still work.",
     unavailable: 'Something went wrong on my side. Please try again.',
+    unchecked: "I couldn't confirm you're human, so I didn't send that. Please ask again.",
 };
 
 // One question and its answer, as shown in the log.

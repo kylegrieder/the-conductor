@@ -5,14 +5,15 @@ import { handleGuide, type GuideDeps } from './http';
 
 type Incoming = IncomingMessage & { readonly path: string; readonly body?: unknown };
 
-// Hosting's own network names the visitor here; anyone calling the function directly could lie, so
-// the site-wide caps never depend on it.
-function addressOf({ headers, socket }: IncomingMessage): string {
-    const named = headers['fastly-client-ip'];
-    if (typeof named === 'string') return named;
-    const forwarded = String(headers['x-forwarded-for'] ?? '').split(',');
-    return forwarded.at(-1)?.trim() || (socket.remoteAddress ?? '');
-}
+const hopsOf = ({ headers }: IncomingMessage): readonly string[] =>
+    String(headers['x-forwarded-for'] ?? '')
+        .split(',')
+        .map((hop) => hop.trim())
+        .filter(Boolean);
+
+// Google adds the caller's address last, and a caller can only invent the ones before it.
+const addressOf = (request: IncomingMessage): string =>
+    hopsOf(request).at(-1) ?? request.socket.remoteAddress ?? '';
 
 export async function serveGuide(
     request: Incoming,
@@ -23,6 +24,8 @@ export async function serveGuide(
     response.on('close', () => left.abort());
     const { method = 'GET', path, headers, body } = request;
     const address = addressOf(request);
+    // More than one hop from an ordinary browser would mean the last is not the visitor.
+    if (path === '/api/ask') log('info', 'guide.asked', { method, hops: hopsOf(request).length });
     try {
         await handleGuide(
             { method, path, headers, address, body },

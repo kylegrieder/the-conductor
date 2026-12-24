@@ -733,10 +733,25 @@ button[aria-disabled='true'] {
 }
 
 .ask-steps {
-    margin: 4px 0;
-    padding-left: 1.5rem;
     color: var(--dim);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+}
+
+.ask-steps summary {
+    width: fit-content;
+    padding: 6px 0;
+    cursor: pointer;
+}
+
+.ask-steps ol {
+    margin: 0 0 6px;
+    padding-left: 1.5rem;
+}
+
+@media (pointer: coarse) {
+    .ask-steps summary {
+        padding: 13px 0;
+    }
 }
 
 .ask-answer {

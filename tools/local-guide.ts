@@ -7,6 +7,8 @@ import type { GuideDeps } from '../functions/src/guide/http';
 import { createModel, type Model, type Round } from '../functions/src/guide/model';
 import { memoryRecords } from '../functions/src/guide/records';
 
+// Another host than the page's, as in production.
+export const LOCAL_SERVER = 'http://127.0.0.1:8787';
 // Cloudflare publishes this key for testing, and it passes every visitor.
 const TEST_SITE_KEY = '1x00000000000000000000AA';
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -69,8 +71,10 @@ export function localGuide(snapshot: () => Promise<string | null>): GuideDeps {
         status: async () => ({
             open: true,
             siteKey: TEST_SITE_KEY,
+            askUrl: `${LOCAL_SERVER}/api/ask`,
             usedToday: usedToday(await records.spending(), Date.now()),
         }),
+        origins: ['http://localhost:8787'],
         sessionSecret: async () => 'local only',
         isHuman: async () => true,
         async ask(asked, send, left) {

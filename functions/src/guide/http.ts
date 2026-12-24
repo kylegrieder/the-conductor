@@ -1,8 +1,12 @@
 import { z } from 'zod';
 
-import { LONGEST_QUESTION, type GuideEvent, type GuideStatus } from '../../../shared/guide';
+import {
+    LONGEST_QUESTION,
+    SESSION_HEADER,
+    type GuideEvent,
+    type GuideStatus,
+} from '../../../shared/guide';
 import type { Asked } from './ask';
-import { LIMITS } from './limits';
 import { issue, readSession, visitorKey } from './session';
 
 export interface GuideRequest {
@@ -29,6 +33,8 @@ export interface GuideDeps {
         send: (event: GuideEvent) => void,
         left: AbortSignal,
     ) => Promise<void>;
+    // The site's own addresses, which may ask from another host.
+    readonly origins: readonly string[];
     readonly now: () => number;
     readonly newId: () => string;
 }
@@ -59,18 +65,45 @@ function header({ headers }: GuideRequest, name: string): string {
     return typeof value === 'string' ? value : '';
 }
 
-function refusal(request: GuideRequest): readonly [number, string] | null {
-    if (request.method !== 'POST') return [405, 'method_not_allowed'];
-    // Browsers set this header themselves, so another site's page cannot spend a visitor's session.
+// Browsers set these headers themselves, so another site's page cannot pass as this one.
+function isOurs(request: GuideRequest, origins: readonly string[]): boolean {
+    const origin = header(request, 'origin');
     const site = header(request, 'sec-fetch-site');
-    if (site && site !== 'same-origin') return [403, 'other_site'];
-    if (!header(request, 'content-type').startsWith('application/json')) return [415, 'not_json'];
-    return null;
+    return origins.includes(origin) || site === 'same-origin' || (!origin && !site);
 }
 
-function cookieOf(request: GuideRequest): string {
-    const pairs = header(request, 'cookie').split(/;\s*/);
-    return pairs.find((pair) => pair.startsWith('__session='))?.slice('__session='.length) ?? '';
+// Lets the page read a reply from another host, refusals included.
+function shared(request: GuideRequest, response: GuideResponse, origins: readonly string[]) {
+    const origin = header(request, 'origin');
+    if (!origins.includes(origin)) return response;
+    const allowed = {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Expose-Headers': SESSION_HEADER,
+        Vary: 'Origin',
+    };
+    return {
+        start: (status: number, headers: Readonly<Record<string, string>>) =>
+            response.start(status, { ...headers, ...allowed }),
+        write: (text: string) => response.write(text),
+        end: () => response.end(),
+        left: response.left,
+    };
+}
+
+function preflight(response: GuideResponse): void {
+    response.start(204, {
+        ...COMMON,
+        'Access-Control-Allow-Methods': 'POST',
+        'Access-Control-Allow-Headers': `Content-Type, ${SESSION_HEADER}`,
+        'Access-Control-Max-Age': '7200',
+    });
+    response.end();
+}
+
+function refusal(request: GuideRequest): readonly [number, string] | null {
+    if (request.method !== 'POST') return [405, 'method_not_allowed'];
+    if (!header(request, 'content-type').startsWith('application/json')) return [415, 'not_json'];
+    return null;
 }
 
 async function answerQuestion(
@@ -83,23 +116,16 @@ async function answerQuestion(
     const { question, viewingAt, turnstileToken: token } = parsed.data;
     const secret = await deps.sessionSecret();
     const visitor = visitorKey(request.address, deps.now(), secret);
-    const known = readSession(cookieOf(request), visitor, deps.now(), secret);
+    const given = header(request, SESSION_HEADER.toLowerCase());
+    const known = readSession(given, visitor, deps.now(), secret);
     if (!known && !(token && (await deps.isHuman(token, request.address)))) {
         return reply(response, 401, { error: 'check_needed' });
     }
     const session = known ?? deps.newId();
-    const cookie = [
-        `__session=${issue(session, visitor, deps.now(), secret)}`,
-        `Max-Age=${LIMITS.sessionMs / 1000}`,
-        'Path=/api',
-        'HttpOnly',
-        'Secure',
-        'SameSite=Strict',
-    ].join('; ');
     response.start(200, {
         ...COMMON,
         'Content-Type': 'text/event-stream; charset=utf-8',
-        'Set-Cookie': cookie,
+        [SESSION_HEADER]: issue(session, visitor, deps.now(), secret),
     });
     const send = (event: GuideEvent) => response.write(`data: ${JSON.stringify(event)}\n\n`);
     await deps.ask({ question, viewingAt, session, visitor }, send, response.left);
@@ -111,10 +137,16 @@ export async function handleGuide(
     response: GuideResponse,
     deps: GuideDeps,
 ): Promise<void> {
+    const isQuestion = request.path !== '/api/guide';
+    const reader = isQuestion ? shared(request, response, deps.origins) : response;
+    if (isQuestion && !isOurs(request, deps.origins)) {
+        return reply(reader, 403, { error: 'other_site' });
+    }
+    if (isQuestion && request.method === 'OPTIONS') return preflight(reader);
     const status = await deps.status();
-    if (request.path === '/api/guide') return reply(response, 200, status);
-    if (!status.open) return reply(response, 404, { error: 'not_found' });
+    if (!isQuestion) return reply(reader, 200, status);
+    if (!status.open) return reply(reader, 404, { error: 'not_found' });
     const refused = refusal(request);
-    if (refused) return reply(response, refused[0], { error: refused[1] });
-    return answerQuestion(request, response, deps);
+    if (refused) return reply(reader, refused[0], { error: refused[1] });
+    return answerQuestion(request, reader, deps);
 }
