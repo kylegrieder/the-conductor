@@ -1,0 +1,90 @@
+import { Color, DirectionalLight, Fog, HemisphereLight, Vector3, type Scene } from 'three';
+
+import { skyAt, type Sky, type Vec3 } from './astronomy';
+import { lightAt, type Light } from './light';
+import type { Uniforms } from './materials';
+import { createSkyDome } from './sky-dome';
+
+const MOONLIGHT = '#8fb0ff';
+const DARK_SKY: Vec3 = [-0.3, 0.8, 0.5];
+// Redrawing shadows is slow, so they wait until the light has turned about a quarter of a degree.
+const SHADOW_STEP = 0.004;
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+interface Source {
+    readonly direction: Vector3;
+    readonly colour: Color;
+    readonly strength: number;
+}
+
+function brightestSource({ sun, moon }: Sky, light: Light, cloud: number): Source {
+    const veil = 1 - 0.75 * cloud;
+    if (sun.altitude > 0.6) {
+        const rising = clamp((sun.altitude - 0.6) / 2);
+        return {
+            direction: new Vector3(...sun.direction).normalize(),
+            colour: new Color().setRGB(...light.sunColour),
+            strength: light.sunStrength * veil * rising,
+        };
+    }
+    const moonUp = moon.altitude > 4;
+    return {
+        direction: new Vector3(...(moonUp ? moon.direction : DARK_SKY)).normalize(),
+        colour: new Color(MOONLIGHT),
+        strength: moonUp ? 0.55 * moon.lit * veil * clamp(-sun.altitude / 6) : 0,
+    };
+}
+
+function createSun(): DirectionalLight {
+    const sun = new DirectionalLight();
+    sun.castShadow = true;
+    sun.shadow.mapSize.setScalar(4096);
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.06;
+    sun.shadow.autoUpdate = false;
+    const { camera } = sun.shadow;
+    Object.assign(camera, { left: -72, right: 72, top: 84, bottom: -84, near: 1, far: 420 });
+    sun.target.position.set(-8, 0, -8);
+    return sun;
+}
+
+export interface Lighting {
+    update(ms: number, cloud: number): { readonly exposure: number; readonly night: number };
+}
+
+export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
+    const sun = createSun();
+    const fill = new HemisphereLight();
+    const fog = new Fog('#ffffff', 150, 430);
+    const dome = createSkyDome(uniforms);
+    const shadowsFrom = new Vector3();
+    scene.fog = fog;
+    scene.add(sun, sun.target, fill, dome.object);
+    return {
+        update(ms, cloud) {
+            const sky = skyAt(ms);
+            const light = lightAt(sky.sun.altitude);
+            const { direction, colour, strength } = brightestSource(sky, light, cloud);
+            sun.color.copy(colour);
+            sun.intensity = strength;
+            sun.position.copy(sun.target.position).addScaledVector(direction, 200);
+            if (shadowsFrom.distanceTo(direction) > SHADOW_STEP) {
+                shadowsFrom.copy(direction);
+                sun.shadow.needsUpdate = true;
+            }
+            fill.color.setRGB(...light.fill);
+            fill.groundColor.setRGB(...light.bounce);
+            fill.intensity = light.fillStrength * (1 + 0.35 * cloud);
+            uniforms.night.value = light.night;
+            uniforms.zenith.value.setRGB(...light.zenith);
+            uniforms.horizon.value.setRGB(...light.horizon);
+            uniforms.ambient.value.copy(fill.color).multiplyScalar(fill.intensity * 0.8);
+            uniforms.sunColour.value.copy(colour).multiplyScalar(strength);
+            uniforms.sunDirection.value.copy(direction);
+            fog.color.copy(uniforms.horizon.value).lerp(uniforms.zenith.value, 0.25);
+            dome.show(sky, light);
+            return { exposure: light.exposure, night: light.night };
+        },
+    };
+}
