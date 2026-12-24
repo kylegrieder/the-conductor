@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     labelLimit,
     labelPriority,
+    labelWidth,
     openParks,
     placeLabels,
     type LabelBox,
@@ -102,5 +103,12 @@ describe('labelLimit', () => {
         expect(labelLimit(1440)).toBe(16);
         expect(labelLimit(390)).toBe(6);
         expect(labelLimit(768)).toBe(16);
+    });
+});
+
+describe('labelWidth', () => {
+    it('makes room for whichever line is longer', () => {
+        expect(labelWidth('Guardians of the Galaxy', '20 min')).toBeGreaterThan(170);
+        expect(labelWidth('Soarin', 'about 105 min')).toBeGreaterThan(150);
     });
 });

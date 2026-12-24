@@ -1,12 +1,16 @@
 import { InstancedMesh, Mesh, Points, Scene } from 'three';
 
+import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../park-now';
 import type { AppState, Store } from '../store';
+import { fireworksAt } from '../timeline';
+import { SMALL_SCREEN } from '../view';
 import { createBuildings } from './buildings';
 import { viewOf } from './camera';
 import { createColumns } from './columns';
 import { createCrowd } from './crowd';
+import { createFireworks } from './fireworks';
 import { footings } from './footings';
 import { createGround } from './ground';
 import { createFilm, type FilmFrame } from './film';
@@ -23,7 +27,7 @@ import { createRandom } from './random';
 import { createRenderer } from './renderer';
 import { createStillness } from './stillness';
 import { createTracks } from './tracks';
-import { createViewer, SMALL_SCREEN } from './viewer';
+import { createViewer } from './viewer';
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
@@ -39,6 +43,7 @@ export interface ParkOptions {
 
 const LONGEST_STEP = 0.05;
 const WATCHES_FLIGHT = 1.6;
+const PLAYED_VOLLEY = 9;
 
 function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
     const uniforms = createUniforms();
@@ -53,6 +58,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
     const ground = createGround(map, uniforms, random, small);
     const planting = createPlanting(map, uniforms, random);
+    const fireworks = createFireworks(map, uniforms, createRandom(17));
     const lighting = createLighting(scene, uniforms);
     scene.add(
         ground,
@@ -63,11 +69,13 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         queues.object,
         crowd.object,
         columns.object,
+        fireworks.object,
     );
     return {
         scene,
         uniforms,
         columns,
+        fireworks,
         lighting,
         setDetail({ shadowSize, plantShare, people: limit }: LevelSettings) {
             lighting.setShadowSize(shadowSize);
@@ -103,7 +111,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const governor = governorFor(window.location.search, small);
     let level = governor.level();
     const park = buildPark(options.map, small, calm, LEVELS[level].people);
-    const { scene, uniforms, lighting, columns } = park;
+    const { scene, uniforms, lighting, columns, fireworks } = park;
     const renderer = createRenderer(canvas);
     const stillness = createStillness(calm);
     const viewer = createViewer(canvas, calm, stillness.wake);
@@ -118,6 +126,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     let shown = store.get();
     let onStage = false;
     let watching = 0;
+    let celebrated = false;
 
     function resize(): void {
         const { clientWidth: width, clientHeight: height } = canvas;
@@ -143,12 +152,18 @@ export function startPark(options: ParkOptions): { stop(): void } {
         stillness.wake();
     }
 
+    // The intro ends in fireworks after dark, whether or not there is a show tonight.
+    function celebrate(): void {
+        celebrated = true;
+        if (uniforms.night.value > 0.5) fireworks.launch(PLAYED_VOLLEY);
+    }
+
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
         watching = Math.max(watching - step, 0);
         const colouring = shown.intro !== 'none' && wave > 0 && wave < 2.2;
         const direction = {
             average: current.average,
-            watching: watching > 0 || colouring,
+            watching: watching > 0 || colouring || shown.playing !== undefined,
             raise,
             calm,
         };
@@ -174,10 +189,17 @@ export function startPark(options: ParkOptions): { stop(): void } {
             uniforms.time.value += step;
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
+        if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, shown.at ?? Date.now()));
         viewer.move(step);
         columns.move(step, frame.grow);
+        if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
-        const { exposure, night } = lighting.update(Date.now(), current.cloud, viewer.pullBack());
+        const { exposure, night } = lighting.update(
+            shown.at ?? Date.now(),
+            current.cloud,
+            viewer.pullBack(),
+            shown.playing !== undefined,
+        );
         if (onStage) moveMickey(step, frame);
         renderer.render({
             scene,
@@ -198,16 +220,27 @@ export function startPark(options: ParkOptions): { stop(): void } {
             viewer.flyTo(viewOf(state.park));
             watching = WATCHES_FLIGHT;
         }
-        if (state.intro === 'opening' && before.intro === 'card') viewer.swoop();
-        if (state.snapshot !== before.snapshot || state.now !== before.now) showWaits(state);
+        if (state.intro === 'opening' && before.intro === 'card') {
+            viewer.swoop();
+            celebrated = false;
+        }
+        if (state.at !== before.at) {
+            watching = WATCHES_FLIGHT;
+            const passed = fireworksAt(state.snapshot, state.at ?? state.now);
+            // Playback crosses a whole show in a moment, so its bursts are queued.
+            if (state.playing && passed) fireworks.launch(PLAYED_VOLLEY);
+        }
+        const step = ({ at }: AppState) => at && Math.floor(at / STEP_MS);
+        const fresh = state.snapshot !== before.snapshot || state.now !== before.now;
+        if (fresh || step(state) !== step(before)) showWaits(state);
+        if (fresh) measure();
         stillness.wake();
     }
 
-    function showWaits({ snapshot, now }: AppState): void {
-        current = parkNow(snapshot, now);
+    function showWaits({ snapshot, now, at }: AppState): void {
+        current = parkNow(snapshot, now, at);
         park.show(current);
         labels.show(current.rides);
-        measure();
     }
 
     function stop(): void {

@@ -120,6 +120,18 @@ function parseRows(items: readonly unknown[]) {
     });
 }
 
+// A start counts only if the last listing before it still had it, because cancelled shows drop out.
+function keptStarts(rows: ReturnType<typeof parseRows>): number[] {
+    const listings = rows
+        .flatMap(({ at, showtimes }) => (showtimes ? [{ at, starts: parseStarts(showtimes) }] : []))
+        .sort((a, b) => a.at - b.at);
+    const starts = new Set(listings.flatMap((listing) => listing.starts));
+    return [...starts].filter((start) => {
+        const last = listings.findLast(({ at }) => at <= start) ?? listings[0];
+        return last?.starts.includes(start);
+    });
+}
+
 export function parseHistory(payload: unknown): Pick<LiveResult, 'readings' | 'showtimes'> {
     const { entities } = parseEnvelope(historyEnvelope, payload, 'history');
     const readings: Reading[] = [];
@@ -133,7 +145,7 @@ export function parseHistory(payload: unknown): Pick<LiveResult, 'readings' | 's
                 readings.push({ rideId: entity.id, at: row.at, value });
             }
         } else if (entity.entityType === 'SHOW') {
-            const starts = [...new Set(rows.flatMap((row) => parseStarts(row.showtimes)))];
+            const starts = keptStarts(rows);
             if (starts.length > 0) {
                 showtimes.push({ name: entity.name, starts: starts.sort((a, b) => a - b) });
             }

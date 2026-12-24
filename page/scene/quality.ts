@@ -1,4 +1,4 @@
-export type Level = 'high' | 'medium' | 'low';
+export type Level = 'high' | 'medium' | 'low' | 'lowest';
 
 export interface LevelSettings {
     readonly pixelRatio: number;
@@ -35,9 +35,22 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         people: 3000,
         glow: false,
     },
+    lowest: {
+        pixelRatio: 0.7,
+        smoothing: 0,
+        shadowSize: 1024,
+        plantShare: 0.15,
+        people: 1200,
+        glow: false,
+    },
 };
 
-const LOWER: Readonly<Record<Level, Level>> = { high: 'medium', medium: 'low', low: 'low' };
+const LOWER: Readonly<Record<Level, Level>> = {
+    high: 'medium',
+    medium: 'low',
+    low: 'lowest',
+    lowest: 'lowest',
+};
 const SCREEN_FRAMES = 12;
 const SCREEN_SLACK = 1.05;
 const SETTLING_MS = 1000;
@@ -46,8 +59,13 @@ const WINDOW_MS = 3000;
 const FEWEST_FRAMES = 5;
 const HITCHES = 0.1;
 const PAUSE_MS = 250;
-// Low looks much barer than medium, so it takes a slower screen to get there.
-const SLOW_MS: Readonly<Record<Level, number>> = { high: 17.5, medium: 22, low: Infinity };
+// Each step down looks barer than the last, so it takes a slower screen to get there.
+const SLOW_MS: Readonly<Record<Level, number>> = {
+    high: 17.5,
+    medium: 22,
+    low: 30,
+    lowest: Infinity,
+};
 const SLOW_ON_PHONE_MS = 40;
 
 export interface Governor {
@@ -109,7 +127,7 @@ export function createGovernor(start: Level, phone: boolean): Governor {
     function judge(ms: number): void {
         const lonePause = ms > PAUSE_MS && !pausedBefore;
         pausedBefore = ms > PAUSE_MS;
-        if (level === 'low' || lonePause) return;
+        if (level === 'lowest' || lonePause) return;
         if (settling > 0) {
             settling -= ms;
             return;
@@ -138,7 +156,7 @@ export function createGovernor(start: Level, phone: boolean): Governor {
 
 export function governorFor(search: string, phone: boolean): Governor {
     const wanted = new URLSearchParams(search).get('quality');
-    const fixed = (['high', 'medium', 'low'] as const).find((level) => level === wanted);
+    const fixed = (['high', 'medium', 'low', 'lowest'] as const).find((level) => level === wanted);
     if (!fixed) return createGovernor(phone ? 'medium' : 'high', phone);
     return { level: () => fixed, frame: () => fixed, timing: () => false, restart: () => {} };
 }

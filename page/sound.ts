@@ -43,8 +43,8 @@ export function startSound(store: Store<AppState>): () => void {
         }
     }
 
-    async function listen({ snapshot, now, sound }: AppState): Promise<void> {
-        average = parkNow(snapshot, now).average;
+    async function listen({ snapshot, now, at, sound }: AppState): Promise<void> {
+        average = parkNow(snapshot, now, at).average;
         const playing = sound && !document.hidden;
         if (playing === (timer !== undefined)) return;
         clearInterval(timer);

@@ -42,6 +42,7 @@ function setParkVisible(visible: boolean): void {
     byId('labels', HTMLElement).hidden = !visible;
     byId('controls', HTMLElement).hidden = !visible;
     byId('mickey', HTMLElement).hidden = !visible;
+    byId('timeline', HTMLElement).hidden = !visible;
     byId('crowd-note', HTMLElement).hidden = !visible;
     byId('map-credit', HTMLElement).hidden = !visible;
 }
@@ -68,18 +69,21 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     const controls = showControls(store, calm);
     const stopSound = startSound(store);
     const opened = performance.now();
+    let timeline: { stop(): void } | undefined;
     const giveUp = () => {
         controls.stop();
         stopSound();
+        timeline?.stop();
         fallBack();
     };
     return openPark({
-        load: () => Promise.all([import('./scene'), loadMap()]),
+        load: () => Promise.all([import('./scene'), import('./timeline-view'), loadMap()]),
         show() {
             showNote('');
             setParkVisible(true);
         },
-        start([{ startPark }, map]) {
+        start([{ startPark }, { showTimeline }, map]) {
+            timeline = showTimeline(store);
             startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),

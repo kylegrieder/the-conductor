@@ -72,7 +72,38 @@
         </main>
         <footer>
             <div id="mickey" hidden></div>
-            <p>
+            <section id="timeline" aria-label="Timeline" hidden>
+                <p id="moment-now"><b id="clock"></b> <span id="moment"></span></p>
+                <div id="day">
+                    <div id="marks" aria-hidden="true"></div>
+                    <svg
+                        id="chart"
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                    ></svg>
+                    <input
+                        id="time"
+                        type="range"
+                        min="0"
+                        max="1440"
+                        step="5"
+                        value="1440"
+                        aria-label="Time, from 24 hours ago to the end of today's forecast"
+                    />
+                    <div id="hours" aria-hidden="true"></div>
+                </div>
+                <div id="play">
+                    <button type="button" data-time="day" aria-pressed="false">
+                        Replay 24 hours
+                    </button>
+                    <button type="button" data-time="rest" aria-pressed="false" hidden>
+                        Rest of today
+                    </button>
+                    <button type="button" data-time="now">Now</button>
+                </div>
+            </section>
+            <p class="credit">
                 <a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a>.
                 <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>.
                 <span id="map-credit" hidden
@@ -81,8 +112,10 @@
                     >.</span
                 >
             </p>
-            <p id="crowd-note" hidden>Crowds are estimated from ride waits and the time of day.</p>
-            <p>Unofficial. Not affiliated with Disney.</p>
+            <p class="credit" id="crowd-note" hidden>
+                Crowds are estimated from ride waits and the time of day.
+            </p>
+            <p class="credit">Unofficial. Not affiliated with Disney.</p>
         </footer>
         <div id="card" hidden>
             <p>The Conductor</p>

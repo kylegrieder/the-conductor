@@ -1,5 +1,6 @@
 import { PerspectiveCamera } from 'three';
 
+import { SMALL_SCREEN } from '../view';
 import {
     drifted,
     eased,
@@ -13,7 +14,6 @@ import {
     WHOLE_RESORT,
 } from './camera';
 
-export const SMALL_SCREEN = 820;
 const CAMERA_SPEED = 2.3;
 
 export interface Viewer {

@@ -13,6 +13,7 @@ import { RIDES } from '../shared/rides';
 const HOUR = 3_600_000;
 const OPENING_HOUR = 8;
 const FORECAST_HOURS = 12;
+const FIREWORKS_HOUR = 21;
 
 const hourFormat = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles',
@@ -64,7 +65,9 @@ export function inventedDay(now: number): ParkSnapshot {
         stepMs: STEP_MS,
         updatedAt: now,
         rides: RIDES.map(({ id }, ride) => ({ id, series: hours.map((h) => sample(ride, h)) })),
-        shows: [],
+        shows: Array.from({ length: 49 }, (_, i) => (Math.floor(now / HOUR) - 24 + i) * HOUR)
+            .filter((at) => parkHour(at) === FIREWORKS_HOUR)
+            .map((at) => ({ name: 'Invented fireworks', park: 'dl', at, kind: 'fireworks' })),
         weather: weather(now),
         forecast: RIDES.map(({ id }, ride) => ({ id, points: forecast(ride, now) })),
     };

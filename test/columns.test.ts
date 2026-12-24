@@ -28,6 +28,13 @@ describe('columnShape', () => {
         expect(shape).toMatchObject({ height: 0.6, colour: '#ff5f8c', hollow: true });
     });
 
+    it('stripes a forecast, so it never looks measured', () => {
+        const shape = columnShape({ id: 'a', kind: 'forecast', minutes: 60 }, LAND);
+        expect(shape).toMatchObject({ hollow: true, striped: true });
+        expect(shape?.height).toBeCloseTo(6.65);
+        expect(columnShape({ id: 'a', kind: 'no-forecast' }, LAND)).toBeNull();
+    });
+
     it('shows nothing for closed or unknown rides', () => {
         expect(columnShape({ id: 'a', kind: 'closed' }, LAND)).toBeNull();
         expect(columnShape({ id: 'a', kind: 'unknown' }, LAND)).toBeNull();

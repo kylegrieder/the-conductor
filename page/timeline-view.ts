@@ -1,0 +1,192 @@
+import { SMALL_SCREEN } from './view';
+import { STEP_MS } from '../shared/contract';
+import { skyAt } from './scene/astronomy';
+import type { AppState, Store } from './store';
+import {
+    advance,
+    averages,
+    choose,
+    clockAt,
+    describeTime,
+    pressTimeline,
+    rangeOf,
+    type Point,
+    type Range,
+    type TimelineButton,
+} from './timeline';
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const STRIP_STEP = 20 * MINUTE;
+const LONGEST_FRAME = 0.1;
+const SVG = 'http://www.w3.org/2000/svg';
+// Leaves the tallest hour a little room under the top edge.
+const HEADROOM = 1.15;
+
+function byId<T extends Element>(id: string, kind: new () => T): T {
+    const found = document.getElementById(id);
+    if (!(found instanceof kind)) throw new Error(`Missing element #${id}`);
+    return found;
+}
+
+function shape(name: string, attributes: Readonly<Record<string, string | number>>): SVGElement {
+    const node = document.createElementNS(SVG, name);
+    Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    return node;
+}
+
+const placeIn = ({ from, to }: Range, at: number) => ((at - from) / (to - from)) * 100;
+
+function lightOf(at: number): string {
+    const { altitude } = skyAt(at).sun;
+    if (altitude > 6) return 'day';
+    return altitude > -8 ? 'dusk' : 'night';
+}
+
+function strip(range: Range): SVGElement[] {
+    const count = Math.ceil((range.to - range.from) / STRIP_STEP);
+    const times = Array.from({ length: count }, (_, i) => range.from + i * STRIP_STEP);
+    // One block for each spell of light, because blocks side by side leave faint seams.
+    const starts = times.filter((at, i) => !i || lightOf(at) !== lightOf(at - STRIP_STEP));
+    return starts.map((at, i) => {
+        const width = placeIn(range, starts[i + 1] ?? range.to) - placeIn(range, at);
+        return shape('rect', {
+            x: placeIn(range, at),
+            y: 0,
+            width,
+            height: 100,
+            class: lightOf(at),
+        });
+    });
+}
+
+// Breaks the line wherever nothing was open, so a closed night isn't drawn as a short wait.
+function lineThrough(points: readonly Point[], range: Range, top: number): string {
+    let open = false;
+    return points
+        .flatMap(({ at, wait }) => {
+            const drawn = wait !== null && at >= range.from;
+            const command = open ? 'L' : 'M';
+            open = drawn;
+            if (!drawn) return [];
+            return `${command}${placeIn(range, at).toFixed(2)} ${(100 - (wait / top) * 100).toFixed(1)}`;
+        })
+        .join('');
+}
+
+function drawChart({ snapshot }: AppState, range: Range): void {
+    const chart = byId('chart', SVGSVGElement);
+    const { measured, forecast } = snapshot ? averages(snapshot) : { measured: [], forecast: [] };
+    const waits = [...measured, ...forecast].map(({ wait }) => wait ?? 0);
+    const top = Math.max(...waits, 20) * HEADROOM;
+    const last = measured.at(-1);
+    // Starts the forecast where the measured line ends, unless the parks were closed.
+    const ahead = last?.wait == null ? forecast : [last, ...forecast];
+    const fireworks = (snapshot?.shows ?? []).filter(
+        ({ kind, at }) => kind === 'fireworks' && at > range.from && at < range.to,
+    );
+    const now = placeIn(range, range.now);
+    const upright = (x: number, name: string) =>
+        shape('line', { x1: x, x2: x, y1: 0, y2: 100, class: name });
+    chart.replaceChildren(
+        ...strip(range),
+        ...fireworks.map(({ at }) => upright(placeIn(range, at), 'show')),
+        shape('path', { d: lineThrough(measured, range, top), class: 'measured' }),
+        shape('path', { d: lineThrough(ahead, range, top), class: 'ahead' }),
+        ...(range.to > range.now ? [upright(now, 'present')] : []),
+    );
+    const marks = fireworks.map(({ at }) => mark(range, at, 'Fireworks'));
+    byId('marks', HTMLElement).replaceChildren(...marks);
+}
+
+function mark(range: Range, at: number, text: string): HTMLElement {
+    const node = document.createElement('span');
+    node.textContent = text;
+    node.style.left = `${placeIn(range, at)}%`;
+    return node;
+}
+
+function drawHours(range: Range): void {
+    const every = window.innerWidth <= SMALL_SCREEN ? 6 : 3;
+    // Two labels closer than this share of the day would touch.
+    const room = (every / 2) * HOUR;
+    const first = Math.ceil(range.from / HOUR) * HOUR;
+    const count = Math.max(Math.floor((range.to - first) / HOUR) + 1, 0);
+    const hours = Array.from({ length: count }, (_, i) => first + i * HOUR).filter((at) => {
+        const [hour] = clockAt(at).split(':');
+        const clear = Math.abs(at - range.now) > room && at - range.from > room / 2;
+        return clear && range.to - at > room / 2 && Number(hour) % every === 0;
+    });
+    const labels = hours.map((at) => mark(range, at, clockAt(at).replace(':00', '')));
+    const now = mark(range, range.now, 'Now');
+    now.className = range.to > range.now ? 'present' : 'present end';
+    byId('hours', HTMLElement).replaceChildren(...labels, now);
+}
+
+export function showTimeline(store: Store<AppState>): { stop(): void } {
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const slider = byId('time', HTMLInputElement);
+    const clock = byId('clock', HTMLElement);
+    const detail = byId('moment', HTMLElement);
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-time]')];
+    let drawnFor: Pick<AppState, 'snapshot' | 'now'> | undefined;
+    let range = rangeOf(undefined, store.get().now);
+    let frame = 0;
+    let before = 0;
+
+    function play(at: number): void {
+        const seconds = Math.min((at - before) / 1000, LONGEST_FRAME);
+        before = at;
+        frame = requestAnimationFrame(play);
+        store.set(advance(store.get(), seconds));
+    }
+
+    function redraw(state: AppState): void {
+        range = rangeOf(state.snapshot, state.now);
+        slider.max = String(Math.ceil((range.to - range.from) / STEP_MS) * (STEP_MS / MINUTE));
+        drawChart(state, range);
+        drawHours(range);
+        drawnFor = state;
+    }
+
+    function show(state: AppState): void {
+        if (drawnFor?.snapshot !== state.snapshot || drawnFor?.now !== state.now) redraw(state);
+        const text = describeTime(state);
+        clock.textContent = text.clock;
+        detail.textContent = text.detail;
+        slider.value = String(((state.at ?? state.now) - range.from) / MINUTE);
+        slider.setAttribute('aria-valuetext', `${text.clock}. ${text.detail}`);
+        for (const button of buttons) {
+            const name = button.dataset.time;
+            if (name === 'rest') button.hidden = range.to === range.now;
+            if (name === 'now') button.disabled = state.at === undefined;
+            else button.ariaPressed = String(state.playing === name);
+        }
+        if ((frame !== 0) === (state.playing !== undefined)) return;
+        cancelAnimationFrame(frame);
+        before = performance.now();
+        frame = state.playing ? requestAnimationFrame(play) : 0;
+    }
+
+    slider.addEventListener(
+        'input',
+        () => store.set(choose(range, range.from + Number(slider.value) * MINUTE)),
+        { signal },
+    );
+    for (const button of buttons) {
+        const press = () =>
+            store.set(pressTimeline(store.get(), button.dataset.time as TimelineButton));
+        button.addEventListener('click', press, { signal });
+    }
+    window.addEventListener('resize', () => drawHours(range), { signal });
+    const stopUpdates = store.subscribe(show);
+    show(store.get());
+    return {
+        stop() {
+            listeners.abort();
+            cancelAnimationFrame(frame);
+            stopUpdates();
+        },
+    };
+}

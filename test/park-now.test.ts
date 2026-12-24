@@ -128,3 +128,51 @@ describe('downtownCrowd', () => {
         expect(closed.downtown).toBeGreaterThan(0);
     });
 });
+
+describe('looking back and ahead', () => {
+    const [first, second] = RIDES.map(({ id }) => id);
+    const snapshot = makeSnapshot({
+        rides: [
+            { id: first ?? '', series: flatSeries(45, 10) },
+            { id: second ?? '', series: flatSeries(20) },
+        ],
+        forecast: [
+            {
+                id: first ?? '',
+                points: [
+                    { at: NOW + HOUR, wait: 30 },
+                    { at: NOW + 2 * HOUR, wait: 60 },
+                ],
+            },
+        ],
+    });
+
+    it('shows what was measured at a past time, however old the data is', () => {
+        expect(parkNow(snapshot, NOW, NOW - HOUR).rides[0]).toMatchObject({ minutes: 10 });
+        expect(parkNow(snapshot, NOW + 9 * HOUR, NOW - HOUR).rides[0]).toMatchObject({
+            kind: 'wait',
+            minutes: 10,
+        });
+        expect(parkNow(snapshot, NOW, NOW - 30 * HOUR).rides[0]).toMatchObject({ kind: 'unknown' });
+    });
+
+    it('joins hourly forecasts, and never guesses one', () => {
+        const { rides, average } = parkNow(snapshot, NOW, NOW + 1.5 * HOUR);
+        expect(rides).toEqual([
+            { id: first, kind: 'forecast', minutes: 45 },
+            { id: second, kind: 'no-forecast' },
+        ]);
+        expect(average).toBe(45);
+        expect(parkNow(snapshot, NOW, NOW + 3 * HOUR).rides[0]?.kind).toBe('no-forecast');
+    });
+
+    it('never words a forecast like a measurement', () => {
+        expect(lookLabel({ id: 'a', kind: 'forecast', minutes: 43 })).toBe('about 45 min');
+        expect(lookLabel({ id: 'a', kind: 'no-forecast' })).toBe('no forecast');
+    });
+
+    it('uses the clouds of the time shown', () => {
+        const cloudy = { ...snapshot, weather: [hour(NOW - 5 * HOUR, 80), hour(NOW, 10)] };
+        expect(parkNow(cloudy, NOW, NOW - 5 * HOUR).cloud).toBe(0.8);
+    });
+});

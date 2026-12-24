@@ -60,11 +60,11 @@ function highText(series: readonly number[]): string {
 }
 
 // Late nights belong to the day before, so a park day runs from 4 am to 4 am.
-function parkDay(at: number): string {
+export function parkDay(at: number): string {
     return dayFormat.format(at - 4 * 60 * MINUTE);
 }
 
-function laterToday(points: readonly ForecastPoint[], now: number): ForecastPoint[] {
+export function laterToday(points: readonly ForecastPoint[], now: number): ForecastPoint[] {
     const today = parkDay(now);
     return points.filter(
         (point) => point.at > now && isWait(point.wait) && parkDay(point.at) === today,

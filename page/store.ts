@@ -11,6 +11,9 @@ export interface AppState {
     readonly film: boolean;
     readonly sound: boolean;
     readonly intro: Intro;
+    // The moment on the timeline, or undefined to stay with the present.
+    readonly at: number | undefined;
+    readonly playing: 'day' | 'rest' | undefined;
 }
 
 export const freshState = (now: number, status = ''): AppState => ({
@@ -21,6 +24,8 @@ export const freshState = (now: number, status = ''): AppState => ({
     film: false,
     sound: false,
     intro: 'none',
+    at: undefined,
+    playing: undefined,
 });
 
 export interface Store<T> {

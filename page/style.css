@@ -185,8 +185,121 @@ button:focus-visible {
     position: absolute;
     bottom: 100%;
     left: 0;
-    height: clamp(190px, 40vh, 420px);
+    height: clamp(190px, min(40vh, 36vw), 420px);
     aspect-ratio: 0.78;
+}
+
+#timeline {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 4px 18px;
+    pointer-events: auto;
+}
+
+#moment-now {
+    min-width: 10.5rem;
+    margin: 0;
+}
+
+#clock {
+    display: block;
+    font:
+        400 1.875rem/1.05 Limelight,
+        Georgia,
+        serif;
+}
+
+#day {
+    position: relative;
+}
+
+#chart {
+    display: block;
+    width: 100%;
+    height: 56px;
+    border-radius: 4px 4px 0 0;
+}
+
+#chart .night {
+    fill: #0a1130;
+}
+
+#chart .dusk {
+    fill: #33305f;
+}
+
+#chart .day {
+    fill: #35598c;
+}
+
+#chart :is(path, line) {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+}
+
+#chart .ahead {
+    stroke: var(--ink);
+    stroke-dasharray: 5 5;
+}
+
+#chart .present {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}
+
+#chart .show {
+    stroke: #ff8a78;
+    stroke-width: 1.5;
+}
+
+:is(#marks, #hours) {
+    position: relative;
+    height: 18px;
+}
+
+:is(#marks, #hours) span {
+    position: absolute;
+    translate: -50%;
+    white-space: nowrap;
+}
+
+#hours .present {
+    font-weight: 600;
+}
+
+#hours .end {
+    translate: -100%;
+}
+
+#time {
+    display: block;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    accent-color: var(--amber);
+    cursor: pointer;
+}
+
+#time:focus-visible {
+    outline: 3px solid var(--amber);
+}
+
+#play {
+    display: flex;
+    gap: 6px;
+}
+
+#play button {
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: default;
 }
 
 #card {
@@ -317,6 +430,7 @@ button:focus-visible {
     justify-content: space-between;
     max-width: none;
     height: 100dvh;
+    padding-bottom: 10px;
     overflow: hidden;
     text-shadow: 0 1px 4px var(--bg);
 }
@@ -339,6 +453,34 @@ button:focus-visible {
 .park-view header p,
 .park-view footer {
     color: var(--ink);
+}
+
+/* Keeps small text readable over a busy park, by day as well as at night. */
+.park-view :is(header, footer) {
+    z-index: 0;
+}
+
+.park-view :is(header, footer)::before {
+    position: absolute;
+    inset: -24px -16px -16px;
+    z-index: -1;
+    background: linear-gradient(rgb(7 13 36 / 80%), transparent);
+    content: '';
+}
+
+.park-view footer::before {
+    top: -12px;
+    background: linear-gradient(transparent, rgb(7 13 36 / 88%) 45%);
+}
+
+/* The credits run together on one line under the timeline. */
+.park-view footer {
+    margin-top: 0;
+}
+
+.park-view .credit {
+    display: inline;
+    font-size: 0.8125rem;
 }
 
 .park-view a {
@@ -366,7 +508,7 @@ button:focus-visible {
         font-size: 1.5rem;
     }
 
-    .park-view :is(header p, #help, #controls span, #mickey) {
+    .park-view :is(header p, #help, #controls span, #mickey, #marks, #hours) {
         display: none;
     }
 
@@ -375,8 +517,22 @@ button:focus-visible {
     }
 
     .park-view footer {
-        margin-top: 0;
         font-size: 0.75rem;
+    }
+
+    #chart {
+        height: 24px;
+    }
+}
+
+@media (max-width: 900px) and (min-height: 481px) {
+    #timeline {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    #day {
+        grid-row: 2;
+        grid-column: 1 / -1;
     }
 }
 
@@ -402,6 +558,31 @@ button:focus-visible {
 
     #mickey {
         height: clamp(150px, 24vh, 210px);
+    }
+
+    #timeline {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #play {
+        grid-row: 3;
+    }
+
+    #clock {
+        display: inline;
+        font-size: 1.375rem;
+    }
+
+    #chart {
+        height: 40px;
+    }
+
+    #marks {
+        display: none;
+    }
+
+    #play button {
+        padding-inline: 10px;
     }
 
     body {

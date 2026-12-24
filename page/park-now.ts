@@ -3,6 +3,9 @@ import {
     DOWN,
     NOT_OBSERVED,
     OPEN_NO_WAIT,
+    SAMPLES,
+    STEP_MS,
+    type ForecastPoint,
     type Park,
     type ParkSnapshot,
     type WeatherHour,
@@ -11,8 +14,8 @@ import { RIDES } from '../shared/rides';
 import { isWait, STALE_MS } from './ride-rows';
 
 export type RideLook = { readonly id: string } & (
-    | { readonly kind: 'wait'; readonly minutes: number }
-    | { readonly kind: 'open' | 'down' | 'closed' | 'unknown' }
+    | { readonly kind: 'wait' | 'forecast'; readonly minutes: number }
+    | { readonly kind: 'open' | 'down' | 'closed' | 'unknown' | 'no-forecast' }
 );
 
 export interface ParkNow {
@@ -51,12 +54,31 @@ function rideLook(id: string, sample: number): RideLook {
     return { id, kind: 'unknown' };
 }
 
-function rideLooks(snapshot: ParkSnapshot, now: number): RideLook[] {
-    const stale = now - snapshot.updatedAt > STALE_MS;
+// Straight lines between the hourly points the source sends, and nothing beyond them.
+function forecastLook(id: string, points: readonly ForecastPoint[], at: number): RideLook {
+    const after = points.findIndex((point) => point.at >= at);
+    const to = points[after];
+    if (!to) return { id, kind: 'no-forecast' };
+    const from = points[after - 1] ?? to;
+    const share = to.at === from.at ? 0 : (at - from.at) / (to.at - from.at);
+    return { id, kind: 'forecast', minutes: from.wait + (to.wait - from.wait) * share };
+}
+
+// The last sample stands for the minutes since it was taken, until it is too old to trust.
+function sampleAt({ end }: ParkSnapshot, series: readonly number[], at: number): number {
+    if (at - end > STALE_MS) return NOT_OBSERVED;
+    const index = SAMPLES - 1 + Math.min(Math.round((at - end) / STEP_MS), 0);
+    return series[index] ?? NOT_OBSERVED;
+}
+
+function rideLooks(snapshot: ParkSnapshot, now: number, at: number): RideLook[] {
+    const forecasts = new Map(snapshot.forecast.map(({ id, points }) => [id, points]));
     return snapshot.rides
         .filter(({ id }) => PARKS.has(id))
         .map(({ id, series }) =>
-            rideLook(id, stale ? NOT_OBSERVED : (series.at(-1) ?? NOT_OBSERVED)),
+            at > now
+                ? forecastLook(id, forecasts.get(id) ?? [], at)
+                : rideLook(id, sampleAt(snapshot, series, at)),
         );
 }
 
@@ -91,9 +113,9 @@ export function downtownCrowd(now: number, parks: number): number {
 }
 
 function summary(rides: readonly RideLook[]) {
-    const waits = rides.flatMap((ride) => (ride.kind === 'wait' ? [ride.minutes] : []));
+    const waits = rides.flatMap((ride) => ('minutes' in ride ? [ride.minutes] : []));
     const average = waits.reduce((total, wait) => total + wait, 0) / Math.max(waits.length, 1);
-    const known = rides.filter((ride) => ride.kind !== 'unknown');
+    const known = rides.filter(({ kind }) => kind !== 'unknown' && kind !== 'no-forecast');
     const open = known.filter((ride) => ride.kind !== 'closed');
     // With nothing known the park is taken to be open, so it is lit but has no invented crowd.
     const openShare = known.length === 0 ? 1 : open.length / known.length;
@@ -102,18 +124,24 @@ function summary(rides: readonly RideLook[]) {
     return { average, openShare, crowd, lamps, known: known.length > 0 };
 }
 
-export function parkNow(snapshot: ParkSnapshot | undefined, now: number): ParkNow {
-    const rides = snapshot ? rideLooks(snapshot, now) : [];
+export function parkNow(
+    snapshot: ParkSnapshot | undefined,
+    now: number,
+    at: number = now,
+): ParkNow {
+    const rides = snapshot ? rideLooks(snapshot, now, at) : [];
     const { average, openShare, crowd, lamps, known } = summary(rides);
     // The two parks often close hours apart.
     const crowdIn = (park: Park) => summary(rides.filter(({ id }) => PARKS.get(id) === park)).crowd;
     const crowds = { dl: crowdIn('dl'), dca: crowdIn('dca') };
-    const downtown = known ? downtownCrowd(now, crowd) : 0;
-    const cloud = cloudAt(snapshot?.weather ?? [], now);
+    const downtown = known ? downtownCrowd(at, crowd) : 0;
+    const cloud = cloudAt(snapshot?.weather ?? [], at);
     return { rides, average, openShare, crowd, crowds, downtown, lamps, cloud };
 }
 
 export function lookLabel(look: RideLook): string {
     if (look.kind === 'wait') return look.minutes === 0 ? 'walk on' : `${look.minutes} min`;
+    if (look.kind === 'forecast') return `about ${Math.round(look.minutes / 5) * 5} min`;
+    if (look.kind === 'no-forecast') return 'no forecast';
     return look.kind === 'unknown' ? '' : look.kind;
 }

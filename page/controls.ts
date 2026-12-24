@@ -14,7 +14,13 @@ export function press(state: AppState, button: Button): Partial<AppState> {
         case 'sound':
             return { sound: !state.sound };
         case 'intro':
-            return { intro: 'card', park: undefined, film: false };
+            return {
+                intro: 'card',
+                park: undefined,
+                film: false,
+                at: undefined,
+                playing: undefined,
+            };
         case 'skip':
             return { intro: 'none' };
     }
@@ -78,7 +84,13 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     return {
         stop() {
             listeners.abort();
-            store.set({ intro: 'none', film: false, sound: false });
+            store.set({
+                intro: 'none',
+                film: false,
+                sound: false,
+                at: undefined,
+                playing: undefined,
+            });
             stopUpdates();
         },
     };

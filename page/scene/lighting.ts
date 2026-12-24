@@ -9,6 +9,8 @@ const MOONLIGHT = '#8fb0ff';
 const DARK_SKY: Vec3 = [-0.3, 0.8, 0.5];
 // Redrawing shadows is slow, so they wait until the light has turned about a quarter of a degree.
 const SHADOW_STEP = 0.004;
+// While the timeline plays, the sun races and shadows would otherwise be redrawn every frame.
+const HURRIED_SHADOW_STEP = 0.035;
 const FOG_FROM = 150;
 const FOG_TO = 430;
 
@@ -56,6 +58,7 @@ export interface Lighting {
         ms: number,
         cloud: number,
         pullBack: number,
+        hurried: boolean,
     ): { readonly exposure: number; readonly night: number };
 }
 
@@ -76,14 +79,14 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             sun.shadow.map = null;
             sun.shadow.needsUpdate = true;
         },
-        update(ms, cloud, pullBack) {
+        update(ms, cloud, pullBack, hurried) {
             const sky = skyAt(ms);
             const light = lightAt(sky.sun.altitude);
             const { direction, colour, strength } = brightestSource(sky, light, cloud);
             sun.color.copy(colour);
             sun.intensity = strength;
             sun.position.copy(sun.target.position).addScaledVector(direction, 200);
-            if (shadowsFrom.distanceTo(direction) > SHADOW_STEP) {
+            if (shadowsFrom.distanceTo(direction) > (hurried ? HURRIED_SHADOW_STEP : SHADOW_STEP)) {
                 shadowsFrom.copy(direction);
                 sun.shadow.needsUpdate = true;
             }
