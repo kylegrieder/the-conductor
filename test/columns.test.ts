@@ -1,7 +1,7 @@
 import { InstancedMesh, Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import type { RideLook } from '../page/park-now';
+import type { RideLook } from '../shared/park-now';
 import { columnShape, createColumns } from '../page/scene/columns';
 import { createUniforms } from '../page/scene/materials';
 import { landColour } from '../page/scene/zones';

@@ -3,7 +3,7 @@ import { Vector3, type PerspectiveCamera } from 'three';
 import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
-import { lookLabel, type RideLook } from '../park-now';
+import { lookLabel, type RideLook } from '../../shared/park-now';
 
 export interface LabelBox {
     readonly id: string;

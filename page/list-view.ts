@@ -1,4 +1,4 @@
-import { busiestHour, rideRows, type RideRow } from './ride-rows';
+import { busiestHour, rideRows, type RideRow } from '../shared/ride-rows';
 import type { AppState, Store } from './store';
 
 function element<T extends Element>(selector: string): T {

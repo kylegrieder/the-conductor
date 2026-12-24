@@ -6,8 +6,8 @@ import {
     type ForecastPoint,
     type Park,
     type ParkSnapshot,
-} from '../shared/contract';
-import { RIDES } from '../shared/rides';
+} from './contract';
+import { RIDES } from './rides';
 
 export interface RideRow {
     readonly name: string;
@@ -37,6 +37,14 @@ const hourFormat = new Intl.DateTimeFormat('en-US', {
     hour12: true,
 });
 const dayFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles' });
+
+const clockFormat = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    hour: 'numeric',
+    minute: '2-digit',
+});
+
+export const clockAt = (at: number): string => clockFormat.format(at).toLowerCase();
 
 function hourLabel(at: number): string {
     const parts = hourFormat.formatToParts(at);

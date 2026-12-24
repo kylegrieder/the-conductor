@@ -19,7 +19,7 @@ import {
 
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
-import type { RideLook } from '../park-now';
+import type { RideLook } from '../../shared/park-now';
 import type { Uniforms } from './materials';
 import { landColour } from './zones';
 

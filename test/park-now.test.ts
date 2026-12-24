@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { downtownCrowd, lookLabel, parkNow } from '../page/park-now';
+import { downtownCrowd, lookLabel, parkNow } from '../shared/park-now';
 import { CLOSED, DOWN, NOT_OBSERVED, OPEN_NO_WAIT, type WeatherHour } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';

@@ -9,8 +9,8 @@ import {
     type Park,
     type ParkSnapshot,
     type WeatherHour,
-} from '../shared/contract';
-import { RIDES } from '../shared/rides';
+} from './contract';
+import { RIDES } from './rides';
 import { isWait, STALE_MS } from './ride-rows';
 
 export type RideLook = { readonly id: string } & (

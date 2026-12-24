@@ -2,7 +2,7 @@ import { InstancedMesh, Mesh, Points, Scene } from 'three';
 
 import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
-import { parkNow, type ParkNow } from '../park-now';
+import { parkNow, type ParkNow } from '../../shared/park-now';
 import type { AppState, Store } from '../store';
 import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';

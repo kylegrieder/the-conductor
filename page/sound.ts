@@ -1,4 +1,4 @@
-import { parkNow } from './park-now';
+import { parkNow } from '../shared/park-now';
 import type { AppState, Store } from './store';
 import { beatLength, notesFor, type Note } from './tune';
 

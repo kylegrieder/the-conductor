@@ -1,6 +1,6 @@
 import { STEP_MS, type ParkSnapshot } from '../shared/contract';
-import { parkNow } from './park-now';
-import { calendarDay, laterToday } from './ride-rows';
+import { parkNow } from '../shared/park-now';
+import { calendarDay, clockAt, laterToday } from '../shared/ride-rows';
 import type { AppState } from './store';
 
 export const STEPS_BACK = 288;
@@ -84,14 +84,6 @@ export function marksFor(
         .filter(({ at, kind }) => at > from && at < to && (kind === 'fireworks' || at > now))
         .map(({ at, kind, name }) => ({ at, text: kind === 'fireworks' ? 'Fireworks' : name }));
 }
-
-const clockFormat = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Los_Angeles',
-    hour: 'numeric',
-    minute: '2-digit',
-});
-
-export const clockAt = (at: number): string => clockFormat.format(at).toLowerCase();
 
 export function describeTime({ snapshot, now, at }: AppState): {
     readonly clock: string;
