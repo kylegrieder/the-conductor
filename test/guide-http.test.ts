@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { handleGuide, type GuideDeps, type GuideRequest } from '../functions/src/guide/http';
-import { issue } from '../functions/src/guide/session';
+import { issue, visitorKey } from '../functions/src/guide/session';
 import type { GuideStatus } from '../shared/guide';
 import { NOW } from './snapshot-fixture';
 
 const SECRET = 'a test secret, not a real one';
-const COOKIE = `__session=${issue('s1', NOW, SECRET)}`;
+const COOKIE = `__session=${issue('s1', visitorKey('203.0.113.7', NOW, SECRET), NOW, SECRET)}`;
 const BODY = { question: ' How long is Space Mountain? ', viewingAt: NOW };
 
 function call(
@@ -88,6 +88,10 @@ describe('handleGuide', () => {
         expect(good.headers['Set-Cookie']).toMatch(
             /^__session=new\..*; Max-Age=1800; Path=\/api; HttpOnly; Secure; SameSite=Strict$/,
         );
+    });
+
+    it('wants another human check when a session turns up at another address', async () => {
+        expect(await call({ address: '203.0.113.8' })).toMatchObject({ status: 401, asked: [] });
     });
 
     it('refuses questions of the wrong shape before checking anything else', async () => {

@@ -234,7 +234,11 @@ export function startPark(options: ParkOptions): { stop(): void } {
     function update(state: AppState): void {
         const before = shown;
         shown = state;
-        if (state.park !== before.park || state.ride !== before.ride) {
+        if (
+            state.park !== before.park ||
+            state.ride !== before.ride ||
+            state.flights !== before.flights
+        ) {
             viewer.flyTo(goalFor(options.map, park.feet, state));
             watch();
         }

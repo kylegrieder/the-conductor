@@ -6,7 +6,7 @@ import { choose, rangeOf } from './timeline';
 export const STOP_WORDS: Readonly<Record<StopReason, string>> = {
     off_topic: 'I only know Disney. Ask me about the parks, the films or the characters.',
     visitor_limit: "You've asked a lot today, so I need a rest. The examples below still work.",
-    busy: "I'm answering someone else. Try again in a few seconds.",
+    busy: "I'm still busy with another answer. Try again in a few seconds.",
     budget_spent: "I've used up my budget for now. The examples below still work.",
     unavailable: 'Something went wrong on my side. Please try again.',
 };
@@ -24,6 +24,7 @@ export interface ConversationOptions {
     addEntry(question: string): Entry;
     ask(question: GuideQuestion, signal: AbortSignal): AsyncIterable<GuideEvent>;
     setBusy(busy: boolean): void;
+    pause(ms: number): Promise<void>;
 }
 
 export interface Conversation {
@@ -35,7 +36,7 @@ export interface Conversation {
 function changeFor(state: AppState, action: SceneAction): Partial<AppState> {
     switch (action.kind) {
         case 'fly':
-            return { ride: action.ride, park: undefined };
+            return { ride: action.ride, park: undefined, flights: state.flights + 1 };
         case 'time':
             // Keeps the moment on the timeline, and treats the present as following along.
             return choose(rangeOf(state.snapshot, state.now), action.at);
@@ -44,8 +45,11 @@ function changeFor(state: AppState, action: SceneAction): Partial<AppState> {
     }
 }
 
-// Nothing more can be asked of Claude today after either of these.
-const usedUp = (reason: StopReason) => reason === 'visitor_limit' || reason === 'budget_spent';
+// Asking again soon would fail the same way, so the page answers the examples itself.
+const OUT_OF_REACH: readonly StopReason[] = ['visitor_limit', 'budget_spent', 'unavailable'];
+// The server needs a moment to notice that this visitor cancelled their last question.
+const RETRIES = 6;
+const RETRY_MS = 1200;
 
 function show(store: Store<AppState>, entry: Entry, event: GuideEvent): void {
     if (event.type === 'step') entry.step(event.detail);
@@ -73,21 +77,39 @@ export function createConversation(options: ConversationOptions): Conversation {
         return addEntry(question);
     }
 
+    async function* patiently(question: GuideQuestion, signal: AbortSignal, replaced: boolean) {
+        for (let left = replaced ? RETRIES : 0; ; left--) {
+            let again = false;
+            for await (const event of options.ask(question, signal)) {
+                again = event.type === 'stopped' && event.reason === 'busy' && left > 0;
+                if (!again) yield event;
+            }
+            if (!again || signal.aborted) return;
+            await options.pause(RETRY_MS);
+        }
+    }
+
     async function send(typed: string): Promise<void> {
         const question = typed.trim();
         if (!question) return;
+        const replaced = current !== undefined;
         const entry = start(question);
         const abort = new AbortController();
         current = { abort, entry };
         setBusy(true);
         const { at, now } = store.get();
         let note: string | undefined;
-        for await (const event of options.ask({ question, viewingAt: at ?? now }, abort.signal)) {
+        for await (const event of patiently(
+            { question, viewingAt: at ?? now },
+            abort.signal,
+            replaced,
+        )) {
             if (abort.signal.aborted) return;
             show(store, entry, event);
+            if (event.type === 'done') limited = false;
             if (event.type !== 'stopped') continue;
             note = STOP_WORDS[event.reason];
-            limited ||= usedUp(event.reason);
+            limited = OUT_OF_REACH.includes(event.reason);
         }
         if (abort.signal.aborted) return;
         current = undefined;

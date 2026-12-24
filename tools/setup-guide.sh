@@ -17,8 +17,18 @@ write_setting() {
         -d "{\"fields\":{\"$1\":$2}}" >/dev/null
 }
 
+has_site_key() {
+    curl -fsS "$SETTINGS" -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+        -H "x-goog-user-project: ${PROJECT}" | grep -q '"siteKey"'
+}
+
 case "${1:-setup}" in
-    on) write_setting open '{"booleanValue":true}' && echo "The guide is open. It can take a minute to show." && exit ;;
+    on)
+        has_site_key || { echo "Run this without \"on\" first, to store the keys." >&2; exit 1; }
+        write_setting open '{"booleanValue":true}'
+        echo "The guide is open. It can take a minute to show."
+        exit
+        ;;
     off) write_setting open '{"booleanValue":false}' && echo "The guide is closed. It can take a minute to hide." && exit ;;
     setup) ;;
     *) echo "Usage: $0 [on|off]" >&2 && exit 2 ;;

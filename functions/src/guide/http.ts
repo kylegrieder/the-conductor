@@ -82,13 +82,14 @@ async function answerQuestion(
     if (!parsed.success) return reply(response, 400, { error: 'bad_question' });
     const { question, viewingAt, turnstileToken: token } = parsed.data;
     const secret = await deps.sessionSecret();
-    const known = readSession(cookieOf(request), deps.now(), secret);
+    const visitor = visitorKey(request.address, deps.now(), secret);
+    const known = readSession(cookieOf(request), visitor, deps.now(), secret);
     if (!known && !(token && (await deps.isHuman(token, request.address)))) {
         return reply(response, 401, { error: 'check_needed' });
     }
     const session = known ?? deps.newId();
     const cookie = [
-        `__session=${issue(session, deps.now(), secret)}`,
+        `__session=${issue(session, visitor, deps.now(), secret)}`,
         `Max-Age=${LIMITS.sessionMs / 1000}`,
         'Path=/api',
         'HttpOnly',
@@ -100,7 +101,6 @@ async function answerQuestion(
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Set-Cookie': cookie,
     });
-    const visitor = visitorKey(request.address, deps.now(), secret);
     const send = (event: GuideEvent) => response.write(`data: ${JSON.stringify(event)}\n\n`);
     await deps.ask({ question, viewingAt, session, visitor }, send, response.left);
     response.end();

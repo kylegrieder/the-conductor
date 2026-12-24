@@ -145,6 +145,14 @@ describe('askGuide', () => {
         expect(sent).not.toContain('45 min');
     });
 
+    it('keeps the words of different rounds apart', async () => {
+        const looking = use('get_waits');
+        const text = { type: 'text' as const, text: 'Let me look.', citations: null };
+        const both = { ...looking, content: [text, ...looking.content] };
+        const { events } = await setUp([both, say('Go now.')]).ask('Mickey?');
+        expect(textOf(events)).toBe('Let me look. Go now.');
+    });
+
     it('sends every round the earlier ones unchanged', async () => {
         const { ask, calls } = setUp([use('get_waits'), use('get_showtimes'), say('Done.')]);
         await ask('Mickey?');

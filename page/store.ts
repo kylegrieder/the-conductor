@@ -18,6 +18,8 @@ export interface AppState {
     // The ride the camera has flown to.
     readonly ride: string | undefined;
     readonly route: readonly string[];
+    // Counts flights, so flying to the same ride again still moves the camera.
+    readonly flights: number;
 }
 
 // One shared value, so clearing an empty route is not mistaken for a change.
@@ -36,6 +38,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     panel: undefined,
     ride: undefined,
     route: NO_ROUTE,
+    flights: 0,
 });
 
 export interface Store<T> {

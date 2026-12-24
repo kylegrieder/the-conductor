@@ -49,9 +49,11 @@ describe('guide tools', () => {
     });
 
     it('looks up an earlier time, and calls a later one a forecast', () => {
-        expect(use('get_waits', { time: '10:00' }).filled).toContain('Space Mountain (60 min)');
+        expect(use('get_waits', { time: '10:00' }).filled).toContain(
+            'Space Mountain (60 min at 10:00 am)',
+        );
         const later = use('get_waits', { time: '15:00' });
-        expect(later.filled).toContain('Space Mountain (forecast: about 50 min)');
+        expect(later.filled).toContain('Space Mountain (forecast: about 50 min at 3:00 pm)');
         expect(later.step?.detail).toBe('Checked the forecast for 3:00 pm');
     });
 
@@ -68,7 +70,7 @@ describe('guide tools', () => {
     });
 
     it('measures how long rides were down', () => {
-        expect(use('get_breakdowns').filled).toMatch(/Pooh \(down 1 hr\)/);
+        expect(use('get_breakdowns').filled).toMatch(/Pooh \(down 1 hr today\)/);
         expect(use('get_ride_history', { ride: 'pooh' }).filled).toMatch(/down 1 hr from/);
     });
 
@@ -106,5 +108,55 @@ describe('guide tools', () => {
 
     it('describes each tool to Claude', () => {
         expect(TOOLS.map(({ name }) => name)).toHaveLength(8);
+    });
+});
+
+describe('figures from another time', () => {
+    const using = (name: string, input: unknown, over: Partial<ToolContext>) => {
+        const references = createReferences();
+        const context = { snapshot, now: NOW, viewingAt: NOW, references, ...over };
+        const { content, step, failed } = runTool(name, input, context);
+        const filler = references.filler();
+        return { text: filler.push(content) + filler.end(), step, failed };
+    };
+
+    it('say when they are from', () => {
+        const past = using('get_waits', { time: '20:00', day: 'yesterday' }, {});
+        expect(past.text).toContain('Space Mountain (60 min at 8:00 pm yesterday)');
+        const history = using('get_ride_history', { ride: 'Space Mountain' }, {}).text;
+        expect(history).toContain('(60 min at 3:00 pm yesterday)');
+        expect(history).toContain('(60 min at 1:00 pm)');
+    });
+
+    it('keep yesterday apart from today when adding up breakdowns', () => {
+        const yesterday = Array.from({ length: SAMPLES }, (_, i) => (i < 24 ? DOWN : 20));
+        const mixed = makeSnapshot({
+            rides: [
+                { id: space, series: yesterday },
+                { id: pooh, series: broken },
+            ],
+        });
+        const { text } = using('get_breakdowns', {}, { snapshot: mixed });
+        const [today, before] = text.split('before_today');
+        expect(today).toContain('(down 1 hr today)');
+        expect(today).not.toContain('Space Mountain');
+        expect(before).toContain('Space Mountain (down 2 hr yesterday)');
+    });
+
+    it('show the age of readings that have stopped arriving', () => {
+        const late = using('get_waits', {}, { now: NOW + 110 * 60_000 });
+        expect(late.text).toContain('Space Mountain (45 min at 2:00 pm)');
+        expect(late.step?.detail).toBe('Checked every wait at 2:00 pm');
+        const old = { now: NOW + 5 * HOUR };
+        expect(using('get_waits', {}, old).text).not.toContain('high');
+        expect(using('get_breakdowns', {}, old).failed).toBe(true);
+    });
+
+    it('count a breakdown that runs into a gap in the readings', () => {
+        const gap = Array.from({ length: SAMPLES }, (_, i) =>
+            i === 288 ? -4 : i > 249 ? DOWN : 20,
+        );
+        const cut = makeSnapshot({ rides: [{ id: pooh, series: gap }] });
+        expect(using('get_breakdowns', {}, { snapshot: cut }).text).toMatch(/down 3 hr 10 min/);
     });
 });

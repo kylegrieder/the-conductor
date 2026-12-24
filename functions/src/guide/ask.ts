@@ -195,6 +195,7 @@ async function answer(
                 .join(' ')
                 .match(TYPED)?.length ?? 0;
         if (reply.stop === 'tool_use' && !final) {
+            if (filler.kept().trim() && !/\s$/.test(filler.kept())) say(filler.push(' '));
             const results = answerTools(reply.content, messages, context, send);
             messages = [
                 ...messages,

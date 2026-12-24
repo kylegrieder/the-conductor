@@ -23,6 +23,7 @@ function setup(...replies: readonly (readonly GuideEvent[])[]) {
         store,
         addEntry,
         setBusy: (value) => busy.push(value),
+        pause: async () => {},
         async *ask(question, signal) {
             asked.push({ question, signal });
             yield* replies[asked.length - 1] ?? [{ type: 'done' }];
@@ -117,5 +118,51 @@ describe('the examples', () => {
         await conversation.ask('one');
         await conversation.example('ride', 'What should I ride right now?');
         expect(asked).toHaveLength(2);
+    });
+});
+
+describe('asking again', () => {
+    const busyNow: GuideEvent = { type: 'stopped', reason: 'busy' };
+
+    it('waits for its own cancelled question to clear', async () => {
+        const { conversation, asked, log } = setup(
+            [{ type: 'text', delta: 'Slow' }],
+            [busyNow],
+            [busyNow],
+            [{ type: 'text', delta: 'Here.' }, { type: 'done' }],
+        );
+        const first = conversation.ask('one');
+        await Promise.all([first, conversation.ask('two')]);
+        expect(asked).toHaveLength(4);
+        expect(log.at(-2)).toBe('text Here.');
+    });
+
+    it('does not keep trying when someone else is in the way', async () => {
+        const { conversation, asked, log } = setup([busyNow]);
+        await conversation.ask('one');
+        expect(asked).toHaveLength(1);
+        expect(log.at(-1)).toBe(`finish ${STOP_WORDS.busy}`);
+    });
+
+    it('answers the examples itself while Claude is out of reach, and goes back after', async () => {
+        const { conversation, asked, log } = setup(
+            [{ type: 'stopped', reason: 'unavailable' }],
+            [{ type: 'done' }],
+        );
+        await conversation.ask('one');
+        await conversation.example('ride', 'What should I ride?');
+        expect(log.at(-1)).toMatch(/^plain /);
+        await conversation.ask('two');
+        await conversation.example('ride', 'What should I ride?');
+        expect(asked).toHaveLength(3);
+    });
+
+    it('flies to the same ride again', async () => {
+        const fly: GuideEvent = { type: 'scene', action: { kind: 'fly', ride: 'a' } };
+        const { conversation, store } = setup([fly], [fly]);
+        await conversation.ask('one');
+        const { flights } = store.get();
+        await conversation.ask('two');
+        expect(store.get().flights).toBe(flights + 1);
     });
 });

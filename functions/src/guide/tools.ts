@@ -9,7 +9,14 @@ import {
 } from '../../../shared/contract';
 import type { SceneAction } from '../../../shared/guide';
 import { parkNow, type RideLook } from '../../../shared/park-now';
-import { calendarDay, clockAt, isWait, laterToday } from '../../../shared/ride-rows';
+import {
+    calendarDay,
+    clockAt,
+    isWait,
+    laterToday,
+    parkDay,
+    STALE_MS,
+} from '../../../shared/ride-rows';
 import { RIDES, type Ride } from '../../../shared/rides';
 import type { References } from './references';
 
@@ -99,6 +106,20 @@ function lengthOf(ms: number): string {
     return [hours && `${hours} hr`, (rest || !hours) && `${rest} min`].filter(Boolean).join(' ');
 }
 
+const LATE_MS = 15 * 60_000;
+
+// Every figure that isn't from right now carries its own time, because Claude may not type one.
+function timeWords(at: number, now: number): string {
+    if (calendarDay(at) === calendarDay(now)) return ` at ${clockAt(at)}`;
+    return ` at ${clockAt(at)} ${at < now ? 'yesterday' : 'tomorrow'}`;
+}
+
+const isStale = ({ snapshot, now }: ToolContext) => now - snapshot.updatedAt > STALE_MS;
+
+function needFresh(context: ToolContext): void {
+    if (isStale(context)) throw new ToolFailure('Live data is unavailable at the moment.');
+}
+
 function words(look: RideLook): string {
     switch (look.kind) {
         case 'wait':
@@ -131,13 +152,16 @@ function lookOf(context: ToolContext, at: number): ReadonlyMap<string, RideLook>
 function getWaits(input: z.infer<typeof WHEN>, context: ToolContext): ToolResult {
     const { snapshot, now, references } = context;
     const at = momentOf(input, context);
+    const late = at === now && now - snapshot.updatedAt > LATE_MS && !isStale(context);
+    const from = late ? snapshot.updatedAt : at;
+    const when = from === now ? '' : timeWords(from, now);
     const looks = lookOf(context, at);
     const rides = snapshot.rides.flatMap(({ id, series }) => {
         const ride = RIDES_BY_ID.get(id);
         const look = looks.get(id);
         if (!ride || !look) return [];
-        const ref = references.add(`${ride.name} (${words(look)})`, ride.name);
-        const highest = Math.max(...series.filter(isWait), -1);
+        const ref = references.add(`${ride.name} (${words(look)}${when})`, ride.name);
+        const highest = isStale(context) ? -1 : Math.max(...series.filter(isWait), -1);
         const highText = `${ride.name} (24-hour high ${highest} min)`;
         const high = highest >= 0 && {
             high: highest,
@@ -149,9 +173,9 @@ function getWaits(input: z.infer<typeof WHEN>, context: ToolContext): ToolResult
     const detail =
         at > now
             ? `Checked the forecast for ${clockAt(at)}`
-            : `Checked every wait at ${clockAt(at)}`;
+            : `Checked every wait${timeWords(from, now)}`;
     return {
-        content: JSON.stringify({ time: clockAt(at), parks: PARK_NAMES, rides }),
+        content: JSON.stringify({ time: timeWords(from, now).trim(), parks: PARK_NAMES, rides }),
         step: { tool: 'get_waits', detail },
     };
 }
@@ -164,31 +188,38 @@ interface Breakdown {
 function breakdownsOf({ end }: ParkSnapshot, series: readonly number[]): readonly Breakdown[] {
     const found: Breakdown[] = [];
     let from: number | undefined;
+    let last = 0;
     series.forEach((sample, i) => {
         const at = end - (series.length - 1 - i) * STEP_MS;
-        if (sample === DOWN) from ??= at;
+        if (sample === DOWN) {
+            from ??= at;
+            last = at;
+        }
         // A gap in the readings says nothing about whether the ride came back.
-        if (from === undefined || sample === NOT_OBSERVED) return;
-        if (sample !== DOWN) {
-            found.push({ from, lasted: at - from });
-            from = undefined;
-        } else if (i === series.length - 1) found.push({ from, lasted: at - from + STEP_MS });
+        if (from === undefined || sample === NOT_OBSERVED || sample === DOWN) return;
+        found.push({ from, lasted: at - from });
+        from = undefined;
     });
+    if (from !== undefined) found.push({ from, lasted: last - from + STEP_MS });
     return found;
 }
 
 function getHistory({ ride: name }: { ride: string }, context: ToolContext): ToolResult {
     const { snapshot, now, references } = context;
+    needFresh(context);
     const ride = findRide(name);
     const series = snapshot.rides.find(({ id }) => id === ride.id)?.series ?? [];
     const hours = Array.from({ length: 25 }, (_, i) => now - (24 - i) * HOUR).map((at) => {
         const look = lookOf(context, at).get(ride.id) ?? { id: ride.id, kind: 'unknown' as const };
-        const time = clockAt(at);
-        const ref = references.add(`${ride.name} (${words(look)} at ${time})`, ride.name);
+        const time = timeWords(at, now).trim();
+        const ref = references.add(`${ride.name} (${words(look)} ${time})`, ride.name);
         return { time, status: look.kind, wait: minutesOf(look), ref };
     });
     const breakdowns = breakdownsOf(snapshot, series).map(({ from, lasted }) => ({
-        ref: references.add(`down ${lengthOf(lasted)} from ${clockAt(from)}`, 'down for a while'),
+        ref: references.add(
+            `down ${lengthOf(lasted)} from ${timeWords(from, now).slice(4)}`,
+            'down for a while',
+        ),
     }));
     return {
         content: JSON.stringify({ ride: ride.name, last_24_hours: hours, breakdowns }),
@@ -197,23 +228,31 @@ function getHistory({ ride: name }: { ride: string }, context: ToolContext): Too
 }
 
 function getBreakdowns(_input: unknown, context: ToolContext): ToolResult {
-    const { snapshot, references } = context;
-    const rides = snapshot.rides
-        .map(({ id, series }) => {
-            const all = breakdownsOf(snapshot, series);
-            const total = all.reduce((sum, { lasted }) => sum + lasted, 0);
-            return { ride: RIDES_BY_ID.get(id), times: all.length, total };
-        })
-        .filter(({ times }) => times > 0)
-        .sort((a, b) => b.total - a.total)
-        .flatMap(({ ride, times, total }) => {
-            if (!ride) return [];
-            const ref = references.add(`${ride.name} (down ${lengthOf(total)})`, ride.name);
-            return [{ ref, ride: ride.name, times_down: times }];
-        });
+    needFresh(context);
+    const { snapshot, now, references } = context;
+    const list = (today: boolean) =>
+        snapshot.rides
+            .map(({ id, series }) => {
+                const all = breakdownsOf(snapshot, series).filter(
+                    ({ from }) => (parkDay(from) === parkDay(now)) === today,
+                );
+                const total = all.reduce((sum, { lasted }) => sum + lasted, 0);
+                return { ride: RIDES_BY_ID.get(id), times: all.length, total };
+            })
+            .filter(({ times }) => times > 0)
+            .sort((a, b) => b.total - a.total)
+            .flatMap(({ ride, times, total }) => {
+                if (!ride) return [];
+                const text = `${ride.name} (down ${lengthOf(total)} ${today ? 'today' : 'yesterday'})`;
+                return [{ ref: references.add(text, ride.name), times_down: times }];
+            });
     return {
-        content: JSON.stringify({ covers: 'the last 24 hours', most_downtime_first: rides }),
-        step: { tool: 'get_breakdowns', detail: 'Added up every breakdown in the last 24 hours' },
+        content: JSON.stringify({
+            order: 'most downtime first',
+            today: list(true),
+            before_today: list(false),
+        }),
+        step: { tool: 'get_breakdowns', detail: 'Added up every breakdown today and yesterday' },
     };
 }
 
@@ -258,7 +297,7 @@ function getForecast({ ride }: { ride?: string | undefined }, context: ToolConte
 
 function getShows(_input: unknown, { snapshot, now, references }: ToolContext): ToolResult {
     const shows = snapshot.shows.map(({ name, park, at, kind }) => ({
-        ref: references.add(`${name} at ${clockAt(at)}`, name),
+        ref: references.add(`${name}${timeWords(at, now)}`, name),
         show: name,
         park: PARK_NAMES[park],
         kind,
@@ -347,7 +386,7 @@ export const TOOLS = [
     ),
     tool(
         'get_breakdowns',
-        'Rides that broke down in the last 24 hours, most downtime first.',
+        'Rides that broke down today, and separately before today, within the last 24 hours.',
         z.object({}),
         getBreakdowns,
     ),

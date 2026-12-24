@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { costOf, GUIDE_MODEL, LIMITS, TOPIC_MODEL } from './limits';
 import { GUIDE_RULES, TOPIC_RULES } from './prompt';
+import { UnknownReference } from './references';
 import { TOOLS } from './tools';
 
 export type Message = Anthropic.MessageParam;
@@ -48,18 +49,30 @@ const TOOL_LIST = TOOLS.map(({ name, description, schema }) => ({
 
 // About three characters a token is a cautious guess, so the real count comes in under it.
 export const tokensIn = (value: unknown): number => Math.ceil(JSON.stringify(value).length / 3);
-export const FIXED_TOKENS = tokensIn([GUIDE_RULES, TOOL_LIST]);
+// The API adds its own short instructions on using tools, which are billed too.
+const HIDDEN_TOKENS = 300;
+export const FIXED_TOKENS = tokensIn([GUIDE_RULES, TOOL_LIST]) + HIDDEN_TOKENS;
 
 // A refused request costs nothing, but one that broke off part way may have been billed.
 function failure(err: unknown, most: number): ModelFailure {
     const refused = err instanceof Anthropic.APIError && typeof err.status === 'number';
+    // The SDK wraps errors thrown while it hands over text.
+    const cause = err instanceof Error ? (err.cause ?? err) : err;
+    if (cause instanceof UnknownReference) {
+        return new ModelFailure(most, 'unknown reference', { cause: err });
+    }
     const reason = refused ? `${err.status} ${err.type ?? ''}`.trim() : 'connection';
     return new ModelFailure(refused ? 0 : most, reason, { cause: err });
 }
 
-export function createModel(apiKey: string): Model {
+export function createModel(apiKey: string, fetcher?: typeof fetch): Model {
     // The SDK's own retries could bill one round twice.
-    const client = new Anthropic({ apiKey, maxRetries: 0, timeout: LIMITS.answerMs });
+    const client = new Anthropic({
+        apiKey,
+        maxRetries: 0,
+        timeout: LIMITS.answerMs,
+        fetch: fetcher,
+    });
     return {
         async topic(question, previous, signal) {
             const content = JSON.stringify({ previous_question: previous ?? null, question });

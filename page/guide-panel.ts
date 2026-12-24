@@ -91,6 +91,7 @@ export function showGuide(store: Store<AppState>): { stop(): void } {
         store,
         addEntry: (question) => addEntry(log, said, question),
         ask: (question, stop) => ask(question, stop, () => getToken(stop)),
+        pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         setBusy(busy) {
             send.textContent = busy ? 'Stop' : 'Ask';
             send.dataset.busy = busy ? 'yes' : '';

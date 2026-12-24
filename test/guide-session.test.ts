@@ -8,23 +8,24 @@ const HALF_HOUR = 30 * 60_000;
 
 describe('sessions', () => {
     it('reads back what it issued, for half an hour', () => {
-        const cookie = issue('abc', NOW, SECRET);
-        expect(readSession(cookie, NOW + HALF_HOUR - 1, SECRET)).toBe('abc');
-        expect(readSession(cookie, NOW + HALF_HOUR, SECRET)).toBeNull();
+        const cookie = issue('abc', 'v', NOW, SECRET);
+        expect(readSession(cookie, 'v', NOW + HALF_HOUR - 1, SECRET)).toBe('abc');
+        expect(readSession(cookie, 'v', NOW + HALF_HOUR, SECRET)).toBeNull();
     });
 
     it('refuses anything changed or made up', () => {
-        const cookie = issue('abc', NOW, SECRET);
+        const cookie = issue('abc', 'v', NOW, SECRET);
         const [, expires, signature] = cookie.split('.');
         const forged = [
             `abd.${expires}.${signature}`,
             `abc.${Number(expires) + 1}.${signature}`,
-            issue('abc', NOW, 'another secret'),
+            issue('abc', 'v', NOW, 'another secret'),
+            issue('abc', 'someone else', NOW, SECRET),
             `abc.${expires}.`,
             'abc',
             '',
         ];
-        expect(forged.map((value) => readSession(value, NOW, SECRET))).toEqual(
+        expect(forged.map((value) => readSession(value, 'v', NOW, SECRET))).toEqual(
             forged.map(() => null),
         );
     });
