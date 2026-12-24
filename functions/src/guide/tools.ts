@@ -181,37 +181,32 @@ function getWaits(input: z.infer<typeof WHEN>, context: ToolContext): ToolResult
 }
 
 interface Breakdown {
-    readonly from: number;
-    readonly lasted: number;
+    // When each reading found the ride down, five minutes apart.
+    readonly seen: readonly number[];
+    // Whether readings are missing, so it may have been down for longer.
+    readonly unsure: boolean;
 }
 
 function breakdownsOf({ end }: ParkSnapshot, series: readonly number[]): readonly Breakdown[] {
     const found: Breakdown[] = [];
-    let from: number | undefined;
-    let last = 0;
+    let seen: number[] = [];
+    let unsure = false;
+    const finish = () => {
+        if (seen.length > 0) found.push({ seen, unsure });
+        seen = [];
+        unsure = false;
+    };
     series.forEach((sample, i) => {
-        const at = end - (series.length - 1 - i) * STEP_MS;
-        if (sample === DOWN) {
-            from ??= at;
-            last = at;
-        }
-        // A gap in the readings says nothing about whether the ride came back.
-        if (from === undefined || sample === NOT_OBSERVED || sample === DOWN) return;
-        found.push({ from, lasted: at - from });
-        from = undefined;
+        if (sample === DOWN) seen.push(end - (series.length - 1 - i) * STEP_MS);
+        else if (sample === NOT_OBSERVED) unsure ||= seen.length > 0;
+        else finish();
     });
-    if (from !== undefined) found.push({ from, lasted: last - from + STEP_MS });
+    finish();
     return found;
 }
 
-// How much of a breakdown fell in one park day, which starts at 4 am.
-function timeWithin({ from, lasted }: Breakdown, isDay: (at: number) => boolean): number {
-    const steps = Array.from(
-        { length: Math.round(lasted / STEP_MS) },
-        (_, i) => from + i * STEP_MS,
-    );
-    return steps.filter(isDay).length * STEP_MS;
-}
+const downFor = (steps: number, unsure: boolean): string =>
+    `down ${unsure ? 'at least ' : ''}${lengthOf(steps * STEP_MS)}`;
 
 function getHistory({ ride: name }: { ride: string }, context: ToolContext): ToolResult {
     const { snapshot, now, references } = context;
@@ -224,9 +219,9 @@ function getHistory({ ride: name }: { ride: string }, context: ToolContext): Too
         const ref = references.add(`${ride.name} (${words(look)} ${time})`, ride.name);
         return { time, status: look.kind, wait: minutesOf(look), ref };
     });
-    const breakdowns = breakdownsOf(snapshot, series).map(({ from, lasted }) => ({
+    const breakdowns = breakdownsOf(snapshot, series).map(({ seen, unsure }) => ({
         ref: references.add(
-            `down ${lengthOf(lasted)} from ${timeWords(from, now).slice(4)}`,
+            `${downFor(seen.length, unsure)} from ${timeWords(seen[0] ?? now, now).slice(4)}`,
             'down for a while',
         ),
     }));
@@ -244,16 +239,17 @@ function getBreakdowns(_input: unknown, context: ToolContext): ToolResult {
         return snapshot.rides
             .map(({ id, series }) => {
                 const all = breakdownsOf(snapshot, series)
-                    .map((down) => timeWithin(down, isDay))
-                    .filter((lasted) => lasted > 0);
-                const total = all.reduce((sum, lasted) => sum + lasted, 0);
-                return { ride: RIDES_BY_ID.get(id), times: all.length, total };
+                    .map(({ seen, unsure }) => ({ steps: seen.filter(isDay).length, unsure }))
+                    .filter(({ steps }) => steps > 0);
+                const total = all.reduce((sum, { steps }) => sum + steps, 0);
+                const unsure = all.some((down) => down.unsure);
+                return { ride: RIDES_BY_ID.get(id), times: all.length, total, unsure };
             })
             .filter(({ times }) => times > 0)
             .sort((a, b) => b.total - a.total)
-            .flatMap(({ ride, times, total }) => {
+            .flatMap(({ ride, times, total, unsure }) => {
                 if (!ride) return [];
-                const text = `${ride.name} (down ${lengthOf(total)} ${today ? 'today' : 'yesterday'})`;
+                const text = `${ride.name} (${downFor(total, unsure)} ${today ? 'today' : 'yesterday'})`;
                 return [{ ref: references.add(text, ride.name), times_down: times }];
             });
     };
@@ -307,7 +303,10 @@ function getForecast({ ride }: { ride?: string | undefined }, context: ToolConte
 }
 
 function getShows(_input: unknown, { snapshot, now, references }: ToolContext): ToolResult {
-    const shows = snapshot.shows.map(({ name, park, at, kind }) => ({
+    const days = [now - 24 * HOUR, now, now + 24 * HOUR].map(calendarDay);
+    // Shows are kept for two days, but only these three days have a name.
+    const near = snapshot.shows.filter(({ at }) => days.includes(calendarDay(at)));
+    const shows = near.map(({ name, park, at, kind }) => ({
         ref: references.add(`${name}${timeWords(at, now)}`, name),
         show: name,
         park: PARK_NAMES[park],

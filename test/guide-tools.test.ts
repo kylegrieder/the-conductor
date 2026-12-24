@@ -167,6 +167,33 @@ describe('figures from another time', () => {
             i === 288 ? -4 : i > 249 ? DOWN : 20,
         );
         const cut = makeSnapshot({ rides: [{ id: pooh, series: gap }] });
-        expect(using('get_breakdowns', {}, { snapshot: cut }).text).toMatch(/down 3 hr 10 min/);
+        expect(using('get_breakdowns', {}, { snapshot: cut }).text).toMatch(
+            /down at least 3 hr 10 min/,
+        );
+    });
+
+    it('never count unobserved time as part of a breakdown', () => {
+        const unseen = Array.from({ length: SAMPLES }, (_, i) =>
+            i === 200 ? DOWN : i > 200 && i < 213 ? -4 : 20,
+        );
+        const cut = makeSnapshot({ rides: [{ id: pooh, series: unseen }] });
+        expect(using('get_breakdowns', {}, { snapshot: cut }).text).toContain(
+            '(down at least 5 min today)',
+        );
+        const { text } = using('get_ride_history', { ride: 'Winnie the Pooh' }, { snapshot: cut });
+        expect(text).toContain('down at least 5 min from');
+    });
+
+    it('leave out shows from before yesterday, which would be called yesterday', () => {
+        const at = (hours: number) => ({
+            name: `Show ${hours}`,
+            park: 'dl' as const,
+            at: NOW - hours * HOUR,
+            kind: 'show' as const,
+        });
+        const shows = makeSnapshot({ shows: [at(47), at(20)] });
+        const { text } = using('get_showtimes', {}, { snapshot: shows });
+        expect(text).toContain('Show 20');
+        expect(text).not.toContain('Show 47');
     });
 });
