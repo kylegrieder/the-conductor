@@ -1,4 +1,4 @@
-import type { Flat, GreenKind, Landmark, ResortMap } from '../page/map/types';
+import type { BuildingStyle, Flat, GreenKind, Landmark, ResortMap } from '../page/map/types';
 import { contains, points } from '../page/scene/outline';
 import {
     area,
@@ -13,6 +13,7 @@ import {
     type GeoPoint,
     type Point,
 } from './map-geometry';
+import { PROP_WAYS } from './prop-ways';
 
 export interface OsmElement {
     readonly type: 'node' | 'way' | 'relation';
@@ -51,7 +52,8 @@ const SAMPLES = 24;
 
 const isPoint = (point: GeoPoint | null): point is GeoPoint => point !== null;
 const isFlat = (outline: Flat | null): outline is Flat => outline !== null;
-const isBuilding = ({ tags }: Way) => Boolean(tags.building || tags['building:part']);
+const isBuilding = ({ id, tags }: Way) =>
+    Boolean(tags.building || tags['building:part']) && !PROP_WAYS.has(id);
 
 function inResort(points: readonly Point[]): boolean {
     const x = points.reduce((sum, point) => sum + point[0], 0) / points.length;
@@ -104,14 +106,38 @@ function buildingHeight(tags: Way['tags'], footprint: number): number {
     return round1(Math.max(mapped || Math.min(11, 4 + Math.sqrt(footprint) * 1.2), 2.8) / 10);
 }
 
+// Named rocks and ruins that carry a building tag, so they get no doors or windows.
+const STONE = /^(Monstro|Castle Rock|Radiator Cap)$/;
+
+function styleOf({ building, name = '', ...tags }: Way['tags']): BuildingStyle | undefined {
+    if (tags.natural || building === 'ruins' || STONE.test(name)) return 'stone';
+    const covers = [building, tags['building:part']].some((part) => part === 'roof');
+    if (covers || building === 'bridge' || tags.man_made === 'bridge') return 'canopy';
+    return tags.man_made || /Marque/.test(name) ? 'plain' : undefined;
+}
+
 function findBuildings(ways: readonly Way[]): ResortMap['buildings'] {
     return ways
         .filter((way) => isBuilding(way) && way.closed && !landmarkOf(way))
         .flatMap((way) => {
             const outline = outlineOf(way, 0.07, 0.12);
             const footprint = area(simplify(way.points.slice(0, -1), 0.07));
-            return outline ? [{ height: buildingHeight(way.tags, footprint), outline }] : [];
+            const style = styleOf(way.tags);
+            const height = buildingHeight(way.tags, footprint);
+            return outline ? [{ height, outline, ...(style && { style }) }] : [];
         });
+}
+
+function findProps(ways: readonly Way[]): ResortMap['props'] {
+    const buildings = findBuildings(ways);
+    return ways.flatMap(({ id, points: corners }) => {
+        const prop = PROP_WAYS.get(id);
+        if (!prop) return [];
+        const { x, z } = bounds(corners);
+        const beneath = buildings.filter((building) => isInside(building, [x, z]));
+        const base = Math.max(0, ...beneath.map(({ height }) => height));
+        return [{ ...prop, x: round1(x), z: round1(z), base }];
+    });
 }
 
 function rings(members: OsmElement['members'], role: string): readonly (readonly Point[])[] {
@@ -267,6 +293,7 @@ export function buildMap(elements: readonly OsmElement[], places: RidePlaces): R
     return {
         version: 1,
         buildings: withoutOverlaps(findBuildings(ways), findGroupedBuildings(elements, ways)),
+        props: findProps(ways),
         water: findWater(elements, ways),
         paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),
         plazas: areas(({ highway }) => highway === 'pedestrian', 0.09, 0.3),

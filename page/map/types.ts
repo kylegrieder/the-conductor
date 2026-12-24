@@ -1,6 +1,18 @@
 export type Flat = readonly number[];
 
 export type Landmark = 'matterhorn' | 'space' | 'butte' | 'grizzly' | 'guardians' | 'castle';
+export type BuildingStyle = 'timber' | 'canopy' | 'plain' | 'stone';
+export type PropKind =
+    | 'falcon'
+    | 'xwing'
+    | 'tie'
+    | 'quinjet'
+    | 'plane'
+    | 'rocket'
+    | 'boat'
+    | 'observatron'
+    | 'watertower'
+    | 'greattree';
 export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 
 // Every length is in units of 10 m, with x east and z south, and outlines are x, z, x, z.
@@ -10,7 +22,14 @@ export interface ResortMap {
         readonly height: number;
         readonly outline: Flat;
         readonly holes?: readonly Flat[];
-        readonly style?: 'timber';
+        readonly style?: BuildingStyle;
+    }[];
+    readonly props: readonly {
+        readonly kind: PropKind;
+        readonly x: number;
+        readonly z: number;
+        readonly turn: number;
+        readonly base: number;
     }[];
     readonly water: readonly { readonly outline: Flat; readonly holes: readonly Flat[] }[];
     readonly paths: readonly Flat[];

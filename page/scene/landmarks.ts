@@ -6,8 +6,6 @@ import {
     CylinderGeometry,
     Float32BufferAttribute,
     Group,
-    SphereGeometry,
-    TorusGeometry,
     type BufferGeometry,
     type Object3D,
 } from 'three';
@@ -15,7 +13,9 @@ import {
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import type { Uniforms } from './materials';
+import { createPalARound } from './pal-a-round';
 import { createPieces, type Put } from './pieces';
+import { createProps } from './props';
 
 const FULL_TURN = Math.PI * 2;
 const BIG_THUNDER = [
@@ -178,33 +178,6 @@ function addGuardiansTower(put: Put): void {
     }
 }
 
-function createWheel(uniforms: Uniforms): Object3D {
-    const pieces = createPieces();
-    const put = pieces.group(0, 0);
-    put(new TorusGeometry(2.5, 0.07, 8, 64), '#e2483a', [0, 0, 0]);
-    put(new TorusGeometry(1.5, 0.045, 6, 48), '#e2483a', [0, 0, 0]);
-    around(12, (angle, i) => {
-        const [x, y] = [Math.cos(angle), Math.sin(angle)];
-        put(new BoxGeometry(0.045, 2.5, 0.045), '#f0f0ea', [x * 1.25, y * 1.25, 0], (spoke) => {
-            spoke.rotation.z = angle - Math.PI / 2;
-        });
-        const cabin = ['#f0b83a', '#3f8fc4', '#e2483a'][i % 3] ?? '#f0b83a';
-        put(new SphereGeometry(0.23, 12, 8), cabin, [x * 2.5, y * 2.5, 0]);
-    });
-    return pieces.build(uniforms);
-}
-
-function createWheelStand(uniforms: Uniforms): Object3D {
-    const pieces = createPieces();
-    const put = pieces.group(0, 0);
-    for (const side of [-1, 1]) {
-        put(new BoxGeometry(0.12, 3.3, 0.12), '#f0f0ea', [side * 0.75, -1.4, 0.3], (leg) => {
-            leg.rotation.z = side * 0.48;
-        });
-    }
-    return pieces.build(uniforms);
-}
-
 export function placeOf(map: ResortMap, name: string): { readonly x: number; readonly z: number } {
     const ride = RIDES.find((known) => known.name === name);
     const place = map.rides.find(({ id }) => id === ride?.id);
@@ -231,17 +204,14 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     addGuardiansTower(pieces.group(guardians[0], guardians[1]));
 
     const solid = pieces.build(uniforms);
-    const wheel = createWheel(uniforms);
-    const pier = new Group().add(wheel, createWheelStand(uniforms));
+    const { object: pier, move } = createPalARound(uniforms);
     const { x, z } = placeOf(map, 'Pixar Pal-A-Round');
     pier.position.set(x, 2.85, z);
     // The mapped wheel runs from north-west to south-east.
     pier.rotation.y = -0.7;
     return {
-        object: new Group().add(solid, pier),
+        object: new Group().add(solid, pier, createProps(map, uniforms)),
         solid,
-        move: (seconds) => {
-            wheel.rotation.z = seconds * 0.12;
-        },
+        move,
     };
 }

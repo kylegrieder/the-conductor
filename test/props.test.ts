@@ -1,0 +1,57 @@
+import { Box3, Mesh, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+
+import type { PropKind, ResortMap } from '../page/map/types';
+import { HEIGHT_SCALE } from '../page/scene/building-mesh';
+import { createUniforms } from '../page/scene/materials';
+import { contains, ring } from '../page/scene/outline';
+import { createProps } from '../page/scene/props';
+import { RESORT } from './map-fixture';
+
+type Prop = ResortMap['props'][number];
+const KINDS: readonly PropKind[] = [
+    'falcon',
+    'xwing',
+    'tie',
+    'quinjet',
+    'plane',
+    'rocket',
+    'boat',
+    'observatron',
+    'watertower',
+    'greattree',
+];
+const build = (prop: Partial<Prop>): Mesh =>
+    createProps(
+        { ...RESORT, props: [{ kind: 'falcon', x: 0, z: 0, turn: 0, base: 0, ...prop }] },
+        createUniforms(),
+    );
+
+describe('createProps', () => {
+    it.each(KINDS)('stands a %s on its base', (kind) => {
+        const box = new Box3().setFromObject(build({ kind, x: 5, z: -7, base: 2 }));
+        expect(box.min.y).toBeGreaterThanOrEqual(2 * HEIGHT_SCALE - 0.01);
+        expect(box.min.y).toBeLessThan(2 * HEIGHT_SCALE + 0.3);
+        const middle = box.getCenter(new Vector3());
+        expect(Math.hypot(middle.x - 5, middle.z + 7)).toBeLessThan(0.6);
+        expect(box.getSize(new Vector3()).length()).toBeLessThan(6);
+    });
+
+    it('turns the falcon so its prongs lead', () => {
+        const ahead = new Box3().setFromObject(build({ turn: 0 }));
+        expect(ahead.max.z).toBeGreaterThan(-ahead.min.z + 0.3);
+        const east = new Box3().setFromObject(build({ turn: Math.PI / 2 }));
+        expect(east.max.x).toBeGreaterThan(-east.min.x + 0.3);
+    });
+});
+
+describe('the resort', () => {
+    it('has the ships of Galaxy’s Edge, with no building in their place', () => {
+        const ships = RESORT.props.filter(({ kind }) => ['falcon', 'xwing', 'tie'].includes(kind));
+        expect(ships.map(({ kind }) => kind).sort()).toEqual(['falcon', 'tie', 'xwing', 'xwing']);
+        const covered = ships.filter(({ x, z }) =>
+            RESORT.buildings.some(({ outline }) => contains(ring(outline), x, z)),
+        );
+        expect(covered).toEqual([]);
+    });
+});

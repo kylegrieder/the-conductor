@@ -1,6 +1,6 @@
 import { Color, Vector2 } from 'three';
 
-import type { ResortMap } from '../map/types';
+import type { BuildingStyle, ResortMap } from '../map/types';
 import { ring, ringArea, ringCentre, triangles, type Ring } from './outline';
 import { between, pick, type Random } from './random';
 import { createTriangleList, type Mesh3, type TriangleList, type WallPoint } from './triangle-list';
@@ -15,6 +15,11 @@ const TIMBER: { readonly walls: Palette; readonly roofs: Palette } = {
     walls: ['#75563d'],
     roofs: ['#4f6350'],
 };
+
+const STONE: Palette = ['#a08e78', '#94836e', '#ab9a82'];
+const CANOPY_POSTS: Palette = ['#8a7a68'];
+// The share of a canopy's height that is open underneath.
+const OPEN_BELOW = 0.74;
 
 const WALLS: Readonly<Record<Zone, Palette>> = {
     fantasy: ['#d9c3a6', '#c7afa0', '#e3d3bd', '#b99fa8'],
@@ -109,6 +114,7 @@ function addLid(
 }
 
 interface Walls {
+    readonly from?: number;
     readonly height: number;
     readonly colour: Color;
     readonly seed: number;
@@ -121,7 +127,7 @@ function mayHaveWindows(corners: Ring, height: number): boolean {
 }
 
 function addWalls(list: TriangleList, corners: Ring, walls: Walls): void {
-    const { height, colour, seed } = walls;
+    const { from = 0, height, colour, seed } = walls;
     let along = 0;
     corners.forEach((a, i) => {
         const b = corners[(i + 1) % corners.length] ?? a;
@@ -131,12 +137,22 @@ function addWalls(list: TriangleList, corners: Ring, walls: Walls): void {
         const end: WallPoint = [along + length, windows, seed];
         along += length;
         const [low, high] = [
-            [a.x, 0, a.y],
+            [a.x, from, a.y],
             [b.x, height, b.y],
         ] as const;
-        list.add([low, [b.x, 0, b.y], high], colour, [start, end, end]);
+        list.add([low, [b.x, from, b.y], high], colour, [start, end, end]);
         list.add([low, high, [a.x, height, a.y]], colour, [start, end, start]);
     });
+}
+
+function addPosts(list: TriangleList, corners: Ring, height: number, colour: Color): void {
+    const centre = ringCentre(corners);
+    const every = Math.ceil(corners.length / 6);
+    for (const corner of corners.filter((_, i) => i % every === 0)) {
+        const { x, y } = corner.clone().lerp(centre, 0.12);
+        const post = ring([x, y, x + 0.05, y, x + 0.05, y + 0.05, x, y + 0.05]);
+        addWalls(list, post, { height, colour, seed: 0, windows: false });
+    }
 }
 
 function addRock(list: TriangleList, outline: Ring, random: Random): void {
@@ -165,6 +181,13 @@ function addRock(list: TriangleList, outline: Ring, random: Random): void {
     addLid(list, corners, from, shade(random, colour));
 }
 
+function paletteFor(style: BuildingStyle | undefined, zone: Zone) {
+    if (style === 'timber') return TIMBER;
+    return style === 'stone'
+        ? { walls: STONE, roofs: STONE }
+        : { walls: WALLS[zone], roofs: ROOFS[zone] };
+}
+
 export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
     const list = createTriangleList();
     const zones = createZones(map);
@@ -175,12 +198,15 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
         const size = ringArea(corners);
         const zone = size > TOO_BIG_FOR_THEMING ? 'plain' : zones.zoneAt(centre.x, centre.y);
         const height = building.height * HEIGHT_SCALE;
-        const timber = building.style === 'timber';
-        const colour = shade(random, pick(random, timber ? TIMBER.walls : WALLS[zone]));
-        const roof = shade(random, pick(random, timber ? TIMBER.roofs : ROOFS[zone]));
+        const { style } = building;
+        const palettes = paletteFor(style, zone);
+        const colour = shade(random, pick(random, palettes.walls));
+        const roof = shade(random, pick(random, palettes.roofs));
         const courtyards = (building.holes ?? []).map((hole) => ring(hole).reverse());
-        const windows = timber || mayHaveWindows(corners, height);
-        const walls = { height, colour, seed: random() * 50, windows };
+        const windows = style ? style === 'timber' : mayHaveWindows(corners, height);
+        const from = style === 'canopy' ? height * OPEN_BELOW : 0;
+        const walls = { from, height, colour, seed: random() * 50, windows };
+        if (from > 0) addPosts(list, corners, from, new Color(CANOPY_POSTS[0]));
         [corners, ...courtyards].forEach((edge) => addWalls(list, edge, walls));
         if (courtyards.length > 0 || !hasSlopedRoof(corners)) {
             addLid(list, corners, height, roof, courtyards);

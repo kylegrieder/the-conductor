@@ -40,6 +40,25 @@ describe('buildMap', () => {
         expect(map.buildings).toEqual([{ height: 2, outline: [0, 0, 4, 0, 4, 4, 0, 4] }]);
     });
 
+    it('makes a known ship a model instead of a building, on whatever it stands on', () => {
+        const hangar = way(1, { building: 'yes', height: '10' }, square(-2, -2, 9));
+        const falcon = way(1329137052, { building: 'yes' }, square(0, 0, 2));
+        const { buildings, props } = buildMap([...base, hangar, falcon], {});
+        expect(buildings).toHaveLength(1);
+        expect(props).toEqual([{ kind: 'falcon', x: 1, z: 1, turn: 0.72, base: 1 }]);
+    });
+
+    it.each([
+        [{ building: 'roof' }, 'canopy'],
+        [{ building: 'yes', man_made: 'bridge' }, 'canopy'],
+        [{ building: 'yes', man_made: 'tower' }, 'plain'],
+        [{ building: 'yes', natural: 'bare_rock' }, 'stone'],
+        [{ building: 'yes' }, undefined],
+    ])('draws %o as %s', (tags, style) => {
+        const { buildings } = buildMap([...base, way(1, tags, square(0, 0, 2))], {});
+        expect(buildings.map((building) => building.style)).toEqual([style]);
+    });
+
     it('keeps a building mapped as a group of outlines, courtyard and all', () => {
         const hotel: OsmElement = {
             type: 'relation',

@@ -4,6 +4,7 @@ import {
     Matrix4,
     Mesh,
     Object3D,
+    Vector3,
     type BufferGeometry,
     type ColorRepresentation,
 } from 'three';
@@ -30,8 +31,11 @@ function coloured(geometry: BufferGeometry, colour: ColorRepresentation): Buffer
 export function createPieces() {
     const geometries: BufferGeometry[] = [];
     return {
-        group(x: number, z: number, scale = 1): Put {
-            const place = new Matrix4().makeScale(scale, scale, scale).setPosition(x, 0, z);
+        group(x: number, z: number, scale = 1, { turn = 0, base = 0 } = {}): Put {
+            const place = new Matrix4()
+                .makeRotationY(turn)
+                .scale(new Vector3(scale, scale, scale))
+                .setPosition(x, base, z);
             return (source, colour, at, adjust) => {
                 const piece = new Object3D();
                 piece.position.set(...at);

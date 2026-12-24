@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { labelLimit, labelPriority, placeLabels, type LabelBox } from '../page/scene/labels';
+import {
+    labelLimit,
+    labelPriority,
+    openParks,
+    placeLabels,
+    type LabelBox,
+} from '../page/scene/labels';
+import { RIDES } from '../shared/rides';
 
 const SCREEN = { width: 1000, height: 800 };
 const box = (id: string, x: number, y: number, priority: number): LabelBox => ({
@@ -54,9 +61,29 @@ describe('labelPriority', () => {
         expect(down).toBeGreaterThan(labelPriority({ id: 'a', kind: 'wait', minutes: 35 }) ?? 0);
     });
 
-    it('leaves closed and unknown rides without a label', () => {
-        expect(labelPriority({ id: 'a', kind: 'closed' })).toBeNull();
+    it('names a closed ride last, and only while its park is open', () => {
+        const closed = { id: 'a', kind: 'closed' } as const;
+        expect(labelPriority(closed, true)).toBeLessThan(
+            labelPriority({ id: 'a', kind: 'open' }) ?? 0,
+        );
+        expect(labelPriority(closed, false)).toBeNull();
+    });
+
+    it('leaves unknown rides without a label', () => {
         expect(labelPriority({ id: 'a', kind: 'unknown' })).toBeNull();
+    });
+});
+
+describe('openParks', () => {
+    it('counts a park as open while any of its rides runs', () => {
+        const [first, second] = RIDES.filter(({ park }) => park === 'dl');
+        const other = RIDES.find(({ park }) => park === 'dca');
+        const looks = [
+            { id: first?.id ?? '', kind: 'closed' },
+            { id: second?.id ?? '', kind: 'open' },
+            { id: other?.id ?? '', kind: 'closed' },
+        ] as const;
+        expect([...openParks(looks)]).toEqual(['dl']);
     });
 });
 
