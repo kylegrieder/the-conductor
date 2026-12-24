@@ -74,6 +74,8 @@ export interface Governor {
     // While this is true nothing should be drawn, so the frames show the speed of the screen alone.
     timing(): boolean;
     restart(): void;
+    // Lines cost more than solid shapes, which says nothing about how the park itself runs.
+    pause(paused: boolean): void;
 }
 
 const ascending = (times: readonly number[]) => times.toSorted((a, b) => a - b);
@@ -112,6 +114,7 @@ export function createGovernor(start: Level, phone: boolean): Governor {
     let settling = SETTLING_MS;
     let slowBefore = false;
     let pausedBefore = false;
+    let paused = false;
 
     function restart(): void {
         recent.clear();
@@ -146,9 +149,13 @@ export function createGovernor(start: Level, phone: boolean): Governor {
         level: () => level,
         timing,
         restart,
+        pause(next) {
+            paused = next;
+            restart();
+        },
         frame(ms) {
             if (timing()) screen.push(ms);
-            else judge(ms);
+            else if (!paused) judge(ms);
             return level;
         },
     };
@@ -158,5 +165,11 @@ export function governorFor(search: string, phone: boolean): Governor {
     const wanted = new URLSearchParams(search).get('quality');
     const fixed = (['high', 'medium', 'low', 'lowest'] as const).find((level) => level === wanted);
     if (!fixed) return createGovernor(phone ? 'medium' : 'high', phone);
-    return { level: () => fixed, frame: () => fixed, timing: () => false, restart: () => {} };
+    return {
+        level: () => fixed,
+        frame: () => fixed,
+        timing: () => false,
+        restart: () => {},
+        pause: () => {},
+    };
 }

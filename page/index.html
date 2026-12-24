@@ -73,8 +73,9 @@
                 <h3>How it works</h3>
                 <ol>
                     <li>
-                        <strong>Collect.</strong> Every five minutes a cloud function reads each
-                        ride's wait and the weather, and checks the shape of every answer.
+                        <strong>Collect.</strong> Every five minutes a cloud function reads every
+                        ride's wait, and checks the shape of each answer. The weather follows every
+                        fifteen.
                     </li>
                     <li>
                         <strong>Keep.</strong> It stores the last 24 hours, and fills gaps after an
@@ -90,8 +91,8 @@
                         slower devices.
                     </li>
                     <li id="hood-ask" hidden>
-                        <strong>Ask.</strong> Claude picks tools that read the same data. It never
-                        types a wait: the server fills in the ride and number.
+                        <strong>Ask.</strong> Claude picks tools that read the same data. It is told
+                        never to type a wait, and the server fills in the ride and number.
                     </li>
                 </ol>
                 <p>

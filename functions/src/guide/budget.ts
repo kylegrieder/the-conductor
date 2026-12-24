@@ -30,8 +30,12 @@ const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Ange
 export const dayOf = (now: number): string => dayFormat.format(now);
 
 export function usedToday(spending: Spending | undefined, now: number): number {
-    if (spending?.day !== dayOf(now)) return 0;
-    return Math.min(spending.daySpent / LIMITS.siteDay, 1);
+    const day = dayOf(now);
+    const inMonth = spending?.month === day.slice(0, 7);
+    if (inMonth && spending.monthSpent > LIMITS.siteMonth - LIMITS.reserved) return 1;
+    if (spending?.day !== day) return 0;
+    // Questions stop once the most that one could cost no longer fits.
+    return Math.min(spending.daySpent / (LIMITS.siteDay - LIMITS.reserved), 1);
 }
 
 // Turns the page on a new day or month, and charges questions whose server never reported back.

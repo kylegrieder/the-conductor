@@ -57,6 +57,9 @@ describe('the Under the hood button', () => {
         const flown = { ...state, park: 'dl', ride: 'a', route: ['a', 'b'], panel: 'ask' } as const;
         const open = { ...flown, ...press(flown, 'hood') };
         expect(open).toMatchObject({ panel: 'hood', park: undefined, ride: undefined, route: [] });
+        expect(press({ ...open, intro: 'opening' }, 'hood')).toEqual({ panel: undefined });
+        expect(press({ ...flown, intro: 'opening' }, 'hood')).toMatchObject({ intro: 'none' });
+        expect(press(open, 'intro')).toMatchObject({ intro: 'card', panel: undefined });
         expect(press(open, 'hood')).toMatchObject({ panel: undefined });
         expect(press(open, 'ask')).toMatchObject({ panel: 'ask' });
     });

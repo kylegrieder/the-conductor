@@ -18,6 +18,16 @@ import { isHuman } from './turnstile';
 const Settings = z.object({ open: z.literal(true), siteKey: z.string().min(1) });
 const REMEMBER_MS = 30_000;
 
+async function shareUsed(records: Records): Promise<Pick<GuideStatus, 'usedToday'>> {
+    try {
+        return { usedToday: usedToday(await records.spending(), Date.now()) };
+    } catch (err) {
+        // Only a figure to show, so it must not stop the guide from opening.
+        log('warn', 'guide.spending_unread', { error: String(err) });
+        return {};
+    }
+}
+
 // Closed unless the settings document says otherwise, so it can be shut without a deploy.
 function createStatus(db: Firestore, records: Records): () => Promise<GuideStatus> {
     let held: { readonly at: number; readonly status: GuideStatus } | undefined;
@@ -25,7 +35,7 @@ function createStatus(db: Firestore, records: Records): () => Promise<GuideStatu
         if (held && Date.now() - held.at < REMEMBER_MS) return held.status;
         const found = Settings.safeParse((await db.doc('guide/settings').get()).data());
         const status: GuideStatus = found.success
-            ? { ...found.data, usedToday: usedToday(await records.spending(), Date.now()) }
+            ? { ...found.data, ...(await shareUsed(records)) }
             : { open: false };
         held = { at: Date.now(), status };
         return held.status;

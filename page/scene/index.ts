@@ -209,9 +209,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const elapsed = Math.max(at - before, 0);
         const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
-        // Lines cost more than solid shapes, which says nothing about how the park itself runs.
-        if (shown.panel !== 'hood') govern(elapsed);
-        else report(elapsed);
+        govern(elapsed);
+        if (shown.panel === 'hood') report(elapsed);
         if (governor.timing() || !stillness.due(at)) return;
         const frame = film.move(step, shown);
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
@@ -257,8 +256,11 @@ export function startPark(options: ParkOptions): { stop(): void } {
         }
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
-            xray.set(state.panel === 'hood');
-            governor.restart();
+            const lines = state.panel === 'hood';
+            xray.set(lines);
+            lighting.setShadows(!lines);
+            governor.pause(lines);
+            meter.reset();
         }
         if (state.panel !== before.panel || state.intro !== before.intro) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
@@ -307,6 +309,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
 
     const loop = createLoop(draw, fail);
     const run = () => {
+        meter.reset();
         governor.restart();
         loop.run(!document.hidden);
     };

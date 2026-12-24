@@ -20,6 +20,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return {
                 ...UNFLOWN,
                 intro: 'card',
+                panel: undefined,
                 park: undefined,
                 film: false,
                 at: undefined,
@@ -32,7 +33,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
         case 'hood':
             return state.panel === 'hood'
                 ? { panel: undefined }
-                : { ...UNFLOWN, panel: 'hood', park: undefined };
+                : { ...UNFLOWN, panel: 'hood', park: undefined, intro: 'none' };
     }
 }
 

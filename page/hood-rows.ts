@@ -28,7 +28,7 @@ export function hoodRows(
     const rows: (readonly [string, string])[] = [
         ['Frames a second', speedOf(figures, calm)],
         ['Draw calls a frame', shown(draws)],
-        ['Triangles in view', shown(triangles)],
+        ['Triangles drawn', shown(triangles)],
         ['Detail level', level ? level.charAt(0).toUpperCase() + level.slice(1) : 'Measuring'],
         ['Age of the waits', ageOf(state)],
     ];

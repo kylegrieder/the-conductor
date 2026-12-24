@@ -54,6 +54,8 @@ function createSun(): DirectionalLight {
 
 export interface Lighting {
     setShadowSize(size: number): void;
+    // Off while the park is drawn as lines, which would cast shadows like wire.
+    setShadows(on: boolean): void;
     update(
         ms: number,
         cloud: number,
@@ -68,6 +70,7 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
     const fog = new Fog('#ffffff', FOG_FROM, FOG_TO);
     const dome = createSkyDome(uniforms);
     const shadowsFrom = new Vector3();
+    let shadows = true;
     scene.fog = fog;
     scene.add(sun, sun.target, fill, dome.object);
     return {
@@ -79,6 +82,10 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             sun.shadow.map = null;
             sun.shadow.needsUpdate = true;
         },
+        setShadows(on) {
+            shadows = on;
+            if (on) sun.shadow.needsUpdate = true;
+        },
         update(ms, cloud, pullBack, hurried) {
             const sky = skyAt(ms);
             const light = lightAt(sky.sun.altitude);
@@ -86,7 +93,8 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             sun.color.copy(colour);
             sun.intensity = strength;
             sun.position.copy(sun.target.position).addScaledVector(direction, 200);
-            if (shadowsFrom.distanceTo(direction) > (hurried ? HURRIED_SHADOW_STEP : SHADOW_STEP)) {
+            const turned = shadowsFrom.distanceTo(direction);
+            if (shadows && turned > (hurried ? HURRIED_SHADOW_STEP : SHADOW_STEP)) {
                 shadowsFrom.copy(direction);
                 sun.shadow.needsUpdate = true;
             }

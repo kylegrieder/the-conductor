@@ -13,7 +13,7 @@ A question passes from the cheapest check to the dearest, so most abuse costs no
 3. A small model decides whether the question is about Disney.
 4. Claude answers with eight tools: five read the park's data, and three move the 3D view.
 
-Claude never types a wait. Tools hand it references such as `{{w3}}`, and the server swaps in the real ride and number, so a figure cannot drift or attach to the wrong ride.
+Claude is told never to type a wait. Tools hand it references such as `{{w3}}`, and the server swaps in the real ride and number, so those figures cannot drift or attach to the wrong ride.
 
 It is closed until the settings document in Firestore opens it. `tools/setup-guide.sh` stores the keys, and `npm run eval` measures the guard and the answers against the real models, which costs money.
 
