@@ -17,6 +17,12 @@ import { googleSignIn } from './sign-in';
 import { isHuman } from './turnstile';
 
 const REMEMBER_MS = 30_000;
+const SITE = 'https://disneyland.kyleg.net';
+
+export interface GuidePlace {
+    readonly project: string;
+    readonly askUrl: string;
+}
 
 async function shareUsed(records: Records): Promise<Pick<GuideStatus, 'usedToday'>> {
     try {
@@ -32,12 +38,13 @@ async function shareUsed(records: Records): Promise<Pick<GuideStatus, 'usedToday
 function createStatus(
     settings: () => Promise<GuideSettings | undefined>,
     records: Records,
+    askUrl: string,
 ): () => Promise<GuideStatus> {
     let held: { readonly at: number; readonly status: GuideStatus } | undefined;
     return async () => {
         if (held && Date.now() - held.at < REMEMBER_MS) return held.status;
         const told = statusOf(await settings());
-        const status = told.open ? { ...told, ...(await shareUsed(records)) } : told;
+        const status = told.open ? { ...told, askUrl, ...(await shareUsed(records)) } : told;
         held = { at: Date.now(), status };
         return held.status;
     };
@@ -58,7 +65,7 @@ function createSignedIn(settings: () => Promise<GuideSettings | undefined>): () 
 
 export function createGuide(
     db: Firestore,
-    project: string,
+    { project, askUrl }: GuidePlace,
     store: Pick<Store, 'snapshot'>,
 ): GuideDeps & { sweep(): Promise<void> } {
     const secret = createSecrets(project);
@@ -70,7 +77,7 @@ export function createGuide(
         return json === null ? null : (JSON.parse(json) as ParkSnapshot);
     };
     return {
-        status: createStatus(settings, records),
+        status: createStatus(settings, records, askUrl),
         sessionSecret: () => secret('guide-session-secret'),
         isHuman: async (token, address) =>
             isHuman(token, address, await secret('guide-turnstile-secret')),
@@ -85,6 +92,7 @@ export function createGuide(
             const outcome = await askGuide(asked, deps, send, left);
             log('info', 'guide.answered', { ...outcome });
         },
+        origins: [SITE, `https://${project}.web.app`, `https://${project}.firebaseapp.com`],
         now: Date.now,
         newId: randomUUID,
         sweep: () => records.sweep(Date.now()),

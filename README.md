@@ -15,6 +15,8 @@ A question passes from the cheapest check to the dearest, so most abuse costs no
 
 Claude is told never to type a wait. Tools hand it references such as `{{w3}}`, and the server swaps in the real ride and number, so those figures cannot drift or attach to the wrong ride.
 
+The page sends questions straight to the function, because Hosting holds a reply back until it is complete, and the answer would arrive all at once. That is another host, so the session travels in a header instead of a cookie.
+
 It is closed until the settings document in Firestore opens it. The server holds no Claude key: it runs as its own Google account and swaps a Google-signed token for a Claude one that lasts ten minutes. `tools/setup-guide.sh` sets that up, and `npm run eval` measures the guard and the answers against the real models, which costs money.
 
 ## How it works

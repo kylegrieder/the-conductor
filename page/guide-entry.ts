@@ -24,7 +24,10 @@ function attribution(): HTMLElement {
 // The log is not live, so a finished answer is read out once through `said`.
 export function addEntry(log: HTMLElement, said: HTMLElement, question: string): Entry {
     const node = element('div', 'ask-entry');
-    const steps = element('ol', 'ask-steps');
+    const steps = element('details', 'ask-steps');
+    const summary = element('summary', '');
+    const list = element('ol', '');
+    steps.append(summary, list);
     const answer = element('p', 'ask-answer');
     steps.hidden = true;
     node.ariaBusy = 'true';
@@ -35,7 +38,10 @@ export function addEntry(log: HTMLElement, said: HTMLElement, question: string):
     follow();
     const finish = (note?: string) => {
         if (note) node.append(element('p', 'ask-note', note));
-        if (!steps.hidden) node.append(attribution());
+        if (!steps.hidden) {
+            summary.textContent = `Steps taken (${list.childElementCount})`;
+            node.append(attribution());
+        }
         node.ariaBusy = 'false';
         said.textContent = [answer.textContent, note].filter(Boolean).join(' ');
         follow();
@@ -44,7 +50,9 @@ export function addEntry(log: HTMLElement, said: HTMLElement, question: string):
         finish,
         step(detail) {
             steps.hidden = false;
-            steps.append(element('li', '', detail));
+            // The newest step stands in for the answer until the words arrive.
+            summary.textContent = detail;
+            list.append(element('li', '', detail));
             follow();
         },
         text(delta) {

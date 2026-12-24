@@ -11,7 +11,7 @@ import type { ParkState } from '../functions/src/park-state';
 import { poll, type Store } from '../functions/src/poll';
 import config from '../firebase.json';
 import { inventedDay } from './invented-day';
-import { localGuide } from './local-guide';
+import { LOCAL_SERVER, localGuide } from './local-guide';
 
 let saved: { state: ParkState; snapshot: ParkSnapshot } | null = null;
 const store: Store = {
@@ -40,11 +40,14 @@ const TYPES: Readonly<Record<string, string>> = {
     '.woff': 'font/woff',
     '.woff2': 'font/woff2',
 };
+const FUNCTIONS = 'https://us-central1-the-conductor-kyleg.cloudfunctions.net';
 // The same headers as production, so a blocked script or font shows up before a deploy.
 const siteHeaders = Object.fromEntries(
     config.hosting.headers
         .filter(({ source }) => source === '**')
-        .flatMap(({ headers }) => headers.map(({ key, value }) => [key, value])),
+        .flatMap(({ headers }) =>
+            headers.map(({ key, value }) => [key, value.replace(FUNCTIONS, LOCAL_SERVER)]),
+        ),
 );
 
 const guide = localGuide(served.snapshot);

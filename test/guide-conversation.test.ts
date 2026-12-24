@@ -113,11 +113,24 @@ describe('the examples', () => {
         },
     );
 
-    it('still go to Claude after a passing problem', async () => {
-        const { conversation, asked } = setup([{ type: 'stopped', reason: 'busy' }]);
+    it.each(['busy', 'unchecked'] as const)('still go to Claude after %s', async (reason) => {
+        const { conversation, asked } = setup([{ type: 'stopped', reason }]);
         await conversation.ask('one');
         await conversation.example('ride', 'What should I ride right now?');
         expect(asked).toHaveLength(2);
+    });
+});
+
+describe('a human check that never passes', () => {
+    it('leaves the examples to the page from the second time', async () => {
+        const unchecked: GuideEvent = { type: 'stopped', reason: 'unchecked' };
+        const { conversation, asked, log } = setup([unchecked], [unchecked]);
+        await conversation.ask('one');
+        await conversation.example('ride', 'What should I ride?');
+        expect(asked).toHaveLength(2);
+        await conversation.example('ride', 'What should I ride?');
+        expect(asked).toHaveLength(2);
+        expect(log.at(-1)).toMatch(/^plain /);
     });
 });
 

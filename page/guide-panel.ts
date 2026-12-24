@@ -1,5 +1,5 @@
 import { LONGEST_QUESTION, type GuideStatus } from '../shared/guide';
-import { ask, loadStatus } from './guide-client';
+import { createAsk, loadStatus } from './guide-client';
 import { createConversation, type Conversation } from './guide-conversation';
 import { addEntry } from './guide-entry';
 import type { Example } from './plain-answers';
@@ -86,11 +86,13 @@ export function showGuide(store: Store<AppState>): { stop(): void } {
     const said = find('#ask-said', HTMLElement);
     const listeners = new AbortController();
     const { signal } = listeners;
-    let getToken = tokenSource({ open: false });
+    const askerFor = (status: GuideStatus) =>
+        createAsk(status.askUrl ?? '/api/ask', tokenSource(status));
+    let ask = askerFor({ open: false });
     const conversation = createConversation({
         store,
         addEntry: (question) => addEntry(log, said, question),
-        ask: (question, stop) => ask(question, stop, () => getToken(stop)),
+        ask: (question, stop) => ask(question, stop),
         pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         setBusy(busy) {
             send.textContent = busy ? 'Stop' : 'Ask';
@@ -109,7 +111,7 @@ export function showGuide(store: Store<AppState>): { stop(): void } {
     show(store.get());
     void loadStatus().then((status) => {
         if (signal.aborted || !status.open) return;
-        getToken = tokenSource(status);
+        ask = askerFor(status);
         opener.hidden = false;
     });
     return {

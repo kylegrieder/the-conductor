@@ -13,16 +13,16 @@ export function issue(id: string, visitor: string, now: number, secret: string):
 
 // Tied to the visitor's address, so one human check cannot be spent as many visitors.
 export function readSession(
-    cookie: string,
+    given: string,
     visitor: string,
     now: number,
     secret: string,
 ): string | null {
-    const [id, expires, signature] = cookie.split('.');
+    const [id, expires, signature] = given.split('.');
     if (!id || !expires || !signature) return null;
     const expected = Buffer.from(sign(`session:${visitor}:${id}.${expires}`, secret));
-    const given = Buffer.from(signature);
-    if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+    const actual = Buffer.from(signature);
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
     return now < Number(expires) ? id : null;
 }
 
