@@ -108,6 +108,127 @@ a:focus-visible {
     outline-offset: 2px;
 }
 
+button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 4px 14px 0;
+    border: 1px solid var(--line);
+    background: rgb(14 23 56 / 88%);
+    color: var(--ink);
+    font: inherit;
+    text-shadow: none;
+    cursor: pointer;
+}
+
+button:hover {
+    border-color: var(--ink);
+}
+
+button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+}
+
+/* Shows that pressing a selected button lets go of it. */
+button[aria-pressed='true']::after {
+    margin: -4px 0 0 7px;
+    content: '\d7' / '';
+    font:
+        700 1.1875rem/1 Arial,
+        sans-serif;
+}
+
+button:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 3px solid var(--amber);
+    outline-offset: 2px;
+}
+
+#controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 18px;
+    pointer-events: auto;
+}
+
+#controls > div {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+#controls span {
+    width: 100%;
+    margin-bottom: 2px;
+    font-size: 0.875rem;
+}
+
+#controls button {
+    margin-left: -1px;
+}
+
+#controls span + button {
+    margin-left: 0;
+    border-radius: 4px 0 0 4px;
+}
+
+#controls button:last-child {
+    border-radius: 0 4px 4px 0;
+}
+
+/* Only an empty space, which the park draws Mickey into. */
+#mickey {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    height: clamp(190px, 40vh, 420px);
+    aspect-ratio: 0.78;
+}
+
+#card {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    gap: 14px;
+    padding: 40px;
+    background: #0a0a0a;
+    outline: 2px solid #fff;
+    outline-offset: -26px;
+    color: #fff;
+    font:
+        400 1.3rem/1.3 Limelight,
+        Georgia,
+        serif;
+    text-align: center;
+}
+
+#card p {
+    margin: 0;
+}
+
+#card p:first-child {
+    font-size: clamp(2.4rem, 8vw, 5.25rem);
+    line-height: 1.05;
+}
+
+#skip {
+    position: fixed;
+    bottom: 48px;
+    left: 50%;
+    border-radius: 4px;
+    background: #000;
+    translate: -50%;
+}
+
+.intro #labels {
+    display: none;
+}
+
 #note {
     color: var(--dim);
 }
@@ -205,6 +326,12 @@ a:focus-visible {
     pointer-events: none;
 }
 
+.park-view header {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 24px;
+}
+
 .park-view main {
     flex: 1;
 }
@@ -239,7 +366,7 @@ a:focus-visible {
         font-size: 1.5rem;
     }
 
-    .park-view :is(header p, #help) {
+    .park-view :is(header p, #help, #controls span, #mickey) {
         display: none;
     }
 
@@ -253,7 +380,30 @@ a:focus-visible {
     }
 }
 
+@media (max-width: 900px) {
+    .park-view header {
+        flex-direction: column;
+    }
+}
+
 @media (max-width: 640px) {
+    .park-view :is(header p, #help, #controls span) {
+        display: none;
+    }
+
+    #controls {
+        gap: 6px 8px;
+    }
+
+    #controls button {
+        padding-inline: 9px;
+        font-size: 0.875rem;
+    }
+
+    #mickey {
+        height: clamp(150px, 24vh, 210px);
+    }
+
     body {
         padding: 16px 12px;
     }

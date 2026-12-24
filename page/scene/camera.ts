@@ -1,3 +1,5 @@
+import type { Park } from '../../shared/contract';
+
 export interface Orbit {
     readonly x: number;
     readonly y: number;
@@ -14,6 +16,11 @@ export type Move =
     | { readonly kind: 'home' };
 
 export const WHOLE_RESORT: Orbit = { x: -8, y: 0, z: -4, distance: 158, turn: 0.2, tilt: 0.66 };
+const PARK_VIEWS: Readonly<Record<Park, Orbit>> = {
+    dl: { x: -5, y: 1, z: -39, distance: 88, turn: 0.16, tilt: 0.58 },
+    dca: { x: -10, y: 1, z: 29, distance: 80, turn: 0.2, tilt: 0.6 },
+};
+export const viewOf = (park: Park | undefined): Orbit => (park ? PARK_VIEWS[park] : WHOLE_RESORT);
 export const FIELD_OF_VIEW = 38;
 const EDGES = { west: -50, east: 34, north: -78, south: 60 } as const;
 const KEY_STEP = 40;

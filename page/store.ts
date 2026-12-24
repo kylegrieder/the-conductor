@@ -1,10 +1,27 @@
-import type { ParkSnapshot } from '../shared/contract';
+import type { Park, ParkSnapshot } from '../shared/contract';
+
+export type Intro = 'none' | 'card' | 'opening';
 
 export interface AppState {
     readonly snapshot: ParkSnapshot | undefined;
     readonly now: number;
     readonly status: string;
+    // The park the camera has flown to, or neither for the whole resort.
+    readonly park: Park | undefined;
+    readonly film: boolean;
+    readonly sound: boolean;
+    readonly intro: Intro;
 }
+
+export const freshState = (now: number, status = ''): AppState => ({
+    snapshot: undefined,
+    now,
+    status,
+    park: undefined,
+    film: false,
+    sound: false,
+    intro: 'none',
+});
 
 export interface Store<T> {
     get(): T;

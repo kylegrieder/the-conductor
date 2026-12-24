@@ -1,6 +1,8 @@
+import { showControls } from './controls';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
+import { startSound } from './sound';
 import type { AppState, Store } from './store';
 import { chooseView } from './view';
 
@@ -38,6 +40,8 @@ function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
     byId('park', HTMLCanvasElement).hidden = !visible;
     byId('labels', HTMLElement).hidden = !visible;
+    byId('controls', HTMLElement).hidden = !visible;
+    byId('mickey', HTMLElement).hidden = !visible;
     byId('crowd-note', HTMLElement).hidden = !visible;
     byId('map-credit', HTMLElement).hidden = !visible;
 }
@@ -60,6 +64,15 @@ async function loadMap(): Promise<ResortMap> {
 function openParkOver(store: Store<AppState>): Promise<void> {
     showNote('Loading the 3D park.');
     showSwitch('List view', '/?view=list');
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const controls = showControls(store, calm);
+    const stopSound = startSound(store);
+    const opened = performance.now();
+    const giveUp = () => {
+        controls.stop();
+        stopSound();
+        fallBack();
+    };
     return openPark({
         load: () => Promise.all([import('./scene'), loadMap()]),
         show() {
@@ -72,11 +85,13 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 labels: byId('labels', HTMLElement),
                 map,
                 store,
-                calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-                onLost: fallBack,
+                calm,
+                spot: byId('mickey', HTMLElement),
+                cardShownFor: (performance.now() - opened) / 1000,
+                onLost: giveUp,
             });
         },
-        fallBack,
+        fallBack: giveUp,
     });
 }
 

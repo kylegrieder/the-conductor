@@ -4,20 +4,24 @@ import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../park-now';
 import type { AppState, Store } from '../store';
 import { createBuildings } from './buildings';
+import { viewOf } from './camera';
 import { createColumns } from './columns';
 import { createCrowd } from './crowd';
 import { footings } from './footings';
 import { createGround } from './ground';
+import { createFilm, type FilmFrame } from './film';
 import { createLabels } from './labels';
 import { createLandmarks } from './landmarks';
 import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
+import { createMickey } from './mickey';
 import { createPlanting } from './planting';
 import { governorFor, LEVELS, type LevelSettings } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
+import { createStillness } from './stillness';
 import { createTracks } from './tracks';
 import { createViewer, SMALL_SCREEN } from './viewer';
 
@@ -27,10 +31,14 @@ export interface ParkOptions {
     readonly map: ResortMap;
     readonly store: Store<AppState>;
     readonly calm: boolean;
+    // Where Mickey stands, laid out by the page's own styles.
+    readonly spot: HTMLElement;
+    readonly cardShownFor: number;
     readonly onLost: () => void;
 }
 
 const LONGEST_STEP = 0.05;
+const WATCHES_FLIGHT = 1.6;
 
 function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
     const uniforms = createUniforms();
@@ -97,13 +105,19 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const park = buildPark(options.map, small, calm, LEVELS[level].people);
     const { scene, uniforms, lighting, columns } = park;
     const renderer = createRenderer(canvas);
-    const viewer = createViewer(canvas, calm);
+    const stillness = createStillness(calm);
+    const viewer = createViewer(canvas, calm, stillness.wake);
+    const mickey = createMickey();
+    const film = createFilm(calm, options.cardShownFor);
     const labels = createLabels(options.labels, options.map);
     const listeners = new AbortController();
     const { signal } = listeners;
     let before = 0;
     let frames = 0;
     let current = parkNow(undefined, 0);
+    let shown = store.get();
+    let onStage = false;
+    let watching = 0;
 
     function resize(): void {
         const { clientWidth: width, clientHeight: height } = canvas;
@@ -115,7 +129,30 @@ export function startPark(options: ParkOptions): { stop(): void } {
         renderer.resize(width, height, pixelRatio, settings);
         uniforms.pointSize.value = height * pixelRatio * 1.45;
         viewer.resize(width / height);
+        measure();
+    }
+
+    function measure(): void {
+        const box = options.spot.getBoundingClientRect();
+        onStage = box.width > 0;
+        if (onStage) {
+            renderer.setStage(box);
+            mickey.resize(box.width / box.height);
+        }
         labels.measure();
+        stillness.wake();
+    }
+
+    function moveMickey(step: number, { wave, raise }: FilmFrame): void {
+        watching = Math.max(watching - step, 0);
+        const colouring = shown.intro !== 'none' && wave > 0 && wave < 2.2;
+        const direction = {
+            average: current.average,
+            watching: watching > 0 || colouring,
+            raise,
+            calm,
+        };
+        mickey.move(step, direction, uniforms, viewer.camera.matrixWorldInverse);
     }
 
     function govern(ms: number): void {
@@ -130,24 +167,47 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
         govern(elapsed);
-        if (governor.timing()) return;
+        if (governor.timing() || !stillness.due(at)) return;
+        const frame = film.move(step, shown);
+        if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
         if (!calm) {
             uniforms.time.value += step;
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
         viewer.move(step);
-        columns.move(step);
+        columns.move(step, frame.grow);
         uniforms.lamps.value = current.lamps;
         const { exposure, night } = lighting.update(Date.now(), current.cloud, viewer.pullBack());
-        renderer.render(scene, viewer.camera, exposure, night);
+        if (onStage) moveMickey(step, frame);
+        renderer.render({
+            scene,
+            camera: viewer.camera,
+            exposure,
+            night,
+            time: uniforms.time.value,
+            film: frame,
+            stage: onStage ? mickey : undefined,
+        });
         if (frames++ % 2 === 0) labels.place(viewer.camera, columns.topOf);
     }
 
-    function update({ snapshot, now }: AppState): void {
+    function update(state: AppState): void {
+        const before = shown;
+        shown = state;
+        if (state.park !== before.park) {
+            viewer.flyTo(viewOf(state.park));
+            watching = WATCHES_FLIGHT;
+        }
+        if (state.intro === 'opening' && before.intro === 'card') viewer.swoop();
+        if (state.snapshot !== before.snapshot || state.now !== before.now) showWaits(state);
+        stillness.wake();
+    }
+
+    function showWaits({ snapshot, now }: AppState): void {
         current = parkNow(snapshot, now);
         park.show(current);
         labels.show(current.rides);
-        labels.measure();
+        measure();
     }
 
     function stop(): void {
@@ -160,6 +220,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             scene,
             [uniforms.groundMap, uniforms.lampMap, uniforms.shadeMap].map((u) => u.value),
         );
+        mickey.dispose();
         renderer.dispose();
     }
 
@@ -183,8 +244,9 @@ export function startPark(options: ParkOptions): { stop(): void } {
     document.addEventListener('visibilitychange', run, { signal });
     resize();
     // Text changes size when its font arrives, which moves the areas labels must avoid.
-    void document.fonts.ready.then(() => signal.aborted || labels.measure());
-    update(store.get());
+    void document.fonts.ready.then(() => signal.aborted || measure());
+    showWaits(shown);
+    viewer.flyTo(viewOf(shown.park));
     run();
     return { stop };
 }

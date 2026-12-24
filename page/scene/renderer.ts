@@ -8,12 +8,15 @@ import {
     Scene,
     ShaderMaterial,
     Vector2,
+    Vector4,
     WebGLRenderer,
     WebGLRenderTarget,
     type PerspectiveCamera,
     type Texture,
 } from 'three';
 
+import type { FilmFrame } from './film';
+import { FINISH } from './finish';
 import type { LevelSettings } from './quality';
 
 const FULL_SCREEN = `
@@ -40,53 +43,30 @@ void main() {
     gl_FragColor = vec4(sum / total, 1.);
 }`;
 
-// When softening, blends along edges found by brightness, which costs far less than extra samples.
-const FINISH = `
-varying vec2 vUv;
-uniform sampler2D source, glow;
-uniform float exposure, night;
-uniform vec2 texel;
-uniform bool soften;
-vec3 halo;
-vec3 aces(vec3 x) {
-    return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
-}
-vec3 seen(vec2 uv) {
-    return pow(aces((texture2D(source, uv).rgb + halo) * exposure), vec3(1. / 2.2));
-}
-float brightness(vec2 offset) {
-    return dot(seen(vUv + offset * texel), vec3(.3, .59, .11));
-}
-vec3 softened(vec3 middle) {
-    float nw = brightness(vec2(-1., 1.)), ne = brightness(vec2(1., 1.));
-    float sw = brightness(vec2(-1., -1.)), se = brightness(vec2(1., -1.));
-    float m = dot(middle, vec3(.3, .59, .11));
-    float darkest = min(m, min(min(nw, ne), min(sw, se)));
-    float lightest = max(m, max(max(nw, ne), max(sw, se)));
-    if (lightest - darkest < max(.03, lightest * .1)) return middle;
-    vec2 along = vec2(sw + se - nw - ne, nw + sw - ne - se);
-    float ease = max((nw + ne + sw + se) * .03, .008);
-    float scale = 1. / (min(abs(along.x), abs(along.y)) + ease);
-    vec2 path = clamp(along * scale, -8., 8.) * texel;
-    vec3 near = .5 * (seen(vUv - path / 6.) + seen(vUv + path / 6.));
-    vec3 far = near * .5 + .25 * (seen(vUv - path * .5) + seen(vUv + path * .5));
-    float check = dot(far, vec3(.3, .59, .11));
-    return check < darkest || check > lightest ? near : far;
-}
-void main() {
-    halo = texture2D(glow, vUv).rgb * mix(.35, .8, night);
-    vec3 colour = seen(vUv);
-    if (soften) colour = softened(colour);
-    colour = mix(vec3(dot(colour, vec3(.3, .55, .15))), colour, 1.14);
-    colour *= 1. - .6 * pow(length((vUv - .5) * vec2(1.05, 1.)), 2.);
-    gl_FragColor = vec4(colour, 1.);
-}`;
-
 type Detail = Pick<LevelSettings, 'smoothing' | 'glow'>;
 
+// In canvas pixels before scaling, measured from the top left.
+export interface Box {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface Picture {
+    readonly scene: Scene;
+    readonly camera: PerspectiveCamera;
+    readonly exposure: number;
+    readonly night: number;
+    readonly time: number;
+    readonly film: FilmFrame;
+    readonly stage: { readonly scene: Scene; readonly camera: PerspectiveCamera } | undefined;
+}
+
 export interface SceneRenderer {
+    setStage(box: Box): void;
     resize(width: number, height: number, pixelRatio: number, detail: Detail): void;
-    render(scene: Scene, camera: PerspectiveCamera, exposure: number, night: number): void;
+    render(picture: Picture): void;
     dispose(): void;
 }
 
@@ -102,6 +82,13 @@ function createPasses() {
         night: { value: 0 },
         texel: { value: new Vector2() },
         soften: { value: false },
+        stage: { value: null as Texture | null },
+        stageBox: { value: new Vector4(0, 0, 1, 1) },
+        staged: { value: false },
+        time: { value: 0 },
+        wave: { value: 9 },
+        iris: { value: 9 },
+        aspect: { value: 1 },
     };
     return {
         source,
@@ -133,6 +120,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     const light = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
     const across = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
     const glow = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
+    const stage = new WebGLRenderTarget(4, 4, { samples: 4 });
     const passes = createPasses();
     const quad = new Mesh(new PlaneGeometry(2, 2), passes.blur);
     quad.frustumCulled = false;
@@ -158,7 +146,31 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         draw(passes.blur, glow);
     }
 
+    function drawStage({ stage: actor }: Picture): void {
+        passes.finishing.staged.value = actor !== undefined;
+        passes.finishing.stage.value = actor ? stage.texture : null;
+        if (!actor) return;
+        gl.setRenderTarget(stage);
+        gl.setClearAlpha(0);
+        gl.render(actor.scene, actor.camera);
+        gl.setClearAlpha(1);
+    }
+
     return {
+        setStage({ x, y, width, height }) {
+            const { clientWidth, clientHeight } = canvas;
+            const ratio = gl.getPixelRatio();
+            stage.setSize(
+                Math.max(Math.round(width * ratio), 1),
+                Math.max(Math.round(height * ratio), 1),
+            );
+            passes.finishing.stageBox.value.set(
+                x / clientWidth,
+                1 - (y + height) / clientHeight,
+                width / clientWidth,
+                height / clientHeight,
+            );
+        },
         resize(width, height, pixelRatio, detail) {
             glowing = detail.glow;
             if (light.samples !== detail.smoothing) {
@@ -169,12 +181,15 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             gl.setSize(width, height, false);
             const [w, h] = [Math.round(width * pixelRatio), Math.round(height * pixelRatio)];
             light.setSize(w, h);
+            passes.finishing.aspect.value = width / height;
             passes.finishing.texel.value.set(1 / w, 1 / h);
             passes.finishing.soften.value = detail.smoothing === 0;
             across.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
             glow.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
         },
-        render(scene, camera, exposure, night) {
+        render(picture) {
+            const { scene, camera, exposure, night, time, film } = picture;
+            drawStage(picture);
             gl.setRenderTarget(light);
             gl.render(scene, camera);
             if (glowing) spread(night);
@@ -182,10 +197,13 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             passes.finishing.glow.value = glowing ? glow.texture : null;
             passes.finishing.exposure.value = exposure;
             passes.finishing.night.value = night;
+            passes.finishing.time.value = time;
+            passes.finishing.wave.value = film.wave;
+            passes.finishing.iris.value = film.iris;
             draw(passes.finish, null);
         },
         dispose() {
-            [light, across, glow].forEach((target) => target.dispose());
+            [light, across, glow, stage].forEach((target) => target.dispose());
             gl.dispose();
         },
     };

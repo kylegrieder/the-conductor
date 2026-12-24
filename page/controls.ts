@@ -1,0 +1,85 @@
+import type { AppState, Store } from './store';
+
+export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip';
+
+const SEEN = 'conductor:intro-seen';
+
+export function press(state: AppState, button: Button): Partial<AppState> {
+    switch (button) {
+        case 'dl':
+        case 'dca':
+            return { park: state.park === button ? undefined : button };
+        case 'film':
+            return { film: !state.film };
+        case 'sound':
+            return { sound: !state.sound };
+        case 'intro':
+            return { intro: 'card', park: undefined, film: false };
+        case 'skip':
+            return { intro: 'none' };
+    }
+}
+
+export const startsWithIntro = (seen: boolean, calm: boolean): boolean => !seen && !calm;
+
+// Browsers that block storage throw here, and simply show the intro each time.
+function seenBefore(): boolean {
+    try {
+        const seen = localStorage.getItem(SEEN) !== null;
+        localStorage.setItem(SEEN, 'yes');
+        return seen;
+    } catch {
+        return false;
+    }
+}
+
+const isOn = (state: AppState, button: Button): boolean =>
+    button === state.park ||
+    (button === 'film' && state.film) ||
+    (button === 'sound' && state.sound);
+
+function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButtonElement[] {
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-press]')];
+    for (const node of buttons) {
+        const button = node.dataset.press as Button;
+        node.addEventListener('click', () => store.set(press(store.get(), button)), { signal });
+    }
+    const skip = ({ key }: KeyboardEvent) => {
+        if (key === 'Escape' && store.get().intro !== 'none') store.set(press(store.get(), 'skip'));
+    };
+    document.addEventListener('keydown', skip, { signal });
+    return buttons;
+}
+
+export function showControls(store: Store<AppState>, calm: boolean): { stop(): void } {
+    const listeners = new AbortController();
+    const buttons = listen(store, listeners.signal);
+    const card = document.querySelector<HTMLElement>('#card');
+    const skip = document.querySelector<HTMLElement>('#skip');
+    const replay = buttons.find((node) => node.dataset.press === 'intro');
+    if (replay) replay.hidden = calm;
+
+    function show(state: AppState): void {
+        const playing = state.intro !== 'none';
+        // Hiding a focused button drops keyboard visitors at the top of the page.
+        if (!playing && document.activeElement === skip) replay?.focus();
+        document.body.classList.toggle('intro', playing);
+        if (card) card.hidden = state.intro !== 'card';
+        if (skip) skip.hidden = !playing;
+        for (const node of buttons) {
+            if (!node.hasAttribute('aria-pressed')) continue;
+            node.ariaPressed = String(isOn(state, node.dataset.press as Button));
+        }
+    }
+
+    const stopUpdates = store.subscribe(show);
+    if (startsWithIntro(seenBefore(), calm)) store.set({ intro: 'card' });
+    show(store.get());
+    return {
+        stop() {
+            listeners.abort();
+            store.set({ intro: 'none', film: false, sound: false });
+            stopUpdates();
+        },
+    };
+}

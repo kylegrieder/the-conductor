@@ -119,7 +119,8 @@ interface Column {
 export interface Columns {
     readonly object: Object3D;
     show(looks: readonly RideLook[]): void;
-    move(step: number): void;
+    // The intro grows every column from the ground by raising its share from 0 to 1.
+    move(step: number, grown?: number): void;
     topOf(id: string): number;
 }
 
@@ -163,6 +164,7 @@ export function createColumns(
     }));
     const byId = new Map(columns.map((column) => [column.id, column]));
     const { hollow, flat, outer, core, ring } = meshesFor(columns.length, uniforms);
+    let share = 1;
     const matrix = new Matrix4();
     const colour = new Color();
 
@@ -179,7 +181,7 @@ export function createColumns(
         const pulse = down && !calm ? 0.6 + 0.4 * Math.sin(uniforms.time.value * 3 + i) : 1;
         const put = (mesh: InstancedMesh, width: number, tall: number) =>
             mesh.setMatrixAt(i, matrix.makeScale(width, tall, width).setPosition(x, foot + 0.1, z));
-        const tall = Math.max(height, 0.001);
+        const tall = Math.max(height * share, 0.001);
         const inner = shape?.hollow ? 0 : down ? 0.3 * pulse : 0.27;
         put(outer, radius, tall);
         put(core, radius * inner, tall);
@@ -208,13 +210,14 @@ export function createColumns(
                 if (instanceColor) instanceColor.needsUpdate = true;
             }
         },
-        move(step) {
-            const share = calm ? 1 : 1 - Math.exp(-step * EASE_SPEED);
+        move(step, grown = 1) {
+            share = grown;
+            const eased = calm ? 1 : 1 - Math.exp(-step * EASE_SPEED);
             columns.forEach((column, i) => {
                 const goal = column.standing ? column.shape : null;
                 const { height, radius } = goal ?? { height: 0, radius: 0 };
-                column.height += (height - column.height) * share;
-                column.radius += (radius - column.radius) * share;
+                column.height += (height - column.height) * eased;
+                column.radius += (radius - column.radius) * eased;
                 if (!column.standing && column.height < GONE) column.height = column.radius = 0;
                 place(column, i);
             });

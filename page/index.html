@@ -17,13 +17,30 @@
             id="park"
             role="img"
             tabindex="0"
-            aria-label="3D map of the Disneyland Resort with ride waits as columns of light. Drag or use the arrow keys to turn, hold Shift to move across the park, and press plus or minus to zoom."
+            aria-label="3D map of the Disneyland Resort with ride waits as columns of light, conducted by a cartoon mouse. Drag or use the arrow keys to turn, hold Shift to move across the park, and press plus or minus to zoom."
             hidden
         ></canvas>
         <div id="labels" aria-hidden="true" hidden></div>
         <header>
-            <h1>The Conductor</h1>
-            <p>Live waits at the Disneyland Resort in Anaheim.</p>
+            <div>
+                <h1>The Conductor</h1>
+                <p>Live waits at the Disneyland Resort in Anaheim.</p>
+            </div>
+            <nav id="controls" aria-label="Controls" hidden>
+                <div role="group" aria-labelledby="fly-to">
+                    <span id="fly-to">Fly to</span>
+                    <button type="button" data-press="dl" aria-pressed="false">Disneyland</button>
+                    <button type="button" data-press="dca" aria-pressed="false">
+                        California Adventure
+                    </button>
+                </div>
+                <div role="group" aria-labelledby="effects">
+                    <span id="effects">Effects</span>
+                    <button type="button" data-press="film" aria-pressed="false">1928</button>
+                    <button type="button" data-press="sound" aria-pressed="false">Sound</button>
+                    <button type="button" data-press="intro">Replay intro</button>
+                </div>
+            </nav>
         </header>
         <main>
             <p id="status" role="status">Loading the latest waits.</p>
@@ -54,6 +71,7 @@
             <noscript><p>This page needs JavaScript to show the waits.</p></noscript>
         </main>
         <footer>
+            <div id="mickey" hidden></div>
             <p>
                 <a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a>.
                 <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>.
@@ -66,5 +84,10 @@
             <p id="crowd-note" hidden>Crowds are estimated from ride waits and the time of day.</p>
             <p>Unofficial. Not affiliated with Disney.</p>
         </footer>
+        <div id="card" hidden>
+            <p>The Conductor</p>
+            <p>in which a mouse leads two parks<br />through a busy day</p>
+        </div>
+        <button type="button" id="skip" data-press="skip" hidden>Skip intro</button>
     </body>
 </html>

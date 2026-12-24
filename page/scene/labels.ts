@@ -124,11 +124,13 @@ function createLabel(id: string, x: number, z: number): Label {
 
 function textAreas(): Area[] {
     const text = document.querySelectorAll('header > *, main > p, footer > *');
-    return [...text].map((element) => {
+    const areas = [...text].map((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
         return range.getBoundingClientRect();
     });
+    const mickey = document.querySelector('#mickey')?.getBoundingClientRect();
+    return mickey ? [...areas, mickey] : areas;
 }
 
 export function createLabels(host: HTMLElement, map: ResortMap): Labels {

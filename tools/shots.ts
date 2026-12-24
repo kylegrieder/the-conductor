@@ -23,6 +23,7 @@ async function shoot(browser: Browser, name: string, at: string, screen: keyof t
     // Animation keeps running, but the park believes it is always this moment.
     await page.clock.setFixedTime(now);
     await page.route('**/api/park', (route) => route.fulfill({ json: inventedDay(now) }));
+    await page.addInitScript(() => localStorage.setItem('conductor:intro-seen', 'yes'));
     await page.goto(`${SITE}/?view=park&quality=${values.quality}`);
     await page.waitForSelector('canvas[data-quality]', { state: 'attached' });
     await page.waitForTimeout(4000);

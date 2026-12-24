@@ -75,6 +75,7 @@ async function openPark(browser: Browser, query: string): Promise<Page> {
     await page.route('**/api/park', (route) =>
         route.fulfill({ json: inventedDay(Date.now() + ahead) }),
     );
+    await page.addInitScript(() => localStorage.setItem('conductor:intro-seen', 'yes'));
     await page.goto(`${SITE}/?view=park&${query}`);
     await page.waitForSelector('canvas[data-quality]', { state: 'attached' });
     return page;

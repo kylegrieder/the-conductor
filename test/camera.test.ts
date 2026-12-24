@@ -5,6 +5,7 @@ import {
     fitted,
     listenForMoves,
     moved,
+    viewOf,
     WHOLE_RESORT,
     type Move,
     type Orbit,
@@ -184,5 +185,15 @@ describe('listenForMoves', () => {
         send('lostpointercapture', { x: 0 });
         send('pointermove', { x: 5 });
         expect(moves).toEqual([]);
+    });
+});
+
+describe('flying to a park', () => {
+    it('comes closer to the park asked for, and home again', () => {
+        const [north, south] = [viewOf('dl'), viewOf('dca')];
+        expect(north.z).toBeLessThan(south.z);
+        expect(north.distance).toBeLessThan(WHOLE_RESORT.distance * 0.7);
+        expect(south.distance).toBeLessThan(WHOLE_RESORT.distance * 0.7);
+        expect(viewOf(undefined)).toBe(WHOLE_RESORT);
     });
 });
