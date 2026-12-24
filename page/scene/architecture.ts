@@ -254,8 +254,8 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     luigis: { ...cars, walls: ['#f5e6c0', '#e9c66b'], roofs: ['#3f8a4e'], trim: '#c9362b' },
     curios: { ...cars, walls: ['#b5503a'], pattern: WALL.planks },
     mission: { ...KITS.vineyard, pitch: 1 },
-    // The plain roofs behind Main Street's shopfronts, which are drawn in main-street.ts.
     tent: { ...KITS.plain, roofs: ['#f4f4f2'], trim: '#e4e6e8' },
+    // The plain roofs behind the shopfronts and village houses that are drawn one by one.
     backlot: {
         ...KITS.plain,
         walls: ['#d9d2c2'],

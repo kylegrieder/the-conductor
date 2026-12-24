@@ -61,7 +61,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Star Tours
     'cc718d11-fa15-44ee-87d0-ded989ad61bc': { way: 169215396 },
     // Dumbo the Flying Elephant
-    'cc980e8e-192f-48b6-848c-27784084e54b': { way: 107526313 },
+    'cc980e8e-192f-48b6-848c-27784084e54b': { at: [0.85, -50.7] },
     // Runaway Railway
     'cd670bff-81d1-4f34-8676-7bafdf49220a': { at: [4.3, -72] },
     // Mad Tea Party

@@ -11,7 +11,7 @@ import type { Uniforms } from './materials';
 import { around, createPieces, type Put } from './pieces';
 import { slopes, wedge } from './storefronts';
 
-// Where the drawbridge meets the gate. Everything below is in metres from here, north being back.
+// Where the drawbridge meets the gate, from which everything below is measured in metres.
 const GATE = [0.4, -40.15] as const;
 const ACROSS = 0.1;
 // The castle is drawn about half as tall again as life, like the other buildings nearby.

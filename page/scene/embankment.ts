@@ -62,7 +62,8 @@ export function createEmbankment(uniforms: Uniforms): Mesh {
     const pieces = createPieces();
     const [westTunnel, eastTunnel] = TUNNELS;
     const [west, east] = [westTunnel + TUNNEL_WIDTH / 2, eastTunnel - TUNNEL_WIDTH / 2];
-    const [middle, width] = [(west + east) / 2, east - west];
+    // The tunnels' own walls cover the last of the brick, which would flicker at the same place.
+    const [middle, width] = [(west + east) / 2, east - west - 0.06];
     const bank = pieces.group(middle, -9.45);
     bank(new BoxGeometry(width, RISE, 1.75), BRICK, [0, RISE / 2, 0]);
     bank(new BoxGeometry(width, 0.03, 1.75), STONE, [0, RISE + 0.005, 0]);
@@ -84,7 +85,7 @@ export function createEmbankment(uniforms: Uniforms): Mesh {
         [eastTunnel + TUNNEL_WIDTH / 2, 1],
     ] as const) {
         for (let i = 0; i < 12; i++) {
-            const x = from + direction * (i + 0.5) * 0.3;
+            const x = from + direction * ((i + 0.5) * 0.3 + 0.03);
             const height = trackHeight(x, -9) - TRACK;
             if (height < 0.02) continue;
             const slope = pieces.group(x, -9);

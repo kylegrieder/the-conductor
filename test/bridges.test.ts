@@ -1,7 +1,7 @@
 import { Box3, Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { createBridges, railsOf } from '../page/scene/bridges';
+import { createBridges, railsOf, waysOf } from '../page/scene/bridges';
 import { createEmbankment, onBank, RISE, trackHeight } from '../page/scene/embankment';
 import { createMainStreet } from '../page/scene/main-street';
 import { createUniforms } from '../page/scene/materials';
@@ -19,6 +19,8 @@ describe('bridges', () => {
         ['the castle’s drawbridge', 0.4, -39.9],
         ['the curved boardwalk by the Incredicoaster', -14.5, 47.3],
         ['the bridge to San Fransokyo Square', -14, 35.8],
+        ['the walkway across Paradise Bay', -27.5, 36.4],
+        ['a small footbridge that is mapped only as a line', -15.9, 18.5],
     ])('include %s', (_, x, z) => {
         expect(over(x, z)).toBeDefined();
     });
@@ -29,13 +31,20 @@ describe('bridges', () => {
 
     it('have rails at their sides but not across the way over', () => {
         const castle = over(0.35, -39.2);
-        const rails = castle ? railsOf(castle, RESORT) : [];
+        const rails = castle ? railsOf(castle, waysOf(RESORT)) : [];
         expect(rails.length).toBeGreaterThan(1);
         const across = rails.filter(([a, b]) => {
             const middle = a.clone().lerp(b, 0.5);
             return Math.abs(middle.x - 0.4) < 0.12;
         });
         expect(across).toEqual([]);
+    });
+
+    it('are quick to work out, because everyone waits for them', () => {
+        const start = performance.now();
+        const ways = waysOf(RESORT);
+        RESORT.bridges.forEach((bridge) => railsOf(bridge, ways));
+        expect(performance.now() - start).toBeLessThan(250);
     });
 
     it('lie just above the water', () => {

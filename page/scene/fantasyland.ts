@@ -7,8 +7,10 @@ import {
     type Object3D,
 } from 'three';
 
+import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import type { Uniforms } from './materials';
+import { circle } from './outline';
 import { around, createPieces, type Put } from './pieces';
 import { addRow, slopes, type Row } from './storefronts';
 
@@ -21,6 +23,8 @@ const STONE = '#a59a94';
 const BRICK = '#b5814f';
 const CREAM = '#efe6cf';
 const GOLD = '#d4af37';
+const DUMBO = [0.85, -50.7] as const;
+const TEA_CUPS = [6.7, -48.55] as const;
 const { halfTimber, brick, bare } = WALL;
 
 const cottage = { trim: TIMBER, pattern: halfTimber } as const;
@@ -494,6 +498,18 @@ function addWishingWell(put: Put): void {
     put(slopes(0.36, 0.2, 0.36, 0.1), '#5fa79c', [0, 0.45, 0]);
 }
 
+// Where the houses, towers and open-air rides stand, so that no queue starts inside one.
+export function villageFootprints(): readonly Flat[] {
+    const rows = VILLAGE.map(({ from, to, side = 'left', depth }): Flat => {
+        const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
+        const back = (side === 'left' ? depth : -depth) / Math.hypot(dx, dz);
+        const [bx, bz] = [dz * back, -dx * back];
+        return [...from, ...to, to[0] + bx, to[1] + bz, from[0] + bx, from[1] + bz];
+    });
+    const towers = TOWERS.map(({ x, z, radius }) => circle(x, z, radius));
+    return [...rows, ...towers, circle(...DUMBO, 0.95), circle(...TEA_CUPS, 1.05)];
+}
+
 export function createFantasyland(uniforms: Uniforms): Mesh {
     const pieces = createPieces({ windowed: true });
     const group = (x: number, z: number, turn = 0) => pieces.group(x, z, 1, { turn });
@@ -510,8 +526,8 @@ export function createFantasyland(uniforms: Uniforms): Mesh {
     addAlice(group(6, -45.95));
     addBattlements(group);
     addRoyalTheatre(group(-4, -37.1));
-    addDumbo(group(0.85, -50.7));
-    addTeaCups(group(6.7, -48.55));
+    addDumbo(group(...DUMBO));
+    addTeaCups(group(...TEA_CUPS));
     addWishingWell(group(2.9, -40.8));
     return pieces.build(uniforms);
 }

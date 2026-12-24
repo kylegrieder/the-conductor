@@ -9,10 +9,16 @@ import {
 
 import type { ResortMap } from '../map/types';
 import type { RideLook } from '../../shared/park-now';
-import { dryLand } from './dry-land';
 import type { Uniforms } from './materials';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
-import { QUEUE_GROWTH, QUEUE_START, QUEUE_TURN, queueSlots, queueSpots } from './queue-spots';
+import {
+    QUEUE_GROWTH,
+    QUEUE_START,
+    QUEUE_TURN,
+    queueSlots,
+    queueSpots,
+    standingRoom,
+} from './queue-spots';
 import { pick, type Random } from './random';
 
 export interface Queues {
@@ -23,10 +29,10 @@ export interface Queues {
 // One figure for each minute of wait up to 90, winding outward beside the ride.
 export function createQueues(map: ResortMap, uniforms: Uniforms, random: Random): Queues {
     const spots = queueSpots(map);
-    const dry = dryLand(map);
+    const room = standingRoom(map);
     const slots = map.rides.flatMap(({ id, x: rideX, z: rideZ }, ride) => {
         const [x, z] = spots.get(id) ?? [rideX, rideZ];
-        return queueSlots(dry, [x, z]).map((slot, order) => ({ x, z, ride, order, slot }));
+        return queueSlots(room([x, z]), [x, z]).map((slot, order) => ({ x, z, ride, order, slot }));
     });
     const geometry = new BufferGeometry();
     const put = (name: string, size: number, values: number[]) =>

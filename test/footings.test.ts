@@ -26,7 +26,11 @@ describe('footings', () => {
     });
 
     it('stands a column on the ground in the open air', () => {
-        expect(under('Dumbo the Flying Elephant')).toBe(0);
+        expect(under('Casey Jr. Circus Train')).toBe(0);
+    });
+
+    it('stands Dumbo’s column on top of the ride’s balloon', () => {
+        expect(under('Dumbo the Flying Elephant')).toBeGreaterThan(1);
     });
 
     it('knows the footing of every ride', () => {
