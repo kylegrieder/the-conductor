@@ -8,8 +8,10 @@ import {
 } from 'three';
 
 import type { PropKind, ResortMap } from '../map/types';
+import * as california from './california-models';
 import { HEIGHT_SCALE } from './building-mesh';
 import type { Uniforms } from './materials';
+import * as disneyland from './disneyland-models';
 import { createPieces, type Put } from './pieces';
 
 const HULL = '#b8b8b0';
@@ -177,6 +179,8 @@ const MODELS: Readonly<Record<PropKind, (put: Put) => void>> = {
     observatron,
     watertower,
     greattree,
+    ...california,
+    ...disneyland,
 };
 
 export function createProps(map: ResortMap, uniforms: Uniforms): Mesh {

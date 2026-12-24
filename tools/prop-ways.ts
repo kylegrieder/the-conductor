@@ -31,4 +31,32 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map([
     [108865247, { kind: 'watertower', turn: 0 }],
     // Adventureland Treehouse
     [128480616, { kind: 'greattree', turn: 0 }],
+    // The five Cozy Cones
+    [336046672, { kind: 'cone', turn: 0.6 }],
+    [336046674, { kind: 'cone', turn: 0.2 }],
+    [336046677, { kind: 'cone', turn: 0.4 }],
+    [336048225, { kind: 'cone', turn: -1.2 }],
+    [336048233, { kind: 'cone', turn: -1.4 }],
+    // Luigi's Leaning Tower of Tires
+    [140300317, { kind: 'tirestack', turn: 0.7 }],
+    // Sarge's Surplus Hut
+    [169075698, { kind: 'quonset', turn: 2.27 }],
+    // Fillmore's Taste-in
+    [338062802, { kind: 'geodesic', turn: 1.8 }],
+    // Radiator Springs Courthouse
+    [116904971, { kind: 'courthouse', turn: -2.45 }],
+    // Carthay Circle Restaurant
+    [338063157, { kind: 'carthay', turn: Math.PI }],
+    // Golden Zephyr
+    [342771469, { kind: 'zephyr', turn: 0 }],
+    // Silly Symphony Swings
+    [364262516, { kind: 'swings', turn: 0 }],
+    // Main Street Train Station
+    [153044358, { kind: 'station', turn: Math.PI }],
+    // The front of the Haunted Mansion
+    [178238274, { kind: 'mansion', turn: 2.16 }],
+    // King Arthur Carrousel
+    [129691054, { kind: 'carrousel', turn: 0 }],
+    // The clock tower of "it's a small world"
+    [135489209, { kind: 'smallworld', turn: -0.35 }],
 ]);

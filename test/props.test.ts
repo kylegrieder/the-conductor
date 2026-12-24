@@ -1,7 +1,7 @@
 import { Box3, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import type { PropKind, ResortMap } from '../page/map/types';
+import { PROP_KINDS, type PropKind, type ResortMap } from '../page/map/types';
 import { HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
@@ -9,18 +9,7 @@ import { createProps } from '../page/scene/props';
 import { RESORT } from './map-fixture';
 
 type Prop = ResortMap['props'][number];
-const KINDS: readonly PropKind[] = [
-    'falcon',
-    'xwing',
-    'tie',
-    'quinjet',
-    'plane',
-    'rocket',
-    'boat',
-    'observatron',
-    'watertower',
-    'greattree',
-];
+const KINDS = PROP_KINDS;
 const build = (prop: Partial<Prop>): Mesh =>
     createProps(
         { ...RESORT, props: [{ kind: 'falcon', x: 0, z: 0, turn: 0, base: 0, ...prop }] },
@@ -33,8 +22,8 @@ describe('createProps', () => {
         expect(box.min.y).toBeGreaterThanOrEqual(2 * HEIGHT_SCALE - 0.01);
         expect(box.min.y).toBeLessThan(2 * HEIGHT_SCALE + 0.3);
         const middle = box.getCenter(new Vector3());
-        expect(Math.hypot(middle.x - 5, middle.z + 7)).toBeLessThan(0.6);
-        expect(box.getSize(new Vector3()).length()).toBeLessThan(6);
+        expect(Math.hypot(middle.x - 5, middle.z + 7)).toBeLessThan(1);
+        expect(box.getSize(new Vector3()).length()).toBeLessThan(14);
     });
 
     it('turns the falcon so its prongs lead', () => {
@@ -46,6 +35,14 @@ describe('createProps', () => {
 });
 
 describe('the resort', () => {
+    it('has all five Cozy Cones and the other buildings people know', () => {
+        const count = (kind: PropKind) => RESORT.props.filter((prop) => prop.kind === kind).length;
+        expect(count('cone')).toBe(5);
+        for (const kind of ['carthay', 'mansion', 'carrousel', 'smallworld', 'station'] as const) {
+            expect(count(kind)).toBe(1);
+        }
+    });
+
     it('points the plane at Grizzly Peak the way it is mapped', () => {
         const plane = RESORT.props.find(({ kind }) => kind === 'plane');
         expect(plane?.turn).toBeCloseTo(1.07);

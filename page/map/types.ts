@@ -1,18 +1,56 @@
 export type Flat = readonly number[];
 
 export type Landmark = 'matterhorn' | 'space' | 'butte' | 'grizzly' | 'guardians' | 'castle';
-export type BuildingStyle = 'timber' | 'canopy' | 'plain' | 'stone';
-export type PropKind =
-    | 'falcon'
-    | 'xwing'
-    | 'tie'
-    | 'quinjet'
-    | 'plane'
-    | 'rocket'
-    | 'boat'
-    | 'observatron'
-    | 'watertower'
-    | 'greattree';
+export type BuildingStyle =
+    | 'timber'
+    | 'canopy'
+    | 'plain'
+    | 'stone'
+    | 'offices'
+    | 'mickeys'
+    | 'minnies'
+    | 'goofys'
+    | 'smallworld'
+    | 'flos'
+    | 'ramones'
+    | 'luigis'
+    | 'curios'
+    | 'mission'
+    | 'brickhall';
+export type MesaKind = 'range' | 'cap' | 'bluff';
+export interface Mesa {
+    readonly kind: MesaKind;
+    readonly height: number;
+    readonly outline: Flat;
+}
+export const PROP_KINDS = [
+    'falcon',
+    'xwing',
+    'tie',
+    'quinjet',
+    'plane',
+    'rocket',
+    'boat',
+    'observatron',
+    'watertower',
+    'greattree',
+    'cone',
+    'tirestack',
+    'quonset',
+    'geodesic',
+    'courthouse',
+    'carthay',
+    'rotunda',
+    'zephyr',
+    'swings',
+    'spire',
+    'station',
+    'mansion',
+    'carrousel',
+    'smallworld',
+    'turret',
+] as const;
+export type PropKind = (typeof PROP_KINDS)[number];
 export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 
 // Every length is in units of 10 m, with x east and z south, and outlines are x, z, x, z.
@@ -38,6 +76,7 @@ export interface ResortMap {
     readonly parking: readonly Flat[];
     readonly green: readonly { readonly kind: GreenKind; readonly outline: Flat }[];
     readonly rocks: readonly Flat[];
+    readonly mesas: readonly Mesa[];
     readonly trees: Flat;
     readonly railroad: Flat;
     readonly monorail: readonly Flat[];

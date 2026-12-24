@@ -36,7 +36,11 @@ interface Footprint {
 }
 
 function footprints(map: ResortMap): readonly Footprint[] {
-    return [...map.buildings, ...map.water].map(({ outline, holes = [] }) => ({
+    return [
+        ...map.buildings,
+        ...map.water,
+        ...map.mesas.map(({ outline }) => ({ outline, holes: [] })),
+    ].map(({ outline, holes = [] }) => ({
         outline: ring(outline),
         holes: holes.map(ring),
         box: extent(ring(outline)),

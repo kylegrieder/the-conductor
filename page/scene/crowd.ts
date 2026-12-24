@@ -67,7 +67,7 @@ function placeAt(x: number, z: number): Place {
 
 function busyness(zones: Zones, x: number, z: number): number {
     if (inDowntown(x, z)) return DOWNTOWN_SHARE;
-    if (zones.zoneAt(x, z) === 'street') return ENTRANCE_SHARE;
+    if (/^(street|buena)$/.test(zones.zoneAt(x, z))) return ENTRANCE_SHARE;
     const busy = inEsplanade(x, z) || zones.nearest(x, z).distance < NEAR_RIDE;
     return busy ? 1 : QUIET;
 }

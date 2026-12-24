@@ -2,44 +2,74 @@ import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 
 export type Zone =
-    | 'fantasy'
-    | 'tomorrow'
+    | 'street'
     | 'adventure'
+    | 'orleans'
+    | 'bayou'
     | 'frontier'
     | 'galaxy'
+    | 'fantasy'
     | 'toon'
-    | 'bayou'
-    | 'street'
+    | 'tomorrow'
+    | 'buena'
+    | 'hollywood'
+    | 'avengers'
+    | 'cars'
+    | 'fransokyo'
+    | 'pier'
+    | 'paradise'
+    | 'grizzly'
+    | 'vineyard'
+    | 'downtown'
     | 'plain';
 
-interface Land {
-    readonly zone: Zone;
-    readonly colour: string;
-}
-
-const LANDS: Readonly<Record<string, Land>> = {
-    Fantasyland: { zone: 'fantasy', colour: '#ff5f8c' },
-    'Hollywood Land': { zone: 'fantasy', colour: '#ff5f8c' },
-    Tomorrowland: { zone: 'tomorrow', colour: '#2fc9e6' },
-    'Paradise Gardens Park': { zone: 'tomorrow', colour: '#2fc9e6' },
-    'Adventureland and New Orleans Square': { zone: 'adventure', colour: '#a4e03c' },
-    Frontierland: { zone: 'frontier', colour: '#ff8a2e' },
-    'Cars Land': { zone: 'frontier', colour: '#ff8a2e' },
-    "Star Wars: Galaxy's Edge": { zone: 'galaxy', colour: '#ff4a3a' },
-    'Avengers Campus': { zone: 'tomorrow', colour: '#ff4a3a' },
-    "Mickey's Toontown": { zone: 'toon', colour: '#ffce2e' },
-    'Pixar Pier': { zone: 'toon', colour: '#ffce2e' },
-    'Bayou Country': { zone: 'bayou', colour: '#3fdc98' },
-    'Grizzly Peak': { zone: 'bayou', colour: '#3fdc98' },
+const COLOURS: Readonly<Record<string, string>> = {
+    Fantasyland: '#ff5f8c',
+    'Hollywood Land': '#ff5f8c',
+    Tomorrowland: '#2fc9e6',
+    'Paradise Gardens Park': '#2fc9e6',
+    'Adventureland and New Orleans Square': '#a4e03c',
+    Frontierland: '#ff8a2e',
+    'Cars Land': '#ff8a2e',
+    "Star Wars: Galaxy's Edge": '#ff4a3a',
+    'Avengers Campus': '#ff4a3a',
+    "Mickey's Toontown": '#ffce2e',
+    'Pixar Pier': '#ffce2e',
+    'Bayou Country': '#3fdc98',
+    'Grizzly Peak': '#3fdc98',
 };
-// Main Street and Buena Vista Street have no rides of their own to mark them.
-const STREETS = [
-    [0, -12],
-    [0, -18],
-    [0, -24],
-    [-0.5, 6],
-    [-0.5, 12],
-] as const;
+
+type Area = readonly [zone: Zone, west: number, east: number, north: number, south: number];
+
+// No map marks where the lands meet, so these were drawn by hand around their buildings.
+// Where two overlap, the first one wins.
+const AREAS: readonly Area[] = [
+    ['downtown', -50, -26, -12, 5],
+    ['street', 3.6, 8.6, -30, -5.5],
+    ['street', -6.7, 3.6, -27, -5.5],
+    ['adventure', -17.5, -3.9, -31, -22],
+    ['orleans', -31.5, -17.5, -31, -21],
+    ['bayou', -45, -28.6, -43.5, -26],
+    ['galaxy', -46, -9.5, -79, -50],
+    ['toon', -9.5, 12, -80, -62.6],
+    ['fantasy', -9.5, 6.3, -62.6, -45],
+    ['fantasy', 6.3, 18, -72, -45],
+    ['fantasy', -5.9, 6.3, -45, -36.3],
+    ['frontier', -29, -5.9, -52, -31],
+    ['tomorrow', 4.4, 32, -48, -21.5],
+    ['grizzly', -18, -5.2, 5.5, 14.5],
+    ['grizzly', -27, -4, 14.5, 25.6],
+    ['buena', -7.5, 5.2, 3.5, 22],
+    ['hollywood', 5.2, 27, 4.5, 23],
+    ['cars', -6.5, 6, 32.4, 60],
+    ['cars', 6, 10, 35, 48],
+    ['avengers', 0.4, 25, 22, 34],
+    ['pier', -34, -16.6, 41.6, 58],
+    ['pier', -16.6, -11, 46.5, 58],
+    ['fransokyo', -19, -6.5, 32.2, 46.5],
+    ['vineyard', -16, 0.4, 24.5, 32.4],
+    ['paradise', -46, -16, 26, 43],
+];
 
 export interface NearestRide {
     readonly id: string;
@@ -51,7 +81,7 @@ export interface Zones {
     zoneAt(x: number, z: number): Zone;
 }
 
-export const landColour = (land: string): string | undefined => LANDS[land]?.colour;
+export const landColour = (land: string): string | undefined => COLOURS[land];
 
 export function createZones(map: ResortMap): Zones {
     const lands = new Map(RIDES.map(({ id, land }) => [id, land]));
@@ -67,9 +97,10 @@ export function createZones(map: ResortMap): Zones {
     return {
         nearest,
         zoneAt(x, z) {
-            if (STREETS.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 4.6)) return 'street';
-            const { land, distance } = nearest(x, z);
-            return distance < 7 ? (LANDS[land]?.zone ?? 'plain') : 'plain';
+            const area = AREAS.find(
+                ([, west, east, north, south]) => x > west && x < east && z > north && z < south,
+            );
+            return area?.[0] ?? 'plain';
         },
     };
 }

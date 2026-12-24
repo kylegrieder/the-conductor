@@ -7,8 +7,8 @@ export interface Mesh3 {
     readonly colours: Float32Array;
     readonly walls: Float32Array;
 }
-// How far along its wall a corner sits, whether the wall has windows, and a seed for which are lit.
-export type WallPoint = readonly [along: number, windows: number, seed: number];
+// How far along its wall a corner sits, which pattern the wall has, and a seed for which are lit.
+export type WallPoint = readonly [along: number, pattern: number, seed: number];
 type Three<T> = readonly [T, T, T];
 
 const PLAIN: WallPoint = [0, 0, 0];

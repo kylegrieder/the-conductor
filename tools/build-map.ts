@@ -1,5 +1,6 @@
 import type { BuildingStyle, Flat, GreenKind, Landmark, ResortMap } from '../page/map/types';
 import { contains, points } from '../page/scene/outline';
+import { BUILDING_STYLES, HIDDEN_WAYS, MESA_WAYS } from './building-looks';
 import {
     area,
     bounds,
@@ -53,7 +54,8 @@ const SAMPLES = 24;
 const isPoint = (point: GeoPoint | null): point is GeoPoint => point !== null;
 const isFlat = (outline: Flat | null): outline is Flat => outline !== null;
 const isBuilding = ({ id, tags }: Way) =>
-    Boolean(tags.building || tags['building:part']) && !PROP_WAYS.has(id);
+    Boolean(tags.building || tags['building:part']) &&
+    ![PROP_WAYS, MESA_WAYS, HIDDEN_WAYS].some((known) => known.has(id));
 
 function inResort(points: readonly Point[]): boolean {
     const x = points.reduce((sum, point) => sum + point[0], 0) / points.length;
@@ -109,7 +111,10 @@ function buildingHeight(tags: Way['tags'], footprint: number): number {
 // Named rocks and ruins that carry a building tag, so they get no doors or windows.
 const STONE = /^(Monstro|Castle Rock|Radiator Cap)$/;
 
-function styleOf({ building, name = '', ...tags }: Way['tags']): BuildingStyle | undefined {
+function styleOf({ id, tags: { building, name = '', ...tags } }: Way): BuildingStyle | undefined {
+    const known = BUILDING_STYLES.get(id);
+    if (known) return known;
+    if (building === 'hotel' || tags.tourism === 'hotel') return 'offices';
     if (tags.natural || building === 'ruins' || STONE.test(name)) return 'stone';
     const covers = [building, tags['building:part']].some((part) => part === 'roof');
     if (covers || building === 'bridge' || tags.man_made === 'bridge') return 'canopy';
@@ -123,15 +128,30 @@ function isPropPart({ tags, points: corners }: Way, props: readonly Way[]): bool
     return props.some((prop) => contains(points(flat(prop.points)), x, z));
 }
 
+// Rockwork is mapped in layers, and the layers are the same hill.
+function isBuried({ points: corners }: Way, mesas: readonly Way[]): boolean {
+    const { x, z } = bounds(corners);
+    return mesas.some((mesa) => contains(points(flat(mesa.points)), x, z));
+}
+
+function findMesas(ways: readonly Way[]): ResortMap['mesas'] {
+    return ways.flatMap((way) => {
+        const mesa = MESA_WAYS.get(way.id);
+        const outline = mesa ? outlineOf(way, 0.07, 0.12) : null;
+        return mesa && outline ? [{ ...mesa, outline }] : [];
+    });
+}
+
 function findBuildings(ways: readonly Way[]): ResortMap['buildings'] {
     const props = ways.filter(({ id }) => PROP_WAYS.has(id));
+    const mesas = ways.filter(({ id }) => MESA_WAYS.has(id));
     return ways
         .filter((way) => isBuilding(way) && way.closed && !landmarkOf(way))
-        .filter((way) => !isPropPart(way, props))
+        .filter((way) => !isPropPart(way, props) && !isBuried(way, mesas))
         .flatMap((way) => {
             const outline = outlineOf(way, 0.07, 0.12);
             const footprint = area(simplify(way.points.slice(0, -1), 0.07));
-            const style = styleOf(way.tags);
+            const style = styleOf(way);
             const height = buildingHeight(way.tags, footprint);
             return outline ? [{ height, outline, ...(style && { style }) }] : [];
         });
@@ -309,6 +329,7 @@ export function buildMap(elements: readonly OsmElement[], places: RidePlaces): R
         roads: findLines(ways, /^service$/, 0.12, 1.5),
         parking: areas(({ amenity }) => amenity === 'parking', 0.15, 1),
         green: findGreen(ways),
+        mesas: findMesas(ways),
         rocks: areas(({ natural }) => natural === 'bare_rock', 0.1, 0.06),
         trees: flat(trees.filter((tree) => inResort([tree]))),
         railroad: flat(simplify(railroad, 0.05)),

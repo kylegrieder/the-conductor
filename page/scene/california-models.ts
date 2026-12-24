@@ -1,0 +1,137 @@
+import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
+
+import { around, type Put } from './pieces';
+
+const SIDES = [-1, 1] as const;
+
+// The Cozy Cone Motel is a row of giant traffic cones.
+export function cone(put: Put): void {
+    put(new BoxGeometry(0.72, 0.06, 0.72), '#e8641f', [0, 0.03, 0]);
+    put(new CylinderGeometry(0.07, 0.33, 1, 20), '#f0701f', [0, 0.55, 0]);
+    put(new CylinderGeometry(0.185, 0.245, 0.24, 20), '#fdf8ee', [0, 0.62, 0]);
+    put(new BoxGeometry(0.16, 0.26, 0.1), '#7a3a1c', [0, 0.17, 0.27]);
+}
+
+export function tirestack(put: Put): void {
+    for (let i = 0; i < 9; i++) {
+        const tyre = new TorusGeometry(0.17 - i * 0.004, 0.065, 7, 14).rotateX(Math.PI / 2);
+        put(tyre, i % 2 ? '#2a2a2c' : '#3a3a3d', [i * 0.028, 0.07 + i * 0.12, 0]);
+    }
+}
+
+export function quonset(put: Put): void {
+    const shell = new CylinderGeometry(0.62, 0.62, 1.5, 18, 1, false, -Math.PI / 2, Math.PI);
+    // Lying down, with the open half in the ground.
+    put(shell.rotateX(-Math.PI / 2), '#6d7a4a', [0, 0, 0]);
+    put(new BoxGeometry(0.4, 0.42, 0.06), '#d9c9a0', [0, 0.21, 0.75]);
+}
+
+export function geodesic(put: Put): void {
+    put(new CylinderGeometry(0.52, 0.52, 0.12, 12), '#7a5a8c', [0, 0.06, 0]);
+    const dome = new SphereGeometry(0.54, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+    put(dome, '#9ccf86', [0, 0.16, 0]);
+    put(new BoxGeometry(0.24, 0.32, 0.14), '#e9a23f', [0, 0.16, 0.5]);
+}
+
+export function courthouse(put: Put): void {
+    const [brick, stone] = ['#b7694c', '#f1e4c8'];
+    put(new BoxGeometry(1.3, 0.85, 0.95), brick, [0, 0.42, 0]);
+    put(new BoxGeometry(1.4, 0.08, 1.05), stone, [0, 0.88, 0]);
+    for (let i = 0; i < 4; i++) {
+        const pillar = new CylinderGeometry(0.045, 0.045, 0.62, 8);
+        put(pillar, stone, [-0.3 + i * 0.2, 0.36, 0.6]);
+    }
+    put(new BoxGeometry(0.8, 0.1, 0.28), stone, [0, 0.7, 0.56]);
+    put(
+        new ConeGeometry(0.46, 0.2, 3).scale(1, 1, 0.3).rotateX(Math.PI / 2),
+        stone,
+        [0, 0.84, 0.56],
+    );
+    put(new BoxGeometry(0.42, 0.5, 0.42), stone, [0, 1.14, 0]);
+    put(
+        new CylinderGeometry(0.13, 0.13, 0.03, 16).rotateX(Math.PI / 2),
+        '#ffffff',
+        [0, 1.18, 0.22],
+    );
+    put(new SphereGeometry(0.24, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), '#7b9a86', [0, 1.38, 0]);
+    put(new CylinderGeometry(0.01, 0.02, 0.35, 5), stone, [0, 1.75, 0]);
+}
+
+// Carthay Circle: a cream Spanish theatre under a tiled tower.
+export function carthay(put: Put): void {
+    const [cream, tile, teal] = ['#f4e8d0', '#b4583a', '#3f8a8c'];
+    put(new CylinderGeometry(1.5, 1.5, 0.85, 28), cream, [0, 0.42, 0]);
+    put(new CylinderGeometry(1.35, 1.62, 0.16, 28), tile, [0, 0.92, 0]);
+    put(new CylinderGeometry(1.12, 1.2, 0.35, 28), cream, [0, 1.1, 0]);
+    put(new BoxGeometry(3.3, 0.6, 1.3), cream, [0, 0.3, -0.2]);
+    put(new BoxGeometry(1.3, 0.7, 0.8), cream, [0, 0.35, 1.4]);
+    put(new CylinderGeometry(0.2, 0.62, 0.24, 4).rotateY(Math.PI / 4), tile, [0, 0.82, 1.4]);
+    put(new BoxGeometry(0.5, 0.42, 0.06), '#5a3424', [0, 0.21, 1.8]);
+    put(new BoxGeometry(0.66, 1.75, 0.66), cream, [0, 2.05, 0.2]);
+    put(new BoxGeometry(0.76, 0.08, 0.76), tile, [0, 2.92, 0.2]);
+    put(new CylinderGeometry(0.28, 0.34, 0.42, 8), cream, [0, 3.16, 0.2]);
+    put(new SphereGeometry(0.31, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), teal, [0, 3.36, 0.2]);
+    put(new ConeGeometry(0.03, 0.4, 6), '#d9a93f', [0, 3.84, 0.2]);
+    for (const side of SIDES) {
+        put(new BoxGeometry(0.1, 0.8, 0.02), '#3a2c28', [side * 0.15, 2.3, 0.54]);
+        put(new BoxGeometry(0.02, 0.8, 0.1), '#3a2c28', [side * 0.34, 2.3, 0.2]);
+    }
+}
+
+// The domed seaside pavilion in front of Ariel's Undersea Adventure.
+export function rotunda(put: Put): void {
+    const [stone, dome] = ['#f1e8d4', '#5fb3ac'];
+    put(new CylinderGeometry(0.9, 0.95, 0.2, 24), stone, [0, 0.1, 0]);
+    around(12, (angle) => {
+        const at = [Math.sin(angle) * 0.78, 0.6, Math.cos(angle) * 0.78] as const;
+        put(new CylinderGeometry(0.06, 0.07, 0.85, 8), stone, at);
+    });
+    put(new CylinderGeometry(0.95, 0.9, 0.2, 24), stone, [0, 1.1, 0]);
+    put(new SphereGeometry(0.85, 20, 9, 0, Math.PI * 2, 0, Math.PI / 2), dome, [0, 1.18, 0]);
+    put(new CylinderGeometry(0.12, 0.14, 0.2, 8), stone, [0, 2.1, 0]);
+    put(new ConeGeometry(0.05, 0.4, 6), '#d9a93f', [0, 2.38, 0]);
+}
+
+export function zephyr(put: Put): void {
+    put(new CylinderGeometry(0.12, 0.3, 2.3, 10), '#c9ccd2', [0, 1.15, 0]);
+    put(new TorusGeometry(0.55, 0.05, 6, 24).rotateX(Math.PI / 2), '#c9473d', [0, 2.2, 0]);
+    put(new ConeGeometry(0.1, 0.5, 8), '#d9a93f', [0, 2.55, 0]);
+    around(6, (angle) => {
+        const [x, z] = [Math.sin(angle), Math.cos(angle)];
+        const rocket = new SphereGeometry(0.13, 10, 7).scale(1, 1, 3.1);
+        put(rocket, '#dfe3e8', [x * 0.95, 0.62, z * 0.95], (car) => {
+            car.rotation.y = angle + Math.PI / 2;
+        });
+        put(
+            new CylinderGeometry(0.012, 0.012, 1.6, 4),
+            '#8c9199',
+            [x * 0.75, 1.4, z * 0.75],
+            (rod) => {
+                rod.rotation.order = 'YXZ';
+                rod.rotation.set(-0.26, angle, 0);
+            },
+        );
+    });
+}
+
+// Silly Symphony Swings, under Mickey's storm-tossed band canopy.
+export function swings(put: Put): void {
+    put(new CylinderGeometry(0.25, 0.4, 2, 12), '#e9d6ae', [0, 1, 0]);
+    put(new CylinderGeometry(1.15, 0.5, 0.35, 24), '#c9473d', [0, 2.05, 0]);
+    put(new ConeGeometry(1.2, 0.5, 24), '#3f8fc4', [0, 2.47, 0]);
+    put(new SphereGeometry(0.12, 10, 8), '#f2c94c', [0, 2.78, 0]);
+    around(20, (angle, i) => {
+        const [x, z] = [Math.sin(angle), Math.cos(angle)];
+        const colour = i % 2 ? '#f2c94c' : '#c9473d';
+        put(new BoxGeometry(0.09, 0.09, 0.09), colour, [x * 1.35, 0.95, z * 1.35]);
+        put(
+            new CylinderGeometry(0.008, 0.008, 1, 4),
+            '#d8d8d8',
+            [x * 1.22, 1.45, z * 1.22],
+            (chain) => {
+                chain.rotation.order = 'YXZ';
+                chain.rotation.set(-0.26, angle, 0);
+            },
+        );
+    });
+}

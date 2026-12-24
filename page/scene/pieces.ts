@@ -27,6 +27,10 @@ function coloured(geometry: BufferGeometry, colour: ColorRepresentation): Buffer
     return geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
 }
 
+export const around = (count: number, draw: (angle: number, i: number) => void): void => {
+    for (let i = 0; i < count; i++) draw((i / count) * Math.PI * 2, i);
+};
+
 // Collects many shapes into one mesh, because drawing hundreds separately is slow on small GPUs.
 export function createPieces() {
     const geometries: BufferGeometry[] = [];

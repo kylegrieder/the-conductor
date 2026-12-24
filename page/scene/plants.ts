@@ -12,7 +12,16 @@ export interface Plant {
 
 // Plants per square map unit.
 const DENSITY: Readonly<Record<GreenKind, number>> = { grass: 1.6, wood: 1.5, scrub: 3, sand: 0 };
-const PALM_SHARE: Readonly<Partial<Record<Zone, number>>> = { adventure: 0.3, street: 0.25 };
+const PALM_SHARE: Readonly<Partial<Record<Zone, number>>> = {
+    adventure: 0.4,
+    street: 0.1,
+    buena: 0.5,
+    hollywood: 0.6,
+    pier: 0.5,
+    paradise: 0.4,
+    cars: 0.15,
+};
+const ALPINE: ReadonlySet<Zone> = new Set(['bayou', 'grizzly', 'frontier']);
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
 function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
@@ -26,7 +35,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const zones = createZones(map);
     const tree = (x: number, z: number, size: number): Plant => {
         const { id, distance } = zones.nearest(x, z);
-        const alpine = distance < 7 && (id === MATTERHORN || zones.zoneAt(x, z) === 'bayou');
+        const alpine = distance < 7 && (id === MATTERHORN || ALPINE.has(zones.zoneAt(x, z)));
         return { kind: alpine && random() < 0.55 ? 'conifer' : 'round', x, z, size };
     };
     const mapped = points(map.trees).map(({ x, y: z }): Plant => {
@@ -45,5 +54,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             return [{ kind: 'shrub', x, z, size: between(random, 0.16, 0.42) }];
         });
     });
-    return shuffled([...mapped, ...scattered], random);
+    const mesas = map.mesas.map(({ outline }) => points(outline));
+    const clear = ({ x, z }: Plant) => !mesas.some((mesa) => contains(mesa, x, z));
+    return shuffled([...mapped, ...scattered].filter(clear), random);
 }

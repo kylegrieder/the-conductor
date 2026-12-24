@@ -19,6 +19,7 @@ const withBuildings = (buildings: ResortMap['buildings']): ResortMap => ({
     ...RESORT,
     buildings,
     rocks: [],
+    mesas: [],
 });
 const heights = (positions: Float32Array) => positions.filter((_, i) => i % 3 === 1);
 const highest = (positions: Float32Array) => heights(positions).reduce((a, b) => Math.max(a, b), 0);
