@@ -41,6 +41,11 @@ describe('walkers', () => {
         expect(near.length / visitors.length).toBeGreaterThan(0.8);
     });
 
+    it('fills Main Street and Town Square, which have no rides', () => {
+        const strolling = people.filter(({ from: [x, z] }) => Math.abs(x) < 4 && z > -28 && z < -8);
+        expect(strolling.length / people.length).toBeGreaterThan(0.03);
+    });
+
     it('sends some people to Downtown Disney, and only there', () => {
         const downtown = people.filter((walker: Walker) => walker.downtown);
         expect(downtown.length / people.length).toBeGreaterThan(0.08);

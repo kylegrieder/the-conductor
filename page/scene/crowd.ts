@@ -35,6 +35,8 @@ const NEAR_RIDE = 11;
 const QUIET = 0.05;
 // The shopping street is broad, but the map has only a thin line down its middle.
 const DOWNTOWN_SHARE = 4;
+// Everyone passes through each park's entrance street.
+const ENTRANCE_SHARE = 2;
 
 const inBox =
     (x0: number, x1: number, z0: number, z1: number) =>
@@ -53,6 +55,7 @@ interface Stretch {
 
 function busyness(zones: Zones, x: number, z: number): number {
     if (inDowntown(x, z)) return DOWNTOWN_SHARE;
+    if (zones.zoneAt(x, z) === 'street') return ENTRANCE_SHARE;
     const busy = inEsplanade(x, z) || zones.nearest(x, z).distance < NEAR_RIDE;
     return busy ? 1 : QUIET;
 }
