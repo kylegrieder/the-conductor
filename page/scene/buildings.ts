@@ -4,6 +4,7 @@ import type { ResortMap } from '../map/types';
 import { buildingMesh, roofUnits } from './building-mesh';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
+import { createMainStreet } from './main-street';
 import type { Random } from './random';
 import { toGeometry } from './triangle-list';
 
@@ -19,5 +20,5 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         litMaterial(uniforms, { surface: 'plain', colour: '#c9ccca' }),
         roofUnits(map, random),
     );
-    return new Group().add(walls, units);
+    return new Group().add(walls, units, createMainStreet(uniforms));
 }

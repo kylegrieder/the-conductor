@@ -35,6 +35,8 @@ export interface Kit {
     readonly fronts?: { readonly width: number; readonly parapet: number };
     // Buildings with a larger footprint than this are show buildings, meant not to be noticed.
     readonly largest: number;
+    // No building of this kind is drawn taller, in map units.
+    readonly tallest?: number;
 }
 
 const kit = (
@@ -252,7 +254,22 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     luigis: { ...cars, walls: ['#f5e6c0', '#e9c66b'], roofs: ['#3f8a4e'], trim: '#c9362b' },
     curios: { ...cars, walls: ['#b5503a'], pattern: WALL.planks },
     mission: { ...KITS.vineyard, pitch: 1 },
-    brickhall: { ...KITS.street, walls: ['#a8503f', '#b55d49'], pitch: 1.6 },
+    // The plain roofs behind Main Street's shopfronts, which are drawn in main-street.ts.
+    backlot: {
+        ...KITS.plain,
+        walls: ['#d9d2c2'],
+        roofs: ['#c9c6bc', '#c0bdb4'],
+        pattern: WALL.bare,
+        largest: 0,
+        tallest: 0.66,
+    },
+    cottage: {
+        ...KITS.street,
+        walls: ['#ebd3bf'],
+        roofs: ['#8a7d78'],
+        trim: '#ffffff',
+        fronts: { width: 1.4, parapet: 0.03 },
+    },
 };
 
 export function kitFor(style: BuildingStyle | undefined, zone: Zone): Kit {

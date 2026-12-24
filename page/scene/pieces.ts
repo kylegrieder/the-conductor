@@ -18,6 +18,8 @@ export type Put = (
     colour: ColorRepresentation | 'painted',
     at: Vec3,
     adjust?: (piece: Object3D) => void,
+    // One of the window patterns in architecture.ts, for upright faces.
+    windows?: number,
 ) => void;
 
 function coloured(geometry: BufferGeometry, colour: ColorRepresentation): BufferGeometry {
@@ -31,8 +33,22 @@ export const around = (count: number, draw: (angle: number, i: number) => void):
     for (let i = 0; i < count; i++) draw((i / count) * Math.PI * 2, i);
 };
 
+// The wall shader needs each point's place along its wall, its pattern and which windows are lit.
+function addWindows(geometry: BufferGeometry, pattern: number, seed: number): void {
+    const [position, normal] = ['position', 'normal'].map((name) => geometry.getAttribute(name));
+    if (!position || !normal) return;
+    const walls = Array.from({ length: position.count }, (_, i) => {
+        const upright = Math.abs(normal.getY(i)) < 0.5;
+        const across = Math.abs(normal.getX(i)) > Math.abs(normal.getZ(i));
+        return [across ? position.getZ(i) : position.getX(i), upright ? pattern : 0, seed];
+    }).flat();
+    geometry.setAttribute('wall', new Float32BufferAttribute(walls, 3));
+}
+
+export type Pieces = ReturnType<typeof createPieces>;
+
 // Collects many shapes into one mesh, because drawing hundreds separately is slow on small GPUs.
-export function createPieces() {
+export function createPieces({ windowed = false } = {}) {
     const geometries: BufferGeometry[] = [];
     return {
         group(x: number, z: number, scale = 1, { turn = 0, base = 0 } = {}): Put {
@@ -40,7 +56,7 @@ export function createPieces() {
                 .makeRotationY(turn)
                 .scale(new Vector3(scale, scale, scale))
                 .setPosition(x, base, z);
-            return (source, colour, at, adjust) => {
+            return (source, colour, at, adjust, windows = 0) => {
                 const piece = new Object3D();
                 piece.position.set(...at);
                 adjust?.(piece);
@@ -48,11 +64,14 @@ export function createPieces() {
                 const geometry = source.index ? source.toNonIndexed() : source;
                 geometry.deleteAttribute('uv');
                 if (colour !== 'painted') coloured(geometry, colour);
-                geometries.push(geometry.applyMatrix4(piece.matrix).applyMatrix4(place));
+                geometry.applyMatrix4(piece.matrix);
+                if (windowed) addWindows(geometry, windows, geometries.length % 50);
+                geometries.push(geometry.applyMatrix4(place));
             };
         },
         build(uniforms: Uniforms): Mesh {
-            const material = litMaterial(uniforms, { surface: 'plain', vertexColors: true });
+            const surface = windowed ? 'wall' : 'plain';
+            const material = litMaterial(uniforms, { surface, vertexColors: true });
             const mesh = new Mesh(mergeGeometries(geometries), material);
             geometries.forEach((geometry) => geometry.dispose());
             mesh.castShadow = true;

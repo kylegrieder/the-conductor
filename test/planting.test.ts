@@ -26,6 +26,13 @@ describe('plants', () => {
         expect(Math.min(...quarters)).toBeGreaterThan(some.length * 0.05);
     });
 
+    it('keeps the trees along Main Street smaller than its shops', () => {
+        const kerb = all.filter(({ x, z }) => x > -0.3 && x < 1.1 && z > -26 && z < -16.5);
+        expect(kerb.length).toBeGreaterThan(5);
+        expect(Math.max(...kerb.map(({ size }) => size))).toBeLessThan(0.55);
+        expect(kerb.filter(({ kind }) => kind === 'palm')).toEqual([]);
+    });
+
     it('plants the same park twice', () => {
         expect(plants(RESORT, createRandom(7))).toEqual(all);
     });

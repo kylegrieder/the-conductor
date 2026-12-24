@@ -16,7 +16,8 @@ export type BuildingStyle =
     | 'luigis'
     | 'curios'
     | 'mission'
-    | 'brickhall';
+    | 'backlot'
+    | 'cottage';
 export type MesaKind = 'range' | 'cap' | 'bluff';
 export interface Mesa {
     readonly kind: MesaKind;

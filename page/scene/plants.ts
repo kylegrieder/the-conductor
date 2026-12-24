@@ -22,6 +22,11 @@ const PALM_SHARE: Readonly<Partial<Record<Zone, number>>> = {
     cars: 0.15,
 };
 const ALPINE: ReadonlySet<Zone> = new Set(['bayou', 'grizzly', 'frontier']);
+// Main Street's kerbs are planted with saplings, and Town Square with trees kept in trim.
+const TRIMMED = [
+    { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
+    { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
+] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
 function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
@@ -31,6 +36,9 @@ function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
         .map(({ item }) => item);
 }
 
+const trimOf = (x: number, z: number) =>
+    TRIMMED.find(({ west, east, north, south }) => x > west && x < east && z > north && z <= south);
+
 export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const zones = createZones(map);
     const tree = (x: number, z: number, size: number): Plant => {
@@ -39,9 +47,10 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         return { kind: alpine && random() < 0.55 ? 'conifer' : 'round', x, z, size };
     };
     const mapped = points(map.trees).map(({ x, y: z }): Plant => {
+        const trim = trimOf(x, z);
         const palm = random() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) || random() < 0.03;
-        if (palm) return { kind: 'palm', x, z, size: between(random, 0.9, 1.25) };
-        return tree(x, z, between(random, 0.6, 1.15));
+        if (palm && !trim) return { kind: 'palm', x, z, size: between(random, 0.9, 1.25) };
+        return tree(x, z, between(random, 0.6, 1.15) * (trim?.share ?? 1));
     });
     const scattered = map.green.flatMap(({ kind, outline }) => {
         const corners = points(outline);

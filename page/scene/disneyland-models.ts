@@ -8,27 +8,51 @@ import {
 } from 'three';
 
 import { around, type Put } from './pieces';
+import { slopes } from './storefronts';
 
 const GOLD = '#d9a93f';
 const SIDES = [-1, 1] as const;
 
 export function station(put: Put): void {
-    const [brick, cream, slate] = ['#b4604c', '#f7edd6', '#59636f'];
-    put(new BoxGeometry(2.1, 0.62, 0.7), brick, [0, 0.31, 0]);
-    put(new BoxGeometry(2.2, 0.07, 0.8), cream, [0, 0.64, 0]);
-    put(new BoxGeometry(0.62, 1.05, 0.76), brick, [0, 0.52, 0]);
-    put(new CylinderGeometry(0.18, 0.62, 0.42, 4).rotateY(Math.PI / 4), slate, [0, 1.26, 0]);
-    put(new BoxGeometry(0.26, 0.36, 0.26), cream, [0, 1.6, 0]);
-    put(new ConeGeometry(0.24, 0.34, 4).rotateY(Math.PI / 4), slate, [0, 1.95, 0]);
-    for (const side of SIDES) {
-        const roof = new CylinderGeometry(0.16, 0.56, 0.3, 4).rotateY(Math.PI / 4).scale(1, 1, 0.9);
-        put(roof, slate, [side * 0.72, 0.82, 0]);
-        put(new CylinderGeometry(0.1, 0.1, 0.03, 14).rotateX(Math.PI / 2), '#ffffff', [
+    const [brick, stone, cream] = ['#8a4a42', '#a9a5a0', '#d9c49a'];
+    const [shingle, iron] = ['#75655a', '#2e2f30'];
+    put(new BoxGeometry(1.1, 0.5, 0.62), brick, [0, 0.25, 0]);
+    put(new BoxGeometry(1.2, 0.06, 0.74), cream, [0, 0.52, 0]);
+    put(slopes(1.16, 0.44, 0.7, 0.62), shingle, [0, 0.77, 0]);
+    put(new BoxGeometry(0.72, 0.05, 0.44), cream, [0, 1, 0]);
+    put(new BoxGeometry(0.72, 0.06, 0.012), iron, [0, 1.05, 0]);
+    // From the square, the clock tower is on the left and the squat pavilion on the right.
+    for (const [x, wide, height, rise, top] of [
+        [-0.72, 0.5, 1.02, 0.86, 0.2],
+        [0.72, 0.56, 0.68, 0.56, 0.55],
+    ] as const) {
+        put(new BoxGeometry(wide, height, wide + 0.16), brick, [x, height / 2, 0]);
+        put(new BoxGeometry(wide + 0.03, 0.1, wide + 0.19), stone, [x, 0.05, 0]);
+        put(new BoxGeometry(wide + 0.12, 0.1, wide + 0.28), cream, [x, height, 0]);
+        const roof = slopes(wide + 0.06, rise, wide + 0.2, top);
+        put(roof, shingle, [x, height + 0.05 + rise / 2, 0]);
+        const crown = height + rise + 0.09;
+        put(new BoxGeometry(wide * top + 0.08, 0.08, wide * top + 0.1), iron, [x, crown, 0]);
+        put(new CylinderGeometry(0.01, 0.01, 0.5, 5), '#ece8dc', [x, crown + 0.27, 0]);
+        put(new BoxGeometry(0.2, 0.12, 0.01), x < 0 ? '#b23a3f' : '#3f6da8', [
+            x + 0.1,
+            crown + 0.45,
             0,
-            0.86,
-            side * 0.39,
         ]);
-        put(new BoxGeometry(1.9, 0.04, 0.3), cream, [0, 0.38, side * 0.5]);
+    }
+    for (const side of SIDES) {
+        const clock = new CylinderGeometry(0.15, 0.15, 0.05, 18).rotateX(Math.PI / 2);
+        put(clock, '#ffffff', [-0.72, 1.1, side * 0.42]);
+        for (const x of [-0.3, 0, 0.3]) {
+            put(new BoxGeometry(0.13, 0.2, 0.1), cream, [x, 0.72, side * 0.29]);
+        }
+        // The platforms are open sheds on posts.
+        put(slopes(1.5, 0.16, 0.66, 0.4), '#9a8467', [side * 1.74, 0.5, 0]);
+        for (let i = 0; i < 8; i++) {
+            const z = i % 2 ? 0.22 : -0.22;
+            const at = [side * (1.12 + Math.floor(i / 2) * 0.4), 0.21, z] as const;
+            put(new CylinderGeometry(0.02, 0.02, 0.42, 5), cream, at);
+        }
     }
 }
 
