@@ -7,6 +7,7 @@ import {
     choose,
     describeTime,
     fireworksAt,
+    marksFor,
     pressTimeline,
     rangeOf,
 } from '../page/timeline';
@@ -120,5 +121,34 @@ describe('fireworksAt', () => {
         expect(fireworksAt(night, NOW - HOUR - MINUTE)).toBe(false);
         expect(fireworksAt(night, NOW - 20 * MINUTE)).toBe(false);
         expect(fireworksAt(night, NOW - 3 * HOUR + MINUTE)).toBe(false);
+    });
+});
+
+describe('day names', () => {
+    const at = (time: string) => Date.parse(`2026-07-15T${time}:00-07:00`);
+    const detail = (now: number, shown: number) =>
+        describeTime({ ...freshState(now), at: shown }).detail;
+    it('follow the calendar, even just after midnight', () => {
+        expect(detail(at('15:00'), at('02:00'))).toBe('Earlier today');
+        expect(detail(at('01:00'), at('01:00') - 2 * HOUR)).toBe('Yesterday');
+    });
+});
+
+describe('scheduled shows', () => {
+    it('marks past fireworks, and every show still to come', () => {
+        const show = (name: string, hours: number, kind: 'fireworks' | 'show') =>
+            ({ name, park: 'dl', at: NOW + hours * HOUR, kind }) as const;
+        const shows = [
+            show('Fantasmic!', -4, 'show'),
+            show('Holiday fireworks', -3, 'fireworks'),
+            show('Fantasmic!', 1, 'show'),
+            show('Holiday fireworks', 2, 'fireworks'),
+            show('Fantasmic!', 9, 'show'),
+        ];
+        expect(marksFor({ ...snapshot, shows }, rangeOf(snapshot, NOW))).toEqual([
+            { at: NOW - 3 * HOUR, text: 'Fireworks' },
+            { at: NOW + HOUR, text: 'Fantasmic!' },
+            { at: NOW + 2 * HOUR, text: 'Fireworks' },
+        ]);
     });
 });

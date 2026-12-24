@@ -210,8 +210,22 @@ button:focus-visible {
         serif;
 }
 
+#moment-now span {
+    display: block;
+    font-size: 0.875rem;
+    line-height: 1.25;
+}
+
 #day {
     position: relative;
+}
+
+#ahead {
+    position: absolute;
+    bottom: 44px;
+    margin-left: 6px;
+    font-size: 0.875rem;
+    line-height: 1;
 }
 
 #chart {
@@ -297,7 +311,7 @@ button:focus-visible {
     white-space: nowrap;
 }
 
-button:disabled {
+button[aria-disabled='true'] {
     opacity: 0.55;
     cursor: default;
 }
@@ -566,6 +580,10 @@ button:disabled {
 
     #play {
         grid-row: 3;
+    }
+
+    #moment-now span:not(#moment) {
+        display: inline;
     }
 
     #clock {

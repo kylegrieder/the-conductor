@@ -44,6 +44,8 @@ function anaheimHour(now: number): number {
 
 const PARKS = new Map(RIDES.map(({ id, park }) => [id, park]));
 
+const HOUR_MS = 3_600_000;
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 function rideLook(id: string, sample: number): RideLook {
@@ -60,13 +62,19 @@ function forecastLook(id: string, points: readonly ForecastPoint[], at: number):
     const to = points[after];
     if (!to) return { id, kind: 'no-forecast' };
     const from = points[after - 1] ?? to;
+    if (from === to && to.at - at > HOUR_MS) return { id, kind: 'no-forecast' };
     const share = to.at === from.at ? 0 : (at - from.at) / (to.at - from.at);
     return { id, kind: 'forecast', minutes: from.wait + (to.wait - from.wait) * share };
 }
 
-// The last sample stands for the minutes since it was taken, until it is too old to trust.
-function sampleAt({ end }: ParkSnapshot, series: readonly number[], at: number): number {
-    if (at - end > STALE_MS) return NOT_OBSERVED;
+// Live, the last sample stands until it is too old to trust, but a past gap must stay a gap.
+function sampleAt(
+    { end }: ParkSnapshot,
+    series: readonly number[],
+    at: number,
+    live: boolean,
+): number {
+    if (at - end > (live ? STALE_MS : 2 * STEP_MS)) return NOT_OBSERVED;
     const index = SAMPLES - 1 + Math.min(Math.round((at - end) / STEP_MS), 0);
     return series[index] ?? NOT_OBSERVED;
 }
@@ -78,7 +86,7 @@ function rideLooks(snapshot: ParkSnapshot, now: number, at: number): RideLook[] 
         .map(({ id, series }) =>
             at > now
                 ? forecastLook(id, forecasts.get(id) ?? [], at)
-                : rideLook(id, sampleAt(snapshot, series, at)),
+                : rideLook(id, sampleAt(snapshot, series, at, at === now)),
         );
 }
 

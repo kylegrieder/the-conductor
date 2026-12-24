@@ -8,6 +8,7 @@ import {
     choose,
     clockAt,
     describeTime,
+    marksFor,
     pressTimeline,
     rangeOf,
     type Point,
@@ -19,6 +20,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const STRIP_STEP = 20 * MINUTE;
 const LONGEST_FRAME = 0.1;
+// Often enough to follow a replay by ear, without talking over itself.
+const SPOKEN_EVERY_MS = 4000;
 const SVG = 'http://www.w3.org/2000/svg';
 // Leaves the tallest hour a little room under the top edge.
 const HEADROOM = 1.15;
@@ -82,21 +85,35 @@ function drawChart({ snapshot }: AppState, range: Range): void {
     const last = measured.at(-1);
     // Starts the forecast where the measured line ends, unless the parks were closed.
     const ahead = last?.wait == null ? forecast : [last, ...forecast];
-    const fireworks = (snapshot?.shows ?? []).filter(
-        ({ kind, at }) => kind === 'fireworks' && at > range.from && at < range.to,
-    );
+    const shows = snapshot ? marksFor(snapshot, range) : [];
     const now = placeIn(range, range.now);
     const upright = (x: number, name: string) =>
         shape('line', { x1: x, x2: x, y1: 0, y2: 100, class: name });
     chart.replaceChildren(
         ...strip(range),
-        ...fireworks.map(({ at }) => upright(placeIn(range, at), 'show')),
+        ...shows.map(({ at }) => upright(placeIn(range, at), 'show')),
         shape('path', { d: lineThrough(measured, range, top), class: 'measured' }),
         shape('path', { d: lineThrough(ahead, range, top), class: 'ahead' }),
         ...(range.to > range.now ? [upright(now, 'present')] : []),
     );
-    const marks = fireworks.map(({ at }) => mark(range, at, 'Fireworks'));
-    byId('marks', HTMLElement).replaceChildren(...marks);
+    drawMarks(range, shows);
+}
+
+// Every show has its line, but a name is left out where it would run into the last one.
+function drawMarks(range: Range, shows: ReturnType<typeof marksFor>): void {
+    const row = byId('marks', HTMLElement);
+    row.replaceChildren();
+    let clear = 0;
+    for (const { at, text } of shows) {
+        const node = mark(range, at, text);
+        row.append(node);
+        const { left, right } = node.getBoundingClientRect();
+        if (left < clear) node.remove();
+        else clear = right + 8;
+    }
+    const ahead = byId('ahead', HTMLElement);
+    ahead.hidden = range.to === range.now;
+    ahead.style.left = `${placeIn(range, range.now)}%`;
 }
 
 function mark(range: Range, at: number, text: string): HTMLElement {
@@ -123,6 +140,20 @@ function drawHours(range: Range): void {
     byId('hours', HTMLElement).replaceChildren(...labels, now);
 }
 
+function showButtons(
+    buttons: readonly HTMLButtonElement[],
+    { at, playing }: AppState,
+    { now, to }: Range,
+): void {
+    for (const button of buttons) {
+        const name = button.dataset.time;
+        if (name === 'rest') button.hidden = to === now;
+        // Truly disabling it would drop keyboard focus the moment it is pressed.
+        if (name === 'now') button.ariaDisabled = String(at === undefined);
+        else button.ariaPressed = String(playing === name);
+    }
+}
+
 export function showTimeline(store: Store<AppState>): { stop(): void } {
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -134,6 +165,7 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
     let range = rangeOf(undefined, store.get().now);
     let frame = 0;
     let before = 0;
+    let spokenAt = -SPOKEN_EVERY_MS;
 
     function play(at: number): void {
         const seconds = Math.min((at - before) / 1000, LONGEST_FRAME);
@@ -152,17 +184,21 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
 
     function show(state: AppState): void {
         if (drawnFor?.snapshot !== state.snapshot || drawnFor?.now !== state.now) redraw(state);
+        // A time left at the far end would otherwise slip off it as the day moves on.
+        if (state.at !== undefined && state.at < range.from) {
+            store.set({ at: range.from });
+            return;
+        }
         const text = describeTime(state);
         clock.textContent = text.clock;
         detail.textContent = text.detail;
         slider.value = String(((state.at ?? state.now) - range.from) / MINUTE);
-        slider.setAttribute('aria-valuetext', `${text.clock}. ${text.detail}`);
-        for (const button of buttons) {
-            const name = button.dataset.time;
-            if (name === 'rest') button.hidden = range.to === range.now;
-            if (name === 'now') button.disabled = state.at === undefined;
-            else button.ariaPressed = String(state.playing === name);
+        const at = performance.now();
+        if (!state.playing || at - spokenAt > SPOKEN_EVERY_MS) {
+            spokenAt = at;
+            slider.setAttribute('aria-valuetext', `${text.clock} in Anaheim. ${text.detail}`);
         }
+        showButtons(buttons, state, range);
         if ((frame !== 0) === (state.playing !== undefined)) return;
         cancelAnimationFrame(frame);
         before = performance.now();

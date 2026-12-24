@@ -73,7 +73,9 @@
         <footer>
             <div id="mickey" hidden></div>
             <section id="timeline" aria-label="Timeline" hidden>
-                <p id="moment-now"><b id="clock"></b> <span id="moment"></span></p>
+                <p id="moment-now">
+                    <b id="clock"></b> <span>Anaheim time</span> <span id="moment"></span>
+                </p>
                 <div id="day">
                     <div id="marks" aria-hidden="true"></div>
                     <svg
@@ -82,6 +84,7 @@
                         preserveAspectRatio="none"
                         aria-hidden="true"
                     ></svg>
+                    <span id="ahead" aria-hidden="true" hidden>Forecast</span>
                     <input
                         id="time"
                         type="range"

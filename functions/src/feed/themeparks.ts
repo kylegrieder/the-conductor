@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+    CALLED_OFF_MS,
     CLOSED,
     DOWN,
     NOT_OBSERVED,
@@ -120,14 +121,14 @@ function parseRows(items: readonly unknown[]) {
     });
 }
 
-// A start counts only if the last listing before it still had it, because cancelled shows drop out.
+// A start counts only if the listing around then still had it, because cancelled shows drop out.
 function keptStarts(rows: ReturnType<typeof parseRows>): number[] {
     const listings = rows
         .flatMap(({ at, showtimes }) => (showtimes ? [{ at, starts: parseStarts(showtimes) }] : []))
         .sort((a, b) => a.at - b.at);
     const starts = new Set(listings.flatMap((listing) => listing.starts));
     return [...starts].filter((start) => {
-        const last = listings.findLast(({ at }) => at <= start) ?? listings[0];
+        const last = listings.findLast(({ at }) => at <= start + CALLED_OFF_MS) ?? listings[0];
         return last?.starts.includes(start);
     });
 }

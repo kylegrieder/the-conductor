@@ -176,3 +176,27 @@ describe('looking back and ahead', () => {
         expect(parkNow(cloudy, NOW, NOW - 5 * HOUR).cloud).toBe(0.8);
     });
 });
+
+describe('what is not known', () => {
+    const id = RIDES[0]?.id ?? '';
+    const MINUTE = 60_000;
+
+    it('claims no forecast for the hours before the first one', () => {
+        const points = [{ at: NOW + 3 * HOUR, wait: 20 }];
+        const snapshot = makeSnapshot({
+            rides: [{ id, series: flatSeries(CLOSED) }],
+            forecast: [{ id, points }],
+        });
+        const { rides, crowd } = parkNow(snapshot, NOW, NOW + HOUR);
+        expect(rides[0]?.kind).toBe('no-forecast');
+        expect(crowd).toBe(0);
+        expect(parkNow(snapshot, NOW, NOW + 2.5 * HOUR).rides[0]?.kind).toBe('forecast');
+    });
+
+    it('does not stretch the last reading over an outage', () => {
+        const snapshot = makeSnapshot({ rides: [{ id, series: flatSeries(30) }] });
+        const later = NOW + 5 * HOUR;
+        expect(parkNow(snapshot, later, NOW + HOUR).rides[0]?.kind).toBe('unknown');
+        expect(parkNow(snapshot, NOW + 6 * MINUTE).rides[0]?.kind).toBe('wait');
+    });
+});

@@ -6,6 +6,9 @@ export const CLOSED = -2;
 export const OPEN_NO_WAIT = -3;
 export const NOT_OBSERVED = -4;
 
+// A show gone from the listing this soon after its start was called off, not finished.
+export const CALLED_OFF_MS = 15 * 60_000;
+
 export type Park = 'dl' | 'dca';
 export type ShowKind = 'fireworks' | 'parade' | 'show';
 

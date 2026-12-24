@@ -158,6 +158,11 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (uniforms.night.value > 0.5) fireworks.launch(PLAYED_VOLLEY);
     }
 
+    // With reduced motion too few frames are drawn to count the time down again.
+    function watch(): void {
+        if (!calm) watching = WATCHES_FLIGHT;
+    }
+
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
         watching = Math.max(watching - step, 0);
         const colouring = shown.intro !== 'none' && wave > 0 && wave < 2.2;
@@ -218,14 +223,14 @@ export function startPark(options: ParkOptions): { stop(): void } {
         shown = state;
         if (state.park !== before.park) {
             viewer.flyTo(viewOf(state.park));
-            watching = WATCHES_FLIGHT;
+            watch();
         }
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
             celebrated = false;
         }
         if (state.at !== before.at) {
-            watching = WATCHES_FLIGHT;
+            watch();
             const passed = fireworksAt(state.snapshot, state.at ?? state.now);
             // Playback crosses a whole show in a moment, so its bursts are queued.
             if (state.playing && passed) fireworks.launch(PLAYED_VOLLEY);

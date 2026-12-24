@@ -1,4 +1,5 @@
 import {
+    CALLED_OFF_MS,
     NOT_OBSERVED,
     SAMPLES,
     STEP_MS,
@@ -85,7 +86,10 @@ export function applyLive(
             updatedAt: now,
             readings,
             spans: extendSpans(state.spans, now),
-            shows: uniqueShows([...state.shows.filter((show) => show.at <= now), ...announced]),
+            shows: uniqueShows([
+                ...state.shows.filter((show) => show.at <= now - CALLED_OFF_MS),
+                ...announced,
+            ]),
             forecast,
         },
         now,

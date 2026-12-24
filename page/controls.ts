@@ -2,6 +2,8 @@ import type { AppState, Store } from './store';
 
 export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip';
 
+// The page moves focus here, not the visitor, so no ring should appear until they press a key.
+const QUIETLY = { preventScroll: true, focusVisible: false };
 const SEEN = 'conductor:intro-seen';
 
 export function press(state: AppState, button: Button): Partial<AppState> {
@@ -65,13 +67,17 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     const replay = buttons.find((node) => node.dataset.press === 'intro');
     if (replay) replay.hidden = calm;
 
+    let wasPlaying = false;
+
     function show(state: AppState): void {
         const playing = state.intro !== 'none';
         // Hiding a focused button drops keyboard visitors at the top of the page.
-        if (!playing && document.activeElement === skip) replay?.focus();
+        if (!playing && document.activeElement === skip) replay?.focus(QUIETLY);
         document.body.classList.toggle('intro', playing);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;
+        if (playing && !wasPlaying) skip?.focus(QUIETLY);
+        wasPlaying = playing;
         for (const node of buttons) {
             if (!node.hasAttribute('aria-pressed')) continue;
             node.ariaPressed = String(isOn(state, node.dataset.press as Button));

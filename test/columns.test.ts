@@ -50,6 +50,19 @@ describe('createColumns', () => {
     const id = ride?.id ?? '';
     const waiting = (minutes: number): RideLook[] => [{ id, kind: 'wait', minutes }];
 
+    it('tells the graphics chip which columns to stripe', () => {
+        const columns = createColumns(RESORT, createUniforms(), false);
+        const [outer] = columns.object.children;
+        const style = () =>
+            outer instanceof InstancedMesh ? outer.geometry.getAttribute('hollow').getX(0) : NaN;
+        columns.show([{ id, kind: 'forecast', minutes: 30 }]);
+        expect(style()).toBe(2);
+        columns.show([{ id, kind: 'open' }]);
+        expect(style()).toBe(1);
+        columns.show(waiting(30));
+        expect(style()).toBe(0);
+    });
+
     it('eases to a new wait in about half a second', () => {
         const columns = createColumns(RESORT, createUniforms(), false);
         columns.show(waiting(60));

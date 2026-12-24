@@ -59,6 +59,8 @@ function highText(series: readonly number[]): string {
     return waits.length === 0 ? '–' : `${Math.max(...waits)} min`;
 }
 
+export const calendarDay = (at: number): string => dayFormat.format(at);
+
 // Late nights belong to the day before, so a park day runs from 4 am to 4 am.
 export function parkDay(at: number): string {
     return dayFormat.format(at - 4 * 60 * MINUTE);

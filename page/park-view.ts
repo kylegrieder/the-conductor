@@ -48,7 +48,9 @@ function setParkVisible(visible: boolean): void {
 }
 
 function fallBack(): void {
-    const wasFocused = document.activeElement === byId('park', HTMLCanvasElement);
+    const { activeElement } = document;
+    const hiding = ['park', 'controls', 'timeline'].map((id) => byId(id, HTMLElement));
+    const wasFocused = hiding.some((part) => part.contains(activeElement));
     setParkVisible(false);
     showNote(STOPPED);
     showSwitch('Try the 3D park again', '/');

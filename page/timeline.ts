@@ -1,6 +1,6 @@
 import { STEP_MS, type ParkSnapshot } from '../shared/contract';
 import { parkNow } from './park-now';
-import { laterToday, parkDay } from './ride-rows';
+import { calendarDay, laterToday } from './ride-rows';
 import type { AppState } from './store';
 
 export const STEPS_BACK = 288;
@@ -76,6 +76,15 @@ export function averages(snapshot: ParkSnapshot): {
     return { measured, forecast };
 }
 
+export function marksFor(
+    { shows }: ParkSnapshot,
+    { from, now, to }: Range,
+): readonly { readonly at: number; readonly text: string }[] {
+    return shows
+        .filter(({ at, kind }) => at > from && at < to && (kind === 'fireworks' || at > now))
+        .map(({ at, kind, name }) => ({ at, text: kind === 'fireworks' ? 'Fireworks' : name }));
+}
+
 const clockFormat = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles',
     hour: 'numeric',
@@ -89,7 +98,7 @@ export function describeTime({ snapshot, now, at }: AppState): {
     readonly detail: string;
 } {
     const shown = at ?? now;
-    const past = parkDay(shown) === parkDay(now) ? 'Earlier today' : 'Yesterday';
+    const past = calendarDay(shown) === calendarDay(now) ? 'Earlier today' : 'Yesterday';
     const when = at === undefined ? 'Now' : at > now ? 'Forecast' : past;
     const { rides, average } = parkNow(snapshot, now, at);
     const waiting = rides.some(({ kind }) => kind === 'wait' || kind === 'forecast');

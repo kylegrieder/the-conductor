@@ -42,16 +42,12 @@ function sparks(random: Random): BufferGeometry {
         .setAttribute('place', new Float32BufferAttribute(places, 2));
 }
 
-export function createFireworks(
-    map: ResortMap,
-    { pointSize }: Uniforms,
-    random: Random,
-): Fireworks {
-    const [castleX, castleZ] = map.landmarks.castle;
-    // Each holds where a burst is and how many seconds ago it went off.
-    const bursts = Array.from({ length: BURSTS }, () => new Vector4(0, 0, 0, LASTS));
-    const colours = bursts.map(() => new Vector3());
-    const material = new ShaderMaterial({
+function sparkMaterial(
+    pointSize: Uniforms['pointSize'],
+    bursts: readonly Vector4[],
+    colours: readonly Vector3[],
+): ShaderMaterial {
+    return new ShaderMaterial({
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
@@ -82,6 +78,18 @@ export function createFireworks(
                 gl_FragColor = vec4(vColour * pow(max(1. - r, 0.), 1.5), 1.);
             }`,
     });
+}
+
+export function createFireworks(
+    map: ResortMap,
+    { pointSize }: Uniforms,
+    random: Random,
+): Fireworks {
+    const [castleX, castleZ] = map.landmarks.castle;
+    // Each holds where a burst is and how many seconds ago it went off.
+    const bursts = Array.from({ length: BURSTS }, () => new Vector4(0, 0, 0, LASTS));
+    const colours = bursts.map(() => new Vector3());
+    const material = sparkMaterial(pointSize, bursts, colours);
     const object = new Points(sparks(random), material);
     object.frustumCulled = false;
     object.visible = false;
