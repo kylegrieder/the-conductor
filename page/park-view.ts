@@ -29,8 +29,9 @@ function showSwitch(label: string, href: string): void {
 
 function showNote(text: string): void {
     const note = byId('note', HTMLElement);
-    note.textContent = text;
+    // Screen readers only announce a change inside a line that is already showing.
     note.hidden = text === '';
+    note.textContent = text;
 }
 
 function setParkVisible(visible: boolean): void {
@@ -42,9 +43,12 @@ function setParkVisible(visible: boolean): void {
 }
 
 function fallBack(): void {
+    const wasFocused = document.activeElement === byId('park', HTMLCanvasElement);
     setParkVisible(false);
     showNote(STOPPED);
-    showSwitch('Try the 3D park again', '/?view=park');
+    showSwitch('Try the 3D park again', '/');
+    // Keyboard visitors would otherwise be sent back to the top of the page.
+    if (wasFocused) byId('switch', HTMLAnchorElement).focus();
 }
 
 async function loadMap(): Promise<ResortMap> {
@@ -83,8 +87,5 @@ export function showView(store: Store<AppState>): void {
     const { view, note } = chooseView(search, wantsPark && has3d());
     showNote(note);
     if (view === 'park') void openParkOver(store);
-    // The unfinished park is only linked for people who came looking for it.
-    else if (new URLSearchParams(search).has('view') && !note) {
-        showSwitch('3D park', '/?view=park');
-    }
+    else if (!note) showSwitch('3D park', '/');
 }

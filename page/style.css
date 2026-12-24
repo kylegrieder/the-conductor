@@ -218,10 +218,6 @@ a:focus-visible {
     pointer-events: auto;
 }
 
-.park-view .coming {
-    display: none;
-}
-
 /* Screen readers still get every wait while the park is showing. */
 .park-view #list {
     position: absolute;

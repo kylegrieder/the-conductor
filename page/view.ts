@@ -1,6 +1,6 @@
 export type View = 'park' | 'list';
 
-export const DEFAULT_VIEW: View = 'list';
+export const DEFAULT_VIEW: View = 'park';
 const NO_3D = "This browser can't show the 3D park, so here are the waits as a list.";
 
 export function chooseView(

@@ -2,7 +2,7 @@
 
 A living map of the Disneyland Resort in Anaheim, conducted by a 1930-style cartoon mouse. Live ride waits, the last 24 hours, and the rest of today's forecast.
 
-**Status:** milestone 1 of 6. This version records the data and shows it as a table. The 3D park comes next.
+**Status:** milestone 2 of 6. The page opens on a live 3D park under Anaheim's real sky, with a plain table one click away. The timeline, Mickey and the Claude guide come next.
 
 ## How it works
 
