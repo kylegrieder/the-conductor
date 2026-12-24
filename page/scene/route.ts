@@ -13,7 +13,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ResortMap } from '../map/types';
 import type { Uniforms } from './materials';
 
-const THICKNESS = 0.24;
+const THICKNESS = 0.55;
 const SEGMENTS = 40;
 const SIDES = 6;
 const ABOVE_FOOT = 1;

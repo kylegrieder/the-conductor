@@ -4,6 +4,19 @@ A living map of the Disneyland Resort in Anaheim, conducted by a 1930-style cart
 
 **Status:** milestone 4 of 6. The page opens on a live 3D park under Anaheim's real sky, conducted by Mickey, with a timeline that replays the last 24 hours and plays the rest of today's forecast. A plain table is one click away. The Claude guide and the engineering view come next.
 
+## Ask Claude
+
+A question passes from the cheapest check to the dearest, so most abuse costs nothing:
+
+1. A signed session, which needs a human check (Cloudflare Turnstile).
+2. Limits for each visitor, and a reservation from the site's daily and monthly budget.
+3. A small model decides whether the question is about Disney.
+4. Claude answers with eight tools: five read the park's data, and three move the 3D view.
+
+Claude never types a wait. Tools hand it references such as `{{w3}}`, and the server swaps in the real ride and number, so a figure cannot drift or attach to the wrong ride.
+
+It is closed until the settings document in Firestore opens it. `tools/setup-guide.sh` stores the keys, and `npm run eval` measures the guard and the answers against the real models, which costs money.
+
 ## How it works
 
 ```
