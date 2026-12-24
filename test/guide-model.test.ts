@@ -21,7 +21,7 @@ const answer = sse([
 
 function model(body: string, status = 200, type = 'text/event-stream') {
     const sent: Record<string, unknown>[] = [];
-    const made = createModel('not a real key', async (_url, init) => {
+    const made = createModel({ apiKey: 'not a real key' }, async (_url, init) => {
         sent.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
         return new Response(body, { status, headers: { 'content-type': type } });
     });

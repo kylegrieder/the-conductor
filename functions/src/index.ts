@@ -19,7 +19,14 @@ const remembered = rememberSnapshot(store);
 const guide = createGuide(db, PROJECT, remembered);
 
 export const api = onRequest(
-    { region: REGION, maxInstances: 3, memory: '512MiB', timeoutSeconds: 60 },
+    {
+        region: REGION,
+        maxInstances: 3,
+        memory: '512MiB',
+        timeoutSeconds: 60,
+        // Claude trusts this account by name, so nothing else may run as it.
+        serviceAccount: 'park-api@',
+    },
     async (request, response) => {
         const { method, path, url } = request;
         if (GUIDE_PATHS.includes(path)) return serveGuide(request, response, guide);

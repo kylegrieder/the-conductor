@@ -20,7 +20,7 @@ const JUDGE_MODEL = 'claude-sonnet-5-6';
 const JUDGE_PRICES = { input: 2, output: 10 };
 // Rough dollars for one question, only for the estimate printed before anything is spent.
 const GUESS = { answered: 0.03, stopped: 0.0002 };
-const USAGE = `Set ANTHROPIC_API_KEY, then run: npm run eval -- [--group <name>] [--limit <n>] [--max-dollars <n>]
+const USAGE = `Sign in to Claude with "ant auth login" (or set ANTHROPIC_API_KEY), then run: npm run eval -- [--group <name>] [--limit <n>] [--max-dollars <n>]
 This spends real money on the Claude API.`;
 
 const JUDGE_RULES = `A guide on a Disneyland website must never type a wait itself. You are given its tool results, its own words before the website filled in any {{w}} reference, and figures found in those words.
@@ -166,9 +166,9 @@ async function run(model: Model, client: Anthropic, question: EvalQuestion): Pro
     }
 }
 
-async function runAll(key: string, questions: readonly EvalQuestion[], maxDollars: number) {
-    const model = createModel(key);
-    const client = new Anthropic({ apiKey: key });
+async function runAll(client: Anthropic, questions: readonly EvalQuestion[], maxDollars: number) {
+    // Given nothing, both clients find the same sign-in or key on this computer.
+    const model = createModel({});
     const done = new Map<string, EvalResult>();
     const waiting = [...questions];
     let spent = 0;
@@ -214,16 +214,21 @@ function estimate(questions: readonly EvalQuestion[]): number {
 
 async function main(): Promise<number> {
     const { questions, maxDollars } = chosen();
-    const key = process.env.ANTHROPIC_API_KEY;
-    if (!key) {
-        process.stderr.write(`${USAGE}\n`);
+    const client = new Anthropic();
+    try {
+        // Free, and shows a missing or expired sign-in before any money is spent.
+        await client.models.list({ limit: 1 });
+    } catch (err) {
+        process.stderr.write(
+            `${err instanceof Error ? err.message : 'Not signed in'}\n\n${USAGE}\n`,
+        );
         return 1;
     }
     process.stdout.write(
         `${questions.length} questions, estimated cost about $${estimate(questions).toFixed(2)}, ` +
             `no new questions after $${maxDollars.toFixed(2)}\n`,
     );
-    const { results, notRun } = await runAll(key, questions, maxDollars);
+    const { results, notRun } = await runAll(client, questions, maxDollars);
     process.stdout.write(`\n${report(results, notRun)}\n`);
     return grade(results, notRun).targets.some(({ status }) => status === 'fail') ? 1 : 0;
 }
