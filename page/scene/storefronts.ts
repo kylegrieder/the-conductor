@@ -1,19 +1,28 @@
 import {
     BoxGeometry,
-    BufferGeometry,
     Color,
     ConeGeometry,
     CylinderGeometry,
-    Float32BufferAttribute,
     SphereGeometry,
     type Object3D,
 } from 'three';
 
+import type { Flat } from '../map/types';
 import { WALL } from './architecture';
+import {
+    addChimneys,
+    addDutchGable,
+    addGallery,
+    addRoofDormers,
+    type Gallery,
+} from './front-details';
 import type { Pieces, Put } from './pieces';
+import { slopes, wedge } from './shapes';
+
+export { slopes, wedge } from './shapes';
 
 export type RoofKind = 'mansard' | 'hip' | 'gable';
-export type Crown = 'pediment' | 'arch' | 'stepped';
+export type Crown = 'pediment' | 'arch' | 'stepped' | 'dutch';
 
 export interface Turret {
     // Which end of the front it stands at, walking the same way as its row.
@@ -40,6 +49,12 @@ export interface Front {
     readonly balcony?: boolean;
     // The colour of an iron rail along the top of the roof.
     readonly cresting?: string;
+    // An iron balcony along the first floor.
+    readonly gallery?: Gallery;
+    // Small windows that stand up out of a hip roof.
+    readonly dormers?: number;
+    // The colour of a chimney at each end.
+    readonly chimneys?: string;
 }
 
 type Spot = readonly [x: number, z: number];
@@ -63,46 +78,6 @@ function weathered(wall: string): string {
 
 const TAR = '#cfccc4';
 const MANSARD = 0.28;
-
-// A roof with its ridge running back from the street.
-export function wedge(width: number, height: number, depth: number): BufferGeometry {
-    const [x, z] = [width / 2, depth / 2];
-    const [a, b, top] = [
-        [-x, 0],
-        [x, 0],
-        [0, height],
-    ] as const;
-    const at = ([px, y]: readonly [number, number], pz: number) => [px, y, pz];
-    const slope = (from: readonly [number, number], to: readonly [number, number]) => [
-        ...[at(from, z), at(from, -z), at(to, -z)],
-        ...[at(from, z), at(to, -z), at(to, z)],
-    ];
-    const points = [
-        ...[at(a, z), at(b, z), at(top, z)],
-        ...[at(b, -z), at(a, -z), at(top, -z)],
-        ...slope(b, top),
-        ...slope(top, a),
-    ];
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(points.flat(), 3));
-    geometry.computeVertexNormals();
-    return geometry;
-}
-
-// Four slopes rising to a smaller flat top.
-export function slopes(
-    width: number,
-    height: number,
-    depth: number,
-    share: number,
-): BufferGeometry {
-    const geometry = new CylinderGeometry(share * Math.SQRT1_2, Math.SQRT1_2, 1, 4)
-        .rotateY(Math.PI / 4)
-        .scale(width, height, depth)
-        .toNonIndexed();
-    geometry.computeVertexNormals();
-    return geometry;
-}
 
 interface Place {
     readonly put: Put;
@@ -260,7 +235,21 @@ function addFront(place: Place, front: Front, along: number): void {
         put(new BoxGeometry(width * 0.9, 0.03, 0.2), trim, [x, STOREY + 0.02, 0.1]);
         put(new BoxGeometry(width * 0.9, 0.12, 0.015), trim, [x, STOREY + 0.09, 0.2]);
     }
+    if (front.gallery) addGallery(place, front.gallery, STOREY + 0.02);
+    if (front.dormers && front.roof) {
+        addRoofDormers(place, front.dormers, { trim, roof: front.roof.colour });
+    }
+    if (front.chimneys) addChimneys(place, front.chimneys);
+    if (front.crown === 'dutch') addDutchGable(place, front);
     if (turret) addTurret(place, turret, front, along);
+}
+
+// The ground that a row stands on.
+export function rowFootprint({ from, to, side = 'left', depth }: Row): Flat {
+    const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
+    const back = (side === 'left' ? depth : -depth) / Math.hypot(dx, dz);
+    const [bx, bz] = [dz * back, -dx * back];
+    return [...from, ...to, to[0] + bx, to[1] + bz, from[0] + bx, from[1] + bz];
 }
 
 export function addRow(pieces: Pieces, { from, to, side = 'left', depth, fronts }: Row): void {

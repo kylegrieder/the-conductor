@@ -20,7 +20,9 @@ export type BuildingStyle =
     | 'mission'
     | 'backlot'
     | 'cottage'
-    | 'spaceport';
+    | 'spaceport'
+    | 'backstage'
+    | 'adobe';
 export type MesaKind = 'range' | 'cap' | 'bluff' | 'lagoon';
 export interface Mesa {
     readonly kind: MesaKind;

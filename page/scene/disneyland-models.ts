@@ -10,6 +10,8 @@ import {
 import { around, type Put } from './pieces';
 import { slopes } from './storefronts';
 
+export { mansion } from './haunted-mansion';
+
 const GOLD = '#d9a93f';
 const SIDES = [-1, 1] as const;
 
@@ -52,29 +54,6 @@ export function station(put: Put): void {
             const z = i % 2 ? 0.22 : -0.22;
             const at = [side * (1.12 + Math.floor(i / 2) * 0.4), 0.21, z] as const;
             put(new CylinderGeometry(0.02, 0.02, 0.42, 5), cream, at);
-        }
-    }
-}
-
-export function mansion(put: Put): void {
-    const [white, roof, iron] = ['#f3f1e8', '#5f6d72', '#33423d'];
-    put(new BoxGeometry(1.35, 1, 1.1), white, [0, 0.5, 0]);
-    put(new CylinderGeometry(0.42, 0.95, 0.34, 4).rotateY(Math.PI / 4), roof, [0, 1.2, 0]);
-    put(new CylinderGeometry(0.17, 0.19, 0.24, 8), white, [0, 1.46, 0]);
-    put(new ConeGeometry(0.22, 0.26, 8), roof, [0, 1.71, 0]);
-    for (const level of [0.5, 1]) {
-        put(new BoxGeometry(1.75, 0.05, 1.5), iron, [0, level, 0]);
-        put(new BoxGeometry(1.75, 0.03, 0.02), iron, [0, level + 0.13, 0.74]);
-    }
-    for (let i = 0; i < 6; i++) {
-        const x = -0.8 + i * 0.32;
-        for (const z of SIDES) {
-            put(new CylinderGeometry(0.035, 0.035, 1, 7), white, [x, 0.5, z * 0.7]);
-        }
-        if (i < 5) {
-            for (const y of [0.26, 0.76]) {
-                put(new BoxGeometry(0.12, 0.3, 0.03), '#3a4d47', [x + 0.16, y, 0.56]);
-            }
         }
     }
 }
