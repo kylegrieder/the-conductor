@@ -3,8 +3,11 @@ import { contains, points, ringArea } from '../page/scene/outline';
 import {
     BACKSTAGE_WAYS,
     BUILDING_STYLES,
+    CUT_OUTLINES,
     HIDDEN_WAYS,
     MESA_WAYS,
+    PLANK_BRIDGES,
+    RAISED_BRIDGES,
     ROAD_BRIDGES,
 } from './building-looks';
 import {
@@ -156,11 +159,12 @@ function findBuildings(ways: readonly Way[]): ResortMap['buildings'] {
         .filter((way) => isBuilding(way) && way.closed && !landmarkOf(way))
         .filter((way) => !isPropPart(way, props) && !isBuried(way, mesas))
         .flatMap((way) => {
-            const outline = outlineOf(way, 0.07, 0.12);
+            const whole = outlineOf(way, 0.07, 0.12);
+            const outlines = CUT_OUTLINES.get(way.id) ?? (whole ? [whole] : []);
             const footprint = area(simplify(way.points.slice(0, -1), 0.07));
             const style = styleOf(way);
             const height = buildingHeight(way.tags, footprint);
-            return outline ? [{ height, outline, ...(style && { style }) }] : [];
+            return outlines.map((outline) => ({ height, outline, ...(style && { style }) }));
         });
 }
 
@@ -197,13 +201,16 @@ function findGroupedBuildings(
     ways: readonly Way[],
 ): ResortMap['buildings'] {
     const drawn = new Set(ways.filter((way) => isBuilding(way) && way.closed).map(({ id }) => id));
-    return elements.flatMap(({ type, tags, members }) => {
+    return elements.flatMap(({ type, id, tags, members }) => {
         if (type !== 'relation' || !tags?.building || tags.type !== 'multipolygon') return [];
         const undrawn = members?.filter(({ ref }) => ref === undefined || !drawn.has(ref));
         const outers = rings(undrawn, 'outer').filter(inResort);
         const footprint = outers.reduce((sum, outer) => sum + area(outer), 0);
         const height = buildingHeight(tags, footprint);
         const inners = rings(members, 'inner');
+        const known = BUILDING_STYLES.get(id);
+        const cut = CUT_OUTLINES.get(id);
+        if (cut) return cut.map((outline) => ({ height, outline, ...(known && { style: known }) }));
         return outers.flatMap((outer) => {
             const outline = closedOutline(outer, 0.07, 0.12);
             const holes = inners
@@ -211,13 +218,14 @@ function findGroupedBuildings(
                 .map((inner) => closedOutline(inner, 0.07, 0.12))
                 .filter(isFlat);
             if (!outline) return [];
-            const timber = /Grand Californian Hotel/.test(tags.name ?? '');
+            const timber = /Grand Californian Hotel/.test(tags.name ?? '') ? 'timber' : undefined;
+            const style = known ?? timber;
             return [
                 {
                     height,
                     outline,
                     ...(holes.length > 0 && { holes }),
-                    ...(timber && { style: 'timber' as const }),
+                    ...(style && { style }),
                 },
             ];
         });
@@ -372,10 +380,12 @@ function findBridges(ways: readonly Way[]): ResortMap['bridges'] {
     return ways.flatMap((way) => {
         const { id, tags, closed } = way;
         if (!closed || tags.man_made !== 'bridge' || tags.building) return [];
-        const outline = ROAD_BRIDGES.has(id) ? null : outlineOf(way, 0.04, 0.03);
+        const elsewhere = ROAD_BRIDGES.has(id) || RAISED_BRIDGES.has(id);
+        const outline = elsewhere ? null : outlineOf(way, 0.04, 0.03);
         if (!outline || rails.some((rail) => crosses(rail, outline))) return [];
         if (!walks.some((walk) => walk !== way && crosses(walk, outline))) return [];
-        const wooden = tags.surface === 'wood' || bounds(way.points).z > 30;
+        const planks = tags.surface === 'wood' || PLANK_BRIDGES.has(id);
+        const wooden = planks || bounds(way.points).z > 30;
         return [{ kind: wooden ? ('wood' as const) : ('stone' as const), outline }];
     });
 }

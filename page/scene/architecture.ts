@@ -69,9 +69,9 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     ),
     // Bamboo and timber huts under thatch.
     adventure: kit(
-        ['#a97f4e', '#94703f', '#c3a26c'],
-        ['#b39655', '#9a7f45'],
-        '#6d4c2c',
+        ['#93795a', '#7f6a50', '#a8926f'],
+        ['#8b7a5e', '#756750', '#847e76', '#7c6353'],
+        '#5f4a35',
         WALL.logs,
         'hip',
         { pitch: 1.7, fronts: { width: 1.2, parapet: 0.02 } },
@@ -283,6 +283,33 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.bare,
         largest: 0,
         tallest: 0.66,
+    },
+    // Big ride buildings that guests are not meant to notice.
+    backstage: {
+        ...KITS.plain,
+        walls: ['#cbc5b4'],
+        roofs: ['#d3cfc3'],
+        pattern: WALL.bare,
+        largest: 0,
+        tallest: 0.8,
+    },
+    // North African mud brick around the Adventureland Bazaar.
+    adobe: {
+        ...KITS.vineyard,
+        walls: ['#e2cda6', '#d8bf94', '#dcc7a4'],
+        roofs: ['#cdbb99'],
+        trim: '#a9784e',
+        roof: 'flat',
+        fronts: { width: 0.7, parapet: 0.2 },
+        largest: Infinity,
+    },
+    // Pastel houses with white trim along the river.
+    riverbelle: {
+        ...KITS.street,
+        walls: ['#dda08a', '#9ec0ca', '#efe6cc'],
+        roofs: ['#86685c', '#7a6058'],
+        trim: '#f2eee0',
+        fronts: { width: 0.9, parapet: 0.05 },
     },
     cottage: {
         ...KITS.street,

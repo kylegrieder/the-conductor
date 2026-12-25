@@ -1,12 +1,14 @@
 import { BoxGeometry, Group, Mesh, type Object3D } from 'three';
 
 import type { ResortMap } from '../map/types';
+import { createAdventureland } from './adventureland';
 import { buildingMesh, roofUnits } from './building-mesh';
 import { createCastle } from './castle';
 import { createFantasyland } from './fantasyland';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { createMainStreet } from './main-street';
+import { createNewOrleans } from './new-orleans';
 import type { Random } from './random';
 import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
@@ -30,5 +32,7 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createCastle(uniforms),
         createFantasyland(uniforms),
         createTomorrowland(map, uniforms),
+        createNewOrleans(uniforms),
+        createAdventureland(uniforms),
     );
 }

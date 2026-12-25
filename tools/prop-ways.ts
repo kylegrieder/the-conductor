@@ -42,7 +42,7 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     // Water tower in Hollywood Land
     [108865247, { kind: 'watertower', turn: 0 }],
     // Adventureland Treehouse
-    [128480616, { kind: 'greattree', turn: 0 }],
+    [128480616, { kind: 'greattree', turn: Math.PI }],
     // The five Cozy Cones
     [336046672, { kind: 'cone', turn: 0.6 }],
     [336046674, { kind: 'cone', turn: 0.2 }],
@@ -66,7 +66,7 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     // Main Street Train Station
     [153044358, { kind: 'station', turn: Math.PI, base: 0.336 }],
     // The front of the Haunted Mansion
-    [178238274, { kind: 'mansion', turn: 2.16, base: 0, ahead: 0.55 }],
+    [178238274, { kind: 'mansion', turn: 2.16, base: 0 }],
     // King Arthur Carrousel
     [129691054, { kind: 'carrousel', turn: 0 }],
     // The clock tower of "it's a small world"

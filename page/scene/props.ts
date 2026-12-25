@@ -1,11 +1,4 @@
-import {
-    BoxGeometry,
-    ConeGeometry,
-    CylinderGeometry,
-    IcosahedronGeometry,
-    SphereGeometry,
-    type Mesh,
-} from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, type Mesh } from 'three';
 
 import type { PropKind, ResortMap } from '../map/types';
 import * as california from './california-models';
@@ -14,6 +7,7 @@ import type { Uniforms } from './materials';
 import * as disneyland from './disneyland-models';
 import { createPieces, type Put } from './pieces';
 import * as tomorrowland from './tomorrowland-models';
+import { greattree } from './treehouse';
 
 const HULL = '#b8b8b0';
 const PANEL = '#8c8c86';
@@ -122,22 +116,6 @@ function watertower(put: Put): void {
     }
     put(new CylinderGeometry(0.29, 0.29, 0.5, 16), '#e4dcc8', [0, 1.7, 0]);
     put(new ConeGeometry(0.33, 0.24, 16), '#a8483a', [0, 2.07, 0]);
-}
-
-function greattree(put: Put): void {
-    put(new CylinderGeometry(0.16, 0.42, 1.6, 9), '#7a5b40', [0, 0.8, 0]);
-    const leaves = [
-        [0, 2.3, 0, 0.75],
-        [0.7, 1.9, 0.2, 0.55],
-        [-0.6, 1.95, 0.35, 0.55],
-        [0.1, 1.85, -0.7, 0.55],
-        [-0.35, 1.8, -0.45, 0.45],
-        [0.3, 1.8, 0.7, 0.45],
-    ] as const;
-    leaves.forEach(([x, y, z, radius], i) => {
-        const green = i % 2 ? '#4f8a35' : '#5f9a3c';
-        put(new IcosahedronGeometry(radius, 1), green, [x, y, z]);
-    });
 }
 
 const MODELS: Readonly<Record<PropKind, (put: Put) => void>> = {

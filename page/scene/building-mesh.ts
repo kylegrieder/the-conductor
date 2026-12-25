@@ -189,7 +189,7 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
                 size: [width(), between(random, 0.08, 0.22), width()],
             };
         });
-        if (style !== 'backlot') return units;
+        if (style !== 'backlot' && style !== 'backstage') return units;
         return units.filter(({ at, size: [width, , depth] }) => {
             return edgeDistance(corners, at[0], at[2]) > SHOP_DEPTH + Math.max(width, depth) / 2;
         });

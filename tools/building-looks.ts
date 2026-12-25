@@ -1,4 +1,4 @@
-import type { BuildingStyle, MesaKind, ResortMap } from '../page/map/types';
+import type { BuildingStyle, Flat, MesaKind, ResortMap } from '../page/map/types';
 
 // Buildings with a look of their own, by OpenStreetMap way.
 export const BUILDING_STYLES = new Map<number, BuildingStyle>([
@@ -30,6 +30,13 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [372931495, 'spaceport'],
     // Radiator Springs Curios
     [112392312, 'curios'],
+    // The ride buildings of the Haunted Mansion, Pirates of the Caribbean and Indiana Jones
+    [178254960, 'backstage'],
+    [824031784, 'backstage'],
+    [824031782, 'backstage'],
+    // The Adventureland Bazaar and the River Belle Terrace
+    [500610785, 'adobe'],
+    [136453369, 'riverbelle'],
 ]);
 
 // Main Street's blocks, whose shopfronts are drawn one by one in main-street.ts.
@@ -45,7 +52,9 @@ const BACKLOTS = [
 ];
 // Fantasyland's ride buildings, whose village fronts are drawn in fantasyland.ts.
 const RIDE_BUILDINGS = [186254388, 186254389, 186254765, 186254767, 1195943999, 375647636];
-[...BACKLOTS, ...RIDE_BUILDINGS].forEach((way) => BUILDING_STYLES.set(way, 'backlot'));
+// New Orleans Square, whose house fronts are drawn in new-orleans.ts.
+const HOUSES = [11281957];
+[...BACKLOTS, ...RIDE_BUILDINGS, ...HOUSES].forEach((way) => BUILDING_STYLES.set(way, 'backlot'));
 
 // Pieces of something that is already drawn whole.
 export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
@@ -85,7 +94,75 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     122193481, 122744354, 122744355, 122744356, 122744357, 122744358, 122744359, 135566807,
     // Another outline and inner parts of Launch Bay, and of Autopia's station
     30658951, 168833461, 168833462, 168833465,
+    // New Orleans Square's houses, Tiana's Palace and the front of Pirates of the Caribbean
+    824253931, 824253932, 824253933, 824253934, 824253935, 824253936, 824253937, 824253938,
+    824253939, 824392584, 825068277, 825068278, 825068279, 825068492, 824035410, 824041974,
+    824047847, 199152058, 203427468, 108428278, 123303434, 123303436, 123303438, 123303440,
+    123303443, 123303445, 123303454, 123303460, 123303466,
+    // The Haunted Mansion's north wing and Madame Leota's carriage house
+    1149822477, 1329126145,
+    // New Orleans Square's railroad station and the radio house that burned down
+    107804132, 260889908, 260889907,
+    // Indiana Jones Adventure's temple, truck and powerhouse
+    280444175, 280444176, 280444177, 280444179, 280444180, 177630323, 308678529,
+    // The Jungle Cruise's boathouse and dock
+    194261873, 264724213, 264724214, 187742221, 187742225, 136619540, 107804150, 136619538,
+    // The Enchanted Tiki Room, the Tiki Juice Bar and the Tropical Hideaway
+    653252856, 108039683, 204092261, 362819705, 660423598, 660423600,
 ]);
+
+// Outlines cut back to what is drawn as a plain block, as x, z, x, z.
+export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
+    // The Haunted Mansion's ride building, without its passage under the railroad
+    [
+        178254960,
+        [
+            [
+                -30.5, -25.1, -29.9, -25.4, -29.5, -26.1, -30.5, -27.5, -31.7, -29.2, -32.2, -30,
+                -32.6, -29.8, -34.6, -30.7, -37.6, -28.8, -33.3, -22.3, -30.5, -24.2,
+            ],
+        ],
+    ],
+    // Indiana Jones Adventure's ride building, without the passage beneath its temple
+    [
+        824031782,
+        [
+            [
+                -15.8, -20.8, -16.1, -21.5, -17.7, -18.1, -17.8, -16, -18.1, -15.7, -17.8, -15.5,
+                -19.7, -12.4, -21.1, -12.4, -21.1, -12, -23.8, -12, -23.8, -11.3, -24.6, -11.3,
+                -24.6, -11, -25.4, -11, -25.5, -11.6, -26.2, -11.6, -26.2, -11, -26.6, -11, -26.6,
+                -4.8, -18, -4.8, -18, -11.1, -19.2, -11.1, -19.2, -12.1, -17.4, -15.1, -17.3, -17.9,
+                -16.6, -19.4, -16.5, -19.3,
+            ],
+        ],
+    ],
+    // New Orleans Square's four blocks, set back behind their house fronts
+    [
+        11281957,
+        [
+            [
+                -23.1, -23.3, -22.5, -22.7, -22.7, -21.9, -23.1, -21.7, -23.8, -21.75, -24.5, -22.6,
+                -24.1, -22.8,
+            ],
+            [-24, -21.25, -23.1, -21.05, -23.1, -20.4, -23.5, -19.7, -23.6, -19.3, -24.45, -20.5],
+            [
+                -21.85, -23.7, -20.5, -23.65, -19.95, -23.1, -20.65, -22.2, -21.1, -22.25, -21.6,
+                -21.4, -22.1, -21.55,
+            ],
+            [
+                -18.55, -23.7, -18.2, -23.9, -17.5, -23.4, -17.9, -22.6, -20.2, -21.1, -20.6, -21.2,
+                -21.2, -21, -22.3, -20.5, -22.5, -20.8, -21.7, -21.2, -21.1, -21.15, -19.95, -21.8,
+                -20, -22.1,
+            ],
+        ],
+    ],
+]);
+
+// Bridges with a height of their own, drawn in new-orleans.ts and adventureland.ts.
+export const RAISED_BRIDGES: ReadonlySet<number> = new Set([798262057, 794585390]);
+
+// The Skipper’s Walk and its neighbour, whose planks the map does not mention.
+export const PLANK_BRIDGES: ReadonlySet<number> = new Set([662247065, 798260691]);
 
 // Service alleys that the map shows as open to guests.
 export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([310706962, 358814103, 384305678]);

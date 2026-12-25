@@ -12,7 +12,7 @@ import { WALL } from './architecture';
 import type { Uniforms } from './materials';
 import { circle } from './outline';
 import { around, createPieces, type Put } from './pieces';
-import { addRow, slopes, type Row } from './storefronts';
+import { addRow, rowFootprint, slopes, type Row } from './storefronts';
 
 const TIMBER = '#4e3b2e';
 const SHINGLE = '#7f7461';
@@ -500,12 +500,7 @@ function addWishingWell(put: Put): void {
 
 // Where the houses, towers and open-air rides stand, so that no queue starts inside one.
 export function villageFootprints(): readonly Flat[] {
-    const rows = VILLAGE.map(({ from, to, side = 'left', depth }): Flat => {
-        const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
-        const back = (side === 'left' ? depth : -depth) / Math.hypot(dx, dz);
-        const [bx, bz] = [dz * back, -dx * back];
-        return [...from, ...to, to[0] + bx, to[1] + bz, from[0] + bx, from[1] + bz];
-    });
+    const rows = VILLAGE.map(rowFootprint);
     const towers = TOWERS.map(({ x, z, radius }) => circle(x, z, radius));
     return [...rows, ...towers, circle(...DUMBO, 0.95), circle(...TEA_CUPS, 1.05)];
 }

@@ -13,9 +13,12 @@ import {
 
 import type { ResortMap } from '../map/types';
 import { dryWalks } from './dry-land';
+import { adventurelandFootprints } from './adventureland';
 import type { Uniforms } from './materials';
-import { ring, segments, triangles } from './outline';
+import { newOrleansFootprints } from './new-orleans';
+import { contains, extent, points, ring, segments, triangles } from './outline';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
+import { RAISED_AT, keepsLevel, raisedAt } from './raised-ways';
 import { between, pick, type Random } from './random';
 import { createZones, type Zones } from './zones';
 
@@ -128,11 +131,31 @@ function firstAbove(sorted: readonly number[], value: number): number {
     return low;
 }
 
+// Guests on a raised way are above whatever it stands on.
+function outsideHouses(): (from: Spot, to: Spot) => boolean {
+    const houses = [...newOrleansFootprints(), ...adventurelandFootprints()].map((outline) => ({
+        corners: points(outline),
+        box: extent(points(outline)),
+    }));
+    const inside = (x: number, z: number) =>
+        houses.some(
+            ({ corners, box: { x0, x1, z0, z1 } }) =>
+                x > x0 && x < x1 && z > z0 && z < z1 && contains(corners, x, z),
+        ) && raisedAt(x, z) === 0;
+    return (from, to) =>
+        [0, 0.25, 0.5, 0.75, 1].every(
+            (t) => !inside(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t),
+        );
+}
+
 export function walkers(map: ResortMap, random: Random, count: number): readonly Walker[] {
     const places = stretches(map);
     let total = 0;
     const ends = places.map(({ weight }) => (total += weight));
     const staysDry = dryWalks(map);
+    const staysOutside = outsideHouses();
+    const sensible = ({ from, to }: Walker) =>
+        staysDry(from, to) && keepsLevel(from, to) && staysOutside(from, to);
     const walker = (): Walker => {
         const stretch = places[firstAbove(ends, random() * total)] ?? places[0];
         if (!stretch) throw new Error('The map has nowhere to walk');
@@ -141,7 +164,7 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
     };
     return Array.from({ length: count }, () => {
         let next = walker();
-        for (let tries = 0; tries < 20 && !staysDry(next.from, next.to); tries++) next = walker();
+        for (let tries = 0; tries < 20 && !sensible(next); tries++) next = walker();
         return next;
     });
 }
@@ -153,10 +176,11 @@ varying vec3 vColour;
 uniform float time, pointSize;
 uniform vec4 amount;
 ${PERSON_LIGHT}
+${RAISED_AT}
 void main() {
     float along = fract(gait.x + time * gait.y);
     vec2 at = mix(walk.xy, walk.zw, along);
-    vec3 world = vec3(at.x, .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
+    vec3 world = vec3(at.x, raisedAt(at) + .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
     vec4 view = modelViewMatrix * vec4(world, 1.);
     float shown = step(gait.z + .0001, amount[int(gait.w + .5)]);
     // People shrink away at the end of a stretch, so nobody blinks from one end to the other.
