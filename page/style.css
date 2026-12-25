@@ -967,7 +967,7 @@ button[aria-disabled='true'] {
     min-height: 44px;
 }
 
-#ride-title:focus {
+.panel-top h2:focus {
     outline: none;
 }
 
@@ -1008,7 +1008,7 @@ button[aria-disabled='true'] {
         font-size: 1.625rem;
     }
 
-    .park-view main > p {
+    .park-view main > :is(p, #status, #busiest) {
         margin: 2px 0;
         font-size: 0.875rem;
     }

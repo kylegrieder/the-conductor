@@ -106,7 +106,9 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
             ride = showRide(store);
-            greeting = startGreeting(store);
+            greeting = startGreeting(store, () =>
+                byId('brief', HTMLElement).contains(document.activeElement),
+            );
             startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),

@@ -120,13 +120,19 @@ function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButto
         store.set(press(store.get(), panel));
         focusOn(buttons, openerOf(buttons, panel));
     };
-    const pressOutside = ({ target }: PointerEvent) => {
+    const pressOutside = ({ target }: MouseEvent) => {
         if (target instanceof Element && target.closest('#controls, #menu')) return;
         store.set({ menu: false });
     };
+    const tabOutside = ({ relatedTarget }: FocusEvent) => {
+        if (!(relatedTarget instanceof Element)) return;
+        if (!relatedTarget.closest('#controls, #menu')) store.set({ menu: false });
+    };
+    const tray = document.querySelector<HTMLElement>('#controls');
+    tray?.addEventListener('focusout', tabOutside, { signal });
     document.addEventListener('keydown', escape, { signal });
-    // Captured, because the park keeps its own touches from travelling up the page.
-    document.addEventListener('pointerdown', pressOutside, { signal, capture: true });
+    // An open menu's header covers the page, and closing any sooner lets the tap land beneath it.
+    document.querySelector('header')?.addEventListener('click', pressOutside, { signal });
     return buttons;
 }
 
@@ -142,6 +148,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     if (replay) replay.hidden = calm;
 
     let wasPlaying = false;
+    let lastPanel: AppState['panel'];
 
     function show(state: AppState): void {
         const playing = state.intro !== 'none';
@@ -152,6 +159,12 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         if (left && left.id !== state.panel) focusOn(buttons, openerOf(buttons, left.id));
         const folding = menu?.ariaExpanded === 'true' && !state.menu;
         if (folding && tray?.contains(document.activeElement)) menu.focus(QUIETLY);
+        // Each panel shows itself after this runs, and only a showing heading can take the focus.
+        if (folding && state.panel !== undefined && state.panel !== lastPanel) {
+            const heading = document.querySelector<HTMLElement>(`#${state.panel} h2`);
+            queueMicrotask(() => heading?.focus(QUIETLY));
+        }
+        lastPanel = state.panel;
         if (menu) menu.ariaExpanded = String(state.menu);
         document.body.classList.toggle('credits', state.panel === 'credits');
         document.body.classList.toggle('greeted', state.greeted);
