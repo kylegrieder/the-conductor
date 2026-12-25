@@ -37,6 +37,12 @@ const GREENS: Readonly<Record<GreenKind, readonly string[]>> = {
     sand: ['#dcc898'],
 };
 
+// Autopia's roads are not mapped, only the planted islands between them.
+const AUTOPIA: Flat = [
+    13.6, -47.2, 18.2, -46.2, 25.4, -46, 27.4, -42.4, 28.8, -42.6, 31, -47.5, 30.6, -52.5, 27.5,
+    -56.6, 22, -57.2, 17, -56.8, 15.4, -54, 13.6, -50.4,
+];
+
 function paint(scale: number, background: string, draw: (brush: Brush) => void): Texture {
     const canvas = document.createElement('canvas');
     canvas.width = PAINTED.width * scale;
@@ -109,6 +115,7 @@ function paintSpeckles(brush: Brush, count: number, random: Random): void {
 export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
     const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
     const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
+        fill(brush, AUTOPIA, '#a3a39d');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
         map.parking.forEach((outline) => paintParking(brush, outline));
         map.paths.forEach((path) => stroke(brush, path, 0.62, paving(path)));

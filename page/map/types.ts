@@ -19,8 +19,9 @@ export type BuildingStyle =
     | 'curios'
     | 'mission'
     | 'backlot'
-    | 'cottage';
-export type MesaKind = 'range' | 'cap' | 'bluff';
+    | 'cottage'
+    | 'spaceport';
+export type MesaKind = 'range' | 'cap' | 'bluff' | 'lagoon';
 export interface Mesa {
     readonly kind: MesaKind;
     readonly height: number;
@@ -51,6 +52,10 @@ export const PROP_KINDS = [
     'mansion',
     'carrousel',
     'smallworld',
+    'astro',
+    'launchbay',
+    'autopia',
+    'trainstop',
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
@@ -94,6 +99,8 @@ export interface ResortMap {
     readonly trees: Flat;
     readonly railroad: Flat;
     readonly monorail: readonly Flat[];
+    // The disused elevated track in Tomorrowland.
+    readonly peoplemover: readonly Flat[];
     readonly coasters: readonly Flat[];
     readonly landmarks: Readonly<
         Record<Landmark, readonly [x: number, z: number, halfWidth: number, halfDepth: number]>

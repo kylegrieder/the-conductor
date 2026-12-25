@@ -16,6 +16,7 @@ import { instanced, type Instance } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { points, segments } from './outline';
 import { trackHeight } from './embankment';
+import { createMonorail } from './monorail';
 import { createPieces } from './pieces';
 
 type Profile = (x: number, z: number) => number;
@@ -77,7 +78,7 @@ function coaster(line: Flat, i: number): Track {
     return { ...track, train: { speed, colour, cars: 5, size: 0.32 } };
 }
 
-function layTracks({ railroad, monorail: [monorail], coasters }: ResortMap): readonly Track[] {
+function layTracks({ railroad, coasters }: ResortMap): readonly Track[] {
     const park: Track = {
         curve: curveOf(divided(railroad), trackHeight, true),
         closed: true,
@@ -85,16 +86,8 @@ function layTracks({ railroad, monorail: [monorail], coasters }: ResortMap): rea
         colour: '#6b4a36',
         train: { speed: 0.35, colour: '#b8392e', cars: 7, size: 0.62 },
     };
-    const beam: Track | undefined = monorail && {
-        curve: curveOf(monorail, () => 1.15, true),
-        closed: true,
-        radius: 0.11,
-        colour: '#d9dcd8',
-        posts: { gap: 2.4, width: 0.13 },
-        train: { speed: 0.8, colour: '#d8322a', cars: 7, size: 0.62 },
-    };
     const rides = coasters.filter((line) => line.length >= 8).map(coaster);
-    return [park, ...(beam ? [beam] : []), ...rides];
+    return [park, ...rides];
 }
 
 function supports({ curve, posts }: Track): Instance[] {
@@ -168,8 +161,12 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         tracks.flatMap(supports),
     );
     const trains = createTrains(tracks.flatMap(carsOf), uniforms);
+    const monorail = createMonorail(map, uniforms);
     return {
-        object: new Group().add(rails.build(uniforms), posts, trains.mesh),
-        move: trains.move,
+        object: new Group().add(rails.build(uniforms), posts, trains.mesh, monorail.object),
+        move(seconds) {
+            trains.move(seconds);
+            monorail.move(seconds);
+        },
     };
 }

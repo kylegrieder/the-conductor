@@ -8,6 +8,7 @@ import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { createMainStreet } from './main-street';
 import type { Random } from './random';
+import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
 
 export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
@@ -28,5 +29,6 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createMainStreet(uniforms),
         createCastle(uniforms),
         createFantasyland(uniforms),
+        createTomorrowland(map, uniforms),
     );
 }

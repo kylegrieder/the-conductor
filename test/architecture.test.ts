@@ -32,7 +32,7 @@ describe('architecture kits', () => {
         expect(KITS.street.pattern).toBe(WALL.victorian);
         expect(KITS.fantasy.pattern).toBe(WALL.halfTimber);
         expect(KITS.orleans.pattern).toBe(WALL.lace);
-        expect(KITS.tomorrow.pattern).toBe(WALL.ribbon);
+        expect(KITS.tomorrow.pattern).toBe(WALL.ribs);
         expect(KITS.galaxy.pattern).toBe(WALL.outpost);
     });
 

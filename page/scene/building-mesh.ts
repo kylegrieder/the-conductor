@@ -135,7 +135,7 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
     const { zoneAt } = createZones(map);
     for (const building of map.buildings) {
         const centre = ringCentre(ring(building.outline));
-        if (insideLandmark(map, centre)) continue;
+        if (insideLandmark(map, centre) && building.style !== 'spaceport') continue;
         const kit = kitFor(building.style, zoneAt(centre.x, centre.y));
         const dice = diceFor(building);
         if (building.style === 'star') addStar(list, building);

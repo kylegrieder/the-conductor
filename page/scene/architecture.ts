@@ -129,12 +129,12 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         'hip',
         { pitch: 1.8, largest: 23, fronts: { width: 1.2, parapet: 0.12 } },
     ),
-    // White panels and long ribbon windows.
+    // Plain white panels around show buildings that have no windows.
     tomorrow: kit(
-        ['#f1f5f7', '#c9d9e5', '#dfe6eb'],
-        ['#f5f8fa', '#b3c5d1'],
-        '#45b4df',
-        WALL.ribbon,
+        ['#f0efe9', '#dfe1e0', '#e6e3dc'],
+        ['#b9bdbd', '#aeb4b6', '#c2c2bc'],
+        '#4fb3cb',
+        WALL.ribs,
         'flat',
         { largest: 60 },
     ),
@@ -243,8 +243,28 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     mickeys: { ...toon, walls: ['#f8dc82'], roofs: ['#d63a2f'], largest: 60 },
     minnies: { ...toon, walls: ['#f6b3cf'], roofs: ['#a56fc0'] },
     goofys: { ...toon, walls: ['#8fd0a0'], roofs: ['#e88a2c'] },
-    smallworld: { ...tomorrow, walls: ['#fdfdfb'], roofs: ['#e9eef2'], largest: Infinity },
-    flos: { ...tomorrow, walls: ['#f6f7f4'], roofs: ['#58c4bd'], trim: '#f06a9b' },
+    // The building that Space Mountain shares with the Magic Eye Theater.
+    spaceport: {
+        ...tomorrow,
+        walls: ['#eceae3'],
+        roofs: ['#a9afb3'],
+        largest: Infinity,
+        tallest: 0.78,
+    },
+    smallworld: {
+        ...tomorrow,
+        pattern: WALL.ribbon,
+        walls: ['#fdfdfb'],
+        roofs: ['#e9eef2'],
+        largest: Infinity,
+    },
+    flos: {
+        ...tomorrow,
+        pattern: WALL.ribbon,
+        walls: ['#f6f7f4'],
+        roofs: ['#58c4bd'],
+        trim: '#f06a9b',
+    },
     ramones: {
         ...cars,
         walls: ['#e9d3ae', '#7e5aa8', '#5fa86d'],

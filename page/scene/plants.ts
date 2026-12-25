@@ -31,6 +31,10 @@ const TRIMMED = [
     { west: -3, east: 4.2, north: -42.5, south: -36, share: 0.55 },
     // Fantasyland's courtyard
     { west: -4.5, east: 3.4, north: -50, south: -42.5, share: 0.5 },
+    // The way in to Tomorrowland
+    { west: 5, east: 19.5, north: -37.6, south: -28.6, share: 0.5 },
+    // Autopia, whose roads run between the trees
+    { west: 13.5, east: 31.5, north: -57, south: -42.5, share: 0.65 },
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
