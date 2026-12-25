@@ -290,7 +290,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
             meter.reset();
         }
         const resized = state.panel !== before.panel || state.ride !== before.ride;
-        if (resized || state.intro !== before.intro) measure();
+        const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
+        if (resized || cleared || state.intro !== before.intro) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
             celebrated = false;

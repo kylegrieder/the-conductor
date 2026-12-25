@@ -14,7 +14,11 @@ export interface AppState {
     // The moment on the timeline, or undefined to stay with the present.
     readonly at: number | undefined;
     readonly playing: 'day' | 'rest' | undefined;
-    readonly panel: 'ask' | 'hood' | 'ride' | undefined;
+    readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | undefined;
+    // Whether the buttons are unfolded on a small screen, where they are tucked away.
+    readonly menu: boolean;
+    // Whether the opening tip and map credit have had their time on a small screen.
+    readonly greeted: boolean;
     // The ride the camera has flown to.
     readonly ride: string | undefined;
     readonly route: readonly string[];
@@ -36,6 +40,8 @@ export const freshState = (now: number, status = ''): AppState => ({
     at: undefined,
     playing: undefined,
     panel: undefined,
+    menu: false,
+    greeted: false,
     ride: undefined,
     route: NO_ROUTE,
     flights: 0,

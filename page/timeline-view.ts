@@ -111,9 +111,15 @@ function drawMarks(range: Range, shows: ReturnType<typeof marksFor>): void {
         if (left < clear) node.remove();
         else clear = right + 8;
     }
+}
+
+function drawAhead(range: Range): void {
     const ahead = byId('ahead', HTMLElement);
     ahead.hidden = range.to === range.now;
     ahead.style.left = `${placeIn(range, range.now)}%`;
+    // Late in the evening there is no room left for the word on a phone.
+    const { right } = ahead.getBoundingClientRect();
+    ahead.hidden ||= right > byId('day', HTMLElement).getBoundingClientRect().right;
 }
 
 function mark(range: Range, at: number, text: string): HTMLElement {
@@ -180,6 +186,7 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
         slider.max = String(Math.ceil((range.to - range.from) / STEP_MS) * (STEP_MS / MINUTE));
         drawChart(state, range);
         drawHours(range);
+        drawAhead(range);
         drawnFor = state;
     }
 
@@ -217,7 +224,11 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
             store.set(pressTimeline(store.get(), button.dataset.time as TimelineButton));
         button.addEventListener('click', press, { signal });
     }
-    window.addEventListener('resize', () => drawHours(range), { signal });
+    const resize = () => {
+        drawHours(range);
+        drawAhead(range);
+    };
+    window.addEventListener('resize', resize, { signal });
     const stopUpdates = store.subscribe(show);
     show(store.get());
     return {

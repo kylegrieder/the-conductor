@@ -1,6 +1,17 @@
 import { NO_ROUTE, type AppState, type Store } from './store';
 
-export type Button = 'dl' | 'dca' | 'film' | 'sound' | 'intro' | 'skip' | 'ask' | 'hood' | 'ride';
+export type Button =
+    | 'dl'
+    | 'dca'
+    | 'film'
+    | 'sound'
+    | 'intro'
+    | 'skip'
+    | 'ask'
+    | 'hood'
+    | 'ride'
+    | 'credits'
+    | 'menu';
 
 // The page moves focus here, not the visitor, so no ring should appear until they press a key.
 const QUIETLY = { preventScroll: true, focusVisible: false };
@@ -38,10 +49,19 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return state.panel === 'hood'
                 ? { panel: undefined }
                 : { ...UNFLOWN, panel: 'hood', park: undefined, intro: 'none' };
+        case 'credits':
+            return {
+                panel: state.panel === 'credits' ? undefined : 'credits',
+                route: NO_ROUTE,
+            };
         case 'ride':
             return { panel: undefined };
+        case 'menu':
+            return { menu: !state.menu };
     }
 }
+
+export const keepsMenu = (button: Button): boolean => button === 'film' || button === 'sound';
 
 export function chooseRide(state: AppState, ride: string): Partial<AppState> {
     if (state.panel === 'ride' && state.ride === ride) return press(state, 'ride');
@@ -67,6 +87,17 @@ const isOn = (state: AppState, button: Button): boolean =>
     (button === 'film' && state.film) ||
     (button === 'sound' && state.sound);
 
+// Falls back to the menu's button, since a folded menu hides the one that was asked for.
+function focusOn(
+    buttons: readonly HTMLButtonElement[],
+    wanted: HTMLElement | undefined,
+    options?: FocusOptions,
+): void {
+    wanted?.focus(options);
+    if (document.activeElement === wanted) return;
+    buttons.find((node) => node.dataset.press === 'menu')?.focus(options);
+}
+
 const openerOf = (buttons: readonly HTMLButtonElement[], panel: string) =>
     buttons.find((node) => node.getAttribute('aria-controls') === panel);
 
@@ -74,17 +105,34 @@ function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButto
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-press]')];
     for (const node of buttons) {
         const button = node.dataset.press as Button;
-        node.addEventListener('click', () => store.set(press(store.get(), button)), { signal });
+        const click = () => {
+            const { menu } = store.get();
+            store.set({ menu: menu && keepsMenu(button), ...press(store.get(), button) });
+        };
+        node.addEventListener('click', click, { signal });
     }
     const escape = ({ key }: KeyboardEvent) => {
-        const { intro, panel } = store.get();
+        const { intro, panel, menu } = store.get();
         if (key !== 'Escape') return;
         if (intro !== 'none') return store.set(press(store.get(), 'skip'));
+        if (menu) return store.set({ menu: false });
         if (panel === undefined) return;
         store.set(press(store.get(), panel));
-        openerOf(buttons, panel)?.focus();
+        focusOn(buttons, openerOf(buttons, panel));
     };
+    const pressOutside = ({ target }: MouseEvent) => {
+        if (target instanceof Element && target.closest('#controls, #menu')) return;
+        store.set({ menu: false });
+    };
+    const tabOutside = ({ relatedTarget }: FocusEvent) => {
+        if (!(relatedTarget instanceof Element)) return;
+        if (!relatedTarget.closest('#controls, #menu')) store.set({ menu: false });
+    };
+    const tray = document.querySelector<HTMLElement>('#controls');
+    tray?.addEventListener('focusout', tabOutside, { signal });
     document.addEventListener('keydown', escape, { signal });
+    // An open menu's header covers the page, and closing any sooner lets the tap land beneath it.
+    document.querySelector('header')?.addEventListener('click', pressOutside, { signal });
     return buttons;
 }
 
@@ -94,18 +142,32 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     const card = document.querySelector<HTMLElement>('#card');
     const skip = document.querySelector<HTMLElement>('#skip');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
-    const panels = [...document.querySelectorAll('#ask, #hood')];
+    const panels = [...document.querySelectorAll('#ask, #hood, #credits')];
+    const menu = document.querySelector<HTMLElement>('#menu');
+    const tray = document.querySelector<HTMLElement>('#controls');
     if (replay) replay.hidden = calm;
 
     let wasPlaying = false;
+    let lastPanel: AppState['panel'];
 
     function show(state: AppState): void {
         const playing = state.intro !== 'none';
         // Hiding a focused button drops keyboard visitors at the top of the page.
-        if (!playing && document.activeElement === skip) replay?.focus(QUIETLY);
+        if (!playing && document.activeElement === skip) focusOn(buttons, replay, QUIETLY);
         // The panel's own close button disappears with it, taking the focus along.
         const left = panels.find((panel) => panel.contains(document.activeElement));
-        if (left && left.id !== state.panel) openerOf(buttons, left.id)?.focus();
+        if (left && left.id !== state.panel) focusOn(buttons, openerOf(buttons, left.id));
+        const folding = menu?.ariaExpanded === 'true' && !state.menu;
+        if (folding && tray?.contains(document.activeElement)) menu.focus(QUIETLY);
+        // Each panel shows itself after this runs, and only a showing heading can take the focus.
+        if (folding && state.panel !== undefined && state.panel !== lastPanel) {
+            const heading = document.querySelector<HTMLElement>(`#${state.panel} h2`);
+            queueMicrotask(() => heading?.focus(QUIETLY));
+        }
+        lastPanel = state.panel;
+        if (menu) menu.ariaExpanded = String(state.menu);
+        document.body.classList.toggle('credits', state.panel === 'credits');
+        document.body.classList.toggle('greeted', state.greeted);
         document.body.classList.toggle('intro', playing);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;
@@ -130,6 +192,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
                 at: undefined,
                 playing: undefined,
                 panel: undefined,
+                menu: false,
                 ...UNFLOWN,
             });
             stopUpdates();

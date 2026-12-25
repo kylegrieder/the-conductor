@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseRide, press, startsWithIntro } from '../page/controls';
+import { chooseRide, keepsMenu, press, startsWithIntro } from '../page/controls';
 import { freshState } from '../page/store';
 
 const state = freshState(0);
@@ -62,6 +62,27 @@ describe('the Under the hood button', () => {
         expect(press(open, 'intro')).toMatchObject({ intro: 'card', panel: undefined });
         expect(press(open, 'hood')).toMatchObject({ panel: undefined });
         expect(press(open, 'ask')).toMatchObject({ panel: 'ask' });
+    });
+});
+
+describe('the menu on small screens', () => {
+    it('opens, and closes when pressed again', () => {
+        expect(press(state, 'menu')).toEqual({ menu: true });
+        expect(press({ ...state, menu: true }, 'menu')).toEqual({ menu: false });
+    });
+
+    it('stays open only for the switches a visitor may want to press together', () => {
+        expect((['film', 'sound'] as const).every(keepsMenu)).toBe(true);
+        expect((['dl', 'dca', 'intro', 'ask', 'hood', 'credits'] as const).some(keepsMenu)).toBe(
+            false,
+        );
+    });
+
+    it('opens the credits in place of another panel, and closes them again', () => {
+        const asked = { ...state, panel: 'ask', route: ['a', 'b'] } as const;
+        const open = { ...asked, ...press(asked, 'credits') };
+        expect(open).toMatchObject({ panel: 'credits', route: [] });
+        expect(press(open, 'credits')).toMatchObject({ panel: undefined });
     });
 });
 

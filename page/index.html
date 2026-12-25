@@ -26,6 +26,16 @@
                 <h1>The Conductor</h1>
                 <p>Live waits at the Disneyland Resort in Anaheim.</p>
             </div>
+            <button
+                type="button"
+                id="menu"
+                data-press="menu"
+                aria-label="Menu"
+                aria-expanded="false"
+                aria-controls="controls"
+            >
+                <span></span>
+            </button>
             <nav id="controls" aria-label="Controls" hidden>
                 <div role="group" aria-labelledby="fly-to">
                     <span id="fly-to">Fly to</span>
@@ -60,12 +70,24 @@
                         Under the hood
                     </button>
                 </div>
+                <div id="more" role="group" aria-labelledby="more-label">
+                    <span id="more-label">More</span>
+                    <a href="/?view=list">List view</a>
+                    <button
+                        type="button"
+                        data-press="credits"
+                        aria-pressed="false"
+                        aria-controls="credits"
+                    >
+                        Credits
+                    </button>
+                </div>
             </nav>
         </header>
         <main>
             <section id="hood" aria-label="Under the hood" hidden>
                 <div class="panel-top">
-                    <h2>Under the hood</h2>
+                    <h2 tabindex="-1">Under the hood</h2>
                     <button type="button" data-press="hood">Close</button>
                 </div>
                 <p>Those lines are the park's real shapes. These figures are live.</p>
@@ -114,7 +136,7 @@
             </section>
             <section id="ask" aria-label="Ask Claude" hidden>
                 <div class="panel-top">
-                    <h2>Ask Claude</h2>
+                    <h2 tabindex="-1">Ask Claude</h2>
                     <button type="button" data-press="ask">Close</button>
                 </div>
                 <p>Ask anything about the Disneyland Resort, or Disney in general.</p>
@@ -150,6 +172,11 @@
             <p id="busiest" hidden></p>
             <p id="note" role="status" hidden></p>
             <p id="hint">Choose a ride to see its details.</p>
+            <p id="brief">
+                <a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a>. Map ©
+                <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+                Unofficial.
+            </p>
             <p id="help">
                 Taller columns mean longer waits. Drag to turn, and pinch or scroll to zoom. To move
                 around, slide two fingers on a touchscreen, or hold Shift and drag.
@@ -210,20 +237,27 @@
                     <button type="button" data-time="now">Now</button>
                 </div>
             </section>
-            <p class="credit">
-                <a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a>.
-                <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>.
-                <span id="map-credit" hidden
-                    >Map ©
-                    <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a
-                    >.</span
-                >
-            </p>
-            <p class="credit" id="crowd-note" hidden>
-                Crowd and car numbers are estimates.
-                <span id="traffic-note"></span>
-            </p>
-            <p class="credit">Unofficial. Not affiliated with Disney.</p>
+            <section id="credits" aria-label="Credits">
+                <div class="panel-top">
+                    <h2 tabindex="-1">Credits</h2>
+                    <button type="button" data-press="credits">Close</button>
+                </div>
+                <p class="credit">
+                    <a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a>.
+                    <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>.
+                    <span id="map-credit" hidden
+                        >Map ©
+                        <a href="https://www.openstreetmap.org/copyright"
+                            >OpenStreetMap contributors</a
+                        >.</span
+                    >
+                </p>
+                <p class="credit" id="crowd-note" hidden>
+                    Crowd and car numbers are estimates.
+                    <span id="traffic-note"></span>
+                </p>
+                <p class="credit">Unofficial. Not affiliated with Disney.</p>
+            </section>
         </footer>
         <div id="card" hidden>
             <p>The Conductor</p>
