@@ -3,6 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, DodecahedronGeometry } fro
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addRailing } from './front-details';
+import { placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { prow, slopes } from './shapes';
 import { addBeam } from './treehouse';
@@ -19,25 +20,18 @@ const SIDES = [-1, 1] as const;
 // The boathouse faces the path to the north, with its dock behind it on the river.
 const HOUSE = { x: -9.7, z: -25.62, turn: -2.79 } as const;
 
-function toMap([x, z]: readonly [number, number]): Flat {
-    const [sin, cos] = [Math.sin(HOUSE.turn), Math.cos(HOUSE.turn)];
-    return [HOUSE.x + x * cos + z * sin, HOUSE.z - x * sin + z * cos];
-}
-
-export const BOATHOUSE_FOOTPRINT: Flat = (
-    [
-        [-1.5, -0.45],
-        [1.5, -0.45],
-        [1.5, 0.45],
-        [-1.5, 0.45],
-    ] as const
-).flatMap(toMap);
+export const BOATHOUSE_FOOTPRINT: Flat = placed(HOUSE, [
+    [-1.5, -0.45],
+    [1.5, -0.45],
+    [1.5, 0.45],
+    [-1.5, 0.45],
+]);
 
 // Each launch lies on the river, pointing along its turn.
 export const LAUNCHES = [
     [-8.6, -25.02, 1.9],
     [-10.35, -23.35, 0.05],
-    [-13, -20.35, -0.85],
+    [-13.4, -20.1, -0.75],
 ] as const;
 
 export const FALLS = { x: -6.98, z: -18.9, turn: -1.25 } as const;
@@ -142,9 +136,9 @@ function addLaunch(put: Put, waterline: string): void {
     put(new CylinderGeometry(0.045, 0.03, 0.03, 8), '#7a3d30', [0, 0.53, 0.06]);
 }
 
-// A ledge of dark rock with a curtain of water pouring off it.
+// A ledge of rock with water that breaks up as it pours off.
 function addFalls(put: Put): void {
-    const rock = ['#6f6a5e', '#7d776a', '#625d52'] as const;
+    const rock = ['#9a8568', '#a8927a', '#8b775c'] as const;
     for (const [x, y, z, size, i] of [
         [-0.42, 0.2, -0.08, 0.32, 0],
         [0.44, 0.2, -0.05, 0.34, 1],
@@ -155,14 +149,29 @@ function addFalls(put: Put): void {
         const stone = new DodecahedronGeometry(size).scale(1.15, 1, 0.9);
         put(stone, rock[i], [x, y, z]);
     }
-    put(new BoxGeometry(0.46, 0.03, 0.24), '#cfe0e2', [0, 0.6, -0.06]);
-    put(new BoxGeometry(0.44, 0.58, 0.03), '#dce6e8', [0, 0.31, 0.08]);
-    for (const x of [-0.14, 0.02, 0.15]) {
-        put(new BoxGeometry(0.05, 0.56, 0.02), '#ffffff', [x, 0.31, 0.1]);
+    put(new BoxGeometry(0.22, 0.02, 0.16), '#a9cdd3', [0, 0.6, -0.01]);
+    // Strands of different lengths, with a step of rock that parts them half way down
+    for (const [x, wide, top, foot, z, colour] of [
+        [-0.105, 0.05, 0.6, 0.3, 0.06, '#dbe8ea'],
+        [-0.05, 0.06, 0.61, 0.02, 0.085, '#c3dce0'],
+        [0.015, 0.05, 0.61, 0.34, 0.075, '#eef5f5'],
+        [0.07, 0.055, 0.6, 0.02, 0.09, '#d3e4e7'],
+        [0.12, 0.035, 0.58, 0.22, 0.06, '#c3dce0'],
+        [-0.13, 0.045, 0.27, 0.02, 0.13, '#eef5f5'],
+        [0.01, 0.045, 0.3, 0.02, 0.14, '#dbe8ea'],
+    ] as const) {
+        put(new BoxGeometry(wide, top - foot, 0.025), colour, [x, (top + foot) / 2, z]);
+    }
+    for (const [x, y] of [
+        [-0.13, 0.27],
+        [0.015, 0.31],
+        [0.16, 0.2],
+    ] as const) {
+        put(new DodecahedronGeometry(0.055).scale(1.3, 0.6, 1), rock[2], [x, y, 0.08]);
     }
     around(5, (_, i) => {
-        const at = [(i - 2) * 0.1, 0.05, 0.16] as const;
-        put(new ConeGeometry(0.07, 0.06, 6), '#f4f8f8', at);
+        const at = [(i - 2) * 0.065, 0.04, 0.16] as const;
+        put(new ConeGeometry(0.05, 0.05, 6), '#e6f0f1', at);
     });
 }
 

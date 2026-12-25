@@ -5,16 +5,97 @@ import * as models from './adventureland-models';
 import { WALL } from './architecture';
 import { BOATHOUSE_FOOTPRINT, addJungleCruise } from './jungle-cruise';
 import type { Uniforms } from './materials';
-import { circle } from './outline';
+import { circle, placed } from './outline';
 import { createPieces, type Pieces } from './pieces';
 import { QUEUE_BRIDGE } from './raised-ways';
-import { addRow, rowFootprint, type Row } from './storefronts';
+import { slopes } from './shapes';
+import { addRow, rowFootprint, type Front, type Row } from './storefronts';
 import { addUmbrella } from './umbrellas';
 
 const { from, to } = QUEUE_BRIDGE;
 const TEMPLE = [-14.08, -21.24] as const;
-const TIKI = [-5.33, -28.2] as const;
-const HIDEAWAY = [-4.75, -25.2] as const;
+const TIKI = [-5.33, -28.38] as const;
+const HIDEAWAY = [-5.02, -25.2] as const;
+
+const clapboard = (name: string, wall: string, width = 1): Front => ({
+    name,
+    width,
+    storeys: 2,
+    wall,
+    trim: '#f2eee0',
+    pattern: WALL.planks,
+    roof: { kind: 'hip', colour: '#7a6058' },
+});
+const [CREAM, SALMON, POWDER_BLUE] = ['#efe6cc', '#dda08a', '#9ec0ca'];
+
+// The River Belle Terrace, a block of small houses with fronts on all its sides.
+const RIVER_BELLE: readonly Row[] = [
+    {
+        // Towards the river
+        from: [-12.95, -29.2],
+        to: [-14.25, -27.98],
+        depth: 0.85,
+        fronts: [
+            clapboard('The cream house', CREAM),
+            {
+                ...clapboard('The River Belle Terrace', SALMON, 1.3),
+                gallery: { iron: '#f2eee0' },
+            },
+            clapboard('The powder-blue house', POWDER_BLUE),
+        ],
+    },
+    {
+        // The corner between them
+        from: [-14.27, -27.95],
+        to: [-14.87, -27.47],
+        depth: 0.6,
+        fronts: [clapboard('The cream corner', CREAM)],
+    },
+    {
+        // Towards Frontierland
+        from: [-12.17, -28.76],
+        to: [-12.92, -29.2],
+        depth: 0.6,
+        fronts: [clapboard('The powder-blue end', POWDER_BLUE)],
+    },
+    {
+        // Towards New Orleans Square
+        from: [-14.88, -27.45],
+        to: [-15.1, -26.4],
+        depth: 0.8,
+        fronts: [
+            { ...clapboard('The salmon corner', SALMON), gallery: { iron: '#f2eee0' } },
+            clapboard('The blue corner', POWDER_BLUE),
+        ],
+    },
+    {
+        // Towards the Treehouse
+        from: [-14.9, -26.12],
+        to: [-13.2, -26.12],
+        depth: 0.75,
+        fronts: [
+            clapboard('The cream back', CREAM),
+            clapboard('The blue back', POWDER_BLUE),
+            clapboard('The salmon back', SALMON),
+        ],
+    },
+    {
+        // Towards Bengal Barbecue
+        from: [-12.6, -27.1],
+        to: [-12.15, -28.7],
+        depth: 0.75,
+        fronts: [clapboard('The salmon side', SALMON), clapboard('The cream side', CREAM)],
+    },
+];
+
+// The thatched huts between the Tiki Room and the Tropical Hideaway.
+const HUTS = [
+    { x: -3.85, z: -27.25, turn: 0, scale: 0.9 },
+    { x: -4.3, z: -26.42, turn: 0, scale: 0.68 },
+] as const;
+const JUICE_BAR = { x: -5.4, z: -30.25, turn: 0.1 } as const;
+const TRUCK = { x: -11.02, z: -23.4, turn: Math.PI } as const;
+const POWERHOUSE = { x: -11.8, z: -23.08, turn: 0 } as const;
 
 export const SHOPS: readonly Row[] = [
     {
@@ -35,69 +116,7 @@ export const SHOPS: readonly Row[] = [
             },
         ],
     },
-    {
-        // The River Belle Terrace, towards the river
-        from: [-12.95, -29.2],
-        to: [-14.25, -27.98],
-        depth: 0.35,
-        fronts: [
-            {
-                name: 'The cream house',
-                width: 1,
-                storeys: 2,
-                wall: '#efe6cc',
-                trim: '#f2eee0',
-                pattern: WALL.planks,
-                roof: { kind: 'hip', colour: '#7a6058' },
-            },
-            {
-                name: 'The River Belle Terrace',
-                width: 1.3,
-                storeys: 2,
-                wall: '#dda08a',
-                trim: '#f2eee0',
-                pattern: WALL.planks,
-                gallery: { iron: '#f2eee0' },
-                roof: { kind: 'hip', colour: '#7a6058' },
-            },
-            {
-                name: 'The powder-blue house',
-                width: 1,
-                storeys: 2,
-                wall: '#9ec0ca',
-                trim: '#f2eee0',
-                pattern: WALL.planks,
-                roof: { kind: 'hip', colour: '#7a6058' },
-            },
-        ],
-    },
-    {
-        // The same terrace, towards New Orleans Square
-        from: [-14.88, -27.45],
-        to: [-15.1, -26.4],
-        depth: 0.35,
-        fronts: [
-            {
-                name: 'The salmon corner',
-                width: 1,
-                storeys: 2,
-                wall: '#dda08a',
-                trim: '#f2eee0',
-                pattern: WALL.planks,
-                gallery: { iron: '#f2eee0' },
-                roof: { kind: 'hip', colour: '#7a6058' },
-            },
-            {
-                name: 'The blue corner',
-                width: 1,
-                storeys: 2,
-                wall: '#9ec0ca',
-                trim: '#f2eee0',
-                pattern: WALL.planks,
-                roof: { kind: 'hip', colour: '#7a6058' },
-            },
-        ],
-    },
+    ...RIVER_BELLE,
     {
         // The house beside the River Belle Terrace
         from: [-13.15, -26.45],
@@ -123,23 +142,28 @@ const box = (x0: number, z0: number, x1: number, z1: number): Flat => [
     ...[x1, z1, x0, z1],
 ];
 
+const around = (at: Parameters<typeof placed>[0], wide: number, deep: number): Flat =>
+    placed(at, [
+        [-wide / 2, -deep / 2],
+        [wide / 2, -deep / 2],
+        [wide / 2, deep / 2],
+        [-wide / 2, deep / 2],
+    ]);
+
 // Where the new models stand, so that no guest or tree stands inside one.
 export function adventurelandFootprints(): readonly Flat[] {
-    const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
-    const side = QUEUE_BRIDGE.width / 2 / Math.hypot(dx, dz);
-    const [nx, nz] = [-dz * side, dx * side];
     return [
         ...SHOPS.map(rowFootprint),
         BOATHOUSE_FOOTPRINT,
-        box(TIKI[0] - 0.85, TIKI[1] - 1.05, TIKI[0] + 0.85, TIKI[1] + 1.05),
+        box(TIKI[0] - 0.76, TIKI[1] - 0.97, TIKI[0] + 0.76, TIKI[1] + 0.97),
         box(HIDEAWAY[0] - 0.8, HIDEAWAY[1] - 0.2, HIDEAWAY[0] + 0.8, HIDEAWAY[1] + 0.45),
         circle(...TEMPLE, 0.5),
         // The Treehouse
         circle(-14.2, -24.2, 0.75),
-        [
-            ...[from[0] + nx, from[1] + nz, to[0] + nx, to[1] + nz],
-            ...[to[0] - nx, to[1] - nz, from[0] - nx, from[1] - nz],
-        ],
+        ...HUTS.map((hut) => around(hut, 0.66 * hut.scale, 0.6 * hut.scale)),
+        around(JUICE_BAR, 0.52, 0.44),
+        around(POWERHOUSE, 0.3, 0.28),
+        around(TRUCK, 0.26, 0.6),
     ];
 }
 
@@ -164,11 +188,10 @@ function addEntrance(pieces: Pieces): void {
     const group = (x: number, z: number, turn: number) => pieces.group(x, z, 1, { turn });
     models.entranceArch(group(-4.4, -30.14, Math.PI / 2));
     models.entranceBridge(group(-4.85, -30.1, 0));
-    models.juiceBar(group(-5.4, -30.25, 0.1));
+    models.juiceBar(group(JUICE_BAR.x, JUICE_BAR.z, JUICE_BAR.turn));
     models.tikiRoom(group(...TIKI, Math.PI));
     models.hideaway(group(...HIDEAWAY, Math.PI));
-    models.hut(group(-4.75, -26.9, Math.PI / 4));
-    models.hut(group(-4.35, -26.35, 0));
+    HUTS.forEach(({ x, z, scale, turn }) => models.hut(pieces.group(x, z, scale, { turn })));
     models.sail(group(-5.75, -25.95, 0.3), '#8d9a86');
     models.sail(group(-5.25, -26.2, 1.4), '#d8cba8');
 }
@@ -187,8 +210,8 @@ function addBazaar(pieces: Pieces): void {
 
 function addOutpost(pieces: Pieces): void {
     models.temple(pieces.group(...TEMPLE, 1, { turn: 0.78 }));
-    models.truck(pieces.group(-11.42, -23.53, 1, { turn: Math.PI }));
-    models.powerhouse(pieces.group(-11.8, -23.08));
+    models.truck(pieces.group(TRUCK.x, TRUCK.z, 1, TRUCK));
+    models.powerhouse(pieces.group(POWERHOUSE.x, POWERHOUSE.z));
     const turn = -Math.atan2(to[1] - from[1], to[0] - from[0]);
     const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const;
     models.queueBridge(pieces.group(...middle, 1, { turn }));
@@ -197,11 +220,16 @@ function addOutpost(pieces: Pieces): void {
 export function createAdventureland(uniforms: Uniforms): Mesh {
     const pieces = createPieces({ windowed: true });
     SHOPS.forEach((row) => addRow(pieces, row));
+    // One roof over the middle of the River Belle's block, behind its fronts
+    pieces.group(-13.6, -27.5, 1, { turn: -0.75 })(
+        slopes(1.7, 0.42, 1.5, 0.15),
+        '#7a6058',
+        [0, 0.9, 0],
+    );
     addEntrance(pieces);
     addBazaar(pieces);
     addJungleCruise(pieces);
     addOutpost(pieces);
-    models.hut(pieces.group(-12.2, -26.95, 1, { turn: 0.3 }));
     const put = pieces.group(0, 0);
     UMBRELLAS.forEach(([x, z, colour]) => addUmbrella(put, x, z, colour));
     return pieces.build(uniforms);

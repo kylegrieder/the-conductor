@@ -11,6 +11,18 @@ export function points(flat: Flat): Vector2[] {
     );
 }
 
+// An outline drawn around a model, moved to where the model stands.
+export function placed(
+    { x, z, turn }: { readonly x: number; readonly z: number; readonly turn: number },
+    corners: readonly (readonly [x: number, z: number])[],
+): Flat {
+    const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+    return corners.flatMap(([across, out]) => [
+        x + across * cos + out * sin,
+        z - across * sin + out * cos,
+    ]);
+}
+
 export function segments(flat: Flat): (readonly [from: Vector2, to: Vector2])[] {
     const line = points(flat);
     return line.flatMap((from, i) => {

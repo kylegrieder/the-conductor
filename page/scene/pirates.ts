@@ -203,8 +203,6 @@ function addCourt(put: Put): void {
 
 export function pirateFootprints(): readonly Flat[] {
     const [x, z] = FRONT;
-    const arc = (edge: 'outer' | 'inner') =>
-        Array.from({ length: 13 }, (_, i) => ovalPoint((i / 12) * Math.PI, edge)[0]);
     const strips = SIDES.map((side): Flat => {
         const path = stair(side).map(([spot]) => spot);
         const [near, far] = [-0.13, 0.13].map((off) =>
@@ -215,7 +213,6 @@ export function pirateFootprints(): readonly Flat[] {
     return [
         [x - 1.3, z, x + 1.3, z, x + 1.3, z + 1.3, x - 1.3, z + 1.3],
         [x - 0.52, z - 0.33, x + 0.52, z - 0.33, x + 0.52, z, x - 0.52, z],
-        [...arc('outer'), ...arc('inner').toReversed()].flat(),
         ...strips,
     ];
 }

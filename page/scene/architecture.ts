@@ -303,14 +303,6 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         fronts: { width: 0.7, parapet: 0.2 },
         largest: Infinity,
     },
-    // Pastel houses with white trim along the river.
-    riverbelle: {
-        ...KITS.street,
-        walls: ['#dda08a', '#9ec0ca', '#efe6cc'],
-        roofs: ['#86685c', '#7a6058'],
-        trim: '#f2eee0',
-        fronts: { width: 0.9, parapet: 0.05 },
-    },
     cottage: {
         ...KITS.street,
         walls: ['#ebd3bf'],

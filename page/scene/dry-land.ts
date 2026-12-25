@@ -33,7 +33,7 @@ export function dryWalks(map: ResortMap): (from: Place, to: Place) => boolean {
         );
         if (!near) return true;
         const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
-        const steps = Math.max(4, Math.ceil(Math.hypot(dx, dz) / 0.12));
+        const steps = Math.max(40, Math.ceil(Math.hypot(dx, dz) / 0.04));
         return Array.from({ length: steps + 1 }, (_, i) => i / steps).every((t) =>
             dry(from[0] + dx * t, from[1] + dz * t),
         );

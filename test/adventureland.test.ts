@@ -1,11 +1,11 @@
 import { Box3, Raycaster, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { createAdventureland, adventurelandFootprints } from '../page/scene/adventureland';
+import { createAdventureland, adventurelandFootprints, SHOPS } from '../page/scene/adventureland';
 import { FALLS, LAUNCHES } from '../page/scene/jungle-cruise';
 import { createUniforms } from '../page/scene/materials';
-import { newOrleansFootprints } from '../page/scene/new-orleans';
-import { contains, points, ring } from '../page/scene/outline';
+import { coveredGround } from '../page/scene/land-footprints';
+import { contains, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
 import { LONGEST_QUEUE, queueRing, queueSlots } from '../page/scene/queue-spots';
@@ -15,6 +15,8 @@ import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
 
 const uniforms = createUniforms();
+// Four fifths of the leaves that grew here before the land was modelled.
+const CANOPY = 46;
 const land = createAdventureland(uniforms);
 land.updateMatrixWorld(true);
 
@@ -24,7 +26,10 @@ const topAt = (model: Object3D, x: number, z: number) =>
 const over = (x: number, z: number) =>
     RESORT.bridges.find(({ outline }) => contains(ring(outline), x, z));
 const wet = (x: number, z: number) =>
-    RESORT.water.some(({ outline }) => contains(ring(outline), x, z));
+    RESORT.water.some(
+        ({ outline, holes }) =>
+            contains(ring(outline), x, z) && !holes.some((island) => contains(ring(island), x, z)),
+    );
 
 describe('Adventureland', () => {
     it('stands on the ground, with the rocks of its waterfall sunk in the bank', () => {
@@ -41,12 +46,19 @@ describe('Adventureland', () => {
         expect(topAt(land, -4.4, -30.7)).toBeGreaterThan(1);
     });
 
-    it('floats its launches on the Jungle Cruise’s river', () => {
+    it('floats the whole of each launch on the Jungle Cruise’s river', () => {
         for (const [x, z, turn] of LAUNCHES) {
-            for (const along of [-0.35, 0, 0.45]) {
-                const at = [x + Math.sin(turn) * along, z + Math.cos(turn) * along] as const;
-                expect([at, wet(...at)]).toEqual([at, true]);
-            }
+            const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+            const aground = [-0.16, 0, 0.16]
+                .flatMap((side) =>
+                    [-0.42, -0.2, 0, 0.2, 0.4].map((along) => [side, along] as const),
+                )
+                .map(([side, along]) => [
+                    x + side * cos + along * sin,
+                    z - side * sin + along * cos,
+                ])
+                .filter(([hx = 0, hz = 0]) => !wet(hx, hz));
+            expect(aground).toEqual([]);
         }
     });
 
@@ -77,6 +89,54 @@ describe('Adventureland', () => {
     });
 });
 
+describe('the smaller models of Adventureland', () => {
+    // The rows of shops stand against mapped blocks on purpose.
+    const alone = adventurelandFootprints().slice(SHOPS.length).map(points);
+
+    it('are kept out of the buildings beside them', () => {
+        for (const outline of alone) {
+            const { x0, x1, z0, z1 } = extent(outline);
+            const spots = Array.from({ length: 400 }, (_, i) => [
+                x0 + ((x1 - x0) * ((i % 20) + 0.5)) / 20,
+                z0 + ((z1 - z0) * (Math.floor(i / 20) + 0.5)) / 20,
+            ]).filter(([x = 0, z = 0]) => contains(outline, x, z));
+            const buried = spots.filter(([x = 0, z = 0]) =>
+                RESORT.buildings.some((block) => contains(ring(block.outline), x, z)),
+            );
+            expect([x0, z0, buried.length / spots.length < 0.06]).toEqual([x0, z0, true]);
+        }
+    });
+
+    it('stand clear of the middle of paths, but for a path’s last steps to a door', () => {
+        const middles = RESORT.paths.flatMap(segments).flatMap(([from, to]) => {
+            const count = Math.ceil(from.distanceTo(to) / 0.05);
+            return Array.from({ length: count + 1 }, (_, i) => from.clone().lerp(to, i / count));
+        });
+        const blocked = alone
+            .filter((outline) => !contains(outline, -14.2, -24.2))
+            .filter((outline) => middles.filter(({ x, y }) => contains(outline, x, y)).length > 10)
+            .map((outline) => extent(outline));
+        expect(blocked).toEqual([]);
+    });
+
+    it.each([
+        ['a hut by the Tiki Room', -3.85, -27.25],
+        ['the hut by the Tropical Hideaway', -4.3, -26.42],
+        ['the juice bar', -5.4, -30.25],
+        ['the powerhouse', -11.8, -23.08],
+        ['the truck', -11.02, -23.4],
+    ])('include %s among what guests walk around', (_, x, z) => {
+        expect(topAt(land, x, z)).toBeGreaterThan(0.2);
+        expect(alone.some((outline) => contains(outline, x, z))).toBe(true);
+    });
+
+    it('leave the Treehouse’s waterwheel in plain view', () => {
+        const rocks = RESORT.rocks.map(ring);
+        const wheel = [-0.3, 0, 0.3].map((side) => [-13.78, -25.0 + side] as const);
+        expect(wheel.filter(([x, z]) => rocks.some((rock) => contains(rock, x, z)))).toEqual([]);
+    });
+});
+
 describe('bridges in the two lands', () => {
     it.each([
         ['the Skipper’s Walk', -6.75, -26.6],
@@ -102,13 +162,40 @@ describe('bridges in the two lands', () => {
 });
 
 describe('what stands around the new models', () => {
-    const solids = [...newOrleansFootprints(), ...adventurelandFootprints()].map(points);
+    const solids = coveredGround(RESORT).map(points);
 
     it('is no tree inside them', () => {
         const growing = plants(RESORT, createRandom(7)).filter(({ x, z }) =>
             solids.some((solid) => contains(solid, x, z)),
         );
         expect(growing).toEqual([]);
+    });
+
+    it('is a dense jungle with palms, along the river and the paths', () => {
+        const jungle = plants(RESORT, createRandom(7)).filter(
+            ({ x, z, kind }) => kind !== 'shrub' && x > -13.1 && x < -3.9 && z > -31 && z < -17,
+        );
+        expect(jungle.filter(({ kind }) => kind === 'palm').length).toBeGreaterThanOrEqual(5);
+        const canopy = jungle.reduce((sum, { size }) => sum + size ** 2, 0);
+        expect(canopy).toBeGreaterThan(CANOPY);
+    });
+
+    it('is no plant in the Haunted Mansion’s galleries or on the station’s platform', () => {
+        const under = (x: number, z: number) => solids.some((solid) => contains(solid, x, z));
+        const [mansion] = RESORT.props.filter(({ kind }) => kind === 'mansion');
+        if (!mansion) throw new Error('No mansion');
+        const [sin, cos] = [Math.sin(mansion.turn), Math.cos(mansion.turn)];
+        // Corners of its galleries and its north wing, across and out from its middle
+        for (const [across, out] of [
+            [-1, -0.9],
+            [-1, 0.9],
+            [1, 0.9],
+            [1.5, -0.5],
+        ] as const) {
+            const x = mansion.x + across * cos + out * sin;
+            expect(under(x, mansion.z - across * sin + out * cos)).toBe(true);
+        }
+        expect(under(-26.35, -23.3)).toBe(true);
     });
 
     it('is no queue inside them, though every line has room', () => {

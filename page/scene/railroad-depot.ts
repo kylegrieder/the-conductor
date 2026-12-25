@@ -3,6 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addRailing } from './front-details';
+import { placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { slopes, wedge } from './shapes';
 
@@ -22,19 +23,27 @@ const TRACK = { x: -26.78, z: -22.96, turn: 2.214 } as const;
 export const trackside = (pieces: Pieces): Put =>
     pieces.group(TRACK.x, TRACK.z, 1, { turn: TRACK.turn });
 
-function toMap([x, z]: readonly [number, number]): Flat {
-    const [sin, cos] = [Math.sin(TRACK.turn), Math.cos(TRACK.turn)];
-    return [TRACK.x + x * cos + z * sin, TRACK.z - x * sin + z * cos];
-}
-
-export const DEPOT_FOOTPRINT: Flat = (
-    [
-        [-1.1, -1.25],
-        [1.1, -1.25],
-        [1.1, -0.45],
-        [-1.1, -0.45],
-    ] as const
-).flatMap(toMap);
+// The depot on its planks, the water tower, and the brick platform across the track.
+export const STATION_FOOTPRINTS: readonly Flat[] = [
+    placed(TRACK, [
+        [-1.45, -1.26],
+        [1.45, -1.26],
+        [1.45, -0.27],
+        [-1.45, -0.27],
+    ]),
+    placed(TRACK, [
+        [1.74, -0.83],
+        [2.16, -0.83],
+        [2.16, -0.41],
+        [1.74, -0.41],
+    ]),
+    placed(TRACK, [
+        [-1.5, 0.3],
+        [2.1, 0.3],
+        [2.1, 0.8],
+        [-1.5, 0.8],
+    ]),
+];
 
 function addWaterTower(put: Put, x: number, z: number): void {
     for (const dx of SIDES) {

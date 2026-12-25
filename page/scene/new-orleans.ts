@@ -7,7 +7,7 @@ import { cafeCorner, carriageHouse, palace } from './new-orleans-models';
 import { segments } from './outline';
 import { createPieces, type Pieces, type Put } from './pieces';
 import { addPirates, pirateFootprints } from './pirates';
-import { depot, DEPOT_FOOTPRINT, trackside } from './railroad-depot';
+import { depot, STATION_FOOTPRINTS, trackside } from './railroad-depot';
 import { addRow, rowFootprint, type Front, type Row } from './storefronts';
 import { addUmbrella } from './umbrellas';
 
@@ -71,7 +71,6 @@ export const HOUSES: readonly Row[] = [
                 trim: '#e6e4dc',
                 pattern: WALL.arcade,
                 crown: 'dutch',
-                chimneys: '#a35d46',
                 awning: ['#2f3f6b', '#2f3f6b'],
             },
         ],
@@ -187,6 +186,7 @@ export const HOUSES: readonly Row[] = [
 ];
 
 const CAFE = [-20.12, -23.36] as const;
+export const PALACE = { x: -24.13, z: -23.58, turn: Math.atan2(-0.55, -0.83) } as const;
 const FIG = [-22.55, -24.35] as const;
 
 const box = (x0: number, z0: number, x1: number, z1: number): Flat => [
@@ -203,9 +203,7 @@ export function newOrleansFootprints(): readonly Flat[] {
         // Tiana's Palace and Madame Leota's carriage house
         [-23.5, -24, -24.75, -23.17, -24.25, -22.4, -23, -23.25],
         [-29.1, -32.3, -29.8, -31.9, -29.1, -30.95, -28.5, -31.4],
-        // The Haunted Mansion
-        [-29.4, -30.35, -28.25, -28.6, -29.4, -27.85, -30.5, -29.6],
-        DEPOT_FOOTPRINT,
+        ...STATION_FOOTPRINTS,
         ...pirateFootprints(),
     ];
 }
@@ -259,7 +257,7 @@ function addRiverRail(put: Put): void {
 
 function addModels(pieces: Pieces): void {
     const group = (x: number, z: number, turn = 0) => pieces.group(x, z, 1, { turn });
-    palace(group(-24.13, -23.58, Math.atan2(-0.55, -0.83)));
+    palace(group(PALACE.x, PALACE.z, PALACE.turn));
     cafeCorner(group(...CAFE, Math.atan2(0.5, -0.86)));
     carriageHouse(group(-29.2, -31.68, 2.1));
     depot(trackside(pieces));

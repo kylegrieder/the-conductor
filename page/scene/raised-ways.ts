@@ -1,3 +1,5 @@
+import type { Flat } from '../map/types';
+
 type Spot = readonly [x: number, z: number];
 
 // The oval walkway in front of Pirates of the Caribbean, whose northern half is the deck.
@@ -44,51 +46,101 @@ export function ovalPoint(angle: number, edge: 'outer' | 'inner'): readonly [Spo
     ];
 }
 
+const northOfOval = (z: number) => OVAL.z - z;
+
+function onOval(x: number, z: number): boolean {
+    const [across, north] = [x - OVAL.x, northOfOval(z)];
+    const within = (across / OUT_X) ** 2 + (north / OUT_Z) ** 2 <= 1;
+    return north > 0 && within && (across / IN_X) ** 2 + (north / IN_Z) ** 2 >= 1;
+}
+
+const alongBridge = (x: number, z: number) =>
+    ((x - FOOT[0]) * AHEAD[0] + (z - FOOT[1]) * AHEAD[1]) / LENGTH;
+
+export function onQueueBridge(x: number, z: number): boolean {
+    const along = alongBridge(x, z);
+    const aside = Math.abs((x - FOOT[0]) * AHEAD[1] - (z - FOOT[1]) * AHEAD[0]);
+    return aside <= QUEUE_BRIDGE.width / 2 && along >= 0 && along <= 1;
+}
+
 // How high guests stand above the ground, which is nowhere but on the two raised ways.
 export function raisedAt(x: number, z: number): number {
-    const [across, north] = [x - OVAL.x, OVAL.z - z];
-    const within = (across / OUT_X) ** 2 + (north / OUT_Z) ** 2 <= 1;
-    const court = (across / IN_X) ** 2 + (north / IN_Z) ** 2 < 1;
-    if (north > 0 && within && !court) return ovalRise(across, north);
-    const [dx, dz] = [x - FOOT[0], z - FOOT[1]];
-    const along = (dx * AHEAD[0] + dz * AHEAD[1]) / LENGTH;
-    const aside = Math.abs(dx * AHEAD[1] - dz * AHEAD[0]);
-    if (aside > QUEUE_BRIDGE.width / 2 || along < 0 || along > 1) return 0;
+    if (onOval(x, z)) return ovalRise(x - OVAL.x, northOfOval(z));
+    if (!onQueueBridge(x, z)) return 0;
+    const along = alongBridge(x, z);
     return QUEUE_BRIDGE.rise * clamp(Math.min(along, 1 - along) / QUEUE_BRIDGE.ramp);
 }
 
-const float = (value: number) => value.toFixed(5);
-const pair = ([a, b]: readonly [number, number]) => `vec2(${float(a)}, ${float(b)})`;
+// The walk round the oval's deck, in stretches short enough to follow its curve.
+export const OVAL_WALK: readonly (readonly [Spot, Spot])[] = Array.from({ length: 10 }, (_, i) => {
+    const at = (step: number): Spot => {
+        const angle = 0.12 + (step / 10) * (Math.PI - 0.24);
+        return [OVAL.x + Math.cos(angle) * MID_X, OVAL.z - Math.sin(angle) * MID_Z];
+    };
+    return [at(i), at(i + 1)];
+});
 
-// The same heights for the crowd's shader.
+// What the two raised ways cover, where nobody can stand on the ground.
+export function raisedFootprints(): readonly Flat[] {
+    const arc = (edge: 'outer' | 'inner') =>
+        Array.from({ length: 13 }, (_, i) => ovalPoint((i / 12) * Math.PI, edge)[0]);
+    const half = QUEUE_BRIDGE.width / 2;
+    const corner = ([x, z]: Spot, side: number): Spot => [
+        x - AHEAD[1] * half * side,
+        z + AHEAD[0] * half * side,
+    ];
+    return [
+        [...arc('outer'), ...arc('inner').toReversed()].flat(),
+        [corner(FOOT, 1), corner(HEAD, 1), corner(HEAD, -1), corner(FOOT, -1)].flat(),
+    ];
+}
+
+const float = (value: number) => value.toFixed(5);
+
+// The same heights for the crowd's shader, in plain sums that a test can also work out.
 export const RAISED_AT = `
 float raisedAt(vec2 at) {
-    vec2 oval = vec2(at.x - ${float(OVAL.x)}, ${float(OVAL.z)} - at.y);
-    vec2 turn = vec2(abs(oval.x), oval.y) / ${pair([MID_X, MID_Z])};
-    float round = clamp(turn.y / max(turn.x + turn.y, 1e-6) / ${float(GENTLE)}, 0., 1.);
-    float deck = step(1e-6, oval.y) * step(length(oval / ${pair(OVAL.outer)}), 1.)
-        * step(1., length(oval / ${pair(OVAL.inner)}));
-    vec2 off = at - ${pair(FOOT)}, ahead = ${pair(AHEAD)};
-    float along = dot(off, ahead) / ${float(LENGTH)};
-    float aside = abs(off.x * ahead.y - off.y * ahead.x);
+    float across = at.x - ${float(OVAL.x)};
+    float north = ${float(OVAL.z)} - at.y;
+    float outer = across * across / ${float(OUT_X ** 2)} + north * north / ${float(OUT_Z ** 2)};
+    float inner = across * across / ${float(IN_X ** 2)} + north * north / ${float(IN_Z ** 2)};
+    float deck = step(.000001, north) * step(outer, 1.) * step(1., inner);
+    float east = abs(across) / ${float(MID_X)};
+    float up = north / ${float(MID_Z)};
+    float turn = clamp(up / max(east + up, .000001) / ${float(GENTLE)}, 0., 1.);
+    float x = at.x - ${float(FOOT[0])};
+    float z = at.y - ${float(FOOT[1])};
+    float along = (x * ${float(AHEAD[0])} + z * ${float(AHEAD[1])}) / ${float(LENGTH)};
+    float aside = abs(x * ${float(AHEAD[1])} - z * ${float(AHEAD[0])});
     float bridge = step(aside, ${float(QUEUE_BRIDGE.width / 2)}) * step(0., along) * step(along, 1.);
     float climb = clamp(min(along, 1. - along) / ${float(QUEUE_BRIDGE.ramp)}, 0., 1.);
-    return max(deck * round * round * (3. - 2. * round) * ${float(OVAL.rise)},
-        bridge * climb * ${float(QUEUE_BRIDGE.rise)});
+    return deck * turn * turn * (3. - 2. * turn) * ${float(OVAL.rise)}
+        + bridge * climb * ${float(QUEUE_BRIDGE.rise)};
 }`;
 
-const STEP = 0.05;
-const HIGHEST_STEP = 0.07;
+const STEP = 0.03;
 const nearEither = (x: number, z: number) => x > -19.5 && x < -11 && z > -26.5 && z < -21;
 
-// Whether a straight walk never jumps on or off the side of a raised way.
-export function keepsLevel([x0, z0]: Spot, [x1, z1]: Spot): boolean {
+// Whether a step goes on or off a raised way through its rail instead of at one of its ends.
+function throughRail(before: Spot, after: Spot): boolean {
+    const outsideOval = [before, after].find((spot) => !onOval(...spot));
+    if (outsideOval && (onOval(...before) || onOval(...after))) {
+        return northOfOval(outsideOval[1]) > 0;
+    }
+    const outside = [before, after].find((spot) => !onQueueBridge(...spot));
+    if (!outside || !(onQueueBridge(...before) || onQueueBridge(...after))) return false;
+    const along = alongBridge(...outside);
+    return along >= 0 && along <= 1;
+}
+
+// Whether a straight walk joins and leaves the raised ways only at their ends.
+export function keepsToEnds([x0, z0]: Spot, [x1, z1]: Spot): boolean {
     if (!nearEither(x0, z0) && !nearEither(x1, z1)) return true;
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / STEP));
-    let before = raisedAt(x0, z0);
+    let before: Spot = [x0, z0];
     for (let i = 1; i <= steps; i++) {
-        const here = raisedAt(x0 + ((x1 - x0) * i) / steps, z0 + ((z1 - z0) * i) / steps);
-        if (Math.abs(here - before) > HIGHEST_STEP) return false;
+        const here: Spot = [x0 + ((x1 - x0) * i) / steps, z0 + ((z1 - z0) * i) / steps];
+        if (throughRail(before, here)) return false;
         before = here;
     }
     return true;

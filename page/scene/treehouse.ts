@@ -118,7 +118,7 @@ function addDecks(put: Put): void {
         const foot = [x * 1.25, 0.01, z * 1.25] as const;
         addBeam(put, STICK, foot, [x * 1.1, y, z * 1.1], 0.022);
     }
-    addStairs(put, [0.75, 0.05, 0.95], [0.5, 0.42, 0.6]);
+    addStairs(put, [0.6, 0.05, 1], [0.44, 0.42, 0.6]);
     addStairs(put, [0.2, 0.44, 0.45], [-0.2, 0.74, 0.45]);
     addStairs(put, [-0.4, 0.76, 0.05], [0.12, 1.06, -0.3]);
     addStairs(put, [0.2, 1.08, -0.5], [-0.1, 1.42, -0.5]);

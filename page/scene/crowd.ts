@@ -13,12 +13,11 @@ import {
 
 import type { ResortMap } from '../map/types';
 import { dryWalks } from './dry-land';
-import { adventurelandFootprints } from './adventureland';
 import type { Uniforms } from './materials';
-import { newOrleansFootprints } from './new-orleans';
+import { landFootprints } from './land-footprints';
 import { contains, extent, points, ring, segments, triangles } from './outline';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
-import { RAISED_AT, keepsLevel, raisedAt } from './raised-ways';
+import { OVAL_WALK, RAISED_AT, keepsToEnds, onQueueBridge } from './raised-ways';
 import { between, pick, type Random } from './random';
 import { createZones, type Zones } from './zones';
 
@@ -40,7 +39,16 @@ export interface Crowd {
     showing(): Amounts;
 }
 
+interface Gait {
+    readonly start: number;
+    readonly speed: number;
+    readonly rank: number;
+    readonly place: Place;
+}
+
 const PATH_WIDTH = 0.7;
+// How wide a line guests keep to on the raised ways, clear of the rails.
+const BETWEEN_RAILS = { bridge: 0.18, oval: 0.32 } as const;
 const NEAR_RIDE = 11;
 const QUIET = 0.05;
 // The shopping street is broad, but the map has only a thin line down its middle.
@@ -76,7 +84,7 @@ function busyness(zones: Zones, x: number, z: number): number {
     return busy ? 1 : QUIET;
 }
 
-function pathStretch(from: Vector2, to: Vector2, zones: Zones): Stretch {
+function pathStretch(from: Vector2, to: Vector2, zones: Zones, width = PATH_WIDTH): Stretch {
     const middle = from.clone().lerp(to, 0.5);
     const along = to.clone().sub(from);
     const side = new Vector2(-along.y, along.x).normalize();
@@ -84,7 +92,7 @@ function pathStretch(from: Vector2, to: Vector2, zones: Zones): Stretch {
         weight: along.length() * PATH_WIDTH * busyness(zones, middle.x, middle.y),
         place: placeAt(middle.x, middle.y),
         walk(random) {
-            const shift = side.clone().multiplyScalar(between(random, -0.5, 0.5) * PATH_WIDTH);
+            const shift = side.clone().multiplyScalar(between(random, -0.5, 0.5) * width);
             const [a, b] = random() < 0.5 ? [from, to] : [to, from];
             return [
                 [a.x + shift.x, a.y + shift.y],
@@ -114,11 +122,18 @@ function plazaStretch(corners: readonly [Vector2, Vector2, Vector2], zones: Zone
 
 function stretches(map: ResortMap): readonly Stretch[] {
     const zones = createZones(map);
-    const paths = map.paths.flatMap(segments).map(([from, to]) => pathStretch(from, to, zones));
+    const paths = map.paths.flatMap(segments).map(([from, to]) => {
+        const middle = from.clone().lerp(to, 0.5);
+        const narrow = onQueueBridge(middle.x, middle.y);
+        return pathStretch(from, to, zones, narrow ? BETWEEN_RAILS.bridge : PATH_WIDTH);
+    });
+    const oval = OVAL_WALK.map(([from, to]) =>
+        pathStretch(new Vector2(...from), new Vector2(...to), zones, BETWEEN_RAILS.oval),
+    );
     const plazas = map.plazas
         .flatMap((outline) => triangles(ring(outline)))
         .map((corners) => plazaStretch(corners, zones));
-    return [...paths, ...plazas];
+    return [...paths, ...oval, ...plazas];
 }
 
 function firstAbove(sorted: readonly number[], value: number): number {
@@ -131,9 +146,11 @@ function firstAbove(sorted: readonly number[], value: number): number {
     return low;
 }
 
-// Guests on a raised way are above whatever it stands on.
-function outsideHouses(): (from: Spot, to: Spot) => boolean {
-    const houses = [...newOrleansFootprints(), ...adventurelandFootprints()].map((outline) => ({
+const MOST_TRIES = 200;
+const HOUSE_STEP = 0.04;
+
+function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
+    const houses = landFootprints(map).map((outline) => ({
         corners: points(outline),
         box: extent(points(outline)),
     }));
@@ -141,11 +158,13 @@ function outsideHouses(): (from: Spot, to: Spot) => boolean {
         houses.some(
             ({ corners, box: { x0, x1, z0, z1 } }) =>
                 x > x0 && x < x1 && z > z0 && z < z1 && contains(corners, x, z),
-        ) && raisedAt(x, z) === 0;
-    return (from, to) =>
-        [0, 0.25, 0.5, 0.75, 1].every(
-            (t) => !inside(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t),
         );
+    return ([x0, z0], [x1, z1]) => {
+        const steps = Math.max(40, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / HOUSE_STEP));
+        return Array.from({ length: steps + 1 }, (_, i) => i / steps).every(
+            (t) => !inside(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t),
+        );
+    };
 }
 
 export function walkers(map: ResortMap, random: Random, count: number): readonly Walker[] {
@@ -153,9 +172,9 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
     let total = 0;
     const ends = places.map(({ weight }) => (total += weight));
     const staysDry = dryWalks(map);
-    const staysOutside = outsideHouses();
+    const staysOutside = outsideHouses(map);
     const sensible = ({ from, to }: Walker) =>
-        staysDry(from, to) && keepsLevel(from, to) && staysOutside(from, to);
+        staysDry(from, to) && keepsToEnds(from, to) && staysOutside(from, to);
     const walker = (): Walker => {
         const stretch = places[firstAbove(ends, random() * total)] ?? places[0];
         if (!stretch) throw new Error('The map has nowhere to walk');
@@ -164,7 +183,7 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
     };
     return Array.from({ length: count }, () => {
         let next = walker();
-        for (let tries = 0; tries < 20 && !sensible(next); tries++) next = walker();
+        for (let tries = 0; tries < MOST_TRIES && !sensible(next); tries++) next = walker();
         return next;
     });
 }
@@ -190,18 +209,19 @@ void main() {
     gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, 9.) * size;
 }`;
 
-export function createCrowd(
-    map: ResortMap,
-    uniforms: Uniforms,
-    random: Random,
-    count: number,
-): Crowd {
-    const people = walkers(map, random, count);
-    const gaits = people.map(({ from, to, place }) => {
+function createGaits(people: readonly Walker[], random: Random): readonly Gait[] {
+    return people.map(({ from, to, place }) => {
         const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
         const speed = between(random, 0.05, 0.12) / Math.max(length, 0.3);
         return { start: random(), speed, rank: random(), place };
     });
+}
+
+function crowdGeometry(
+    people: readonly Walker[],
+    gaits: readonly Gait[],
+    random: Random,
+): BufferGeometry {
     const geometry = new BufferGeometry();
     const put = (name: string, size: number, values: number[]) =>
         geometry.setAttribute(name, new Float32BufferAttribute(values, size));
@@ -225,6 +245,18 @@ export function createCrowd(
         3,
         people.flatMap(() => new Color(pick(random, CLOTHES)).toArray()),
     );
+    return geometry;
+}
+
+export function createCrowd(
+    map: ResortMap,
+    uniforms: Uniforms,
+    random: Random,
+    count: number,
+): Crowd {
+    const people = walkers(map, random, count);
+    const gaits = createGaits(people, random);
+    const geometry = crowdGeometry(people, gaits, random);
     const amount = { value: new Vector4() };
     let shown: Amounts = { dl: 0, dca: 0, gates: 0, downtown: 0 };
     const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;

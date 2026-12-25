@@ -34,9 +34,8 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [178254960, 'backstage'],
     [824031784, 'backstage'],
     [824031782, 'backstage'],
-    // The Adventureland Bazaar and the River Belle Terrace
+    // The Adventureland Bazaar
     [500610785, 'adobe'],
-    [136453369, 'riverbelle'],
 ]);
 
 // Main Street's blocks, whose shopfronts are drawn one by one in main-street.ts.
@@ -54,10 +53,16 @@ const BACKLOTS = [
 const RIDE_BUILDINGS = [186254388, 186254389, 186254765, 186254767, 1195943999, 375647636];
 // New Orleans Square, whose house fronts are drawn in new-orleans.ts.
 const HOUSES = [11281957];
-[...BACKLOTS, ...RIDE_BUILDINGS, ...HOUSES].forEach((way) => BUILDING_STYLES.set(way, 'backlot'));
+// The River Belle Terrace, whose house fronts are drawn in adventureland.ts.
+const RIVER_BELLE = [136453369];
+[...BACKLOTS, ...RIDE_BUILDINGS, ...HOUSES, ...RIVER_BELLE].forEach((way) =>
+    BUILDING_STYLES.set(way, 'backlot'),
+);
 
 // Pieces of something that is already drawn whole.
 export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
+    // Rocks in front of the Treehouse's waterwheel
+    361609159,
     // The Fantasyland Theatre, inside its own tent
     131936892,
     // The base of the "it's a small world" clock tower

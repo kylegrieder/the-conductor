@@ -1,6 +1,8 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 
+import type { Flat, ResortMap } from '../map/types';
 import { addRailing } from './front-details';
+import { placed } from './outline';
 import type { Put } from './pieces';
 import { wedge } from './shapes';
 
@@ -124,3 +126,20 @@ export function mansion(put: Put): void {
     put(new BoxGeometry(0.6, 0.72, 1), WALLS, [1.3, 0.36, -0.5]);
     put(wedge(0.72, 0.3, 1.08), '#818990', [1.3, 0.72, -0.5]);
 }
+
+// The galleries, the front steps and the north wing.
+export const mansionFootprint = (at: ResortMap['props'][number]): Flat =>
+    placed(at, [
+        [-1.08, -1],
+        [0.94, -1],
+        [0.94, -1.04],
+        [1.66, -1.04],
+        [1.66, 0.04],
+        [1.08, 0.04],
+        [1.08, 1],
+        [0.55, 1],
+        [0.55, 1.24],
+        [-0.55, 1.24],
+        [-0.55, 1],
+        [-1.08, 1],
+    ]);
