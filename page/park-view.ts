@@ -1,4 +1,5 @@
 import { showControls } from './controls';
+import { startGreeting } from './greeting';
 import { showHood } from './hood-panel';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
@@ -50,7 +51,7 @@ function setParkVisible(visible: boolean): void {
 
 function fallBack(): void {
     const { activeElement } = document;
-    const hiding = ['park', 'controls', 'timeline'].map((id) => byId(id, HTMLElement));
+    const hiding = ['park', 'menu', 'controls', 'timeline'].map((id) => byId(id, HTMLElement));
     const wasFocused = hiding.some((part) => part.contains(activeElement));
     setParkVisible(false);
     showNote(STOPPED);
@@ -76,12 +77,14 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     let timeline: { stop(): void } | undefined;
     let guide: { stop(): void } | undefined;
     let ride: { stop(): void } | undefined;
+    let greeting: { stop(): void } | undefined;
     const giveUp = () => {
         controls.stop();
         stopSound();
         timeline?.stop();
         guide?.stop();
         ride?.stop();
+        greeting?.stop();
         hood.stop();
         fallBack();
     };
@@ -103,6 +106,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
             ride = showRide(store);
+            greeting = startGreeting(store);
             startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),

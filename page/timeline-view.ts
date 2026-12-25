@@ -114,6 +114,9 @@ function drawMarks(range: Range, shows: ReturnType<typeof marksFor>): void {
     const ahead = byId('ahead', HTMLElement);
     ahead.hidden = range.to === range.now;
     ahead.style.left = `${placeIn(range, range.now)}%`;
+    // Late in the evening there is no room left for the word on a phone.
+    const { right } = ahead.getBoundingClientRect();
+    ahead.hidden ||= right > row.getBoundingClientRect().right;
 }
 
 function mark(range: Range, at: number, text: string): HTMLElement {

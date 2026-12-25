@@ -153,7 +153,9 @@ function textAreas(): Area[] {
         range.selectNodeContents(element);
         return range.getBoundingClientRect();
     });
-    const solid = [...document.querySelectorAll('#mickey, #ask, #hood, #ride')];
+    const solid = [
+        ...document.querySelectorAll('#mickey, #controls, #ask, #hood, #ride, #credits'),
+    ];
     return [...areas, ...solid.map((element) => element.getBoundingClientRect())];
 }
 

@@ -364,7 +364,11 @@ button[aria-disabled='true'] {
 }
 
 #help,
-#hint {
+#hint,
+#brief,
+#menu,
+#controls > #more,
+#credits .panel-top {
     display: none;
 }
 
@@ -503,7 +507,11 @@ button[aria-disabled='true'] {
     background: linear-gradient(transparent, rgb(7 13 36 / 88%) 45%);
 }
 
-/* The credits run together on one line under the timeline. */
+/* The credits run together on one line under the timeline, where there is room for them. */
+.park-view #credits {
+    display: contents;
+}
+
 .park-view footer {
     margin-top: 0;
 }
@@ -538,16 +546,12 @@ button[aria-disabled='true'] {
         font-size: 1.5rem;
     }
 
-    .park-view :is(header p, #help, #controls span, #mickey, #marks, #hours) {
+    .park-view :is(header p, #help, #mickey, #marks, #hours) {
         display: none;
     }
 
     .park-view :is(main, footer) p {
         margin: 4px 0;
-    }
-
-    .park-view footer {
-        font-size: 0.75rem;
     }
 
     #chart {
@@ -580,24 +584,15 @@ button[aria-disabled='true'] {
     }
 }
 
-@media (max-width: 900px) {
+@media (min-width: 641px) and (max-width: 900px) and (min-height: 481px) {
     .park-view header {
         flex-direction: column;
     }
 }
 
 @media (max-width: 640px) {
-    .park-view :is(header p, #help, #controls span) {
+    .park-view :is(header p, #help) {
         display: none;
-    }
-
-    #controls {
-        gap: 6px 8px;
-    }
-
-    #controls button {
-        padding-inline: 9px;
-        font-size: 0.875rem;
     }
 
     #mickey {
@@ -705,7 +700,7 @@ button[aria-disabled='true'] {
     background: var(--panel);
 }
 
-:is(#ask, #hood, #ride) h2 {
+:is(#ask, #hood, #ride, #credits) h2 {
     margin: 0;
     color: var(--amber);
     font:
@@ -899,7 +894,7 @@ button[aria-disabled='true'] {
     outline: 3px solid var(--amber);
 }
 
-.intro :is(#ask, #hood, #ride) {
+.intro :is(#ask, #hood, #ride, #credits) {
     display: none;
 }
 
@@ -1000,5 +995,176 @@ button[aria-disabled='true'] {
         bottom: 0;
         height: auto;
         max-height: 60dvh;
+    }
+}
+
+/* Phones, either way up: the park gets the screen, and the buttons and credits fold away. */
+@media (max-width: 640px), (max-height: 480px) {
+    .park-view header {
+        align-items: center;
+    }
+
+    .park-view h1 {
+        font-size: 1.625rem;
+    }
+
+    .park-view main > p {
+        margin: 2px 0;
+        font-size: 0.875rem;
+    }
+
+    .park-view.greeted #hint,
+    .park-view #views {
+        display: none;
+    }
+
+    .park-view:not(.greeted) #brief {
+        display: block;
+    }
+
+    /* Keeps the open menu above Mickey, the timeline and any open panel. */
+    .park-view header:has(#menu[aria-expanded='true']) {
+        z-index: 11;
+    }
+
+    /* Takes the tap that closes the menu, so it doesn't also choose a ride. */
+    .park-view header:has(#menu[aria-expanded='true'])::after {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: auto;
+        content: '';
+    }
+
+    .park-view #menu {
+        display: inline-flex;
+        flex: none;
+        width: 44px;
+        padding: 0;
+        border-radius: 4px;
+        pointer-events: auto;
+    }
+
+    #menu span {
+        position: relative;
+        width: 20px;
+        height: 2px;
+        background: currentColor;
+    }
+
+    #menu span::before,
+    #menu span::after {
+        position: absolute;
+        inset: 0;
+        background: inherit;
+        content: '';
+        translate: 0 -6px;
+    }
+
+    #menu span::after {
+        translate: 0 6px;
+    }
+
+    #menu[aria-expanded='true'] span {
+        background: none;
+    }
+
+    #menu[aria-expanded='true'] span::before,
+    #menu[aria-expanded='true'] span::after {
+        background: currentColor;
+        rotate: 45deg;
+        translate: none;
+    }
+
+    #menu[aria-expanded='true'] span::after {
+        rotate: -45deg;
+    }
+
+    #menu:not([aria-expanded='true']) + #controls {
+        display: none;
+    }
+
+    #controls {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        display: grid;
+        gap: 10px;
+        width: min(20rem, 100%);
+        max-height: calc(100dvh - 72px);
+        padding: 10px 14px 14px;
+        overflow-y: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        text-shadow: none;
+    }
+
+    #controls :is(button, a) {
+        flex: 1 0 auto;
+        padding-inline: 10px;
+    }
+
+    #controls span {
+        color: var(--dim);
+    }
+
+    #controls > #more {
+        display: flex;
+    }
+
+    #more a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding-top: 4px;
+        border: 1px solid var(--line);
+        border-radius: 4px 0 0 4px;
+        text-decoration: none;
+    }
+
+    .park-view #credits {
+        display: none;
+    }
+
+    .park-view.credits:not(.intro) #credits {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 60dvh;
+        padding: 0 14px 16px;
+        overflow-y: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px 12px 0 0;
+        background: var(--panel);
+        text-shadow: none;
+        pointer-events: auto;
+    }
+
+    .park-view #credits .panel-top {
+        display: flex;
+    }
+
+    .park-view #credits p {
+        display: block;
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    #credits button {
+        border-radius: 4px;
+    }
+}
+
+@media (max-height: 480px) and (min-width: 641px) {
+    #controls {
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
     }
 }
