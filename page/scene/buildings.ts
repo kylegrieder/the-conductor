@@ -14,6 +14,7 @@ import { createMainStreet } from './main-street';
 import { createNewOrleans } from './new-orleans';
 import { createNorthLands } from './north-lands';
 import type { Random } from './random';
+import { createResortWest } from './resort-west';
 import { createRiverLands } from './river-lands';
 import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
@@ -46,5 +47,6 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createCarsLand(uniforms),
         createBuenaVista(uniforms),
         createHollywood(uniforms),
+        createResortWest(uniforms),
     );
 }

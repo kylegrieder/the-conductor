@@ -44,7 +44,7 @@ export function rideView(
         z: ride.z + Math.cos(turn) * short,
     };
 }
-const EDGES = { west: -50, east: 34, north: -78, south: 60 } as const;
+const EDGES = { west: -84, east: 48, north: -80, south: 64 } as const;
 const KEY_STEP = 40;
 const KEY_PAN = 0.08;
 const DRIFT_AFTER = 4;

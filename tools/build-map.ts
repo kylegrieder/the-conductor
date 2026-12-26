@@ -69,7 +69,7 @@ const isBuilding = ({ id, tags }: Way) =>
     Boolean(tags.building || tags['building:part']) &&
     ![PROP_WAYS, MESA_WAYS, HIDDEN_WAYS].some((known) => known.has(id));
 
-function inResort(points: readonly Point[]): boolean {
+export function inResort(points: readonly Point[]): boolean {
     const x = points.reduce((sum, point) => sum + point[0], 0) / points.length;
     const z = points.reduce((sum, point) => sum + point[1], 0) / points.length;
     return x > -52 && x < 36 && z > -80 && z < 62;
@@ -448,7 +448,7 @@ const findRocks = (ways: readonly Way[]): ResortMap['rocks'] =>
 export function buildMap(
     elements: readonly OsmElement[],
     places: RidePlaces,
-): Omit<ResortMap, 'streets'> {
+): Omit<ResortMap, 'streets' | 'surroundings'> {
     const ways = elements.flatMap(({ type, id, tags, geometry }): Way[] => {
         const points = type === 'way' ? (geometry ?? []).filter(isPoint).map(project) : [];
         if (!points.length || !inResort(points)) return [];
@@ -460,8 +460,10 @@ export function buildMap(
             .filter((way) => way.closed && !isBuilding(way) && wanted(way))
             .map((way) => plainOutline(way, tolerance, smallest))
             .filter(isFlat);
-    const trees = elements.flatMap(({ type, lon, lat }): Point[] =>
-        type === 'node' && lon !== undefined && lat !== undefined ? [project({ lon, lat })] : [],
+    const trees = elements.flatMap(({ type, tags, lon, lat }): Point[] =>
+        type === 'node' && !tags?.highway && lon !== undefined && lat !== undefined
+            ? [project({ lon, lat })]
+            : [],
     );
     const [railroad] = findTracks(ways, ({ railway }) => railway === 'narrow_gauge');
     if (!railroad) throw new Error('The map has no railroad');

@@ -70,6 +70,10 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [123418108, 'backstage'],
     // Knick's Knacks, and the ice cream stand behind it
     [49824676, 'seaside'],
+    // Pixar Place Hotel, Parkside Market and the stairs of the northern parking structure
+    [734584452, 'drawn'],
+    [1254353988, 'drawn'],
+    [200396309, 'drawn'],
     [49824680, 'seaside'],
 ]);
 
@@ -102,6 +106,8 @@ const PIER = [113878103, 118424339, 49824808, 122098715];
 
 // Pieces of something that is already drawn whole.
 export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
+    // Roofs of the monorail's western station and the parking structure's escalators
+    337900419, 152418126, 312700737,
     // Rocks in front of the Treehouse's waterwheel
     361609159,
     // The Fantasyland Theatre, inside its own tent

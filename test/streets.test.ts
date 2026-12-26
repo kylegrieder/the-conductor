@@ -66,7 +66,7 @@ describe('buildStreets', () => {
         ]);
         expect(streets).toHaveLength(1);
         const xs = points(streets[0]?.line ?? []).map(({ x }) => x);
-        expect(Math.min(...xs)).toBeGreaterThan(-90);
+        expect(Math.min(...xs)).toBeGreaterThan(-110);
         expect(Math.max(...xs)).toBeLessThan(90);
     });
 });
@@ -107,7 +107,7 @@ describe('the mapped streets', () => {
     });
 
     it('cross the freeway on bridges', () => {
-        const rise = bridges(RESORT.streets);
+        const rise = bridges(RESORT);
         // Where Harbor Boulevard and Disneyland Drive cross the I-5.
         expect(rise(34, -66)).toBeGreaterThan(0.4);
         expect(rise(34, 0)).toBe(0);

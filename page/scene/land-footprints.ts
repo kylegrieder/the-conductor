@@ -10,6 +10,7 @@ import { newOrleansFootprints } from './new-orleans';
 import { northFootprints, northRoofs } from './north-lands';
 import { circle } from './outline';
 import { raisedFootprints } from './raised-ways';
+import { resortWestFootprints } from './resort-west';
 import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
 import { smallWorldFootprints } from './small-world-grounds';
 import { storybookFootprints } from './storybook';
@@ -36,6 +37,7 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...carsFootprints(map),
         ...buenaFootprints(),
         ...hollywoodFootprints(),
+        ...resortWestFootprints(),
         ...beamFootprints(map),
         ...map.props.filter(({ kind }) => kind === 'mansion').map(mansionFootprint),
     ];

@@ -4,27 +4,31 @@ import { packMap } from '../page/map/packed-map';
 import { RIDES } from '../shared/rides';
 import { buildMap, type OsmElement } from './build-map';
 import { buildStreets, clearOf } from './build-streets';
+import { buildSurroundings } from './build-surroundings';
 import { EXTRA_PROPS } from './building-looks';
 import { project } from './map-geometry';
 
 import { RIDE_PLACES } from './ride-places';
 
 const DOWNLOAD = 'samples/osm.json';
-const BOX = '33.8035,-117.9248,33.8163,-117.9143';
+const BOX = '33.8015,-117.9305,33.8185,-117.9120';
 const QUERY = `[out:json][timeout:60];(${[
     'way[building]',
     'way["building:part"]',
     'relation[building][type=multipolygon]',
     'way[natural~"water|scrub|sand|bare_rock"]',
     'relation[natural=water]',
-    'way[highway~"footway|pedestrian|service|path"]',
+    'way[highway~"footway|pedestrian|service|path|busway|steps|residential|unclassified"]',
     'way[railway]',
+    'way[man_made=bridge]',
+    'way[public_transport=platform]',
     'way[roller_coaster]',
     'way[attraction]',
     'way[landuse~"forest|grass"]',
-    'way[leisure=garden]',
+    'way[leisure~"garden|swimming_pool|water_slide"]',
     'way[amenity=parking]',
     'node[natural=tree]',
+    'node[highway~"crossing|traffic_signals"]',
 ]
     .map((kind) => `${kind}(${BOX});`)
     .join('')});out geom;`;
@@ -32,7 +36,7 @@ const STREETS_DOWNLOAD = 'samples/streets.json';
 // Wider than the resort, so cars drive in from beyond the haze.
 const STREETS_QUERY =
     '[out:json][timeout:60];way[highway~"^(motorway|trunk|primary|secondary|tertiary)$"]' +
-    '(33.7985,-117.9290,33.8180,-117.9080);out tags geom;';
+    '(33.7985,-117.9310,33.8200,-117.9080);out tags geom;';
 const DISNEYLAND_RESORT = 'bfc89fd6-314d-44b4-b89e-df1a89cf991e';
 
 async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
@@ -78,14 +82,17 @@ async function read(file: string): Promise<readonly OsmElement[]> {
     return elements;
 }
 
-if (process.argv.includes('--fetch')) {
-    await download(QUERY, DOWNLOAD);
+if (process.argv.includes('--fetch')) await download(QUERY, DOWNLOAD);
+if (process.argv.some((flag) => flag === '--fetch' || flag === '--fetch-streets')) {
     await download(STREETS_QUERY, STREETS_DOWNLOAD);
 }
-const mapped = buildMap(await read(DOWNLOAD), RIDE_PLACES);
+const elements = await read(DOWNLOAD);
+const mapped = buildMap(elements, RIDE_PLACES);
 const streets = buildStreets(await read(STREETS_DOWNLOAD));
 const trees = clearOf(streets, mapped.trees);
-const map = { ...mapped, streets, trees, props: [...mapped.props, ...EXTRA_PROPS] };
+const surroundings = buildSurroundings(elements, streets);
+const props = [...mapped.props, ...EXTRA_PROPS];
+const map = { ...mapped, streets, trees, props, surroundings };
 await writeFile('page/map/resort.json', `${packMap(map)}\n`);
 process.stdout.write(`${map.buildings.length} buildings, ${map.trees.length / 2} trees\n`);
 if (process.argv.includes('--check')) await compare(map.rides);

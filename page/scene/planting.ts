@@ -32,7 +32,7 @@ const FAIRY_LIGHTS: readonly [Vec3, ...Vec3[]] = [
     [0.2, 1, 0.55],
 ];
 
-function lumpy(detail: number): BufferGeometry {
+export function lumpy(detail: number): BufferGeometry {
     const geometry = new IcosahedronGeometry(0.55, detail);
     const position = geometry.getAttribute('position');
     const point = new Vector3();
@@ -47,7 +47,7 @@ function lumpy(detail: number): BufferGeometry {
     return mergeVertices(geometry);
 }
 
-function palmGeometry(): BufferGeometry {
+export function palmGeometry(): BufferGeometry {
     const list = createTriangleList();
     const trunk = new Color().setRGB(0.28, 0.2, 0.13);
     const [light, dark] = [new Color(), new Color()];

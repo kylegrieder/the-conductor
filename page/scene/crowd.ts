@@ -16,6 +16,7 @@ import { nearRides, pullOf, type NearRide } from './crowd-pull';
 import { dryWalks } from './dry-land';
 import { filedBoxes } from './filed-boxes';
 import { keepsOffRails } from './keep-off-rails';
+import { keepsOffTramway } from './keep-off-tramway';
 import type { Uniforms } from './materials';
 import { landFootprints } from './land-footprints';
 import { contains, extent, points, ring, type Ring } from './outline';
@@ -151,10 +152,12 @@ function prepareWalks(map: ResortMap): ClearWalk {
     const staysDry = dryWalks(map);
     const staysOutside = outsideHouses(map);
     const misses = missesWalls(map);
+    const offTramway = keepsOffTramway(map);
     return (from, to, under) =>
         staysDry(from, to) &&
         staysOutside(from, to) &&
         keepsOffRails(from, to) &&
+        offTramway(from, to) &&
         misses(from, to) &&
         (under || keepsToEnds(from, to));
 }

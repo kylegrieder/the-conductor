@@ -48,7 +48,7 @@ function createSun(): DirectionalLight {
     sun.shadow.autoUpdate = false;
     const { camera } = sun.shadow;
     Object.assign(camera, { left: -72, right: 72, top: 84, bottom: -84, near: 1, far: 420 });
-    sun.target.position.set(-8, 0, -8);
+    sun.target.position.set(-16, 0, -8);
     return sun;
 }
 

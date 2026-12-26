@@ -27,14 +27,14 @@ export const CLIPS: readonly Clip[] = [
         area: 'Fantasyland',
         at: [1.5, -45.5],
         id: 'OURFj4x_39U',
-        start: 3335,
+        start: 3455,
         channel: 'DocumentDisney',
     },
     {
         area: "it's a small world",
         at: [9.5, -56, 3],
         id: '9MCkmrjf-_U',
-        start: 0,
+        start: 38,
         channel: '4-LeggyKaiYT | Ac-Xp5656',
     },
     {
@@ -70,7 +70,7 @@ export const CLIPS: readonly Clip[] = [
         area: 'Rivers of America',
         at: [-15, -36],
         id: 'OURFj4x_39U',
-        start: 2397,
+        start: 2700,
         channel: 'DocumentDisney',
     },
     {
@@ -84,14 +84,14 @@ export const CLIPS: readonly Clip[] = [
         area: "Star Wars: Galaxy's Edge",
         at: [-25, -57, 2.5],
         id: 'OURFj4x_39U',
-        start: 1675,
+        start: 1865,
         channel: 'DocumentDisney',
     },
     {
         area: "Mickey's Toontown",
         at: [3, -69],
         id: 'OURFj4x_39U',
-        start: 3749,
+        start: 3805,
         channel: 'DocumentDisney',
     },
     {
@@ -105,7 +105,7 @@ export const CLIPS: readonly Clip[] = [
         area: 'Hollywood Land',
         at: [13, 14],
         id: 'a2fzF3guEzI',
-        start: 2168,
+        start: 2230,
         channel: 'DocumentDisney',
     },
     {
@@ -120,7 +120,7 @@ export const CLIPS: readonly Clip[] = [
         area: 'Pixar Pier',
         at: [-22, 48],
         id: 'a2fzF3guEzI',
-        start: 1114,
+        start: 1145,
         channel: 'DocumentDisney',
     },
     {
@@ -146,4 +146,25 @@ export const CLIPS: readonly Clip[] = [
     },
     { area: 'Downtown Disney', at: [-30, 3], id: 'gMqpaOsMwuE', start: 350, channel: 'LMG Vids' },
     { area: 'Esplanade', at: [0, 1], id: 'a2fzF3guEzI', start: 0, channel: 'DocumentDisney' },
+    {
+        area: 'Disneyland Hotel',
+        at: [-70, 8, 6.6],
+        id: 'QtsbGFy0Kbk',
+        start: 7095,
+        channel: 'DocumentDisney',
+    },
+    {
+        area: 'Pixar Place Hotel',
+        at: [-51, 31.7, 7.6],
+        id: 'fw-mor-Ytqg',
+        start: 33,
+        channel: 'DocumentDisney',
+    },
+    {
+        area: 'Parking trams',
+        at: [-58, -46, 4.5],
+        id: '4BBlkqV68ao',
+        start: 27,
+        channel: 'Stepping into Magic',
+    },
 ];

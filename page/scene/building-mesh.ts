@@ -145,6 +145,7 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
     const { zoneAt } = createZones(map);
     for (const building of map.buildings) {
         if (isRedrawn(building.outline)) continue;
+        if (building.style === 'drawn') continue;
         const centre = ringCentre(ring(building.outline));
         if (insideLandmark(map, centre) && building.style !== 'spaceport') continue;
         const kit = kitFor(building.style, zoneAt(centre.x, centre.y));
@@ -201,6 +202,8 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
                 size: [width(), between(random, 0.08, 0.22), width()],
             };
         });
+        // Its dice are thrown all the same, or everything planted afterwards would move.
+        if (style === 'drawn') return [];
         if (style !== 'backlot' && style !== 'backstage') return units;
         return units.filter(({ at, size: [width, , depth] }) => {
             return edgeDistance(corners, at[0], at[2]) > SHOP_DEPTH + Math.max(width, depth) / 2;
