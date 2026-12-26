@@ -106,6 +106,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         show({ rides, crowds, downtown, traffic }: ParkNow) {
             columns.show(rides);
             queues.show(rides);
+            landmarks.show(rides);
             const gates = Math.max(crowds.dl, crowds.dca);
             crowd.setAmount({ ...crowds, gates, downtown, island: islandShare(rides, crowds.dl) });
             cars.setTraffic(traffic);
@@ -281,6 +282,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             viewer.flyTo(goalFor(options.map, park.feet, state));
             watch();
         }
+        if (state.towers !== before.towers) showTowers(state);
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
             const lines = state.panel === 'hood';
@@ -307,6 +309,11 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (fresh || step(state) !== step(before)) showWaits(state);
         if (fresh) measure();
         stillness.wake();
+    }
+
+    function showTowers({ towers }: AppState): void {
+        columns.setShown(towers);
+        labels.setShown(towers);
     }
 
     function showWaits({ snapshot, now, at }: AppState): void {
@@ -363,6 +370,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     // Text changes size when its font arrives, which moves the areas labels must avoid.
     void document.fonts.ready.then(() => signal.aborted || measure());
     showWaits(shown);
+    showTowers(shown);
     viewer.flyTo(viewOf(shown.park));
     run();
     return { stop };

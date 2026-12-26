@@ -2,8 +2,10 @@ import { Group, type Object3D } from 'three';
 
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
+import type { RideLook } from '../../shared/park-now';
 import { createAstroRockets } from './astro-orbitor';
 import { addGrizzlyPeak, FACING } from './grizzly-peak';
+import { createGuardiansRide } from './guardians-ride';
 import type { Uniforms } from './materials';
 import { matterhornGeometry } from './matterhorn';
 import { createPalARound } from './pal-a-round';
@@ -21,6 +23,7 @@ export function placeOf(map: ResortMap, name: string): { readonly x: number; rea
 export interface Landmarks {
     readonly object: Object3D;
     readonly solid: Object3D;
+    show(looks: readonly RideLook[]): void;
     move(seconds: number): void;
 }
 
@@ -40,12 +43,15 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     const rockets = createAstroRockets(uniforms);
     const orbitor = placeOf(map, 'Astro Orbitor');
     rockets.object.position.set(orbitor.x, 0, orbitor.z);
+    const guardians = createGuardiansRide(uniforms);
     return {
-        object: new Group().add(solid, pier, rockets.object),
+        object: new Group().add(solid, pier, rockets.object, guardians.object),
         solid,
+        show: guardians.show,
         move(seconds) {
             move(seconds);
             rockets.move(seconds);
+            guardians.move(seconds);
         },
     };
 }

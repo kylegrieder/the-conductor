@@ -10,6 +10,8 @@ export interface AppState {
     readonly park: Park | undefined;
     readonly film: boolean;
     readonly sound: boolean;
+    // Whether the columns and labels of the waits stand over the park.
+    readonly towers: boolean;
     readonly intro: Intro;
     // The moment on the timeline, or undefined to stay with the present.
     readonly at: number | undefined;
@@ -36,6 +38,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     park: undefined,
     film: false,
     sound: false,
+    towers: true,
     intro: 'none',
     at: undefined,
     playing: undefined,

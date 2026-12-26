@@ -112,6 +112,7 @@ interface Label {
 
 export interface Labels {
     show(looks: readonly RideLook[]): void;
+    setShown(shown: boolean): void;
     place(camera: PerspectiveCamera, topOf: (id: string) => number): void;
     // The ride under a point on the screen, by its label, its column or the ground below.
     pick(
@@ -170,6 +171,7 @@ export function createLabels(
     const labels = map.rides.map(({ id, x, z }) => createLabel(id, x, z, onChoose));
     const at = new Vector3();
     let keepClear: readonly Area[] = [];
+    let visible = true;
     host.replaceChildren(...labels.map(({ node }) => node));
     return {
         measure() {
@@ -192,10 +194,13 @@ export function createLabels(
                 );
             }
         },
+        setShown(next) {
+            visible = next;
+        },
         place(camera, topOf) {
             const { clientWidth: width, clientHeight: height } = host;
             const boxes = labels.flatMap(({ id, foot, node, width: wide, priority, shown }) => {
-                if (priority === null) return [];
+                if (priority === null || !visible) return [];
                 at.copy(foot)
                     .setY(topOf(id) + 0.7)
                     .project(camera);

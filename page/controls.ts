@@ -5,6 +5,7 @@ export type Button =
     | 'dca'
     | 'film'
     | 'sound'
+    | 'towers'
     | 'intro'
     | 'skip'
     | 'ask'
@@ -31,6 +32,8 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return { film: !state.film };
         case 'sound':
             return { sound: !state.sound };
+        case 'towers':
+            return { towers: !state.towers };
         case 'intro':
             return {
                 ...UNFLOWN,
@@ -38,6 +41,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                 panel: undefined,
                 park: undefined,
                 film: false,
+                towers: true,
                 at: undefined,
                 playing: undefined,
             };
@@ -61,7 +65,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
     }
 }
 
-export const keepsMenu = (button: Button): boolean => button === 'film' || button === 'sound';
+export const keepsMenu = (button: Button): boolean => ['film', 'sound', 'towers'].includes(button);
 
 export function chooseRide(state: AppState, ride: string): Partial<AppState> {
     if (state.panel === 'ride' && state.ride === ride) return press(state, 'ride');
@@ -85,7 +89,8 @@ const isOn = (state: AppState, button: Button): boolean =>
     button === state.park ||
     button === state.panel ||
     (button === 'film' && state.film) ||
-    (button === 'sound' && state.sound);
+    (button === 'sound' && state.sound) ||
+    (button === 'towers' && state.towers);
 
 // Falls back to the menu's button, since a folded menu hides the one that was asked for.
 function focusOn(
@@ -189,6 +194,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
                 intro: 'none',
                 film: false,
                 sound: false,
+                towers: true,
                 at: undefined,
                 playing: undefined,
                 panel: undefined,

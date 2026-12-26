@@ -20,6 +20,15 @@ describe('the buttons', () => {
         expect(press(filmed, 'film')).toEqual({ film: false });
     });
 
+    it('hide the wait towers and bring them back, without folding the menu', () => {
+        expect(state.towers).toBe(true);
+        const hidden = { ...state, ...press(state, 'towers') };
+        expect(hidden).toEqual({ ...state, towers: false });
+        expect(press(hidden, 'towers')).toEqual({ towers: true });
+        expect(press(hidden, 'intro')).toMatchObject({ towers: true });
+        expect(keepsMenu('towers')).toBe(true);
+    });
+
     it('replay the intro over the whole resort, ending in colour', () => {
         const busy = { ...state, park: 'dca', film: true, sound: true } as const;
         expect({ ...busy, ...press(busy, 'intro') }).toMatchObject({
