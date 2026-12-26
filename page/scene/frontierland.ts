@@ -4,6 +4,7 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
+import { addFrontierRoofs } from './frontier-roofs';
 import { addFlag } from './river-boats';
 import { rockStack } from './rock-shapes';
 import { slopes, wedge } from './shapes';
@@ -442,6 +443,7 @@ function addZocalo(pieces: Pieces): void {
 export function addFrontierland(pieces: Pieces): void {
     HORSESHOE.forEach(([from, to], i) => addHorseshoeWall(pieces, from, to, i === 0));
     addPioneer(pieces);
+    addFrontierRoofs(pieces.group(0, 0));
     addWestwardHo(at(pieces, WESTWARD_HO));
     addShooting(at(pieces, SHOOTING));
     addGate(pieces);

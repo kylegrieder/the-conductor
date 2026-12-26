@@ -2,95 +2,13 @@ import { BoxGeometry, CylinderGeometry, TorusGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
+import { addThunderRocks, thunderRockFootprints } from './big-thunder-rocks';
 import { addThunderTrack } from './big-thunder-track';
-import { circle, placed } from './outline';
+import { placed } from './outline';
 import type { Pieces, Put } from './pieces';
-import { addBoulder, addButte, addHoodoo } from './rock-shapes';
+import { addBoulder, addButte } from './rock-shapes';
 import { wedge } from './shapes';
 import { addTimber } from './timber';
-
-type Pillar = readonly [x: number, z: number, radius: number, top: number];
-
-// The tall spire with its ring of thinner fingers, then the cluster on its north shoulder.
-const SPIRE: readonly Pillar[] = [
-    [-12.42, -46.2, 0.46, 3.45],
-    [-12.35, -46.3, 0.55, 2.2],
-    [-12.5, -45.95, 0.44, 1.75],
-    [-12.2, -46.42, 0.24, 2.75],
-    [-12.66, -46.02, 0.24, 2.6],
-    [-12.55, -46.52, 0.22, 2.35],
-    [-12.28, -45.86, 0.22, 2.15],
-    [-12.74, -46.36, 0.2, 2],
-    [-12.62, -45.7, 0.2, 1.7],
-    [-12.24, -46.78, 0.2, 1.85],
-    [-12.62, -46.9, 0.2, 1.75],
-    [-12.42, -45.5, 0.18, 1.35],
-];
-const SHOULDER: readonly Pillar[] = [
-    [-12.35, -47.35, 0.34, 2.1],
-    [-12.4, -47.6, 0.42, 1.3],
-    [-12.55, -47.65, 0.2, 1.75],
-    [-12.2, -47.75, 0.2, 1.6],
-    [-12.15, -47.1, 0.16, 1.5],
-    [-12.4, -48.02, 0.18, 1.45],
-    // West of the high track, hiding its tunnel
-    [-13.35, -46.9, 0.24, 1.5],
-    [-13.3, -46.35, 0.27, 1.75],
-    [-13.38, -45.8, 0.25, 1.55],
-    [-13.28, -45.25, 0.24, 1.7],
-    [-13.38, -44.7, 0.22, 1.3],
-    [-13.62, -46.1, 0.22, 1.15],
-    [-13.65, -45.35, 0.24, 1.1],
-];
-// The lower clusters to the south-east and north, and the knob inside the helix.
-const OUTLIERS: readonly Pillar[] = [
-    [-10.55, -46.55, 0.34, 1.85],
-    [-10.56, -46.8, 0.36, 1.2],
-    [-10.6, -47.05, 0.26, 1.55],
-    [-10.5, -46.05, 0.22, 1.4],
-    [-10.62, -47.5, 0.2, 1.1],
-    [-10.85, -45.45, 0.2, 1.2],
-    [-10.55, -48.35, 0.24, 1.1],
-    [-10.7, -43.85, 0.26, 0.6],
-    [-10.85, -43.68, 0.16, 0.42],
-    [-8.42, -47.5, 0.22, 0.75],
-    [-8.4, -48.05, 0.2, 0.6],
-    [-9.25, -47.6, 0.16, 0.95],
-];
-
-type Block = readonly [x: number, z: number, wide: number, deep: number, top: number];
-const BUTTES: readonly Block[] = [
-    // Over the high track's tunnel, and round the foot of the spire
-    [-12.4, -46.3, 1.05, 1.9, 1.15],
-    [-13.42, -45.8, 0.62, 2.2, 0.86],
-    [-10.56, -46.85, 0.72, 1.5, 0.62],
-    [-12.95, -45.3, 0.6, 1.5, 1.22],
-    [-12.95, -46.1, 0.5, 0.8, 1.34],
-    [-12.2, -44.6, 0.24, 0.9, 0.95],
-    [-12.72, -44.45, 0.34, 0.7, 1.05],
-    // The broken wall on the west side
-    [-15.05, -42.85, 0.55, 0.8, 0.85],
-    [-15.2, -43.6, 0.45, 0.55, 0.62],
-    [-14.6, -44.45, 0.5, 0.5, 0.95],
-    [-14.75, -45.55, 0.6, 0.5, 0.92],
-    [-14.3, -46.05, 0.6, 0.5, 0.8],
-    [-13.75, -43.6, 0.5, 0.8, 0.98],
-    [-13.5, -47.6, 0.6, 0.8, 1],
-    [-13.1, -49.1, 0.8, 0.9, 0.85],
-    [-12.35, -49.6, 0.6, 1, 0.7],
-    // Over the way in to the mountain
-    [-13.75, -41.62, 0.5, 0.34, 0.95],
-    // The wall of bones over the creek
-    [-13.1, -41.78, 0.5, 0.36, 0.86],
-    [-12.65, -41.88, 0.55, 0.34, 0.98],
-    [-12.15, -41.96, 0.6, 0.36, 0.84],
-    [-11.7, -42.2, 0.5, 0.4, 0.66],
-    [-12, -42.6, 0.5, 0.7, 0.8],
-    [-13.2, -42.62, 0.12, 0.3, 0.6],
-    // Ledges on the east side
-    [-8.95, -45.55, 0.3, 0.7, 0.5],
-    [-9.85, -42.65, 0.5, 0.4, 0.55],
-];
 
 const [BOARD, REDDISH, SHINGLE, TIN] = ['#6a5140', '#6f4638', '#685e53', '#93756b'];
 const [POST, IVORY] = ['#3f3028', '#e0d7c0'];
@@ -151,19 +69,21 @@ function addStation(pieces: Pieces): void {
 
 // The jaws, spine and ribs of a dinosaur in the rock over the creek, facing the station.
 function addBones(put: Put): void {
-    const z = -41.6;
+    // The wall runs back from the track towards the east
+    const wall = (x: number) => -41.6 - Math.max(0, x + 13) * 0.16;
     const skull = (y: number, tilt: number, thick: number) =>
-        put(new BoxGeometry(0.24, thick, 0.1), IVORY, [-13.02, y, z], (bone) => {
+        put(new BoxGeometry(0.24, thick, 0.1), IVORY, [-13.02, y, wall(-13.02)], (bone) => {
             bone.rotation.z = tilt;
         });
     skull(0.56, 0.12, 0.09);
     skull(0.43, -0.22, 0.045);
-    put(new BoxGeometry(0.05, 0.04, 0.02), '#3a2a22', [-12.99, 0.58, z + 0.055]);
-    addTimber(put, IVORY, [-12.88, 0.54, z], [-11.9, 0.66, z - 0.03], 0.035);
+    put(new BoxGeometry(0.05, 0.04, 0.02), '#3a2a22', [-12.99, 0.58, wall(-12.99) + 0.055]);
+    addTimber(put, IVORY, [-12.88, 0.54, wall(-12.88)], [-11.9, 0.66, wall(-11.9)], 0.035);
     for (let i = 0; i < 7; i++) {
         const size = 0.2 - Math.abs(i - 2) * 0.014;
-        const rib = new TorusGeometry(size, 0.017, 4, 6, Math.PI * 0.9).rotateY(1.15);
-        put(rib.rotateZ(-0.2), IVORY, [-12.7 + i * 0.125, 0.45, z + 0.03]);
+        const rib = new TorusGeometry(size, 0.017, 4, 6, Math.PI * 0.9).rotateY(0.55);
+        const x = -12.7 + i * 0.125;
+        put(rib.rotateZ(-0.2), IVORY, [x, 0.45, wall(x) + 0.01]);
     }
 }
 
@@ -300,10 +220,7 @@ function addTown(pieces: Pieces): void {
 
 export function addBigThunder(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    for (const [x, z, radius, top] of [...SPIRE, ...SHOULDER, ...OUTLIERS]) {
-        addHoodoo(put, [x, z], radius, [0, top]);
-    }
-    for (const [x, z, wide, deep, top] of BUTTES) addButte(put, [x, z], [wide, deep], [0, top]);
+    addThunderRocks(put);
     addThunderTrack(put);
     addStation(pieces);
     addBones(put);
@@ -322,8 +239,7 @@ export function thunderFootprints(): readonly Flat[] {
         ]);
     const [sin, cos] = [Math.sin(STATION.turn), Math.cos(STATION.turn)];
     return [
-        ...[...SPIRE, ...SHOULDER, ...OUTLIERS].map(([x, z, radius]) => circle(x, z, radius)),
-        ...BUTTES.map(([x, z, wide, deep]) => block({ x, z, turn: 0 }, wide, deep)),
+        ...thunderRockFootprints(),
         ...RAINBOW_RIDGE.map(({ x, z, wide }) => block({ x, z, turn: 0 }, HOUSE_DEPTH, wide)),
         block({ x: -9.2, z: -41.1, turn: 0 }, 0.5, 0.5),
         ...CABINS.map(([x, z]) =>

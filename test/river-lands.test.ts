@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BARREL_BRIDGE, SUSPENSION, trailDeck } from '../page/scene/river-bridges';
 import { LODGE } from '../page/scene/bayou-country';
-import { thunderCurve } from '../page/scene/big-thunder-track';
+import { visibleTrack } from '../page/scene/big-thunder-track';
 import { createBridges } from '../page/scene/bridges';
 import { walkers } from '../page/scene/crowd';
 import { trackHeight } from '../page/scene/embankment';
@@ -20,7 +20,9 @@ import { bankFootprints, raisedSections } from '../page/scene/railroad-trestles'
 import { boatOutlines, COLUMBIA, TWAIN } from '../page/scene/river-boats';
 import { createRiverLands, riverFootprints } from '../page/scene/river-lands';
 import { TIANA } from '../page/scene/tiana';
+import type { Line } from '../page/scene/timber';
 import { TREEHOUSE } from '../page/scene/tom-sawyer-island';
+import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
 
 const uniforms = createUniforms();
@@ -101,8 +103,10 @@ describe('Frontierland, the river and Bayou Country', () => {
 const BRIDGES: readonly (readonly [string, number, number, number, number])[] = [
     ['B1 the gate bridge', -4.35, -33.3, 0.04, 0.12],
     ['B2 the station’s boardwalk', -10.85, -38.35, 0.04, 0.12],
+    ['B3 the way out of the station', -10.4, -39.4, 0.04, 0.12],
     ['B4 a small bridge over the creek', -11.6, -40.7, 0.03, 0.6],
     ['B5 the catwalk', -14.6, -41.2, 0.04, 0.6],
+    ['B6 the ledge on the west edge', -14.35, -42.6, 0.2, 0.45],
     ['B7 the loop over Bear Creek', -15.5, -45.1, 0.1, 0.7],
     ['B8 the raft dock', -23.45, -28.92, 0.04, 0.12],
     ['B9 the island’s raft dock', -21.57, -31.25, 0.04, 0.12],
@@ -111,6 +115,7 @@ const BRIDGES: readonly (readonly [string, number, number, number, number])[] = 
     ['B12 Tiana’s boardwalk', -28.3, -34.3, 0.03, 0.12],
     ['B13 the crossing by the harbor', -26.1, -34.9, 0.03, 0.12],
     ['B14 the Hungry Bear’s bridge', -31.9, -37.29, 0.1, 0.4],
+    ['B16 the deck east of the lodge', -30.95, -38.95, 0.04, 0.12],
     ['B17 the small walk by Pooh', -35.2, -36.6, 0.03, 0.12],
     ['B21 the walk along the cove', -21.36, -34.7, 0.04, 0.1],
     ['B18 the Pooh Stix Bridge', -38.18, -36.17, 0.05, 0.2],
@@ -168,6 +173,14 @@ describe('the bridges', () => {
         const deck = hits(new Vector3(x, 0.6, z), new Vector3(0, -1, 0), 0.6)[0];
         expect(deck?.point.y).toBeGreaterThan(0.4);
         expect(hits(new Vector3(x, 0.02, z), new Vector3(0, 1, 0), 0.35)).toEqual([]);
+    });
+
+    it('roof the Hungry Bear’s upper walk, B15, over a deck with room below', () => {
+        const [x, z] = [-33.24, -36.56];
+        expect(topAt(x, z, land)).toBeGreaterThan(0.65);
+        const deck = hits(new Vector3(x, 0.55, z), new Vector3(0, -1, 0), 0.6)[0];
+        expect(deck?.point.y).toBeCloseTo(0.38, 1);
+        expect(hits(new Vector3(x, 0.02, z), new Vector3(0, 1, 0), 0.28)).toEqual([]);
     });
 
     it('float the barrel bridge on the cove', () => {
@@ -275,6 +288,14 @@ describe('what stands in these lands', () => {
         expect(palms).toEqual([]);
     });
 
+    it('leaves the stray palms of other lands alone', () => {
+        const { zoneAt } = createZones(RESORT);
+        const grizzly = plants(RESORT, createRandom(7)).filter(
+            ({ x, z, kind }) => kind === 'palm' && zoneAt(x, z) === 'grizzly',
+        );
+        expect(grizzly.length).toBeGreaterThan(0);
+    });
+
     it('leaves room for every queue', () => {
         const covered = coveredGround(RESORT).map(points);
         const room = standingRoom(RESORT);
@@ -325,12 +346,49 @@ describe('guests in these lands', () => {
     });
 });
 
+// Where two lines cross on the plan, and how far apart they are in height there.
+function crossings(one: Line, two: Line): [x: number, z: number, gap: number][] {
+    const legs = (line: Line) => line.slice(1).map((to, i) => [line[i] ?? to, to] as const);
+    return legs(one).flatMap(([a, b]) =>
+        legs(two).flatMap(([c, d]): [number, number, number][] => {
+            const [rx, rz, qx, qz] = [b[0] - a[0], b[2] - a[2], d[0] - c[0], d[2] - c[2]];
+            const turn = rx * qz - rz * qx;
+            const t = ((c[0] - a[0]) * qz - (c[2] - a[2]) * qx) / turn;
+            const u = ((c[0] - a[0]) * rz - (c[2] - a[2]) * rx) / turn;
+            if (!(t > 0 && t < 1 && u > 0 && u < 1)) return [];
+            const gap = Math.abs(a[1] + (b[1] - a[1]) * t - c[1] - (d[1] - c[1]) * u);
+            return [[a[0] + rx * t, a[2] + rz * t, gap]];
+        }),
+    );
+}
+
 describe('Big Thunder’s track', () => {
+    const tracks = visibleTrack();
+
     it('stays low, and above the ground', () => {
-        const heights = thunderCurve()
-            .getSpacedPoints(300)
-            .map(({ y }) => y);
+        const heights = tracks.flat().map(([, y]) => y);
         expect(Math.min(...heights)).toBeGreaterThan(0);
         expect(Math.max(...heights)).toBeLessThan(2);
+    });
+
+    it('rests on timber trestles, T7, wherever it is off the ground', () => {
+        const legs = (x: number, z: number, y: number) =>
+            Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).some((angle) => {
+                const from = new Vector3(x, y * 0.3, z);
+                const towards = new Vector3(Math.sin(angle), 0, Math.cos(angle));
+                return hits(from, towards, 0.4).length > 0;
+            });
+        const high = tracks.flat().filter(([, y]) => y > 0.3);
+        expect(high.length).toBeGreaterThan(60);
+        expect(high.filter(([x, y, z]) => !legs(x, z, y)).length).toBeLessThan(high.length * 0.05);
+    });
+
+    it('leaves room for a train wherever it crosses itself', () => {
+        const gaps = tracks.flatMap((line, i) =>
+            tracks.slice(i + 1).flatMap((other) => crossings(line, other)),
+        );
+        expect(gaps.length).toBeGreaterThan(4);
+        const tight = gaps.filter(([, , gap]) => gap < 0.15);
+        expect(tight).toEqual([]);
     });
 });

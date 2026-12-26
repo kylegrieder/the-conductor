@@ -61,6 +61,14 @@ const TERRACES = [
     [-23.5, -49.75, 0.45, 0.5, 0.42],
     [-22.85, -49.1, 0.45, 0.4, 0.3],
 ] as const;
+// Low boulders beside the Big Thunder Trail, clear of the railroad's trestle over it.
+const TRAILSIDE = [
+    [-18.88, -48.78, 0.15],
+    [-18.82, -49.12, 0.12],
+    [-19, -49.45, 0.16],
+    [-19.3, -49.85, 0.17],
+    [-19.2, -51.02, 0.13],
+] as const;
 // The falls, each with the way its water faces.
 export const FALLS = [
     { x: -26.75, z: -53.88, turn: 0.15, tall: 0.46, wide: 0.5 },
@@ -96,6 +104,7 @@ export function addNorthBank(pieces: Pieces): void {
         addButte(put, [x, z], [wide, deep], [-0.02, tall], BANK);
         addBoulder(put, [x + 0.24, z + 0.2], 0.13, BANK);
     }
+    for (const [x, z, size] of TRAILSIDE) addBoulder(put, [x, z], size, BANK);
     addFalls(pieces);
     addElk(put, -23.35, -43.7);
     addElk(put, -23.05, -43.4);
@@ -105,6 +114,7 @@ export function northBankFootprints(): readonly Flat[] {
     return [
         ...TIPIS.map(([x, z, size]) => circle(x, z, 0.21 * size)),
         ...TERRACES.map(([x, z, wide, deep]) => circle(x, z, Math.max(wide, deep) * 0.5)),
+        ...TRAILSIDE.map(([x, z, size]) => circle(x, z, size)),
         placed(CABIN, [
             [-0.27, -0.2],
             [0.27, -0.2],

@@ -148,6 +148,12 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     248196061, 618364232, 192753491, 123414042, 173420324, 123406602,
     // The rocks over Mike Fink's cabin and beside the barn, and the petrified tree
     511214438, 731218372, 824642218,
+    // The ledge beside the railroad north of Big Thunder Mountain, drawn in big-thunder-rocks.ts
+    593846477,
+    // The boulders that the railroad crosses beside the Big Thunder Trail, drawn in north-bank.ts
+    753214925,
+    // The kerb of rock across the path into Bayou Country
+    361502506,
     // Sheds over the railroad's tunnel behind Tiana's Bayou Adventure
     107403736, 325930772,
 ]);

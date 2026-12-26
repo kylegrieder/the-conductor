@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import type { Vec3 } from './astronomy';
 import { litMaterial, type Uniforms } from './materials';
+import { shareCorners } from './share-corners';
 
 export type Put = (
     geometry: BufferGeometry,
@@ -21,6 +22,10 @@ export type Put = (
     // One of the window patterns in architecture.ts, for upright faces.
     windows?: number,
 ) => void;
+
+// Sharing corners saves the GPU work, and a copy lets one shape be put in several places.
+const indexed = (geometry: BufferGeometry): BufferGeometry =>
+    geometry.index ? geometry.clone() : shareCorners(geometry);
 
 function coloured(geometry: BufferGeometry, colour: ColorRepresentation): BufferGeometry {
     const { r, g, b } = new Color(colour);
@@ -61,7 +66,7 @@ export function createPieces({ windowed = false } = {}) {
                 piece.position.set(...at);
                 adjust?.(piece);
                 piece.updateMatrix();
-                const geometry = source.index ? source.toNonIndexed() : source;
+                const geometry = indexed(source);
                 geometry.deleteAttribute('uv');
                 if (colour !== 'painted') coloured(geometry, colour);
                 geometry.applyMatrix4(piece.matrix);

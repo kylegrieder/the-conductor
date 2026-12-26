@@ -10,6 +10,7 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
+import { addTunnel } from './railroad-tunnel';
 import { addBoulder, rockStack, type RockPaint } from './rock-shapes';
 import { band, wedge } from './shapes';
 import { addTimber } from './timber';
@@ -19,9 +20,9 @@ export const TIANA = { x: -32.05, z: -32.75, turn: 2.6 } as const;
 // The pool at the foot of the drop, out from the middle of the mountain.
 const POOL = { out: 1.95, wide: 1.15, deep: 0.72 } as const;
 
-const EARTH: RockPaint = { side: '#96643f', ledge: '#6f7536', shade: '#64402a' };
+const EARTH: RockPaint = { side: '#cd9063', ledge: '#98a04f', shade: '#9a6847' };
 const PALE: RockPaint = { side: '#a9a491', ledge: '#bdb7a4', shade: '#827c6c' };
-const VINES = ['#56732f', '#4c6b2f', '#64803a', '#73893b'] as const;
+const VINES = ['#729443', '#688a3e', '#82a34c', '#93a94f'] as const;
 const [WATER, FOAM, WOOD] = ['#5f8f8c', '#e6edee', '#5a3e2a'];
 
 // A pillow of clipped vines, lumpy on top and hanging down over its edge.
@@ -35,7 +36,7 @@ function addPillow(
     const paint = {
         side: VINES[shade % VINES.length] ?? VINES[0],
         ledge: VINES[(shade + 2) % VINES.length] ?? VINES[0],
-        shade: '#34491f',
+        shade: '#4c6630',
     };
     const layers = [
         { y: 0, radius: 0.86 },
@@ -291,15 +292,6 @@ function addSign(put: Put): void {
     put(new IcosahedronGeometry(0.05, 0).scale(1, 1.4, 1), '#eef0ee', [0, 0.45, 0]);
 }
 
-// Where the railroad runs in under the hill.
-const PORTAL = { x: -33.74, z: -34.72, turn: 3.14 + 0.2 } as const;
-
-function addPortal(put: Put): void {
-    put(new BoxGeometry(0.5, 1.02, 0.05), '#15100c', [0, 0.51, 0]);
-    for (const x of [-0.28, 0.28]) put(new BoxGeometry(0.07, 1.08, 0.12), WOOD, [x, 0.54, 0.02]);
-    put(new BoxGeometry(0.74, 0.1, 0.14), WOOD, [0, 1.08, 0.02]);
-}
-
 export function addTiana(pieces: Pieces): void {
     const at = ({ x, z, turn }: { x: number; z: number; turn: number }) =>
         pieces.group(x, z, 1, { turn });
@@ -312,7 +304,7 @@ export function addTiana(pieces: Pieces): void {
     addTower(pieces.group(TOWER.x, TOWER.z, 1, { turn: TOWER.turn, base: 0.45 }));
     addBarn(at(BARN));
     addSign(at(SIGN));
-    addPortal(at(PORTAL));
+    addTunnel(pieces, EARTH);
     CYPRESSES.forEach(([x, z, tall]) => addCypress(pieces.group(x, z), tall));
 }
 

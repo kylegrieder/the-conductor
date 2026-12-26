@@ -9,7 +9,7 @@ import { addNorthBank, northBankFootprints } from './north-bank';
 import { createPieces } from './pieces';
 import { addRailroadTrestles, bankFootprints } from './railroad-trestles';
 import { addBoats } from './river-boats';
-import { addRiverBridges } from './river-bridges';
+import { addRiverBridges, bridgeFootprints } from './river-bridges';
 import { addTiana, tianaFootprints } from './tiana';
 import { addIsland, islandFootprints, islandRoofs } from './tom-sawyer-island';
 
@@ -37,6 +37,7 @@ export const riverFootprints = (map: ResortMap): readonly Flat[] => [
     ...frontierlandFootprints(),
     ...islandFootprints(),
     ...northBankFootprints(),
+    ...bridgeFootprints(),
     ...bankFootprints(map),
 ];
 

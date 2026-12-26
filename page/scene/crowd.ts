@@ -7,15 +7,15 @@ import {
     Triangle,
     Vector2,
     Vector3,
-    Vector4,
     type Object3D,
 } from 'three';
 
-import type { ResortMap } from '../map/types';
+import type { RideLook } from '../../shared/park-now';
+import type { Flat, ResortMap } from '../map/types';
 import { dryWalks } from './dry-land';
 import type { Uniforms } from './materials';
 import { landFootprints } from './land-footprints';
-import { contains, extent, points, ring, segments, triangles } from './outline';
+import { contains, extent, points, ring, segments, triangles, type Ring } from './outline';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
 import { OVAL_WALK, RAISED_AT, bridgeWidth, keepsToEnds } from './raised-ways';
 import { between, pick, type Random } from './random';
@@ -23,7 +23,7 @@ import { createZones, type Zones } from './zones';
 
 type Spot = readonly [x: number, z: number];
 
-const PLACES = ['dl', 'dca', 'gates', 'downtown'] as const;
+const PLACES = ['dl', 'dca', 'gates', 'downtown', 'island'] as const;
 export type Place = (typeof PLACES)[number];
 export type Amounts = Readonly<Record<Place, number>>;
 
@@ -65,6 +65,20 @@ const inBox =
 // The shopping street runs from the hotels in the west to the plaza between the two park gates.
 export const inDowntown = inBox(-46, -14, -2.5, 5.5);
 const inEsplanade = inBox(-14, 8, -6, 5);
+// Guests reach Tom Sawyer Island only by its raft, so it empties while the island is closed.
+const ISLAND_RIDE = '07952343-3498-404b-8337-734de9a185c1';
+const ON_ISLAND = [-20.45, -32.62] as const;
+const SHUT: ReadonlySet<RideLook['kind']> = new Set(['closed', 'no-forecast']);
+
+export function islandShare(rides: readonly RideLook[], park: number): number {
+    const island = rides.find(({ id }) => id === ISLAND_RIDE);
+    return island && SHUT.has(island.kind) ? 0 : park;
+}
+
+export function islandOutline({ water }: Pick<ResortMap, 'water'>): Flat {
+    const shores = water.flatMap(({ holes }) => holes);
+    return shores.find((shore) => contains(ring(shore), ...ON_ISLAND)) ?? [];
+}
 
 interface Stretch {
     readonly weight: number;
@@ -72,7 +86,8 @@ interface Stretch {
     walk(random: Random): readonly [Spot, Spot];
 }
 
-function placeAt(x: number, z: number): Place {
+function placeAt(island: Ring, x: number, z: number): Place {
+    if (contains(island, x, z)) return 'island';
     if (inDowntown(x, z)) return 'downtown';
     if (inEsplanade(x, z)) return 'gates';
     return z < 0 ? 'dl' : 'dca';
@@ -85,13 +100,23 @@ function busyness(zones: Zones, x: number, z: number): number {
     return busy ? 1 : QUIET;
 }
 
-function pathStretch(from: Vector2, to: Vector2, zones: Zones, width = PATH_WIDTH): Stretch {
+interface Lands {
+    readonly zones: Zones;
+    readonly island: Ring;
+}
+
+function pathStretch(
+    from: Vector2,
+    to: Vector2,
+    { zones, island }: Lands,
+    width = PATH_WIDTH,
+): Stretch {
     const middle = from.clone().lerp(to, 0.5);
     const along = to.clone().sub(from);
     const side = new Vector2(-along.y, along.x).normalize();
     return {
         weight: along.length() * PATH_WIDTH * busyness(zones, middle.x, middle.y),
-        place: placeAt(middle.x, middle.y),
+        place: placeAt(island, middle.x, middle.y),
         walk(random) {
             const shift = side.clone().multiplyScalar(between(random, -0.5, 0.5) * width);
             const [a, b] = random() < 0.5 ? [from, to] : [to, from];
@@ -104,7 +129,10 @@ function pathStretch(from: Vector2, to: Vector2, zones: Zones, width = PATH_WIDT
 }
 
 // Both ends of a walk share a triangle, so the line between them never leaves the plaza.
-function plazaStretch(corners: readonly [Vector2, Vector2, Vector2], zones: Zones): Stretch {
+function plazaStretch(
+    corners: readonly [Vector2, Vector2, Vector2],
+    { zones, island }: Lands,
+): Stretch {
     const [a, b, c] = corners;
     const flat = ({ x, y }: Vector2) => new Vector3(x, 0, y);
     const triangle = new Triangle(flat(a), flat(b), flat(c));
@@ -116,24 +144,24 @@ function plazaStretch(corners: readonly [Vector2, Vector2, Vector2], zones: Zone
     };
     return {
         weight: triangle.getArea() * busyness(zones, middle.x, middle.z),
-        place: placeAt(middle.x, middle.z),
+        place: placeAt(island, middle.x, middle.z),
         walk: (random) => [somewhere(random), somewhere(random)],
     };
 }
 
 function stretches(map: ResortMap): readonly Stretch[] {
-    const zones = createZones(map);
+    const lands = { zones: createZones(map), island: ring(islandOutline(map)) };
     const paths = map.paths.flatMap(segments).map(([from, to]) => {
         const middle = from.clone().lerp(to, 0.5);
         const bridge = bridgeWidth(middle.x, middle.y);
-        return pathStretch(from, to, zones, bridge ? bridge - 2 * FROM_RAILS : PATH_WIDTH);
+        return pathStretch(from, to, lands, bridge ? bridge - 2 * FROM_RAILS : PATH_WIDTH);
     });
     const oval = OVAL_WALK.map(([from, to]) =>
-        pathStretch(new Vector2(...from), new Vector2(...to), zones, OVAL_LINE),
+        pathStretch(new Vector2(...from), new Vector2(...to), lands, OVAL_LINE),
     );
     const plazas = map.plazas
         .flatMap((outline) => triangles(ring(outline)))
-        .map((corners) => plazaStretch(corners, zones));
+        .map((corners) => plazaStretch(corners, lands));
     return [...paths, ...oval, ...plazas];
 }
 
@@ -194,7 +222,7 @@ attribute vec4 walk, gait;
 attribute vec3 color;
 varying vec3 vColour;
 uniform float time, pointSize;
-uniform vec4 amount;
+uniform float amount[${PLACES.length}];
 ${PERSON_LIGHT}
 ${RAISED_AT}
 void main() {
@@ -258,8 +286,8 @@ export function createCrowd(
     const people = walkers(map, random, count);
     const gaits = createGaits(people, random);
     const geometry = crowdGeometry(people, gaits, random);
-    const amount = { value: new Vector4() };
-    let shown: Amounts = { dl: 0, dca: 0, gates: 0, downtown: 0 };
+    const amount = { value: PLACES.map(() => 0) };
+    let shown: Amounts = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0 };
     const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
     const material = new ShaderMaterial({
         uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, amount },
@@ -274,7 +302,7 @@ export function createCrowd(
         object,
         setAmount(amounts) {
             shown = amounts;
-            amount.value.set(amounts.dl, amounts.dca, amounts.gates, amounts.downtown);
+            amount.value = PLACES.map((place) => amounts[place]);
         },
         setLimit: (people) => geometry.setDrawRange(0, people),
         showing: () => ({
@@ -282,6 +310,7 @@ export function createCrowd(
             dca: showing('dca'),
             gates: showing('gates'),
             downtown: showing('downtown'),
+            island: showing('island'),
         }),
     };
 }

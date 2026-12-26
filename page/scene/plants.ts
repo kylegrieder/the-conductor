@@ -23,6 +23,7 @@ const PALM_SHARE: Readonly<Partial<Record<Zone, number>>> = {
     paradise: 0.4,
     cars: 0.15,
 };
+const PALMLESS: ReadonlySet<Zone> = new Set(['bayou', 'frontier']);
 const ALPINE: ReadonlySet<Zone> = new Set(['bayou', 'grizzly', 'frontier']);
 interface Trim {
     readonly west: number;
@@ -75,7 +76,7 @@ const TRIMMED: readonly Trim[] = [
     { west: -17.8, east: -15.4, north: -47.4, south: -44.4, share: 0.4, woods: 0.45, round: true },
     { west: -22.6, east: -19.8, north: -49.3, south: -47.2, share: 0.4, woods: 0.4, round: true },
     // Tiana's Bayou Adventure, the Hungry Bear and Fowler's Harbor
-    { west: -36.2, east: -28.6, north: -36.6, south: -32.6, share: 0.4, woods: 0.4, round: true },
+    { west: -36.2, east: -28.6, north: -37.4, south: -32.6, share: 0.4, woods: 0.4, round: true },
     { west: -34.4, east: -30.2, north: -43.4, south: -36.6, share: 0.5, woods: 0.5, round: true },
     { west: -28.4, east: -24, north: -35.6, south: -30.4, share: 0.55, round: true },
     // Tom Sawyer Island's tavern, cove, Castle Rock, fort and cabin
@@ -96,11 +97,12 @@ const VIEWS = [
     [-17.05, -24.8, 0.75],
     [-28.1, -29.8, 0.6],
     [-4, -30.3, 0.9],
-    // Tiana's chute, the Hungry Bear's bridges and Fowler's Harbor
+    // Tiana's chute, the Hungry Bear's bridges, Fowler's Harbor and the Pooh Stix Bridge
     [-31.1, -35.1, 0.8],
     [-33.3, -36.7, 0.5],
     [-31.9, -37.3, 0.5],
     [-25.5, -32.4, 0.8],
+    [-38.18, -36.2, 0.6],
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
@@ -128,7 +130,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         const trim = trimOf(x, z);
         const palm =
             random() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) ||
-            (random() < 0.03 && !ALPINE.has(zones.zoneAt(x, z)));
+            (random() < 0.03 && !PALMLESS.has(zones.zoneAt(x, z)));
         if (palm && (!trim || trim.palms))
             return { kind: 'palm', x, z, size: between(random, 0.9, 1.25) };
         return tree(x, z, between(random, 0.6, 1.15) * (trim?.share ?? 1));

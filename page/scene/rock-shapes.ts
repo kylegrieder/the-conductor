@@ -44,10 +44,20 @@ export function rockStack(
         }),
     );
     const top = new Vector3(0, layers.at(-1)?.y ?? 0, 0);
+    return carved(rings, top, seed, paint);
+}
+
+// The faces between rings of points and over the last one, painted by which way they look.
+function carved(
+    rings: readonly (readonly Vector3[])[],
+    top: Vector3,
+    seed: number,
+    paint: RockPaint,
+): BufferGeometry {
     const faces = rings.flatMap((ring, level) =>
         ring.flatMap((a, i) => {
-            const b = ring[(i + 1) % sides] ?? a;
-            const [c, d] = [rings[level + 1]?.[(i + 1) % sides], rings[level + 1]?.[i]];
+            const b = ring[(i + 1) % ring.length] ?? a;
+            const [c, d] = [rings[level + 1]?.[(i + 1) % ring.length], rings[level + 1]?.[i]];
             return c && d ? [a, b, c, a, c, d] : [a, b, top];
         }),
     );
@@ -124,6 +134,67 @@ export function addButte(
     const shoulder = rockStack(low, { sides: 7, seed: seed + 1, rough: 0.34, paint });
     const at = [x + Math.sin(angle) * wide * 0.3, 0, z + Math.cos(angle) * deep * 0.3] as const;
     put(shoulder.scale(wide * 0.44, 1, deep * 0.44), 'painted', at);
+}
+
+// One long mass of rock with a flat top, whose foot follows an outline on the ground.
+export function addMass(
+    put: Put,
+    outline: readonly Spot[],
+    top: number,
+    paint: RockPaint = THUNDER,
+): void {
+    const middle = outline.reduce(
+        (sum, [x, z]) => sum.add(new Vector3(x / outline.length, 0, z / outline.length)),
+        new Vector3(),
+    );
+    const seed = middle.x * 4.1 + middle.z * 6.7;
+    const rings = [
+        [0, 1],
+        [0.46, 0.97],
+        [0.54, 1],
+        [0.9, 0.95],
+        [1, 0.88],
+    ].map(([share = 0, reach = 1], level) =>
+        outline.map(([x, z], i) => {
+            const worn = reach * (1 - 0.05 * noise(seed + level, i));
+            const y = top * share * (level < 4 ? 1 : 1 - 0.08 * noise(seed, i));
+            const at = new Vector3(x, 0, z).lerp(middle, 1 - worn);
+            return at.setY(y);
+        }),
+    );
+    put(carved(rings, middle.clone().setY(top), seed, paint), 'painted', [0, 0, 0]);
+}
+
+const SQUARE = [0.34, 0.66, 1.34, 1.66, 2.34, 2.66, 3.34, 3.66];
+
+// A slab with upright sides and cut corners, for the blocks that stand on such a mass.
+export function addBlock(
+    put: Put,
+    [x, z]: Spot,
+    [wide, deep]: readonly [wide: number, deep: number],
+    [from, to]: readonly [from: number, to: number],
+    paint: RockPaint = THUNDER,
+): void {
+    const seed = x * 8.3 + z * 2.9;
+    const rings = [
+        [0, 1.24],
+        [0.5, 1.2],
+        [0.56, 1.14],
+        [1, 1.06],
+    ].map(([share = 0, reach = 1], level) =>
+        SQUARE.map((corner, i) => {
+            const angle = (corner * Math.PI) / 2 + (noise(seed, i) - 0.5) * 0.16;
+            const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+            const out = (reach * (1 - 0.08 * noise(seed + level, i))) / 2;
+            const square = out / Math.max(Math.abs(sin), Math.abs(cos));
+            return new Vector3(
+                sin * square * wide,
+                from + (to - from) * share,
+                cos * square * deep,
+            );
+        }),
+    );
+    put(carved(rings, new Vector3(0, to, 0), seed, paint), 'painted', [x, 0, z]);
 }
 
 // A rounded boulder, sunk a little into the ground.

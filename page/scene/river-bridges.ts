@@ -1,11 +1,13 @@
 import { BoxGeometry, CylinderGeometry } from 'three';
 
+import type { Flat } from '../map/types';
 import type { Put } from './pieces';
-import { climb, TRAIL_BRIDGE } from './raised-ways';
+import { climb, POOH_BRIDGE, TRAIL_BRIDGE, type RaisedWay } from './raised-ways';
+import { placed } from './outline';
 import { addBents, addFence, addPlanks, beside, spaced, type Line } from './timber';
 
 const [PLANK, LOG, WORN] = ['#8a7058', '#6b4f38', '#8a7a64'];
-const [DARK, ROPE] = ['#4a3a2e', '#a3926f'];
+const [DARK, ROPE, STONE] = ['#4a3a2e', '#a3926f', '#a5937a'];
 // As high as the plain bridges in bridges.ts, whose walkers keep to the ground.
 const LEVEL = 0.055;
 
@@ -25,7 +27,7 @@ export const GATE_BRIDGE = level('Frontierland’s gate bridge', 0.6, -4.62, -33
 // The two ends of the raft crossing, and the gangway to the Mark Twain.
 export const DOCKS: readonly LevelBridge[] = [
     level('the raft dock', 0.42, -23.35, -28.2, -23.15, -28.62, -23.72, -29.22, -23.95, -29.34),
-    level('the raft dock on the island', 0.5, -21.42, -31.32, -21.72, -31.18),
+    level('the raft dock on the island', 0.5, -20.96, -31.42, -21.42, -31.32, -21.72, -31.18),
     level('the Mark Twain’s gangway', 0.4, -15.05, -35, -15.42, -35),
 ];
 // Big Thunder Mountain's boardwalks: the way out of its station, and the catwalk under its track.
@@ -44,26 +46,40 @@ export const BOARDWALKS: readonly LevelBridge[] = [
         -10.62,
         -39.75,
     ),
-    level('the catwalk under the track', 0.28, -14.82, -41.32, -13.98, -40.86),
+    {
+        name: 'the catwalk under the track',
+        width: 0.28,
+        // It steps up over the foot of the rock
+        line: [
+            [-14.92, 0.12, -41.38],
+            [-14.7, 0.24, -41.25],
+            [-14.44, 0.29, -41.11],
+            [-14.14, 0.29, -40.95],
+            [-13.96, 0.2, -40.85],
+        ],
+    },
 ];
 
 // The way along Smuggler's Cove, on planks with rope beside them.
 export const COVE_WALK = level('the cove’s plank walk', 0.2, -21.24, -34, -21.48, -35.4);
 
 // The little arch in Critter Country where people race sticks.
-export const POOH_STIX: Line = [0, 0.045, 0.075, 0.085, 0.075, 0.045, 0].map((up, i) => [
-    -38.24 + 0.02 * i,
-    LEVEL + up,
-    -35.95 - 0.075 * i,
-]);
+export const POOH_STIX: Line = deckOf(POOH_BRIDGE);
 
 // The barrel bridge and the plank walks over Smuggler's Cove.
 export const BARREL_BRIDGE: Line = [
-    [-22.95, 0.075, -38.44],
+    [-23.06, 0.075, -38.44],
     [-22.4, 0.07, -38.5],
     [-21.95, 0.07, -38.5],
-    [-21.45, 0.075, -38.42],
+    [-21.34, 0.075, -38.42],
 ];
+
+// The steps from each end of the suspension bridge down to the nearest path.
+export const LANDINGS = [
+    { from: [-21.76, -36.52], to: [-21.95, -36.24], high: 0.34 },
+    { from: [-19.52, -37.98], to: [-19.13, -38.02], high: 0.48 },
+] as const;
+const LANDING = 0.17;
 
 // The suspension bridge, which hangs lowest in its middle.
 export const SUSPENSION: Line = Array.from({ length: 11 }, (_, i) => {
@@ -72,8 +88,9 @@ export const SUSPENSION: Line = Array.from({ length: 11 }, (_, i) => {
     return [-21.62 + 1.93 * share, 0.34 + 0.14 * share - sag, -36.62 - 1.27 * share];
 });
 
-export function trailDeck(): Line {
-    const { line, rise } = TRAIL_BRIDGE;
+// The deck of a raised way with one straight leg, at the height that guests cross it.
+function deckOf(way: RaisedWay): Line {
+    const { line, rise } = way;
     const [[ax, az] = [0, 0], [bx, bz] = [0, 0]] = line;
     const flat = spaced(
         line.map(([x, z]) => [x, rise, z]),
@@ -81,8 +98,10 @@ export function trailDeck(): Line {
     );
     const total = flat.length - 1;
     const length = Math.hypot(bx - ax, bz - az);
-    return flat.map(([x, , z], i) => [x, climb(TRAIL_BRIDGE, (i / total) * length, length), z]);
+    return flat.map(([x, , z], i) => [x, climb(way, (i / total) * length, length), z]);
 }
+
+export const trailDeck = (): Line => deckOf(TRAIL_BRIDGE);
 
 function addGateBridge(put: Put): void {
     const { line, width } = GATE_BRIDGE;
@@ -173,18 +192,38 @@ function addSuspensionBridge(put: Put): void {
             0.03,
             0.03,
         );
-        put(new BoxGeometry(0.34, y, 0.34), '#a5937a', [
-            x + (tall > 0.4 ? 0.14 : -0.14),
-            y / 2 - 0.01,
-            z + (tall > 0.4 ? -0.1 : 0.1),
-        ]);
+    }
+    LANDINGS.forEach((landing) => addLanding(put, landing));
+}
+
+function addLanding(put: Put, { from, to, high }: (typeof LANDINGS)[number]): void {
+    const [x, z] = from;
+    const [dx, dz] = [to[0] - x, to[1] - z];
+    const turn = Math.atan2(dx, dz);
+    put(new BoxGeometry(LANDING * 2, high, LANDING * 2), STONE, [x, high / 2 - 0.01, z]);
+    const steps = Math.round(high / 0.05);
+    for (let i = 1; i < steps; i++) {
+        const [share, top] = [i / steps, high * (1 - i / steps)];
+        const tread = new BoxGeometry(0.2, top, Math.hypot(dx, dz) / steps + 0.01);
+        put(tread.rotateY(turn), STONE, [x + dx * share, top / 2, z + dz * share]);
     }
 }
+
+// The landings of the suspension bridge, which stand on the ground.
+export const bridgeFootprints = (): readonly Flat[] =>
+    LANDINGS.map(({ from: [x, z] }) =>
+        placed({ x, z, turn: 0 }, [
+            [-LANDING, -LANDING],
+            [LANDING, -LANDING],
+            [LANDING, LANDING],
+            [-LANDING, LANDING],
+        ]),
+    );
 
 function addSmallBridges(put: Put): void {
     addPlanks(put, WORN, COVE_WALK.line, COVE_WALK.width, 0.04);
     netting(put, COVE_WALK.line, COVE_WALK.width);
-    addPlanks(put, PLANK, POOH_STIX, 0.22, 0.03);
+    addPlanks(put, PLANK, POOH_STIX, POOH_BRIDGE.width, 0.03);
     for (const side of [-0.11, 0.11]) {
         const birch = { colour: '#d8cfbd', height: 0.11, gap: 0.14, thick: 0.014 };
         addFence(put, beside(POOH_STIX, side), birch);

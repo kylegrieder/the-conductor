@@ -12,7 +12,7 @@ import { createBuildings } from './buildings';
 import { rideView, viewOf } from './camera';
 import { createCars } from './cars';
 import { createColumns } from './columns';
-import { createCrowd } from './crowd';
+import { createCrowd, islandShare } from './crowd';
 import { createEmbankment } from './embankment';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
@@ -107,7 +107,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
             columns.show(rides);
             queues.show(rides);
             const gates = Math.max(crowds.dl, crowds.dca);
-            crowd.setAmount({ ...crowds, gates, downtown });
+            crowd.setAmount({ ...crowds, gates, downtown, island: islandShare(rides, crowds.dl) });
             cars.setTraffic(traffic);
         },
         move(seconds: number) {

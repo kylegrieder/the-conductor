@@ -419,6 +419,16 @@ function placeRides(elements: readonly OsmElement[], places: RidePlaces): Resort
     });
 }
 
+const findRocks = (ways: readonly Way[]): ResortMap['rocks'] =>
+    ways
+        .filter(
+            ({ id, closed, tags }) =>
+                closed && tags.natural === 'bare_rock' && !HIDDEN_WAYS.has(id),
+        )
+        .filter((way) => !isBuilding(way))
+        .map((way) => outlineOf(way, 0.1, 0.06))
+        .filter(isFlat);
+
 export function buildMap(
     elements: readonly OsmElement[],
     places: RidePlaces,
@@ -456,14 +466,7 @@ export function buildMap(
         parking: areas(({ amenity }) => amenity === 'parking', 0.15, 1),
         green: findGreen(ways),
         mesas: findMesas(ways),
-        rocks: ways
-            .filter(
-                ({ id, closed, tags }) =>
-                    closed && tags.natural === 'bare_rock' && !HIDDEN_WAYS.has(id),
-            )
-            .filter((way) => !isBuilding(way))
-            .map((way) => outlineOf(way, 0.1, 0.06))
-            .filter(isFlat),
+        rocks: findRocks(ways),
         trees: flat(trees.filter((tree) => inResort([tree]))),
         railroad: flat(simplify(railroad, 0.05)),
         monorail: findTracks(ways, ({ railway }) => railway === 'monorail')

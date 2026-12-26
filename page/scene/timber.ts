@@ -1,4 +1,4 @@
-import { BoxGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, Vector3 } from 'three';
 
 import type { Put } from './pieces';
 
@@ -12,6 +12,10 @@ const SIDES = 4;
 function stick(width: number, height: number, length: number): BoxGeometry {
     const box = new BoxGeometry(width, height, length);
     if (Math.max(width, height) > THIN || !box.index) return box;
+    for (const [name, { array, itemSize }] of Object.entries(box.attributes)) {
+        const kept = array.slice(0, SIDES * 4 * itemSize);
+        box.setAttribute(name, new BufferAttribute(kept, itemSize));
+    }
     return box.setIndex([...box.index.array].slice(0, SIDES * 6));
 }
 

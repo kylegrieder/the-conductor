@@ -56,6 +56,17 @@ export const TRAIL_BRIDGE: RaisedWay = {
     ramp: 0.34,
 };
 
+// The little arch in Bayou Country where people race sticks.
+export const POOH_BRIDGE: RaisedWay = {
+    line: [
+        [-38.25, -35.86],
+        [-38.1, -36.46],
+    ],
+    width: 0.22,
+    rise: 0.12,
+    ramp: 0.24,
+};
+
 const [OUT_X, OUT_Z] = OVAL.outer;
 const [IN_X, IN_Z] = OVAL.inner;
 const [MID_X, MID_Z] = [(OUT_X + IN_X) / 2, (OUT_Z + IN_Z) / 2];
@@ -92,7 +103,7 @@ function stretchesOf(way: RaisedWay): readonly Stretch[] {
     });
 }
 
-const WAYS = [QUEUE_WAY, HUNGRY_BEAR_BRIDGE, TRAIL_BRIDGE].map(stretchesOf);
+const WAYS = [QUEUE_WAY, HUNGRY_BEAR_BRIDGE, TRAIL_BRIDGE, POOH_BRIDGE].map(stretchesOf);
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);

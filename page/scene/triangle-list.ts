@@ -1,6 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, type Color } from 'three';
 
 import type { Vec3 } from './astronomy';
+import { shareCorners } from './share-corners';
 
 export interface Mesh3 {
     readonly positions: Float32Array;
@@ -38,5 +39,5 @@ export function toGeometry({ positions, colours, walls }: Mesh3): BufferGeometry
     geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
     geometry.setAttribute('wall', new Float32BufferAttribute(walls, 3));
     geometry.computeVertexNormals();
-    return geometry;
+    return shareCorners(geometry);
 }

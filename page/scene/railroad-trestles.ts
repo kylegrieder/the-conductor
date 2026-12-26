@@ -3,6 +3,7 @@ import { edgeDistance, segments } from './outline';
 import type { Put } from './pieces';
 import { railroadCurve } from './railroad-line';
 import { band } from './shapes';
+import { inTunnel } from './railroad-tunnel';
 import {
     addBents,
     addFence,
@@ -32,7 +33,7 @@ export const TRESTLES: readonly Trestle[] = [
         west: -35,
         east: -33.6,
         north: -38,
-        south: -34.55,
+        south: -34.4,
         side: 'boards',
     },
     {
@@ -78,14 +79,19 @@ export const TRESTLES: readonly Trestle[] = [
 ];
 
 const [TIMBER, TIES, BANK] = ['#43342a', '#33291f', '#a8967c'];
-const WIDE = 0.3;
+// The train is 0.31 wide, and leans out a little on the curves.
+const WIDE = 0.42;
 const STEP = 0.45;
 // The rails are drawn round the middle of the track.
 const BELOW_RAILS = 0.075;
 const FOOT = 0.42;
+// The station's bank in embankment.ts lies south of here.
+const SOUTH_END = -20;
 
 const trestleAt = (x: number, z: number) =>
     TRESTLES.find(({ west, east, north, south }) => x > west && x < east && z > north && z < south);
+
+type RailroadMap = Pick<ResortMap, 'railroad'>;
 
 interface Section {
     readonly trestle?: Trestle;
@@ -93,33 +99,40 @@ interface Section {
 }
 
 // The raised part of the railroad, cut where its trestles begin and end.
-export function raisedSections({ railroad }: Pick<ResortMap, 'railroad'>): readonly Section[] {
+export function raisedSections({ railroad }: RailroadMap): readonly Section[] {
     const curve = railroadCurve(railroad);
     const steps = Math.ceil(curve.getLength() / STEP);
     const line = curve.getSpacedPoints(steps).map(({ x, y, z }): Point => [x, y - BELOW_RAILS, z]);
     const sections: { trestle?: Trestle; line: Point[] }[] = [];
     let last: Trestle | 'none' | undefined = 'none';
+    let mouth: Point | undefined;
     for (const point of line) {
         const [x, y, z] = point;
-        // The hill under Tiana's Bayou Adventure hides the track to its south.
-        if (z > -34.45 || y < 0.06) {
+        const buried = inTunnel(x, z);
+        if (buried || y < 0.06 || z > SOUTH_END) {
+            if (last !== 'none') sections.at(-1)?.line.push(point);
             last = 'none';
+            mouth = buried ? point : undefined;
             continue;
         }
         const trestle = trestleAt(x, z);
         const open = sections.at(-1);
         if (last === 'none' || trestle !== last || !open) {
             if (last !== 'none') open?.line.push(point);
-            sections.push({ ...(trestle && { trestle }), line: [point] });
+            sections.push({
+                ...(trestle && { trestle }),
+                line: [...(mouth ? [mouth] : []), point],
+            });
+            mouth = undefined;
         } else open.line.push(point);
         last = trestle;
     }
     return sections.filter((section) => section.line.length > 1);
 }
 
-function addTruss(put: Put, line: Line): void {
+function addTruss(put: Put, line: Line, wide: number): void {
     const high = 0.3;
-    for (const side of [-WIDE / 2, WIDE / 2]) {
+    for (const side of [-wide / 2, wide / 2]) {
         const low = spaced(beside(line, side), 0.36);
         alongLine(raise(low, high), (from, to) => addTimber(put, TIMBER, from, to, 0.03));
         low.forEach(([x, y, z], i) => {
@@ -138,18 +151,19 @@ function addTrestle(
     line: Line,
     stands: (x: number, z: number) => boolean,
 ): void {
-    addPlanks(put, TIES, line, WIDE, 0.05);
+    const wide = side === 'truss' ? 0.5 : WIDE;
+    addPlanks(put, TIES, line, wide, 0.05);
     for (const offset of [-0.1, 0.1]) {
         addPlanks(put, TIMBER, raise(beside(line, offset), -0.05), 0.05, 0.07);
     }
     addBents(put, raise(line, -0.09), {
         colour: TIMBER,
-        width: 0.27,
+        width: 0.36,
         gap: 0.5,
         thick: 0.045,
         stands,
     });
-    if (side === 'truss') return addTruss(put, line);
+    if (side === 'truss') return addTruss(put, line, wide);
     const fence =
         side === 'boards'
             ? { bars: 4, height: 0.15, gap: 0.42 }
@@ -177,9 +191,9 @@ export function addRailroadTrestles(put: Put, map: ResortMap): void {
 }
 
 // The banks between the trestles, which nobody can walk through.
-export function bankFootprints(map: Pick<ResortMap, 'railroad'>): readonly Flat[] {
+export function bankFootprints(map: RailroadMap): readonly Flat[] {
     return raisedSections(map)
-        .filter(({ trestle, line }) => !trestle && line.length > 2)
+        .filter(({ trestle }) => !trestle)
         .map(({ line }) =>
             [...beside(line, 0.3), ...beside(line, -0.3).toReversed()].flatMap(([x, , z]) => [
                 x,
