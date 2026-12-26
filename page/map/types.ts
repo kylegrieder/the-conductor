@@ -9,6 +9,7 @@ export type BuildingStyle =
     | 'plain'
     | 'stone'
     | 'offices'
+    | 'motel'
     | 'smallworld'
     | 'mission'
     | 'backlot'

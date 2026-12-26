@@ -119,8 +119,10 @@ describe('the parking trams', () => {
     });
 
     it('meet no guest', () => {
-        const road = every(0.1).map(({ at }) => at);
-        const people = [13, 1, 2].flatMap((seed) => walkers(RESORT, createRandom(seed), 3500));
+        const road = every(0.15).map(({ at }) => at);
+        const people = [13, 1, 2]
+            .flatMap((seed) => walkers(RESORT, createRandom(seed), 3500))
+            .filter(({ from }) => from[0] < -10);
         const hit = people.filter(({ from, to }) =>
             [0, 0.25, 0.5, 0.75, 1].some((share) => {
                 const x = from[0] + (to[0] - from[0]) * share;

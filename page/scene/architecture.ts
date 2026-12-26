@@ -231,6 +231,14 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.grid,
         largest: Infinity,
     },
+    // The hotels across the streets from the resort, each in its own stucco.
+    motel: {
+        ...KITS.plain,
+        walls: ['#e8d3b0', '#d9a883', '#e9e2d2', '#b9c9c4', '#cf8f6d', '#d8c79a', '#c7b7a6'],
+        roofs: ['#b9b3a6', '#a89f92', '#c8bba6'],
+        pattern: WALL.grid,
+        largest: Infinity,
+    },
     // The building that Space Mountain shares with the Magic Eye Theater.
     spaceport: {
         ...tomorrow,

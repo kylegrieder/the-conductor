@@ -8,6 +8,7 @@ import { createPieces } from './pieces';
 import { lumpy, palmGeometry } from './planting';
 import { between, createRandom, pick } from './random';
 import { wedge } from './shapes';
+import { createStreetFurniture } from './street-furniture';
 import { createCrossings, createSurroundingGround } from './surrounding-ground';
 import { surroundingTrees } from './surrounding-spots';
 import { toGeometry } from './triangle-list';
@@ -97,6 +98,7 @@ export function createSurroundings(map: ResortMap, uniforms: Uniforms): Surround
         object: new Group().add(
             createSurroundingGround(map, uniforms),
             createCrossings(map, uniforms),
+            createStreetFurniture(map, uniforms),
             createBlocks(map, uniforms),
             createHouses(map, uniforms),
             ...trees,

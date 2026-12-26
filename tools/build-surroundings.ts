@@ -72,7 +72,7 @@ function findBuildings(ways: readonly Way[]): Surroundings['buildings'] {
         const outline = outlineOf(way, 0.32, SMALLEST_BUILDING);
         if (!outline) return [];
         const height = heightOf(tags, area(points));
-        const style = isHotel(tags) ? 'offices' : kind === 'roof' ? 'canopy' : undefined;
+        const style = isHotel(tags) ? 'motel' : kind === 'roof' ? 'canopy' : undefined;
         return [{ height, outline, ...(style && ({ style } as const)) }];
     });
 }

@@ -22,6 +22,8 @@ interface Deck {
     readonly floors: number;
     // Rows of cars on the open roof, and how many bays from the front stay empty.
     readonly rows: readonly number[];
+    // Where its solid ground floor ends in the east, short of a walk or road below the floors above.
+    readonly solidTo: number;
 }
 
 export const DECKS: readonly Deck[] = [
@@ -29,21 +31,18 @@ export const DECKS: readonly Deck[] = [
         name: 'north',
         ...{ x: [-84.4, -49.2], z: [-77.1, -61.4] },
         floors: 6,
+        solidTo: -50.15,
         rows: [-76.5, -75.1, -74.1, -72.7, -71.7, -70.3, -65.7, -64.3, -63.3, -62],
     },
     {
         name: 'south',
         ...{ x: [-83.1, -58.2], z: [-56.6, -42.5] },
         floors: 6,
+        solidTo: -63.4,
         rows: [-55.9, -54.6, -53.6, -52.3, -51.3, -50, -49, -47.7, -46.7, -45.4, -44.4, -43.2],
     },
 ];
 export const roofOf = ({ floors }: Pick<Deck, 'floors'>): number => floors * STOREY;
-
-// Where the trams pass below the first floor.
-const UNDERPASSES: readonly { readonly x: Span; readonly z: Span }[] = [
-    { x: [-63.4, -58.1], z: [-56.7, -42.4] },
-];
 
 // Where the trams' road leaves the southern structure, which its columns stand clear of.
 const GATES = [
@@ -55,8 +54,7 @@ const GATES = [
 function addDeck(put: Put, deck: Deck): void {
     const [[west, east], [north, south]] = [deck.x, deck.z];
     const roof = roofOf(deck);
-    const open = UNDERPASSES.find(({ x }) => deck.name === 'south' && x[1] < east + 1);
-    const ground: Span = [west + 0.5, open ? open.x[0] : east - 0.5];
+    const ground: Span = [west + 0.5, deck.solidTo];
     const inner: Span = [north + 0.5, south - 0.5];
     addBox(put, SHADE, ground, [0, STOREY], inner);
     addBox(put, SHADE, [west + 0.5, east - 0.5], [STOREY + 0.02, roof - 0.04], inner);
@@ -321,8 +319,8 @@ export function addParkingStructures(pieces: Pieces): void {
     addGateShade(put);
 }
 
-const box = ({ x, z }: { readonly x: Span; readonly z: Span }): Flat => rectangle(x, z).flat();
-export const parkingFootprints = (): readonly Flat[] => DECKS.map(box);
+export const parkingFootprints = (): readonly Flat[] =>
+    DECKS.map(({ x: [west], z, solidTo }) => rectangle([west, solidTo], z).flat());
 
 const PAINT = [
     '#ecece8',
