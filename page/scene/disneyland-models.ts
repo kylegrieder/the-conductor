@@ -1,4 +1,4 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 
 import { around, type Put } from './pieces';
 import { slopes } from './storefronts';
@@ -66,34 +66,4 @@ export function carrousel(put: Put): void {
     });
     put(new CylinderGeometry(1.14, 1.14, 0.1, 28, 1, true), '#66aad1', [0, 0.76, 0]);
     put(new ConeGeometry(0.05, 0.3, 8), GOLD, [0, 1.4, 0]);
-}
-
-// The white and gold front of "it's a small world", around its smiling clock.
-export function smallworld(put: Put): void {
-    const white = '#fdfdfb';
-    const back = -0.06;
-    // The railroad runs behind it, and its west end stops short of the way in to Toontown
-    const shapes = [-2.3, -1.6, -0.9, 0.9, 1.6, 2.3, 3, 3.7];
-    shapes.forEach((x, i) => {
-        const height = 0.85 + ((i * 7) % 5) * 0.2;
-        put(new BoxGeometry(0.62, height, 0.3), white, [x, height / 2, back]);
-        const tint = ['#cfe6f2', '#f6dfe6', '#f3e6b8'][i % 3] ?? white;
-        put(new BoxGeometry(0.36, height * 0.5, 0.32), tint, [x, height * 0.45, back]);
-        if (i % 3 === 0) put(new ConeGeometry(0.24, 0.75, 4), GOLD, [x, height + 0.37, back]);
-        if (i % 3 === 1) put(new SphereGeometry(0.27, 12, 8), white, [x, height + 0.12, back]);
-        if (i % 3 === 2) {
-            put(new CylinderGeometry(0.03, 0.2, 0.6, 6), white, [x, height + 0.3, back]);
-            put(new SphereGeometry(0.08, 8, 6), GOLD, [x, height + 0.66, back]);
-        }
-    });
-    put(new BoxGeometry(0.95, 1.5, 0.6), white, [0, 0.75, 0]);
-    put(new CylinderGeometry(0.46, 0.46, 0.12, 24).rotateX(Math.PI / 2), GOLD, [0, 1.35, 0.28]);
-    put(new CylinderGeometry(0.4, 0.4, 0.14, 24).rotateX(Math.PI / 2), white, [0, 1.35, 0.3]);
-    for (const side of SIDES) {
-        put(new BoxGeometry(0.1, 0.05, 0.05), '#33261c', [side * 0.14, 1.43, 0.38]);
-    }
-    const smile = new TorusGeometry(0.2, 0.025, 5, 14, Math.PI).rotateZ(Math.PI);
-    put(smile, '#c9362b', [0, 1.32, 0.38]);
-    put(new ConeGeometry(0.5, 0.75, 4).rotateY(Math.PI / 4), white, [0, 2.1, 0]);
-    put(new SphereGeometry(0.1, 8, 6), GOLD, [0, 2.52, 0]);
 }

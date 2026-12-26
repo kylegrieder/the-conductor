@@ -58,8 +58,12 @@ const TRIMMED: readonly Trim[] = [
     { west: -4.5, east: 3.4, north: -50, south: -42.5, share: 0.5 },
     // The way in to Tomorrowland
     { west: 5, east: 19.5, north: -37.6, south: -28.6, share: 0.5 },
+    // The storybook canal's islands, and the little train beside it
+    { west: -4.6, east: 7.4, north: -56, south: -50.4, share: 0.42, woods: 0.45, round: true },
+    // The canal and the mall in front of the boat ride, and the bank beside its wall
+    { west: 7.2, east: 16.4, north: -62.4, south: -57.2, share: 0.34, woods: 0.4, round: true },
     // Autopia, whose roads run between the trees
-    { west: 13.5, east: 31.5, north: -57, south: -42.5, share: 0.65 },
+    { west: 13.5, east: 31.5, north: -57, south: -38.6, share: 0.7, woods: 0.85 },
     // The court in front of Pirates of the Caribbean, and the rest of New Orleans Square
     { west: -19, east: -15.2, north: -26.4, south: -23.6, share: 0.32 },
     { west: -25.8, east: -19, north: -26.6, south: -20.5, share: 0.45 },
@@ -152,6 +156,10 @@ const VIEWS = [
     // The gateway to Mickey's Toontown under the railroad
     [6.2, -62, 0.9],
     [6, -60.7, 0.7],
+    // The clock tower and its canal, seen from the mall
+    [12.4, -59.6, 1.3],
+    [9.2, -58.7, 0.8],
+    [14, -58.6, 0.7],
     // The footbridge in Goofy's yard
     [2.95, -65.8, 0.95],
     // The mouths of the railroad's hill, seen from the street, and the shuttle from the village

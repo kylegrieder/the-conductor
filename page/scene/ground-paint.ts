@@ -4,7 +4,7 @@ import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { paintBuenaStreet, paintEsplanade } from './buena-paving';
 import { paintHollywood, paintOverLawns } from './hollywood-paving';
 import { PAINTED } from './materials';
-import { extent, points } from './outline';
+import { contains, extent, points, ring } from './outline';
 import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
@@ -51,10 +51,13 @@ const BEACH: Flat = BEACH_SHORE.flat();
 const DESERT = ['#b99a6c', '#c09f74'] as const;
 const ASPHALT = '#44464a';
 
-// Autopia's roads are not mapped, only the planted islands between them.
+// Autopia is planted all over, except where its own roads are drawn.
 const AUTOPIA: Flat = [
-    13.6, -47.2, 18.2, -46.2, 25.4, -46, 27.4, -42.4, 28.8, -42.6, 31, -47.5, 30.6, -52.5, 27.5,
-    -56.6, 22, -57.2, 17, -56.8, 15.4, -54, 13.6, -50.4,
+    13.6, -47.2, 18.2, -46.2, 25.4, -46, 25.6, -42.4, 24.6, -41, 27.6, -39.2, 29, -39, 29.6, -42.6,
+    31, -47.5, 30.6, -52.5, 27.5, -56.6, 22, -57.2, 17, -56.8, 15.4, -54, 13.6, -50.4,
+];
+const FORECOURT: Flat = [
+    21.2, -40.6, 22.9, -41, 24.6, -41, 27.6, -39.2, 28, -38, 27.2, -36.6, 21.8, -36.6, 21.2, -38.4,
 ];
 
 function paint(scale: number, background: string, draw: (brush: Brush) => void): Texture {
@@ -139,9 +142,11 @@ function paintRoute66(brush: Brush): void {
 }
 
 export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
+    const planted = ring(AUTOPIA);
     const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
     const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
-        fill(brush, AUTOPIA, '#a3a39d');
+        fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
+        fill(brush, FORECOURT, '#b9b6ac');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
         map.parking.forEach((outline) => paintParking(brush, outline));
         fill(brush, ORNAMENT_VALLEY, '#c69a72');
@@ -159,7 +164,9 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
                 kind === 'scrub' && zones.zoneAt(outline[0] ?? 0, outline[1] ?? 0) === 'cars';
             const shades = dry ? DESERT : GREENS[kind];
             fill(brush, outline, shades[i % shades.length] ?? '#5f8a3a');
-            if (kind === 'grass') stroke(brush, outline, 0.05, '#d6cdbd');
+            const [x = 0, z = 0] = outline;
+            if (kind === 'grass' && !contains(planted, x, z))
+                stroke(brush, outline, 0.05, '#d6cdbd');
         });
         paintOverLawns(brush);
         fill(brush, BEACH, '#cdb894');
