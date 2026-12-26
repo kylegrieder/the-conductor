@@ -45,7 +45,7 @@ describe('the cars of the monorail', () => {
     });
 });
 
-describe('the cars of the railroad and the coasters', () => {
+describe('the cars of the coasters', () => {
     const { object, move } = createTracks(RESORT, uniforms);
     const trains = meshesOf(object).at(-1);
     const count = (trains?.count ?? 0) - trolleyBoxes().length - roadCarBoxes().length;
@@ -69,8 +69,6 @@ describe('the cars of the railroad and the coasters', () => {
         expect(coupled.length).toBeGreaterThan(20);
         // Cars are measured straight across the hairpins of Goofy's Sky School
         expect(Math.min(...shares)).toBeGreaterThan(0.6);
-        const railroad = pairs.slice(0, 6).flat();
-        expect(Math.min(...railroad)).toBeGreaterThan(0.95);
         expect(Math.max(...shares)).toBeLessThan(1.1);
     });
 });

@@ -34,7 +34,9 @@ import {
     upright,
 } from './pier-coaster';
 import { createPieces } from './pieces';
+import { createRailroadBed } from './railroad-bed';
 import { curveOf, railroadCurve, type Profile } from './railroad-line';
+import { createRailroadTrains } from './railroad-trains';
 import { roadCarBoxes } from './road-cars';
 import { ROUND_TRIP, trolleyBoxes, type Way } from './trolley-line';
 
@@ -144,19 +146,11 @@ function coaster(line: Flat, i: number): Track {
     return { ...track, train: { speed: 1.5, colours, cars: 5, size: 0.32 } };
 }
 
-function layTracks({ railroad, coasters }: ResortMap): readonly Track[] {
-    const park: Track = {
-        curve: railroadCurve(railroad),
-        closed: true,
-        radius: 0.09,
-        colour: '#6b4a36',
-        train: { speed: 0.35, colours: ['#b8392e', '#b8392e'], cars: 7, size: 0.62 },
-    };
-    const rides = coasters
+function layTracks({ coasters }: ResortMap): readonly Track[] {
+    return coasters
         .map((line, i) => ({ line, i }))
         .filter(({ line }) => line.length >= 8 && !isGadgetSiding(line) && !isPierSiding(line))
         .map(({ line, i }) => coaster(line, i));
-    return [park, ...rides];
 }
 
 // Where posts stand and how tall they are, moved a little along the track if a train passes below.
@@ -315,11 +309,21 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         uniforms,
     );
     const monorail = createMonorail(map, uniforms);
+    const line = railroadCurve(map.railroad);
+    const railroad = createRailroadTrains(line, uniforms);
     return {
-        object: new Group().add(rails.build(uniforms), posts, trains.mesh, monorail.object),
+        object: new Group().add(
+            rails.build(uniforms),
+            posts,
+            trains.mesh,
+            monorail.object,
+            createRailroadBed(line, uniforms),
+            railroad.object,
+        ),
         move(seconds) {
             trains.move(seconds);
             monorail.move(seconds);
+            railroad.move(seconds);
         },
     };
 }
