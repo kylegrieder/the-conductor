@@ -7,26 +7,31 @@ import { createUniforms } from '../page/scene/materials';
 import { contains, extent, ring, segments } from '../page/scene/outline';
 import { EXTRA_WALKS, raisedAt, raisedFootprints } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
+import { PATH_WIDTH } from '../page/scene/walkways';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
 
 const people = walkers(RESORT, createRandom(3), 2000);
 const plazas = RESORT.plazas.map(ring);
-const paths = [...RESORT.paths, ...EXTRA_WALKS.map(({ line }) => line.flat())].flatMap(segments);
+const paths = [
+    ...RESORT.paths.map((path) => ({ path, width: PATH_WIDTH })),
+    ...EXTRA_WALKS.map(({ line, width = PATH_WIDTH }) => ({ path: line.flat(), width })),
+].flatMap(({ path, width }) => segments(path).map((ends) => ({ ends, width })));
 
+// How far a point is past the side of the nearest path
 function offPath(x: number, z: number): number {
     const point = new Vector2(x, z);
     return Math.min(
-        ...paths.map(([from, to]) => {
+        ...paths.map(({ ends: [from, to], width }) => {
             const along = to.clone().sub(from);
             const share = point.clone().sub(from).dot(along) / Math.max(along.lengthSq(), 1e-9);
             const nearest = from.clone().addScaledVector(along, Math.min(Math.max(share, 0), 1));
-            return nearest.distanceTo(point);
+            return nearest.distanceTo(point) - width / 2;
         }),
     );
 }
 const walkable = (x: number, z: number) =>
-    offPath(x, z) < 0.4 ||
+    offPath(x, z) < 0.05 ||
     // People at the edge of a plaza may stand an arm's length past it
     [-0.2, 0.2].some((step) =>
         plazas.some((plaza) => contains(plaza, x + step, z) || contains(plaza, x, z + step)),
@@ -70,8 +75,7 @@ describe('walkers', () => {
         const lost = people
             .slice(0, 500)
             .filter(({ from, to }) => !walkable(...from) || !walkable(...to));
-        // A walk between two plazas may cross the open ground where they nearly meet
-        expect(lost.length).toBeLessThan(5);
+        expect(lost).toEqual([]);
     });
 
     it('gathers park visitors near rides', () => {
