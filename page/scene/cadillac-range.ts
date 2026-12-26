@@ -32,7 +32,7 @@ interface Cliff {
 }
 
 // The back wall of Ornament Valley, from the west gorge round the tunnel mouths to the north-east.
-const BACK_WALL: Cliff = {
+export const BACK_WALL: Cliff = {
     line: [
         [-7.7, 51.15],
         [-6, 51.05],
@@ -124,7 +124,7 @@ const REAR = [
     [0, 1],
 ] as const;
 
-function crest({ line, tops }: Cliff, gap: number) {
+export function crest({ line, tops }: Cliff, gap: number) {
     const curve = new CatmullRomCurve3(
         line.map(([x, z], i) => new Vector3(x, tops[i] ?? 1, z)),
         false,
@@ -142,6 +142,12 @@ function crest({ line, tops }: Cliff, gap: number) {
     });
 }
 
+// Upright, so that the fins above it have something to stand in.
+const WALL_BACK = [
+    [0.92, 1],
+    [0, 1],
+] as const;
+
 function addCliff(put: Put, cliff: Cliff): void {
     const { front, back, rock, seed, ridge } = cliff;
     const columns = crest(cliff, 0.17);
@@ -157,17 +163,14 @@ function addCliff(put: Put, cliff: Cliff): void {
         });
     const lines = [
         ...FACE.map(([share, out], level) => row(share, out, level)),
-        ...(ridge ? REAR : ([[0, 1]] as const)).map(([share, out], level) =>
-            row(share, -out, level + 20),
-        ),
+        ...(ridge ? REAR : WALL_BACK).map(([share, out], level) => row(share, -out, level + 20)),
     ];
     put(painted(rows(lines), strataPaint(rock)), 'painted', [0, 0, 0]);
 }
 
 interface Fin {
-    readonly at: Spot;
-    // Which way along the range its foot runs, in radians from east towards north.
-    readonly turn: number;
+    // How far along the crest its foot is.
+    readonly along: number;
     readonly height: number;
     readonly wide: number;
     readonly spike?: true;
@@ -177,24 +180,40 @@ const CREAM = ['#d9c6a8', '#cdb898', '#dfcfb4', '#c4ae90', '#d3bd9b'].map(
     (colour) => new Color(colour),
 );
 const SPIKE = [1, 1, 0.92, 0.74, 0.48, 0.22, 0.01];
-const SLAB = [0.94, 1.02, 1.05, 1.02, 0.92, 0.74, 0.44];
-const LEVELS = [0, 0.3, 0.52, 0.7, 0.84, 0.94, 1];
+const SLAB = [0.96, 1.03, 1.04, 0.96, 0.78, 0.52, 0.16];
+const SPIKE_LEVELS = [0, 0.3, 0.52, 0.7, 0.84, 0.94, 1];
+// Closer together towards the top, which is round
+const SLAB_LEVELS = [0, 0.38, 0.62, 0.79, 0.91, 0.97, 1];
+// How far its back reaches from the crest, which is less than the wall below does.
+const REAR_DEPTH = 0.09;
 const LEAN = 0.5;
 const LOW = 1.2;
 
+const CREST_GAP = 0.05;
+const RANGE = crest(BACK_WALL, CREST_GAP);
+
+// A place on the crest and the way out over the land, so that a fin bends with the wall it stands in.
+function onCrest(along: number, out: number, y: number): Vector3 {
+    const step = Math.max(0, along) / ((RANGE.at(-1)?.along ?? 1) / (RANGE.length - 1));
+    const [from, to] = [RANGE[Math.floor(step)], RANGE[Math.floor(step) + 1]].map(
+        (column) => column ?? RANGE.at(-1),
+    );
+    if (!from || !to) throw new Error('The range has no crest');
+    const front = from.front.clone().lerp(to.front, step % 1);
+    return from.at
+        .clone()
+        .lerp(to.at, step % 1)
+        .addScaledVector(front, out)
+        .setY(y);
+}
+
 // A slab of pale stone like the tail fin of a car, leaning along the range.
-function addFin(put: Put, { at: [x, z], turn, height, wide, spike }: Fin): void {
-    const [along, out] = [
-        new Vector3(Math.cos(turn), 0, -Math.sin(turn)),
-        new Vector3(Math.sin(turn), 0, Math.cos(turn)),
-    ];
+function addFin(put: Put, { along, height, wide, spike }: Fin): void {
     const widths = spike ? SPIKE : SLAB;
-    const seed = x * 3.1 + z * 1.3;
-    const rings = LEVELS.map((level, row) => {
+    const rings = (spike ? SPIKE_LEVELS : SLAB_LEVELS).map((level, row) => {
         const y = LOW + (height - LOW) * level;
         const half = (wide / 2) * (widths[row] ?? 1);
         const deep = (spike ? 0.24 : 0.34) * (1 - level * 0.45) * (level === 1 ? 0.5 : 1);
-        const middle = new Vector3(x, y, z).addScaledVector(along, -(y - LOW) * LEAN);
         return [
             [-1, 0],
             [-0.55, 1],
@@ -205,14 +224,14 @@ function addFin(put: Put, { at: [x, z], turn, height, wide, spike }: Fin): void 
             [-0.5, -1],
             [-1, 0],
         ].map(([across = 0, depth = 0], i) => {
-            const rough = 1 + 0.16 * (hash(i % 7, seed + row) - 0.5);
+            const rough = 1 + 0.16 * (hash(i % 7, along * 3.1 + row) - 0.5);
             // The top slants the same way as the strata do
             const slant = spike ? 0 : across * half * -0.3 * level;
-            return middle
-                .clone()
-                .addScaledVector(along, across * half)
-                .addScaledVector(out, depth * deep * rough)
-                .setY(y + slant);
+            return onCrest(
+                along + across * half - (y - LOW) * LEAN,
+                depth < 0 ? depth * REAR_DEPTH : depth * deep * rough,
+                y + slant,
+            );
         });
     });
     const top = rings.at(-1) ?? [];
@@ -221,9 +240,13 @@ function addFin(put: Put, { at: [x, z], turn, height, wide, spike }: Fin): void 
         top.map(() => top[0]?.clone().lerp(top[4] ?? new Vector3(), 0.5) ?? new Vector3()),
     );
     const faces = [...rows(rings), ...cap];
-    const geometry = painted(faces, ({ x: px, y, z: pz }, _, dice) => {
+    const foot = onCrest(along, 0, 0);
+    const way = onCrest(along + 0.1, 0, 0)
+        .sub(foot)
+        .normalize();
+    const geometry = painted(faces, (at, _, dice) => {
         // Strata that lean with the slab
-        const across = (px - x) * along.x + (pz - z) * along.z + (y - LOW) * LEAN;
+        const across = (at.x - foot.x) * way.x + (at.z - foot.z) * way.z + (at.y - LOW) * LEAN;
         const stripe = Math.floor(across * 9 + dice * 1.2 + 40) % CREAM.length;
         const colour = CREAM[stripe] ?? new Color(PALE_ROCK.ledge);
         return colour.clone().multiplyScalar(0.92 + 0.12 * dice);
@@ -231,27 +254,35 @@ function addFin(put: Put, { at: [x, z], turn, height, wide, spike }: Fin): void 
     put(geometry, 'painted', [0, 0, 0]);
 }
 
-// Each pair is a sharp spike and the broad rounded slab behind it.
-const PAIRS: readonly (readonly [at: Spot, turn: number, height: number])[] = [
-    [[-5.4, 51], 0, 3.3],
-    [[-2.6, 51], 0, 4.1],
-    [[0.4, 51], 0, 3.7],
-    [[3.5, 53.05], -0.72, 3.9],
-    [[6.6, 52.2], 0.9, 4.55],
-    [[8.3, 50.1], 0.88, 4],
-    [[9.9, 48.15], 0.88, 3.4],
+// Each pair is a sharp spike and the broad rounded slab behind it, near a spot on the crest.
+const PAIRS: readonly (readonly [at: Spot, height: number])[] = [
+    [[-5.4, 51.05], 3.3],
+    [[-2.6, 51.05], 4.1],
+    [[0.4, 51.02], 3.7],
+    [[3.5, 53.2], 3.9],
+    [[6.6, 52.32], 4.55],
+    [[8.3, 50.15], 4],
+    [[9.9, 48.2], 3.4],
 ];
 
+function alongCrest([x, z]: Spot): number {
+    const away = ({ at }: (typeof RANGE)[number]) => Math.hypot(at.x - x, at.z - z);
+    return RANGE.reduce(
+        (best, column) => {
+            const near = away(column);
+            return near < best.near ? { near, along: column.along } : best;
+        },
+        { near: Infinity, along: 0 },
+    ).along;
+}
+
 function addFins(put: Put): void {
-    for (const [[x, z], turn, height] of PAIRS) {
-        const beside = (step: number): Spot => [
-            x + Math.cos(turn) * step,
-            z - Math.sin(turn) * step,
-        ];
-        addFin(put, { at: beside(0.78), turn, height, wide: 0.78, spike: true });
-        addFin(put, { at: beside(0.02), turn, height: height * 0.96, wide: 1.46 });
+    for (const [spot, height] of PAIRS) {
+        const along = alongCrest(spot);
+        addFin(put, { along: along + 0.78, height, wide: 0.78, spike: true });
+        addFin(put, { along: along + 0.02, height: height * 0.96, wide: 1.46 });
         // A lower ramp of the same stone runs on to the next pair
-        addFin(put, { at: beside(-0.95), turn, height: 2.5 + height * 0.09, wide: 1.4 });
+        addFin(put, { along: along - 0.95, height: 2.5 + height * 0.09, wide: 1.4 });
     }
 }
 
@@ -280,9 +311,13 @@ function addScaffold(put: Put): void {
     });
 }
 
-export function addCadillacRange(put: Put): void {
+export function addRangeRock(put: Put): void {
     CLIFFS.forEach((cliff) => addCliff(put, cliff));
     addFins(put);
+}
+
+export function addCadillacRange(put: Put): void {
+    addRangeRock(put);
     addScaffold(put);
 }
 

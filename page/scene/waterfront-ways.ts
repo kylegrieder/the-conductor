@@ -266,7 +266,39 @@ const WALKED = [
     QUAY_WALK,
     LOG_DECK,
 ];
-export const WATERFRONT_WALKS = WALKED.map(({ line, width }) => ({
-    line,
-    width: Math.min(width - 0.12, WIDEST_WALK),
-}));
+interface Walk {
+    readonly line: RaisedWay['line'];
+    readonly width: number;
+    // On the ground below a raised deck.
+    readonly under?: true;
+}
+export const WATERFRONT_WALKS: readonly Walk[] = [
+    ...WALKED.map(({ line, width }) => ({ line, width: Math.min(width - 0.12, WIDEST_WALK) })),
+    // The lanes of the Incredicoaster's queue between its two bridges
+    ...(
+        [
+            [-15.42, 50.05, -15.1, 49.02],
+            [-15.2, 50, -14.9, 49.12],
+            [-14.92, 50.22, -14.52, 49.16],
+            [-15.42, 50.05, -15.2, 50],
+            [-15.2, 50, -14.92, 50.22],
+            [-15.1, 49.02, -14.9, 49.12],
+            [-14.9, 49.12, -14.52, 49.16],
+        ] as const
+    ).map(([x0, z0, x1, z1]): Walk => ({
+        line: [
+            [x0, z0],
+            [x1, z1],
+        ],
+        width: 0.12,
+    })),
+    // The path below the log deck, between its posts
+    {
+        line: [
+            [-23.8, 24.5],
+            [-23, 25.64],
+        ],
+        width: 0.14,
+        under: true,
+    },
+];

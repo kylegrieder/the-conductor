@@ -28,7 +28,18 @@ import { addTunnel, tunnelFootprints, type Tunnel, type TunnelPoint } from './ro
 
 type Spot = readonly [x: number, z: number];
 
+const BEYOND = 0.27;
 const SALMON = { side: '#c98a66', ledge: '#dcb08c', shade: '#96573f' };
+
+// Carries a closed tunnel on past the end of its road, so that no car pokes out through the rock.
+function pastEnd(points: readonly TunnelPoint[], closed: 'first' | 'last'): TunnelPoint[] {
+    const line = closed === 'first' ? points : points.toReversed();
+    const [end, next] = [line[0], line[1]];
+    if (!end || !next) return [...points];
+    const out = end.at.clone().sub(next.at).setY(0).setLength(BEYOND);
+    const longer = [{ ...end, at: end.at.clone().add(out) }, ...line];
+    return closed === 'first' ? longer : longer.toReversed();
+}
 
 const onRoad = (road: Road, [from, to]: Span): TunnelPoint[] => {
     const count = Math.max(5, Math.round((to - from) / 0.24));
@@ -59,14 +70,14 @@ export const TUNNELS = {
     // Both ends of the race road, in the range
     out: {
         ...MOUTH,
-        points: onRoad(RACE, RACE_TUNNELS.out),
+        points: pastEnd(onRoad(RACE, RACE_TUNNELS.out), 'first'),
         walls: [0.42, 0.3],
         closed: 'first',
         seed: 9,
     },
     home: {
         ...MOUTH,
-        points: onRoad(RACE, RACE_TUNNELS.home),
+        points: pastEnd(onRoad(RACE, RACE_TUNNELS.home), 'last'),
         walls: [0.36, 0.34],
         closed: 'last',
         seed: 12,
@@ -74,7 +85,7 @@ export const TUNNELS = {
     // The caves of the winding road
     cave: {
         ...CAVE,
-        points: onRoad(SCENIC, SCENIC_TUNNELS.cave),
+        points: pastEnd(onRoad(SCENIC, SCENIC_TUNNELS.cave), 'first'),
         cover: 0.5,
         walls: [0.2, 0.24],
         closed: 'first',
@@ -89,7 +100,7 @@ export const TUNNELS = {
     },
     exit: {
         ...CAVE,
-        points: onRoad(SCENIC, SCENIC_TUNNELS.exit),
+        points: pastEnd(onRoad(SCENIC, SCENIC_TUNNELS.exit), 'last'),
         cover: 0.5,
         walls: [0.3, 0.22],
         closed: 'last',
@@ -98,13 +109,13 @@ export const TUNNELS = {
 } as const satisfies Readonly<Record<string, Tunnel>>;
 
 // The arch of rock over the walk from San Fransokyo Square, which frames Willy's Butte.
-const ARCH_FROM = new Vector3(-6.09, 0, 42.47);
-const ARCH_TO = new Vector3(-6.75, 0, 41.85);
+const ARCH_FROM = new Vector3(-6.26, 0, 42.31);
+const ARCH_TO = new Vector3(-6.58, 0, 42.01);
 export const ENTRANCE_ARCH: Tunnel = {
-    points: Array.from({ length: 6 }, (_, i) => {
+    points: Array.from({ length: 4 }, (_, i) => {
         const ahead = ARCH_TO.clone().sub(ARCH_FROM).normalize();
         return {
-            at: ARCH_FROM.clone().lerp(ARCH_TO, i / 5),
+            at: ARCH_FROM.clone().lerp(ARCH_TO, i / 3),
             side: new Vector3(-ahead.z, 0, ahead.x),
             half: 0.6,
         };
@@ -114,6 +125,7 @@ export const ENTRANCE_ARCH: Tunnel = {
     walls: [0.85, 0.62],
     cover: 0.36,
     rock: RED_ROCK,
+    lining: 'rock',
     seed: 27,
 };
 
@@ -283,7 +295,6 @@ const BOULDERS: readonly (readonly [number, number, number])[] = [
     [-7.42, 48.86, 0.13],
     [-7.5, 50.42, 0.2],
     [-7.22, 50.66, 0.18],
-    [-6.6, 48.84, 0.18],
     // Beside the bottle-cap spring
     [1.62, 48.24, 0.09],
     [-6.86, 50.7, 0.15],
@@ -365,12 +376,12 @@ function addIsland(put: Put): void {
 const FALLS = ['#eef4f5', '#cfe0e6', '#b4ccd6'].map((colour) => new Color(colour));
 
 // The waterfall in the west gorge, in two leaps over a ledge.
-function addWaterfall(put: Put): void {
+export function addWaterfall(put: Put): void {
     const lines = [
-        [1.27, -0.26],
-        [1.23, 0.06],
-        [0.72, 0.16],
-        [0.66, 0.28],
+        [0.9, -0.24],
+        [0.86, 0.06],
+        [0.52, 0.16],
+        [0.47, 0.28],
         [0.02, 0.36],
     ].map(([y = 0, out = 0], row) =>
         Array.from({ length: 6 }, (_, i) => {

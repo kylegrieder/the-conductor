@@ -173,7 +173,9 @@ describe('guests in the two lands', () => {
     );
 
     it('join and leave the raised ways only at their ends', () => {
-        expect(people.filter(({ from, to }) => !keepsToEnds(from, to))).toEqual([]);
+        expect(people.filter(({ from, to, under }) => !under && !keepsToEnds(from, to))).toEqual(
+            [],
+        );
     });
 
     it('cannot step through a rail', () => {

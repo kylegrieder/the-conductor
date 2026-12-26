@@ -83,7 +83,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Monsters, Inc.
     '40524fba-5d84-49e7-9204-f493dbe2d5a4': { way: 188171538 },
     // Mater's Jingle Jamboree
-    '46097afe-a1ea-4807-93d3-14d14f36e55f': { way: 336617708 },
+    '46097afe-a1ea-4807-93d3-14d14f36e55f': { at: [-1.02, 29.96] },
     // Pixar Pal-A-Round
     '4ca6cdbf-4c5f-45bf-b0dc-db83393ec208': { way: 123138989 },
     // Silly Symphony Swings

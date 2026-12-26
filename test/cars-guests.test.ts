@@ -6,7 +6,7 @@ import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { onCarsLand } from '../page/scene/cars-ground';
 import { carsFootprints, createCarsLand } from '../page/scene/cars-land';
 import { RING } from '../page/scene/columns';
-import { walkers } from '../page/scene/crowd';
+import { standsAt, walkers, type Walker } from '../page/scene/crowd';
 import { footings } from '../page/scene/footings';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
@@ -20,7 +20,6 @@ import {
     standingRoom,
 } from '../page/scene/queue-spots';
 import { CAR, RACE, ROAD_CARS, roadPoints, SCENIC } from '../page/scene/racers-road';
-import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { createTracks } from '../page/scene/tracks';
 import { toGeometry } from '../page/scene/triangle-list';
@@ -49,21 +48,27 @@ const FORWARD = new Vector3(0, 0, 1);
 
 const ROUTE = { from: [-3.9, 30.6], to: [4.6, 40.9] } as const;
 
+const crowds = new Map<number, readonly Walker[]>();
+const crowdOf = (seed: number): readonly Walker[] => {
+    const people = crowds.get(seed) ?? walkers(RESORT, createRandom(seed), 3500);
+    crowds.set(seed, people);
+    return people;
+};
+
 describe('guests in Cars Land', () => {
     // The page's own crowd grows from the first of these
     it.each([13, 1, 2, 3, 4, 17])('walk through nothing that is drawn, in crowd %i', (seed) => {
-        const people = walkers(RESORT, createRandom(seed), 3500).filter(({ from }) =>
-            onCarsLand(...from),
-        );
+        const people = crowdOf(seed).filter(({ from }) => onCarsLand(...from));
         expect(people.length).toBeGreaterThan(150);
         const body = new Vector3(0.03, 0.2, 0.03);
-        const caught = people.flatMap(({ from, to }) => {
+        const caught = people.flatMap((walker) => {
+            const { from, to } = walker;
             const ahead = new Vector3(to[0] - from[0], 0, to[1] - from[1]);
             if (ahead.length() < 0.01) return [];
             const count = Math.ceil(ahead.length() / 0.1);
             return Array.from({ length: count + 1 }, (_, i) => i / count).flatMap((share) => {
                 const at = new Vector3(from[0], 0, from[1]).addScaledVector(ahead, share);
-                at.y = raisedAt(at.x, at.z) + 0.06 + body.y / 2;
+                at.y = standsAt(walker, at.x, at.z) + 0.06 + body.y / 2;
                 return strikes(scenery, at, ahead, body) ? [round(at)] : [];
             });
         });
@@ -82,6 +87,18 @@ describe('guests in Cars Land', () => {
         expect(street.length).toBeGreaterThan(20);
         const queue = people.filter(([x, z]) => x > 1.5 && x < 3.5 && z > 45 && z < 48.6);
         expect(queue.length).toBeGreaterThan(1);
+    });
+
+    // As many as the map's own paths had here before the models narrowed them
+    it.each([
+        ["Cozy Cone's forecourt", 1, 5, 33, 36.5, 48],
+        ["the lanes round Mater's turntables", -3.5, 1, 27.5, 31, 38],
+    ] as const)('fill %s', (_, west, east, north, south, least) => {
+        const people = [13, 1, 2, 3, 4, 17].flatMap(crowdOf).filter(({ from, to }) => {
+            const [x, z] = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+            return x > west && x < east && z > north && z < south;
+        });
+        expect(people.length).toBeGreaterThanOrEqual(least);
     });
 
     it('stand in line clear of every model', () => {
@@ -189,7 +206,7 @@ describe('the markers of the rides in Cars Land', () => {
                         5,
                     ),
             );
-            return Math.abs(foot - own) > 0.1 || foot > 0.9 || hidden.length > 8
+            return Math.abs(foot - own) > 0.1 || foot > 0.1 || hidden.length > 8
                 ? [[+x.toFixed(1), +z.toFixed(1), +foot.toFixed(2), +own.toFixed(2), hidden.length]]
                 : [];
         });

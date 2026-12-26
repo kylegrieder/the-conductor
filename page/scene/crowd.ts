@@ -18,7 +18,14 @@ import { landFootprints } from './land-footprints';
 import { contains, extent, points, ring, segments, triangles, type Ring } from './outline';
 import { missesWalls } from './plain-walls';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
-import { EXTRA_WALKS, OVAL_WALK, RAISED_AT, bridgeWidth, keepsToEnds } from './raised-ways';
+import {
+    EXTRA_WALKS,
+    OVAL_WALK,
+    RAISED_AT,
+    bridgeWidth,
+    keepsToEnds,
+    raisedAt,
+} from './raised-ways';
 import { between, pick, type Random } from './random';
 import { createZones, type Zones } from './zones';
 
@@ -32,7 +39,13 @@ export interface Walker {
     readonly from: Spot;
     readonly to: Spot;
     readonly place: Place;
+    // Keeps to the ground where a deck passes overhead.
+    readonly under?: true;
 }
+
+// How high somebody stands above the ground at a point of their walk.
+export const standsAt = ({ under }: Walker, x: number, z: number): number =>
+    under ? 0 : raisedAt(x, z);
 export interface Crowd {
     readonly object: Object3D;
     setAmount(amounts: Amounts): void;
@@ -45,6 +58,7 @@ interface Gait {
     readonly speed: number;
     readonly rank: number;
     readonly place: Place;
+    readonly under?: true;
 }
 
 const PATH_WIDTH = 0.7;
@@ -84,6 +98,7 @@ export function islandOutline({ water }: Pick<ResortMap, 'water'>): Flat {
 interface Stretch {
     readonly weight: number;
     readonly place: Place;
+    readonly under?: true;
     walk(random: Random): readonly [Spot, Spot];
 }
 
@@ -162,8 +177,11 @@ function stretches(map: ResortMap): readonly Stretch[] {
     const oval = OVAL_WALK.map(([from, to]) =>
         pathStretch(new Vector2(...from), new Vector2(...to), lands, OVAL_LINE),
     );
-    const extra = EXTRA_WALKS.flatMap(({ line, width }) =>
-        segments(line.flat()).map(([from, to]) => pathStretch(from, to, lands, width)),
+    const extra = EXTRA_WALKS.flatMap(({ line, width, under }) =>
+        segments(line.flat()).map(([from, to]) => ({
+            ...pathStretch(from, to, lands, width),
+            ...(under && { under }),
+        })),
     );
     const plazas = map.plazas
         .flatMap((outline) => triangles(ring(outline)))
@@ -215,12 +233,15 @@ function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
 }
 
 // Tells whether a straight walk stays dry, on its deck, and out of everything solid.
-export function clearWalks(map: ResortMap): (from: Spot, to: Spot) => boolean {
+export function clearWalks(map: ResortMap): (from: Spot, to: Spot, under?: true) => boolean {
     const staysDry = dryWalks(map);
     const staysOutside = outsideHouses(map);
     const misses = missesWalls(map);
-    return (from, to) =>
-        staysDry(from, to) && keepsToEnds(from, to) && staysOutside(from, to) && misses(from, to);
+    return (from, to, under) =>
+        staysDry(from, to) &&
+        (under || keepsToEnds(from, to)) &&
+        staysOutside(from, to) &&
+        misses(from, to);
 }
 
 export function walkers(map: ResortMap, random: Random, count: number): readonly Walker[] {
@@ -232,15 +253,19 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
         const stretch = places[firstAbove(ends, random() * total)] ?? places[0];
         if (!stretch) throw new Error('The map has nowhere to walk');
         const [from, to] = stretch.walk(random);
-        return { from, to, place: stretch.place };
+        const { place, under } = stretch;
+        return { from, to, place, ...(under && { under }) };
     };
     return Array.from({ length: count }, () => {
         let next = walker();
-        for (let tries = 0; tries < MOST_TRIES && !clear(next.from, next.to); tries++)
+        for (let tries = 0; tries < MOST_TRIES && !clear(next.from, next.to, next.under); tries++)
             next = walker();
         return next;
     });
 }
+
+// Added to the place of guests who keep to the ground below a deck.
+const UNDER = 8;
 
 const VERTEX = `
 attribute vec4 walk, gait;
@@ -253,9 +278,10 @@ ${RAISED_AT}
 void main() {
     float along = fract(gait.x + time * gait.y);
     vec2 at = mix(walk.xy, walk.zw, along);
-    vec3 world = vec3(at.x, raisedAt(at) + .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
+    float under = step(${UNDER - 1}.5, gait.w);
+    vec3 world = vec3(at.x, (1. - under) * raisedAt(at) + .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
     vec4 view = modelViewMatrix * vec4(world, 1.);
-    float shown = step(gait.z + .0001, amount[int(gait.w + .5)]);
+    float shown = step(gait.z + .0001, amount[int(gait.w - under * ${UNDER}. + .5)]);
     // People shrink away at the end of a stretch, so nobody blinks from one end to the other.
     float size = smoothstep(0., .04, along) * (1. - smoothstep(.96, 1., along));
     vColour = personLight(color, world);
@@ -264,10 +290,10 @@ void main() {
 }`;
 
 function createGaits(people: readonly Walker[], random: Random): readonly Gait[] {
-    return people.map(({ from, to, place }) => {
+    return people.map(({ from, to, place, under }) => {
         const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
         const speed = between(random, 0.05, 0.12) / Math.max(length, 0.3);
-        return { start: random(), speed, rank: random(), place };
+        return { start: random(), speed, rank: random(), place, ...(under && { under }) };
     });
 }
 
@@ -292,7 +318,12 @@ function crowdGeometry(
     put(
         'gait',
         4,
-        gaits.flatMap((g) => [g.start, g.speed, g.rank, PLACES.indexOf(g.place)]),
+        gaits.flatMap(({ start, speed, rank, place, under }) => [
+            start,
+            speed,
+            rank,
+            PLACES.indexOf(place) + (under ? UNDER : 0),
+        ]),
     );
     put(
         'color',

@@ -4,6 +4,7 @@ import {
     BACKSTAGE_WAYS,
     BUILDING_STYLES,
     CUT_OUTLINES,
+    CUT_PONDS,
     HIDDEN_WAYS,
     MESA_WAYS,
     PLANK_BRIDGES,
@@ -311,7 +312,10 @@ function findWater(elements: readonly OsmElement[], ways: readonly Way[]): Resor
     });
     const ponds = ways
         .filter(({ tags, closed }) => tags.natural === 'water' && closed)
-        .map(({ points }) => ({ outline: flat(simplify(points, 0.08)), holes: [] }));
+        .map(({ id, points }) => ({
+            outline: CUT_PONDS.get(id) ?? flat(simplify(points, 0.08)),
+            holes: [],
+        }));
     return [...lakes, ...ponds];
 }
 

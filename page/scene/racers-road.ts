@@ -59,7 +59,7 @@ const RACE_STOPS: readonly Stop[] = [
 const SLOW = 0.17;
 // The winding road that cars take before the race, from one cave to another.
 const SCENIC_STOPS: readonly Stop[] = [
-    [-2.95, 49.42, 0.12, SLOW],
+    [-3.2, 49.41, 0.12, SLOW],
     [-3.7, 49.4, 0.12, SLOW],
     [-4.6, 49.45, 0.14, SLOW],
     [-5.4, 49.45, 0.17, SLOW],
@@ -83,7 +83,7 @@ const SCENIC_STOPS: readonly Stop[] = [
     [-4.6, 50.05, 0.13, SLOW],
     [-4.1, 50, 0.12, SLOW],
     [-3.6, 50.14, 0.12, SLOW],
-    [-3, 50.2, 0.12, SLOW],
+    [-3.25, 50.18, 0.12, SLOW],
 ];
 
 export interface Road {

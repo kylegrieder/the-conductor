@@ -115,10 +115,12 @@ function addQueueSpan(put: Put): void {
 
 // The pale concrete bridge above the waterfall, on one wide arch with little arches over it.
 export const FALLS_BRIDGE = {
-    from: [-7.72, 49.52],
-    to: [-6.66, 50.88],
-    y: 0.98,
+    from: [-7.93, 49.25],
+    to: [-6.52, 51.06],
+    y: 1.2,
     half: 0.075,
+    // How far below the deck the feet of the arch are.
+    drop: 0.66,
 } as const;
 
 function addFallsBridge(put: Put): void {
@@ -131,7 +133,7 @@ function addFallsBridge(put: Put): void {
         return [spot.x, up, spot.z];
     };
     const steps = Array.from({ length: 13 }, (_, i) => i / 12);
-    const arch = (share: number) => y - 0.1 - 0.56 * (2 * share - 1) ** 2;
+    const arch = (share: number) => y - 0.1 - (FALLS_BRIDGE.drop - 0.1) * (2 * share - 1) ** 2;
     const line = (up: (share: number) => number, out: number) =>
         steps.map((share) => at(share, up(share), out));
     const [stone, shade] = ['#d9d4c6', '#b8b2a2'];

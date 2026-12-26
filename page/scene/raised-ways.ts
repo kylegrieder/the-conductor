@@ -1,4 +1,5 @@
 import type { Flat } from '../map/types';
+import { CARS_WALKS } from './cars-walks';
 import { WATERFRONT_WALKS, WATERFRONT_WAYS } from './waterfront-ways';
 
 type Spot = readonly [x: number, z: number];
@@ -224,7 +225,13 @@ export const OVAL_WALK: readonly (readonly [Spot, Spot])[] = Array.from({ length
 });
 
 // Walks that the map leaves out or draws beside the bridge they belong to.
-export const EXTRA_WALKS: readonly { readonly line: readonly Spot[]; readonly width: number }[] = [
+interface Walk {
+    readonly line: readonly Spot[];
+    readonly width: number;
+    readonly under?: true;
+}
+export const EXTRA_WALKS: readonly Walk[] = [
+    ...CARS_WALKS,
     ...[DEPOT_PLATFORM, YARD_BRIDGE, PARK_BRIDGE].map(({ line, width }) => ({
         line,
         width: width - 0.12,

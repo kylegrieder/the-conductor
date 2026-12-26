@@ -21,7 +21,9 @@ export interface Tunnel {
     readonly cover: number;
     readonly rock: Strata;
     readonly seed: number;
-    // Which end is stopped with darkness, where the road goes on out of sight.
+    // Rock that shows on the underside of a short arch, which daylight reaches.
+    readonly lining?: 'rock';
+    // Which end is stopped with rock, and with darkness in front of the end of the road.
     readonly closed?: 'first' | 'last';
     // Rock that ends in a blunt face instead of a rounded dome.
     readonly blunt?: true;
@@ -29,6 +31,8 @@ export interface Tunnel {
 
 const ARCH = 9;
 const OUTER = 11;
+// How far in front of the end of its road the darkness of a closed tunnel hangs.
+export const CURTAIN = 0.24;
 const DARK = new Color('#1b1512');
 const DIM = new Color('#5c3a2a');
 
@@ -82,23 +86,40 @@ function mouth(inner: readonly Vector3[], outer: readonly Vector3[]): Face[] {
     return strip(wide, outer);
 }
 
+// Fills an opening from foot to foot.
+function plug(ring: readonly Vector3[]): Face[] {
+    const top = ring[(ARCH - 1) / 2] ?? new Vector3();
+    return ring.flatMap((from, i): Face[] => {
+        const to = ring[(i + 1) % ring.length];
+        return to && from !== top && to !== top ? [[from, to, top]] : [];
+    });
+}
+
 export function addTunnel(put: Put, tunnel: Tunnel): void {
-    const { points, clear, margin = 0.05, rock, closed } = tunnel;
+    const { points, clear, margin = 0.05, rock, closed, lining } = tunnel;
     const inner = points.map((point) => opening(point, clear, margin));
     const outer = points.map((point, i) => shell(tunnel, point, i));
     const [first, last] = [0, points.length - 1];
     const ends = [first, last].flatMap((i) => mouth(inner[i] ?? [], outer[i] ?? []));
     put(painted([...rows(outer), ...ends], strataPaint(rock)), 'painted', [0, 0, 0]);
     put(
-        painted(rows(inner), (_, __, dice) => (dice > 0.5 ? DIM : DARK)),
+        painted(
+            rows(inner),
+            lining ? strataPaint(rock) : (_, __, dice) => (dice > 0.5 ? DIM : DARK),
+        ),
         'painted',
         [0, 0, 0],
     );
     if (!closed) return;
-    const stop = inner[closed === 'first' ? first : last] ?? [];
-    const middle = stop.map(() => stop[(ARCH - 1) / 2] ?? new Vector3());
+    const line = closed === 'first' ? points : points.toReversed();
+    const [back, end, next] = line;
+    if (!back || !end || !next) return;
+    put(painted(plug(opening(back, clear, margin)), strataPaint(rock)), 'painted', [0, 0, 0]);
+    // Far enough in front of the end of the road to hide a whole car that stops there
+    const ahead = next.at.clone().sub(end.at).setY(0).setLength(CURTAIN);
+    const dark = { ...end, at: end.at.clone().add(ahead) };
     put(
-        painted(strip(stop, middle), () => DARK),
+        painted(plug(opening(dark, clear, margin)), () => DARK),
         'painted',
         [0, 0, 0],
     );

@@ -1,11 +1,11 @@
-import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Vector3, type Points } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { Flat } from '../page/map/types';
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { RING } from '../page/scene/columns';
-import { walkers } from '../page/scene/crowd';
+import { createCrowd, standsAt, walkers } from '../page/scene/crowd';
 import { footings } from '../page/scene/footings';
 import { landFootprints } from '../page/scene/land-footprints';
 import { coasterFootprints } from '../page/scene/incredicoaster';
@@ -22,7 +22,6 @@ import {
     queueSpots,
     standingRoom,
 } from '../page/scene/queue-spots';
-import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { createTracks } from '../page/scene/tracks';
 import { rowFootprint } from '../page/scene/storefronts';
@@ -54,18 +53,53 @@ describe('guests on the waterfront', () => {
         );
         expect(people.length).toBeGreaterThan(400);
         const body = new Vector3(0.03, 0.2, 0.03);
-        const caught = people.flatMap(({ from, to }) => {
+        const caught = people.flatMap((walker) => {
+            const { from, to } = walker;
             const ahead = new Vector3(to[0] - from[0], 0, to[1] - from[1]);
             if (ahead.length() < 0.01) return [];
             const count = Math.ceil(ahead.length() / 0.1);
             return Array.from({ length: count + 1 }, (_, i) => i / count).flatMap((share) => {
                 const at = new Vector3(from[0], 0, from[1]).addScaledVector(ahead, share);
                 // A deck's edge crosses the path of someone who steps on to it
-                at.y = raisedAt(at.x, at.z) + 0.06 + body.y / 2;
+                at.y = standsAt(walker, at.x, at.z) + 0.06 + body.y / 2;
                 return strikes(scenery, at, ahead, body) ? [round(at)] : [];
             });
         });
         expect([...new Set(caught)]).toEqual([]);
+    });
+
+    it("pass under Redwood Creek's log deck as well as over it", () => {
+        const people = walkers(RESORT, createRandom(13), 9000).flatMap((walker) => {
+            const { from, to } = walker;
+            const at = new Vector3((from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2);
+            if (Math.hypot(at.x + 23.4, at.z - 25.06) > 0.3) return [];
+            return [at.setY(standsAt(walker, at.x, at.z))];
+        });
+        const below = people.filter(({ y }) => y === 0);
+        expect(below.length).toBeGreaterThan(0);
+        expect(below.every((at) => covers(models, at.setY(0.3), 'up', 0.2))).toBe(true);
+        expect(people.some(({ y }) => y > 0.35)).toBe(true);
+    });
+
+    it('tell the shader who keeps to the ground', () => {
+        const low = walkers(RESORT, createRandom(1), 4000).filter(({ under }) => under);
+        const { object } = createCrowd(RESORT, uniforms, createRandom(1), 4000);
+        const gait = (object as Points).geometry.getAttribute('gait');
+        const marked = Array.from({ length: gait.count }, (_, i) => gait.getW(i)).filter(
+            (place) => place > 7.5,
+        );
+        expect(low.length).toBeGreaterThan(0);
+        expect(marked.length).toBe(low.length);
+    });
+
+    // Its two bridges take room from the lanes, which must still have a crowd
+    it("fill the lanes of the Incredicoaster's queue", () => {
+        const people = [13, 1, 2].flatMap((seed) => walkers(RESORT, createRandom(seed), 3500));
+        const inLanes = people.filter(({ from, to }) => {
+            const [x, z] = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+            return x > -15.55 && x < -14.35 && z > 48.95 && z < 50.4;
+        });
+        expect(inLanes.length).toBeGreaterThanOrEqual(19);
     });
 
     it('stand in line clear of every model', () => {

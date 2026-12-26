@@ -247,6 +247,15 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     339519639,
 ]);
 
+// Ponds cut back to the part that no road covers, as x, z, x, z.
+export const CUT_PONDS: ReadonlyMap<number, Flat> = new Map([
+    // Below the waterfall of Ornament Valley, whose far end is inside the bend of the winding road
+    [
+        169688360,
+        [-7.2, 49.3, -7.05, 49.2, -6.8, 49.6, -7.2, 50.4, -7.4, 50.4, -7.6, 50.3, -7.4, 49.7],
+    ],
+]);
+
 // Outlines cut back to what is drawn as a plain block, as x, z, x, z.
 export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
     // The workshop inside the loop of Chip 'n' Dale's coaster, clear of its track
