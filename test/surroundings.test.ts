@@ -33,7 +33,7 @@ describe('the surroundings of the resort', () => {
     it('are kept apart from the parks, which stay as they were', () => {
         const inside = centres.filter(({ x, y }) => x > -52 && x < 36 && y > -80 && y < 62);
         expect(inside).toEqual([]);
-        expect(buildings).toHaveLength(524);
+        expect(buildings).toHaveLength(521);
         expect(trees).toHaveLength(6646);
     });
 

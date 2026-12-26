@@ -17,7 +17,9 @@ export type BuildingStyle =
     | 'backstage'
     | 'toonstage'
     | 'adobe'
-    | 'seaside';
+    | 'seaside'
+    // Drawn by hand elsewhere, and only kept on the map as something solid.
+    | 'drawn';
 export type MesaKind = 'lagoon' | 'thunder' | 'bayou' | 'castlerock';
 export interface Mesa {
     readonly kind: MesaKind;
