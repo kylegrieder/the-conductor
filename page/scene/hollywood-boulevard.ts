@@ -221,7 +221,7 @@ function addStreamlined(put: Put): void {
         addBox(put, NAVY, [4.7, 6.2], [y, y + 0.03], [17.58, 17.672]);
     }
     addBox(put, '#f4ecd4', [x - 0.09, x + 0.09], [0.9, 1.42], [17.1, 17.6]);
-    for (const side of [-0.075, 0.075])
+    for (const side of [-0.085, 0.085])
         addBox(put, '#b0302e', [x + side - 0.015, x + side + 0.015], [1, 1.46], [17.06, 17.6]);
     for (const dx of [-0.24, 0, 0.24])
         addBox(put, '#39474a', [x + dx - 0.08, x + dx + 0.08], [0.02, 0.26], [17, 17.12]);
@@ -247,7 +247,7 @@ function addAnimationDoor(put: Put): void {
             [17.44 - reach, 17.47 - reach],
         );
     }
-    addBox(put, '#5d86b4', [12.72, 12.86], [0.5, 1.5], [17.12, 17.62]);
+    addBox(put, '#5d86b4', [12.72, 12.86], [0.48, 1.5], [17.12, 17.62]);
     addBox(put, '#eef0ee', [12.7, 12.88], [1.46, 1.52], [17.1, 17.64]);
 }
 

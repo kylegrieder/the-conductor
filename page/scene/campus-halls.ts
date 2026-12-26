@@ -106,7 +106,7 @@ export function addCampusHalls(pieces: Pieces): void {
     // Dark glass between pale piers along the front of the test kitchen
     addBox(put, '#39454c', [10.05, 13.97], [0.04, 0.46], [26.2, 26.295]);
     for (let x = 10; x < 14.1; x += 0.5)
-        addBox(put, '#e6e6e2', [x - 0.03, x + 0.03], [0, 0.6], [26.2, 26.32]);
+        addBox(put, '#e6e6e2', [x - 0.03, x + 0.03], [0, 0.6], [26.19, 26.32]);
     addBox(put, '#e6e6e2', [11.55, 12.5], [0.44, 0.52], [26.2, 26.5]);
     for (const x of [11.6, 12.45])
         addBox(put, '#e6e6e2', [x - 0.02, x + 0.02], [0, 0.46], [26.45, 26.49]);

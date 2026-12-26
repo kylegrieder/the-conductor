@@ -48,16 +48,19 @@ function addArch(put: Put, half: number): void {
 }
 
 function addName(pieces: Pieces, { x, z, turn, half }: Arch): void {
-    const step = ((half - 0.12) * 2) / (NAME.length - 1);
+    const reach = half - 0.125;
+    // The gap between the two words is half as wide as a letter
+    const step = (reach * 2) / (NAME.length - 1.5);
+    const [thick, height] = [0.008, (step * 0.82 - 0.008) / 0.72];
     for (const [i, letter] of [...NAME].entries()) {
-        const along = i * step - (half - 0.12);
+        const along = (i > NAME.indexOf(' ') ? i - 0.5 : i) * step - reach;
         const share = along / (half - PYLON) / 2 + 0.5;
-        const base = SPRING + RISE * (1 - (share * 2 - 1) ** 2) + BAND / 2 - 0.034;
-        const [ax, az] = placed({ x, z, turn }, [[along, 0.012]]);
+        const base = SPRING + RISE * (1 - (share * 2 - 1) ** 2) + (BAND - height) / 2;
+        const [ax, az] = placed({ x, z, turn }, [[along, 0.009]]);
         addLetter(pieces.group(ax ?? x, az ?? z, 1, { turn }), letter, base, {
             colour: GOLD,
-            height: 0.068,
-            thick: 0.013,
+            height,
+            thick,
         });
     }
 }

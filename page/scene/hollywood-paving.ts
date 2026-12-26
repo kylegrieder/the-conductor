@@ -153,6 +153,38 @@ function paintPlaza(brush: Brush): void {
     }
 }
 
+// The walks that cross lawns on the map: through the stone gateway and the pile of doors.
+export function paintOverLawns(brush: Brush): void {
+    for (const [spots, width, colour] of [
+        [
+            [
+                [7.72, 29.8],
+                [7.78, 30.56],
+                [7.8, 31.4],
+            ],
+            0.42,
+            YARD,
+        ],
+        [
+            [
+                [14.5, 11],
+                [14.5, 9.8],
+            ],
+            0.36,
+            WALK,
+        ],
+        [
+            [
+                [16.32, 11],
+                [16.32, 9.8],
+            ],
+            0.36,
+            WALK,
+        ],
+    ] as const)
+        stroke(brush, spots, width, colour);
+}
+
 export function paintHollywood(brush: Brush): void {
     fill(brush, BOULEVARD, WALK);
     fill(brush, ROADWAY, ROAD);

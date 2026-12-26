@@ -1,16 +1,17 @@
-import { Box3, Matrix4, Object3D, Ray, Triangle, Vector3, type BufferGeometry } from 'three';
+import { Box3, Color, Matrix4, Object3D, Ray, Triangle, Vector3, type BufferGeometry } from 'three';
 
 import { createPieces, type Pieces } from '../page/scene/pieces';
 
 const CLOSE = 0.006;
 
 export interface Part {
+    readonly colour: string;
     readonly box: Box3;
     readonly corners: readonly Vector3[];
     readonly faces: readonly Triangle[];
 }
 
-function partOf(geometry: BufferGeometry): Part {
+function partOf(geometry: BufferGeometry, colour: string): Part {
     const position = geometry.getAttribute('position');
     const corners = Array.from({ length: position.count }, (_, i) =>
         new Vector3().fromBufferAttribute(position, i),
@@ -19,7 +20,7 @@ function partOf(geometry: BufferGeometry): Part {
         const [a, b, c] = corners.slice(i * 3, i * 3 + 3);
         return new Triangle(a, b, c);
     });
-    return { box: new Box3().setFromPoints([...corners]), corners, faces };
+    return { box: new Box3().setFromPoints([...corners]), colour, corners, faces };
 }
 
 // Draws the land into separate parts instead of one mesh.
@@ -32,13 +33,15 @@ export function partsOf(draw: (pieces: Pieces) => void): readonly Part[] {
                 .makeRotationY(turn)
                 .scale(new Vector3(scale, scale, scale))
                 .setPosition(x, base, z);
-            return (source, _colour, at, adjust) => {
+            return (source, colour, at, adjust) => {
                 const piece = new Object3D();
                 piece.position.set(...at);
                 adjust?.(piece);
                 piece.updateMatrix();
                 const loose = source.index ? source.toNonIndexed() : source.clone();
-                parts.push(partOf(loose.applyMatrix4(piece.matrix).applyMatrix4(place)));
+                const placed = loose.applyMatrix4(piece.matrix).applyMatrix4(place);
+                const tint = colour === 'painted' ? colour : new Color(colour).getHexString();
+                parts.push(partOf(placed, tint));
             };
         },
     });
@@ -80,4 +83,90 @@ export function floating(parts: readonly Part[]): readonly Part[] {
         front = next;
     }
     return [...left];
+}
+
+const UP = new Vector3(0.0123, 0.97, 0.021).normalize();
+
+// Whether a point is inside a closed part, by how often a line out of it meets the surface.
+function holds({ box, faces }: Part, point: Vector3): boolean {
+    if (!box.containsPoint(point)) return false;
+    ray.set(point, UP);
+    return (
+        faces.filter(({ a, b, c }) => ray.intersectTriangle(a, b, c, false, spot)).length % 2 === 1
+    );
+}
+
+const [flat, other] = [new Vector3(), new Vector3()];
+const SPLITS = 6;
+
+// Points spread evenly over a triangle.
+const spread = ({ a, b, c }: Triangle): Vector3[] =>
+    Array.from({ length: SPLITS }, (_, i) =>
+        Array.from({ length: SPLITS - i }, (__, j) => {
+            const [u, v] = [(i + 0.33) / SPLITS, (j + 0.33) / SPLITS];
+            return a
+                .clone()
+                .multiplyScalar(1 - u - v)
+                .addScaledVector(b, u)
+                .addScaledVector(c, v);
+        }),
+    ).flat();
+
+// How much of a face of one part lies in a face of the other where either can be seen.
+function sharedArea(one: Part, two: Part, near: readonly Part[]): number {
+    const both = one.box
+        .clone()
+        .expandByScalar(0.001)
+        .intersect(two.box.clone().expandByScalar(0.001));
+    const facing = (part: Part) =>
+        part.faces.filter(
+            (face) =>
+                face.getArea() > 1e-5 &&
+                new Box3().setFromPoints([face.a, face.b, face.c]).intersectsBox(both),
+        );
+    const theirs = facing(two);
+    let area = 0;
+    for (const face of facing(one)) {
+        face.getNormal(flat);
+        const level = theirs.filter(
+            (match) =>
+                Math.abs(match.getNormal(other).dot(flat)) > 0.9999 &&
+                Math.abs(flat.dot(match.a) - flat.dot(face.a)) < 0.0006,
+        );
+        if (!level.length) continue;
+        const points = spread(face);
+        const seen = points.filter((point) => {
+            if (point.y < 0.01) return false;
+            if (
+                !level.some(
+                    (match) => match.closestPointToPoint(point, spot).distanceTo(point) < 0.001,
+                )
+            )
+                return false;
+            return [-0.003, 0.003].some((step) => {
+                const beside = point.clone().addScaledVector(flat, step);
+                return !near.some((part) => holds(part, beside));
+            });
+        });
+        area += (face.getArea() * seen.length) / points.length;
+    }
+    return area;
+}
+
+// Pairs of parts in two colours that share a plane, which flickers as the camera moves.
+export function flickering(parts: readonly Part[], least: number): readonly string[] {
+    return parts.flatMap((one, i) =>
+        parts.slice(i + 1).flatMap((two) => {
+            if (one.colour === two.colour) return [];
+            const touch = one.box.clone().expandByScalar(0.001);
+            if (!touch.intersectsBox(two.box)) return [];
+            const reach = touch.intersect(two.box).expandByScalar(0.01);
+            const near = parts.filter(({ box }) => box.intersectsBox(reach));
+            const area = Math.min(sharedArea(one, two, near), sharedArea(two, one, near));
+            if (area < least) return [];
+            const { x, y, z } = reach.getCenter(spot);
+            const at = [x, y, z].map((n) => n.toFixed(2)).join();
+            return [`${one.colour} and ${two.colour} at ${at}, ${(area * 100).toFixed(1)} m2`];
+        }),
+    );
 }

@@ -87,6 +87,8 @@ describe('guests in Hollywood Land and Avengers Campus', () => {
         ['the foot of the tower', 14.3, 21.3, 22, 26, 162],
         ['the plaza', 9.8, 12.4, 27.3, 30.3, 49],
         ['the front of the workshop', 4.5, 9.8, 26.2, 28.9, 75],
+        ['the shade of the white canopies', 5.2, 6.9, 25.2, 27.5, 5],
+        ['the shade of the lounge roof', 17.5, 19.3, 10.3, 10.8, 5],
         ['the stone court', 6, 10.2, 28.9, 32.3, 90],
         ['the way to Cars Land', 6.8, 11.2, 32.3, 34.6, 37],
     ] as const)('fill %s', (_, west, east, north, south, least) => {

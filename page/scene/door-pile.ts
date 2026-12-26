@@ -114,11 +114,11 @@ function addWaysIn(put: Put): void {
     const { half, high } = WAY_IN;
     for (const x of WAYS_IN) {
         for (const side of [-1, 1]) {
-            const at = x + side * (half + 0.03);
+            const at = x + side * (half + 0.024);
             addBox(put, FRAME, [at - 0.03, at + 0.03], [0, high + 0.04], [10.2, front + 0.02]);
         }
         const over: Span = [x - half - 0.08, x + half + 0.08];
-        addBox(put, FRAME, over, [high, high + 0.09], [10.2, front + 0.025]);
+        addBox(put, FRAME, over, [high - 0.006, high + 0.09], [10.2, front + 0.025]);
         addBox(put, FRAME, [x - 0.09, x + 0.09], [high + 0.08, high + 0.13], [10.3, front + 0.02]);
         put(new SphereGeometry(0.032, 8, 6), '#d8322c', [x, high + 0.14, front]);
     }

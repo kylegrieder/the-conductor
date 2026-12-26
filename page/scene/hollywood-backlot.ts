@@ -136,7 +136,7 @@ function addLounge(put: Put): void {
         const at = [x + Math.sin(angle) * 0.8, 0.44, z + Math.cos(angle) * 0.8] as const;
         addTimber(put, '#d9b45a', [x, 0.44, z], at, 0.05, 0.02);
     }
-    addBox(put, '#d9cdb0', [x - 0.28, x + 0.28], [0, 0.5], [z - 0.05, z + 0.34]);
+    addBox(put, '#d9cdb0', [x - 0.28, x + 0.28], [0, 0.5], [z - 0.06, z + 0.34]);
     put(new CylinderGeometry(0.24, 0.26, 0.14, 12), '#e8e4d8', [x, 0.52, z + 0.14]);
     put(new ConeGeometry(0.25, 0.26, 12), '#4fb5b0', [x, 0.72, z + 0.14]);
     for (const [px, pz] of LOUNGE_POSTS) {
@@ -183,7 +183,7 @@ export function addHollywoodBacklot(pieces: Pieces): void {
     for (const block of BLOCKS) addBlockHouse(put, block);
     put(wedge(3.16, 0.24, 4.92), '#cdb99a', [11.24, 0.78, 7.07]);
     // A sign over the shop's door, and the roofs of the shop
-    put(slopes(0.62, 0.14, 0.92, 0.4), '#5c4032', [12.53, 0.41, 11.79], (roof) => {
+    put(slopes(0.62, 0.14, 0.92, 0.4), '#5c4032', [12.53, 0.405, 11.79], (roof) => {
         roof.rotation.y = -0.48;
     });
     addBox(put, RED, [12.34, 12.6], [0.3, 0.42], [12.2, 12.28]);

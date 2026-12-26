@@ -6,14 +6,14 @@ import { addHeadquarters } from '../page/scene/campus-headquarters';
 import { addCampusWorks } from '../page/scene/campus-works';
 import { addDoorPile } from '../page/scene/door-pile';
 import { addGuardiansTower } from '../page/scene/guardians-tower';
-import { addHollywoodArches } from '../page/scene/hollywood-arch';
+import { addHollywoodArches, ARCHES } from '../page/scene/hollywood-arch';
 import { addHollywoodBacklot } from '../page/scene/hollywood-backlot';
 import { addHollywoodBoulevard } from '../page/scene/hollywood-boulevard';
 import { addHyperionTheater } from '../page/scene/hyperion-theater';
 import type { Pieces } from '../page/scene/pieces';
 import { addStoneCourt } from '../page/scene/stone-court';
 import { addWebWorkshop } from '../page/scene/web-workshop';
-import { floating, partsOf } from './parts';
+import { flickering, floating, partsOf } from './parts';
 
 const MODELS: readonly (readonly [string, (pieces: Pieces) => void])[] = [
     ['boulevard', addHollywoodBoulevard],
@@ -40,5 +40,30 @@ describe('the models of Hollywood Land and Avengers Campus', () => {
                 .map((n) => +n.toFixed(2)),
         );
         expect(spots).toEqual([]);
+    });
+
+    it.each(MODELS)('have no two colours in one plane: %s', (_, draw) => {
+        expect(flickering(partsOf(draw), 0.02)).toEqual([]);
+    });
+
+    it('leave a gap between every two letters over the arches', () => {
+        const gold = partsOf(addHollywoodArches).filter(({ colour }) => colour === 'e0c48c');
+        for (const { x, z, turn } of ARCHES) {
+            const spans = gold
+                .filter(({ box }) => Math.hypot(box.min.x - x, box.min.z - z) < 1)
+                .map(({ corners }) => {
+                    const along = corners.map(
+                        (at) => (at.x - x) * Math.cos(turn) - (at.z - z) * Math.sin(turn),
+                    );
+                    return [Math.min(...along), Math.max(...along)] as const;
+                })
+                .sort(([a], [b]) => a - b);
+            let [words, reach] = [0, -Infinity];
+            for (const [from, to] of spans) {
+                if (from > reach + 0.003) words++;
+                reach = Math.max(reach, to);
+            }
+            expect(words).toBe('HOLLYWOODLAND'.length);
+        }
     });
 });

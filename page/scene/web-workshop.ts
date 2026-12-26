@@ -212,6 +212,10 @@ function addPlant(put: Put): void {
         ],
         0.04,
     );
+}
+
+// Boxes on the roof, and what stands at the corner by the avenue.
+function addCorner(put: Put): void {
     for (const [x, z] of [
         [1.6, 23.4],
         [2.6, 24.6],
@@ -247,6 +251,7 @@ export function addWebWorkshop(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     for (const block of BLOCKS) addBlockHouse(put, block);
     addPlant(put);
+    addCorner(put);
     for (const sail of SAILS) addSail(put, sail);
     addGantry(pieces.group(GANTRY.x, GANTRY.z, 1, { turn: GANTRY.turn }));
     for (const [x, z] of UMBRELLAS) addUmbrella(put, x, z, '#8e2f3a', 0.2);

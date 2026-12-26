@@ -180,7 +180,8 @@ describe('the raised walks of the waterfront', () => {
 });
 
 describe('the walkers on the waterfront', () => {
-    const people = walkers(RESORT, createRandom(21), 9000);
+    // Two crowds, because only a few guests in either one take the quietest of these ways
+    const people = [21, 22].flatMap((seed) => walkers(RESORT, createRandom(seed), 9000));
     it.each([
         ['the curved boardwalk', -14.6, 45.6, 1.9],
         ['the bridge to Pixar Pier', -16.87, 38.5, 1.2],
@@ -194,7 +195,7 @@ describe('the walkers on the waterfront', () => {
             const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const;
             return Math.hypot(middle[0] - x, middle[1] - z) < radius && raisedAt(...middle) > 0.08;
         });
-        expect(crossing.length).toBeGreaterThan(2);
+        expect(crossing.length).toBeGreaterThan(4);
     });
 });
 

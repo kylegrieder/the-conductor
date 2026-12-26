@@ -2,7 +2,7 @@ import { CanvasTexture, Color, SRGBColorSpace, type Texture } from 'three';
 
 import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { paintBuenaStreet, paintEsplanade } from './buena-paving';
-import { paintHollywood } from './hollywood-paving';
+import { paintHollywood, paintOverLawns } from './hollywood-paving';
 import { PAINTED } from './materials';
 import { extent, points } from './outline';
 import { between, type Random } from './random';
@@ -161,6 +161,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             fill(brush, outline, shades[i % shades.length] ?? '#5f8a3a');
             if (kind === 'grass') stroke(brush, outline, 0.05, '#d6cdbd');
         });
+        paintOverLawns(brush);
         fill(brush, BEACH, '#cdb894');
         paintSpeckles(brush, small ? 9_000 : 34_000, random);
     });

@@ -15,6 +15,7 @@ import { FRONT, SKY_WALL } from '../page/scene/hyperion-theater';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createMonorail } from '../page/scene/monorail';
+import { BEAM_HEIGHT, monorailCurve } from '../page/scene/monorail-line';
 import { placed, points, segments } from '../page/scene/outline';
 import { createRandom } from '../page/scene/random';
 import { GATEWAY } from '../page/scene/stone-court';
@@ -181,6 +182,23 @@ describe('the models of Hollywood Land and Avengers Campus', () => {
         expect(drawnAt(HEADQUARTERS, [0, ROOF_DECK + 0.02, -0.22], 0.03)).toBe(true);
         expect(topAt(HEADQUARTERS, 0, -0.55)).toBeGreaterThan(ROOF_DECK + 0.15);
         expect(topAt(HEADQUARTERS, 0, -0.55)).toBeLessThan(ROOF_DECK + 0.3);
+    });
+
+    it('leave the trains of the monorail room to pass', () => {
+        const curve = monorailCurve(RESORT);
+        curve.arcLengthDivisions = 4000;
+        const [low, high] = [BEAM_HEIGHT - 0.08, BEAM_HEIGHT + 0.34];
+        const size = new Vector3(0.4, high - low, 0.1);
+        const stops = Array.from({ length: 3800 }, (_, i) => i / 3800).filter((share) => {
+            const { x, z } = curve.getPointAt(share);
+            return onHollywood(x, z);
+        });
+        const struck = stops.filter((share) => {
+            const at = curve.getPointAt(share).setY((low + high) / 2);
+            return strikes(models, at, curve.getTangentAt(share), size);
+        });
+        expect(stops.length).toBeGreaterThan(100);
+        expect(struck.map((share) => round(curve.getPointAt(share)))).toEqual([]);
     });
 
     it('close the boulevard with the painted sky', () => {

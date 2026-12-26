@@ -47,7 +47,12 @@ function addRibs(put: Put, [west, east]: Span, up: Span, z: number, count: numbe
 function addHalls(put: Put): void {
     for (const { across, along, high, wall } of HALLS) {
         addBox(put, wall, across, [0, high], along);
-        const [w, e, n, s] = [across[0] - 0.025, across[1] + 0.025, along[0], along[1] + 0.025];
+        const [w, e, n, s] = [
+            across[0] - 0.025,
+            across[1] + 0.025,
+            along[0] - 0.025,
+            along[1] + 0.025,
+        ];
         addBox(put, DEEP, [w, e], [high - 0.16, high - 0.1], [n, s]);
         addBox(put, TAN, [w, e], [high - 0.05, high + 0.03], [n, s]);
     }
@@ -148,8 +153,8 @@ function addPods(put: Put): void {
         const [low, high] = up;
         addBox(put, BRONZE, across, up, along);
         const [w, e] = [across[0] - 0.03, across[1] + 0.03];
-        for (const y of [low, high - 0.06])
-            addBox(put, PALE, [w, e], [y - 0.03, y + 0.06], [along[0] - 0.03, along[1] + 0.03]);
+        for (const y of [low, high - 0.03])
+            addBox(put, PALE, [w, e], [y - 0.03, y + 0.05], [along[0] - 0.03, along[1] + 0.03]);
         for (const z of [along[0] + 0.25, along[1] - 0.25])
             addBox(
                 put,
@@ -163,10 +168,10 @@ function addPods(put: Put): void {
         addBox(put, SHADOW, [middle - 0.13, middle + 0.13], [low + 0.2, high - 0.2], dark);
         addBox(put, DEEP, [across[0] + 0.12, across[1] - 0.12], [low - 0.15, low], [0, 0.6]);
     }
-    for (const y of [2, 2.4, 2.8, 3.2]) {
+    for (const y of [2.12, 2.48, 2.84, 3.2]) {
         addBox(put, DEEP, [-1.8, -1.36], [y, y + 0.05], [-0.1, 1.05]);
-        addBox(put, PALE, [-1.82, -1.77], [y, y + 0.17], [-0.1, 1.05]);
-        addBox(put, PALE, [-1.82, -1.4], [y, y + 0.17], [1.01, 1.06]);
+        addBox(put, PALE, [-1.82, -1.77], [y - 0.015, y + 0.17], [-0.1, 1.05]);
+        addBox(put, PALE, [-1.82, -1.4], [y - 0.015, y + 0.17], [1.01, 1.06]);
     }
 }
 

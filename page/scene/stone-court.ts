@@ -16,7 +16,7 @@ function addGateway(put: Put): void {
     const { x, z, half, under, high } = GATEWAY;
     const deep: Span = [z - 0.09, z + 0.09];
     addBox(put, STONE, [x - half - 0.18, x - half], [0, 0.72], deep);
-    addBox(put, STONE, [x + half, x + half + 0.2], [0, high], deep);
+    addBox(put, STONE, [x + half, x + half + 0.2], [0, high - 0.02], deep);
     addBox(put, STONE, [x - half - 0.18, x + half + 0.1], [under, 0.68], deep);
     addBox(put, WORN, [x - half - 0.22, x - half + 0.02], [0.68, 0.74], [z - 0.12, z + 0.12]);
     addBox(

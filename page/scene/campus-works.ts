@@ -25,7 +25,7 @@ const BLOCKS: readonly Block[] = [
         rim: '#c4b99e',
     },
     {
-        outline: rectangle([14.86, 20.78], [40.2, 45.2]),
+        outline: rectangle([14.86, 20.78], [40.18, 45.2]),
         high: 2.1,
         wall: GREY,
         roof: '#d3dade',

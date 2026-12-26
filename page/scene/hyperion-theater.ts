@@ -51,7 +51,7 @@ function addSky(put: Put): void {
     const { x, from, to, high } = SKY_WALL;
     addBox(put, SKY, [x - 0.03, x + 0.04], [0, high + 0.04], [from, to]);
     // Paler towards the ground, as the sky is
-    addBox(put, '#a4cbe6', [x - 0.036, x], [0, 0.75], [from, to]);
+    addBox(put, '#a4cbe6', [x - 0.036, x], [0, 0.75], [from - 0.003, to + 0.003]);
     for (const [z, y, long] of [
         [14.2, 1.86, 0.8],
         [14.95, 1.42, 0.6],
