@@ -12,6 +12,7 @@ import { createProps } from '../page/scene/props';
 import { addSpaceMountain } from '../page/scene/space-mountain';
 import { createTomorrowland } from '../page/scene/tomorrowland';
 import { RESORT } from './map-fixture';
+import { firstHit, sceneryOf } from './sweep';
 
 const uniforms = createUniforms();
 const land = createTomorrowland(RESORT, uniforms);
@@ -159,9 +160,10 @@ describe('Tomorrowland’s landmarks', () => {
             const count = Math.ceil(from.distanceTo(to) / 0.2);
             return Array.from({ length: count }, (_, i) => from.clone().lerp(to, i / count));
         });
+        const scenery = sceneryOf(land);
         const inTheWay = along.filter(({ x, y }) => {
-            const above = hits(land, new Vector3(x, 0.85, y), new Vector3(0, -1, 0), 0.8);
-            return (above[0]?.point.y ?? 0) > 0.78;
+            const above = firstHit(scenery, new Vector3(x, 0.85, y), new Vector3(0, -1, 0), 0.8);
+            return (above?.y ?? 0) > 0.78;
         });
         expect(inTheWay.map(({ x, y }) => [x, y])).toEqual([]);
         const posts = new Color('#232f5e');

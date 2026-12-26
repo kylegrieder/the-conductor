@@ -1,6 +1,5 @@
 import {
     Box3,
-    Group,
     Raycaster,
     Vector3,
     type BufferGeometry,
@@ -15,13 +14,14 @@ import { createCrowd, walkers } from '../page/scene/crowd';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createNewOrleans, HOUSES, PALACE } from '../page/scene/new-orleans';
-import { contains, extent, points, ring, segments } from '../page/scene/outline';
+import { contains, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
 import { LEVELS } from '../page/scene/quality';
 import { keepsToEnds, OVAL, ovalPoint, raisedAt, RAISED_AT } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
+import { firstHit, insideAny, sceneryOf } from './sweep';
 
 const uniforms = createUniforms();
 const land = createNewOrleans(uniforms);
@@ -179,30 +179,21 @@ describe('guests in the two lands', () => {
     });
 
     it('have their feet on whatever deck they cross', () => {
-        const solid = new Group().add(land, createAdventureland(uniforms));
-        solid.updateMatrixWorld(true);
+        const solid = sceneryOf(land, createAdventureland(uniforms));
         const gaps = strides
             .filter(([x, z]) => z > -30 && raisedAt(x, z) > 0.01)
             .map(([x, z]) => {
                 const height = raisedAt(x, z);
                 const from = new Vector3(x, height + 0.1, z);
-                const deck = hits(solid, from, new Vector3(0, -1, 0), 1)[0]?.point.y ?? 0;
+                const deck = firstHit(solid, from, new Vector3(0, -1, 0), 1)?.y ?? 0;
                 return Math.abs(deck - height);
             });
-        expect(Math.max(...gaps)).toBeLessThan(0.055);
+        expect(Math.max(...gaps)).toBeLessThan(0.05);
     });
 
     it('do not walk through the houses', () => {
-        const houses = landFootprints(RESORT).map((outline) => ({
-            house: points(outline),
-            box: extent(points(outline)),
-        }));
-        const inside = strides.filter(([x, z]) =>
-            houses.some(
-                ({ house, box: { x0, x1, z0, z1 } }) =>
-                    x > x0 && x < x1 && z > z0 && z < z1 && contains(house, x, z),
-            ),
-        );
+        const indoors = insideAny(landFootprints(RESORT));
+        const inside = strides.filter(([x, z]) => indoors(x, z));
         expect(inside).toEqual([]);
     });
 

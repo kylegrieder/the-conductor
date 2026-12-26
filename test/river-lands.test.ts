@@ -24,12 +24,14 @@ import type { Line } from '../page/scene/timber';
 import { TREEHOUSE } from '../page/scene/tom-sawyer-island';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
+import { covers, firstHit, insideAny, sceneryOf } from './sweep';
 
 const uniforms = createUniforms();
 const land = createRiverLands(RESORT, uniforms);
 const decks = createBridges(RESORT, uniforms);
 const everything = new Group().add(land, decks);
 everything.updateMatrixWorld(true);
+const scenery = sceneryOf(land);
 
 const hits = (at: Vector3, towards: Vector3, reach: number, model: Object3D = land) =>
     new Raycaster(at, towards.normalize(), 0, reach).intersectObject(model, true);
@@ -212,8 +214,7 @@ describe('what stands in these lands', () => {
         // What a train as tall as a locomotive would run into
         const struck = line.filter(({ x, y }) => {
             const rails = trackHeight(x, y);
-            const top = hits(new Vector3(x, rails + 0.05, y), new Vector3(0, 1, 0), 0.3)[0];
-            return top !== undefined;
+            return covers(scenery, new Vector3(x, rails + 0.05, y), 'up', 0.3);
         });
         expect(struck).toEqual([]);
     });
@@ -236,16 +237,14 @@ describe('what stands in these lands', () => {
     });
 
     it('is not buried in the buildings beside it', () => {
-        const blocks = RESORT.buildings.map(({ outline }) => ring(outline));
+        const built = insideAny(RESORT.buildings.map(({ outline }) => outline));
         const buried = alone.flatMap((outline) => {
             const { x0, x1, z0, z1 } = extent(outline);
             const spots = Array.from({ length: 400 }, (_, i) => [
                 x0 + ((x1 - x0) * ((i % 20) + 0.5)) / 20,
                 z0 + ((z1 - z0) * (Math.floor(i / 20) + 0.5)) / 20,
             ]).filter(([x = 0, z = 0]) => contains(outline, x, z));
-            const inside = spots.filter(([x = 0, z = 0]) =>
-                blocks.some((block) => contains(block, x, z)),
-            );
+            const inside = spots.filter(([x = 0, z = 0]) => built(x, z));
             return inside.length > spots.length * 0.08
                 ? [[x0, z0, x1, z1, inside.length / spots.length].map((n) => +n.toFixed(2))]
                 : [];
@@ -339,7 +338,7 @@ describe('guests in these lands', () => {
         const off = lifted.filter(({ x, y }) => {
             const height = raisedAt(x, y);
             const from = new Vector3(x, height + 0.06, y);
-            const deck = hits(from, new Vector3(0, -1, 0), 1)[0]?.point.y ?? 0;
+            const deck = firstHit(scenery, from, new Vector3(0, -1, 0), 1)?.y ?? 0;
             return Math.abs(deck - height) > 0.05;
         });
         expect(off).toEqual([]);
@@ -376,7 +375,7 @@ describe('Big Thunder’s track', () => {
             Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).some((angle) => {
                 const from = new Vector3(x, y * 0.3, z);
                 const towards = new Vector3(Math.sin(angle), 0, Math.cos(angle));
-                return hits(from, towards, 0.4).length > 0;
+                return firstHit(scenery, from, towards, 0.4) !== undefined;
             });
         const high = tracks.flat().filter(([, y]) => y > 0.3);
         expect(high.length).toBeGreaterThan(60);
