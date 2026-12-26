@@ -51,7 +51,7 @@ describe('the resort', () => {
     it('stands the boats on the ground, and the Observatron with its own platform', () => {
         const bases = (kind: PropKind) =>
             RESORT.props.filter((prop) => prop.kind === kind).map(({ base }) => base);
-        expect(bases('boat')).toEqual([0, 0]);
+        expect(bases('boat')).toEqual([0]);
         expect(bases('observatron')).toEqual([0]);
     });
 

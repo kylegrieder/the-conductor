@@ -20,14 +20,6 @@ import { createPieces, type Put } from './pieces';
 import { createProps } from './props';
 import { addSpaceMountain } from './space-mountain';
 
-const BIG_THUNDER = [
-    [-11.6, -45.6, 1, 3.9],
-    [-10.3, -44.3, 0.8, 3.1],
-    [-12.7, -44, 0.8, 2.8],
-    [-11, -47.1, 0.9, 3.3],
-    [-9.6, -46.3, 0.6, 2.2],
-] as const;
-
 type Paint = (height: number, facingUp: number, x: number) => Color;
 interface Crag {
     readonly width: number;
@@ -138,9 +130,7 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     const { matterhorn, space, butte, grizzly, guardians } = map.landmarks;
     pieces.group(matterhorn[0], matterhorn[1])(matterhornGeometry(), 'painted', [0, 0, 0]);
     addGrizzlyPeak(pieces.group(grizzly[0], grizzly[1]));
-    for (const [x, z, radius, height] of [...BIG_THUNDER, [butte[0], butte[1], 1.3, 3] as const]) {
-        addButte(pieces.group(x, z), radius, height);
-    }
+    addButte(pieces.group(butte[0], butte[1]), 1.3, 3);
     addSpaceMountain(pieces.group(space[0], space[1]), space[2]);
     addGuardiansTower(pieces.group(guardians[0], guardians[1]));
 

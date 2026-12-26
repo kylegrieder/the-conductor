@@ -87,8 +87,8 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     ),
     // Board walls behind tall false fronts.
     frontier: kit(
-        ['#a65a38', '#c48b55', '#8d6747', '#d8b680', '#76897f'],
-        ['#6b4a37', '#7c5a44'],
+        ['#8d7a64', '#a08c70', '#7c6a56', '#b39d7c', '#76897f'],
+        ['#6f6252', '#7c6a56'],
         '#f1e4c6',
         WALL.planks,
         'gable',

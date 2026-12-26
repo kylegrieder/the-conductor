@@ -18,8 +18,24 @@ const [GRASS, BRICK, STONE] = ['#4d7436', '#8a4a42', '#b3ada2'];
 export const onBank = (x: number, z: number): boolean =>
     x > TUNNELS[0] && x < TUNNELS[1] && z > -10.5 && z < -7.6;
 
+// How far the railroad stands above the ground round the Rivers of America, where paths and
+// water pass beneath it.
+export const NORTH_RISE = 0.46;
+const NORTH = { south: -28, east: -8, down: -59.5, ramp: 5.4 } as const;
+const ease = (value: number) => {
+    const share = Math.min(1, Math.max(0, value));
+    return share * share * (3 - 2 * share);
+};
+
+function northHeight(x: number, z: number): number {
+    if (x > NORTH.east || z > NORTH.south || z < NORTH.down) return TRACK;
+    const [up, down] = [(NORTH.south - z) / NORTH.ramp, (z - NORTH.down) / NORTH.ramp];
+    return TRACK + NORTH_RISE * ease(up) * ease(down);
+}
+
 export function trackHeight(x: number, z: number): number {
-    if (z < -12 || z > -6) return TRACK;
+    if (z < -12) return northHeight(x, z);
+    if (z > -6) return TRACK;
     const beyond = Math.max(LEVEL.west - x, x - LEVEL.east, 0);
     const share = Math.max(0, 1 - beyond / RAMP);
     return TRACK + RISE * share * share * (3 - 2 * share);

@@ -62,7 +62,7 @@ describe('the bank under the train station', () => {
         const station = RESORT.props.find(({ kind }) => kind === 'station');
         expect((station?.base ?? 0) * 1.25).toBeCloseTo(RISE, 1);
         expect(trackHeight(0.4, -9)).toBeGreaterThan(RISE);
-        expect(trackHeight(-20, -30)).toBeLessThan(0.1);
+        expect(trackHeight(-21, -15.4)).toBeLessThan(0.1);
     });
 
     it('leaves a tunnel on each side for guests to walk in', () => {

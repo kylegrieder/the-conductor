@@ -182,7 +182,7 @@ describe('guests in the two lands', () => {
         const solid = new Group().add(land, createAdventureland(uniforms));
         solid.updateMatrixWorld(true);
         const gaps = strides
-            .filter(([x, z]) => raisedAt(x, z) > 0.01)
+            .filter(([x, z]) => z > -30 && raisedAt(x, z) > 0.01)
             .map(([x, z]) => {
                 const height = raisedAt(x, z);
                 const from = new Vector3(x, height + 0.1, z);
@@ -205,9 +205,9 @@ describe('guests in the two lands', () => {
         expect(material.vertexShader).toContain('raisedAt(at) + .12');
         const drawn = shaderHeights();
         const random = createRandom(5);
-        const wrong = Array.from({ length: 20_000 }, () => [
-            -19.5 + random() * 8.5,
-            -26.5 + random() * 5.5,
+        const wrong = Array.from({ length: 200_000 }, () => [
+            -33.5 + random() * 22.5,
+            -46.8 + random() * 26,
         ]).filter(([x = 0, z = 0]) => Math.abs(drawn(x, z) - raisedAt(x, z)) > 0.002);
         expect(wrong).toEqual([]);
     });

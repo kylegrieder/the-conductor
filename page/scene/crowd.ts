@@ -17,7 +17,7 @@ import type { Uniforms } from './materials';
 import { landFootprints } from './land-footprints';
 import { contains, extent, points, ring, segments, triangles } from './outline';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
-import { OVAL_WALK, RAISED_AT, keepsToEnds, onQueueBridge } from './raised-ways';
+import { OVAL_WALK, RAISED_AT, bridgeWidth, keepsToEnds } from './raised-ways';
 import { between, pick, type Random } from './random';
 import { createZones, type Zones } from './zones';
 
@@ -47,8 +47,9 @@ interface Gait {
 }
 
 const PATH_WIDTH = 0.7;
-// How wide a line guests keep to on the raised ways, clear of the rails.
-const BETWEEN_RAILS = { bridge: 0.18, oval: 0.32 } as const;
+// How wide a line guests keep to on the oval, and how far from a bridge's rails they stay.
+const OVAL_LINE = 0.32;
+const FROM_RAILS = 0.06;
 const NEAR_RIDE = 11;
 const QUIET = 0.05;
 // The shopping street is broad, but the map has only a thin line down its middle.
@@ -124,11 +125,11 @@ function stretches(map: ResortMap): readonly Stretch[] {
     const zones = createZones(map);
     const paths = map.paths.flatMap(segments).map(([from, to]) => {
         const middle = from.clone().lerp(to, 0.5);
-        const narrow = onQueueBridge(middle.x, middle.y);
-        return pathStretch(from, to, zones, narrow ? BETWEEN_RAILS.bridge : PATH_WIDTH);
+        const bridge = bridgeWidth(middle.x, middle.y);
+        return pathStretch(from, to, zones, bridge ? bridge - 2 * FROM_RAILS : PATH_WIDTH);
     });
     const oval = OVAL_WALK.map(([from, to]) =>
-        pathStretch(new Vector2(...from), new Vector2(...to), zones, BETWEEN_RAILS.oval),
+        pathStretch(new Vector2(...from), new Vector2(...to), zones, OVAL_LINE),
     );
     const plazas = map.plazas
         .flatMap((outline) => triangles(ring(outline)))

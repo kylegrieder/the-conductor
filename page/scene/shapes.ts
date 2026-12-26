@@ -65,3 +65,37 @@ export function band(
     geometry.computeVertexNormals();
     return geometry;
 }
+
+// A slab with upright or slanting sides round a convex outline, closed on top.
+export function prism(
+    outline: readonly (readonly [x: number, z: number])[],
+    [low, high]: readonly [low: number, high: number],
+    // How much smaller the outline is at the bottom.
+    foot = 1,
+): BufferGeometry {
+    const area = outline.reduce((sum, [x, z], i) => {
+        const [nx, nz] = outline[(i + 1) % outline.length] ?? [x, z];
+        return sum + x * nz - nx * z;
+    }, 0);
+    const around = area > 0 ? outline.toReversed() : outline;
+    const [cx, cz] = [0, 1].map(
+        (axis) => around.reduce((sum, corner) => sum + (corner[axis] ?? 0), 0) / around.length,
+    );
+    const corners = around.flatMap(([x, z], i) => {
+        const [nx, nz] = around[(i + 1) % around.length] ?? [x, z];
+        const [a, b] = [
+            [x * foot, low, z * foot],
+            [nx * foot, low, nz * foot],
+        ];
+        const [c, d] = [
+            [nx, high, nz],
+            [x, high, z],
+        ];
+        return [a, b, c, a, c, d, d, c, [cx, high, cz]];
+    });
+    const geometry = new BufferGeometry();
+    const flat = corners.flat().map((value) => value ?? 0);
+    geometry.setAttribute('position', new Float32BufferAttribute(flat, 3));
+    geometry.computeVertexNormals();
+    return geometry;
+}

@@ -27,8 +27,6 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     [1343857736, { kind: 'rocket', turn: 0 }],
     // Donald's Boat
     [108426829, { kind: 'boat', turn: 1.1 }],
-    // Unnamed ship beside the Rivers of America
-    [156768541, { kind: 'boat', turn: 2.29 }],
     // Tomorrowland's Observatron
     [107804130, { kind: 'observatron', turn: 0, base: 0 }],
     // Astro Orbitor

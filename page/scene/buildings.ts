@@ -10,6 +10,7 @@ import { litMaterial, type Uniforms } from './materials';
 import { createMainStreet } from './main-street';
 import { createNewOrleans } from './new-orleans';
 import type { Random } from './random';
+import { createRiverLands } from './river-lands';
 import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
 
@@ -34,5 +35,6 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createTomorrowland(map, uniforms),
         createNewOrleans(uniforms),
         createAdventureland(uniforms),
+        createRiverLands(map, uniforms),
     );
 }

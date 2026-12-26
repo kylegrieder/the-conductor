@@ -12,47 +12,41 @@ import {
 } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
+import { thunderCurve } from './big-thunder-track';
 import { instanced, type Instance } from './instances';
 import { litMaterial, type Uniforms } from './materials';
-import { points, segments } from './outline';
-import { trackHeight } from './embankment';
+import { points } from './outline';
 import { createMonorail } from './monorail';
 import { createPieces } from './pieces';
+import { curveOf, railroadCurve, type Profile } from './railroad-line';
 
-type Profile = (x: number, z: number) => number;
 interface Track {
     readonly curve: CatmullRomCurve3;
     readonly closed: boolean;
     readonly radius: number;
     readonly colour: string;
     readonly posts?: { readonly gap: number; readonly width: number };
-    readonly train?: {
-        readonly speed: number;
-        readonly colour: string;
-        readonly cars: number;
-        readonly size: number;
-    };
+    readonly train?: Train;
+}
+interface Train {
+    readonly speed: number;
+    // The engine's, then the cars'.
+    readonly colours: readonly [string, string];
+    readonly cars: number;
+    readonly size: number;
+    // How far its middle rides above the track.
+    readonly lift?: number;
 }
 
 const FORWARD = new Vector3(0, 0, 1);
-const CAR_LIFT = 0.2;
-
-function curveOf(line: Flat, height: Profile, closed: boolean): CatmullRomCurve3 {
-    const corners = points(line).map(({ x, y }) => new Vector3(x, height(x, y), y));
-    // A closed curve joins its own ends, so the repeated last point would make a kink.
-    if (closed) corners.pop();
-    return new CatmullRomCurve3(corners, closed, 'centripetal');
-}
-
-// Long straights have no points between their ends, where the track may need to rise.
-function divided(line: Flat): Flat {
-    return segments(line).flatMap(([from, to], i, all) => {
-        const count = Math.ceil(from.distanceTo(to) / 0.8);
-        const steps = Array.from({ length: count }, (_, j) => from.clone().lerp(to, j / count));
-        const last = i === all.length - 1 ? [to] : [];
-        return [...steps, ...last].flatMap(({ x, y }) => [x, y]);
-    });
-}
+// Big Thunder Mountain's, which has a track of its own.
+const MINE_TRAIN: Train = {
+    speed: 1.3,
+    colours: ['#b3242c', '#d88a2a'],
+    cars: 6,
+    size: 0.25,
+    lift: 0.09,
+};
 
 // The map has no track heights, so hills are invented, tallest on the longest coaster.
 function coasterHeight(line: Flat, longest: boolean): Profile {
@@ -75,16 +69,16 @@ function coaster(line: Flat, i: number): Track {
     };
     if (curve.getLength() <= 18) return track;
     const [speed, colour] = longest ? [2.4, '#f2f2ee'] : [1.5, '#e8b23a'];
-    return { ...track, train: { speed, colour, cars: 5, size: 0.32 } };
+    return { ...track, train: { speed, colours: [colour, colour], cars: 5, size: 0.32 } };
 }
 
 function layTracks({ railroad, coasters }: ResortMap): readonly Track[] {
     const park: Track = {
-        curve: curveOf(divided(railroad), trackHeight, true),
+        curve: railroadCurve(railroad),
         closed: true,
         radius: 0.09,
         colour: '#6b4a36',
-        train: { speed: 0.35, colour: '#b8392e', cars: 7, size: 0.62 },
+        train: { speed: 0.35, colours: ['#b8392e', '#b8392e'], cars: 7, size: 0.62 },
     };
     const rides = coasters.filter((line) => line.length >= 8).map(coaster);
     return [park, ...rides];
@@ -104,18 +98,20 @@ interface Car {
     readonly offset: number;
     readonly size: Vector3;
     readonly colour: Color;
+    readonly lift: number;
 }
 
-function carsOf({ curve, train }: Track): Car[] {
+function carsOf({ curve, train }: Pick<Track, 'curve' | 'train'>): Car[] {
     if (!train) return [];
-    const { speed, colour, cars, size } = train;
+    const { speed, colours, cars, size, lift = 0.2 } = train;
     const length = curve.getLength();
     return Array.from({ length: cars }, (_, i) => ({
         curve,
         speed: speed / length,
         offset: (i * size * 1.2) / length,
         size: new Vector3(size * 0.5, size * 0.52, size * 1.02),
-        colour: new Color(colour),
+        colour: new Color(colours[i ? 1 : 0]),
+        lift,
     }));
 }
 
@@ -128,11 +124,11 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     const [at, ahead] = [new Vector3(), new Vector3()];
     const [rotation, matrix] = [new Quaternion(), new Matrix4()];
     const move = (seconds: number) => {
-        cars.forEach(({ curve, speed, offset, size }, i) => {
+        cars.forEach(({ curve, speed, offset, size, lift }, i) => {
             const along = (((seconds * speed - offset) % 1) + 1) % 1;
             curve.getPointAt(along, at);
             curve.getTangentAt(along, ahead);
-            at.y += CAR_LIFT;
+            at.y += lift;
             rotation.setFromUnitVectors(FORWARD, ahead);
             mesh.setMatrixAt(i, matrix.compose(at, rotation, size));
         });
@@ -160,7 +156,8 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         litMaterial(uniforms, { surface: 'plain', colour: '#e3e0d6' }),
         tracks.flatMap(supports),
     );
-    const trains = createTrains(tracks.flatMap(carsOf), uniforms);
+    const mine = { curve: thunderCurve(), train: MINE_TRAIN };
+    const trains = createTrains([...tracks, mine].flatMap(carsOf), uniforms);
     const monorail = createMonorail(map, uniforms);
     return {
         object: new Group().add(rails.build(uniforms), posts, trains.mesh, monorail.object),

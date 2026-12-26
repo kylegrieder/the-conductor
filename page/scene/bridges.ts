@@ -110,6 +110,7 @@ export function createBridges(map: ResortMap, uniforms: Uniforms): Mesh {
     const list = createTriangleList();
     const ways = waysOf(map);
     for (const bridge of map.bridges) {
+        if (bridge.kind === 'timber') continue;
         const corners = ring(bridge.outline);
         const { deck, rail } = LOOKS[bridge.kind];
         const [floor, side] = [new Color(deck), new Color(deck).multiplyScalar(0.7)];

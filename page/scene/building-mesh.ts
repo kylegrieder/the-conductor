@@ -43,7 +43,7 @@ function addPosts(list: TriangleList, corners: Ring, height: number, colour: Col
 
 const ROCKS: Readonly<Partial<Record<Zone, Palette>>> = {
     cars: ['#c4713d', '#d28450', '#b5632f'],
-    frontier: ['#bd7547', '#c98a5b', '#a8623a'],
+    frontier: ['#c4ae92', '#b9a084', '#cbb89f'],
     galaxy: ['#8f7f6a', '#7d6f5e', '#a3917a'],
 };
 // Rock areas this big are hills, which one smooth boulder would not suit.
@@ -51,7 +51,7 @@ const SMALLEST_HILL = 5;
 const HILLS: Readonly<Partial<Record<Zone, Hill['kind']>>> = {
     grizzly: 'granite',
     galaxy: 'badlands',
-    frontier: 'badlands',
+    frontier: 'riverbank',
 };
 const PLAIN_ROCK: Palette = ['#9a8568', '#a8927a'];
 
@@ -149,7 +149,8 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
         const { x, y } = ringCentre(corners);
         const zone = zoneAt(x, y);
         const kind = HILLS[zone];
-        if (kind && ringArea(corners) > SMALLEST_HILL) hills.push({ kind, height: 1.5, outline });
+        if (kind && ringArea(corners) > SMALLEST_HILL)
+            hills.push({ kind, height: kind === 'riverbank' ? 0.45 : 1.5, outline });
         else addRock(list, corners, zone, random);
     }
     for (const mesa of hills) {

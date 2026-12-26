@@ -23,7 +23,7 @@ export type BuildingStyle =
     | 'spaceport'
     | 'backstage'
     | 'adobe';
-export type MesaKind = 'range' | 'cap' | 'bluff' | 'lagoon';
+export type MesaKind = 'range' | 'cap' | 'lagoon' | 'thunder' | 'bayou' | 'castlerock';
 export interface Mesa {
     readonly kind: MesaKind;
     readonly height: number;
@@ -62,7 +62,8 @@ export const PROP_KINDS = [
 export type PropKind = (typeof PROP_KINDS)[number];
 export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 
-export type BridgeKind = 'wood' | 'stone';
+// A timber bridge is drawn one by one, so the map only says where it can be walked on.
+export type BridgeKind = 'wood' | 'stone' | 'timber';
 export type StreetKind = 'freeway' | 'avenue' | 'street';
 export interface Street {
     readonly kind: StreetKind;

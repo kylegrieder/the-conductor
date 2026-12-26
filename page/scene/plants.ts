@@ -34,6 +34,8 @@ interface Trim {
     readonly woods?: number;
     // Whether palms still grow here, which hide little.
     readonly palms?: true;
+    // Whether every tree here has a round crown, because the tall conifers hide too much.
+    readonly round?: true;
 }
 
 // Trees that are kept small, so that they never hide what stands behind them.
@@ -63,13 +65,42 @@ const TRIMMED: readonly Trim[] = [
     // The river between the dock and the jungle, and the pool below Schweitzer Falls
     { west: -11.3, east: -7.8, north: -24.9, south: -22.6, share: 0.6, woods: 0.65, palms: true },
     { west: -8.7, east: -6.2, north: -19.9, south: -17.8, share: 0.7, woods: 0.7, palms: true },
+    // Rainbow Ridge, then the station and rocks of Big Thunder Mountain
+    { west: -10.6, east: -8.7, north: -42.4, south: -39, share: 0.4, woods: 0.45, round: true },
+    { west: -15.4, east: -9, north: -50.8, south: -38, share: 0.5, woods: 0.5, round: true },
+    // Frontierland's street, and the bank where the Mark Twain lands
+    { west: -13.4, east: -4.4, north: -38, south: -32.6, share: 0.5, round: true },
+    { west: -15.6, east: -13.4, north: -37.6, south: -30.5, share: 0.42, round: true },
+    // The bridge over Bear Creek, and the tipis
+    { west: -17.8, east: -15.4, north: -47.4, south: -44.4, share: 0.4, woods: 0.45, round: true },
+    { west: -22.6, east: -19.8, north: -49.3, south: -47.2, share: 0.4, woods: 0.4, round: true },
+    // Tiana's Bayou Adventure, the Hungry Bear and Fowler's Harbor
+    { west: -36.2, east: -28.6, north: -36.6, south: -32.6, share: 0.4, woods: 0.4, round: true },
+    { west: -34.4, east: -30.2, north: -43.4, south: -36.6, share: 0.5, woods: 0.5, round: true },
+    { west: -28.4, east: -24, north: -35.6, south: -30.4, share: 0.55, round: true },
+    // Tom Sawyer Island's tavern, cove, Castle Rock, fort and cabin
+    { west: -21.8, east: -18, north: -33.6, south: -30, share: 0.5, woods: 0.5, round: true },
+    { west: -23.4, east: -19.4, north: -39, south: -35.8, share: 0.42, woods: 0.45, round: true },
+    { west: -26.4, east: -23.4, north: -40.4, south: -38, share: 0.45, woods: 0.45, round: true },
+    { west: -29.4, east: -27, north: -43.9, south: -41, share: 0.42, woods: 0.45, round: true },
+    { west: -28.1, east: -26.2, north: -49.8, south: -48, share: 0.4, woods: 0.4, round: true },
 ];
+// The north and the middle of Tom Sawyer Island, which are one unbroken canopy.
+const THICK = [
+    { west: -30.5, east: -25, north: -48.4, south: -41, times: 1.5 },
+    { west: -23, east: -18, north: -38, south: -33.6, times: 1.4 },
+] as const;
 // Where a single tree would stand right in front of something people come to see.
 const VIEWS = [
     // The court of Pirates of the Caribbean, the Haunted Mansion's porch, Adventureland's arch
     [-17.05, -24.8, 0.75],
     [-28.1, -29.8, 0.6],
     [-4, -30.3, 0.9],
+    // Tiana's chute, the Hungry Bear's bridges and Fowler's Harbor
+    [-31.1, -35.1, 0.8],
+    [-33.3, -36.7, 0.5],
+    [-31.9, -37.3, 0.5],
+    [-25.5, -32.4, 0.8],
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
@@ -87,12 +118,17 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const zones = createZones(map);
     const tree = (x: number, z: number, size: number): Plant => {
         const { id, distance } = zones.nearest(x, z);
-        const alpine = distance < 7 && (id === MATTERHORN || ALPINE.has(zones.zoneAt(x, z)));
+        const alpine =
+            !trimOf(x, z)?.round &&
+            distance < 7 &&
+            (id === MATTERHORN || ALPINE.has(zones.zoneAt(x, z)));
         return { kind: alpine && random() < 0.55 ? 'conifer' : 'round', x, z, size };
     };
     const mapped = points(map.trees).map(({ x, y: z }): Plant => {
         const trim = trimOf(x, z);
-        const palm = random() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) || random() < 0.03;
+        const palm =
+            random() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) ||
+            (random() < 0.03 && !ALPINE.has(zones.zoneAt(x, z)));
         if (palm && (!trim || trim.palms))
             return { kind: 'palm', x, z, size: between(random, 0.9, 1.25) };
         return tree(x, z, between(random, 0.6, 1.15) * (trim?.share ?? 1));
@@ -100,7 +136,12 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const scattered = map.green.flatMap(({ kind, outline }) => {
         const corners = points(outline);
         const { x0, x1, z0, z1 } = extent(corners);
-        const count = Math.ceil((x1 - x0) * (z1 - z0) * DENSITY[kind] - random());
+        const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+        const thick = THICK.find(
+            ({ west, east, north, south }) => mx > west && mx < east && mz > north && mz < south,
+        );
+        const density = DENSITY[kind] * (kind === 'wood' ? (thick?.times ?? 1) : 1);
+        const count = Math.ceil((x1 - x0) * (z1 - z0) * density - random());
         return Array.from({ length: Math.max(count, 0) }).flatMap((): Plant[] => {
             const [x, z] = [between(random, x0, x1), between(random, z0, z1)];
             if (!contains(corners, x, z)) return [];

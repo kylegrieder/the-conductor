@@ -18,8 +18,8 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [77334979, 'cottage'],
     // The Jolly Holiday Bakery Café
     [631985983, 'cottage'],
-    // Rancho del Zocalo
-    [210671491, 'mission'],
+    // The old Mineral Hall, on the corner of Rancho del Zocalo
+    [251114444, 'mission'],
     // Flo's V8 Café
     [337560481, 'flos'],
     // Ramone's House of Body Art
@@ -34,6 +34,15 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [178254960, 'backstage'],
     [824031784, 'backstage'],
     [824031782, 'backstage'],
+    // Those of Tiana's Bayou Adventure, Winnie the Pooh and Big Thunder Mountain, with its train shed
+    [361504826, 'backstage'],
+    [178238509, 'backstage'],
+    [122744025, 'backstage'],
+    [107526325, 'backstage'],
+    [49884638, 'backstage'],
+    // Fantasmic's boat shed
+    [485465507, 'backstage'],
+    [753212209, 'backstage'],
     // The Adventureland Bazaar
     [500610785, 'adobe'],
 ]);
@@ -55,7 +64,10 @@ const RIDE_BUILDINGS = [186254388, 186254389, 186254765, 186254767, 1195943999, 
 const HOUSES = [11281957];
 // The River Belle Terrace, whose house fronts are drawn in adventureland.ts.
 const RIVER_BELLE = [136453369];
-[...BACKLOTS, ...RIDE_BUILDINGS, ...HOUSES, ...RIVER_BELLE].forEach((way) =>
+// The Golden Horseshoe, the Stage Door Café, Pioneer Mercantile and Rancho del Zocalo, whose
+// fronts are drawn in frontierland.ts.
+const FRONTIERLAND = [616075967, 616075970, 524871039, 210671491];
+[...BACKLOTS, ...RIDE_BUILDINGS, ...HOUSES, ...RIVER_BELLE, ...FRONTIERLAND].forEach((way) =>
     BUILDING_STYLES.set(way, 'backlot'),
 );
 
@@ -114,10 +126,57 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     194261873, 264724213, 264724214, 187742221, 187742225, 136619540, 107804150, 136619538,
     // The Enchanted Tiki Room, the Tiki Juice Bar and the Tropical Hideaway
     653252856, 108039683, 204092261, 362819705, 660423598, 660423600,
+    // Big Thunder Mountain's rocks and station, and the town of Rainbow Ridge
+    122634163, 122634161, 185252217, 185252218, 185252219, 249164682, 249164683, 115458317,
+    49884643, 266074156, 185249877, 123412144, 123412145, 109502928, 435248339, 435913347,
+    435910963, 435912347, 435910962, 435911119, 435911120, 435910464, 435910463, 435912892,
+    435910466, 435912891, 435910239,
+    // Frontierland's porches, Westward Ho, the shooting gallery and the blockhouses at the gate
+    616075973, 524871041, 203325172, 203325173, 154076064, 107804151, 129583047,
+    // The patio of Rancho del Zocalo
+    1007814689,
+    // The Mark Twain's landing and its two kiosks
+    146430146, 199112085, 199112090,
+    // Lafitte's Tavern, the mill, the treehouse, the fort and the huts of Tom Sawyer Island
+    107526331, 436200008, 506136610, 506136609, 207160981, 207160983, 155297109, 109193409,
+    589707570, 589707571, 589707572, 589707574, 109193437, 109193428, 753194618, 201224392,
+    319647085, 119090429, 201224398, 155391879,
+    // The wreck beside the Rivers of America, the settler's cabin and the tipis
+    156768541, 156768860, 754146230, 753197492, 753197494, 753197495, 753197496, 753197497,
+    753197498, 753197500, 753197501,
+    // The Hungry Bear's lodge, its decks and its upper walk
+    248196061, 618364232, 192753491, 123414042, 173420324, 123406602,
+    // The rocks over Mike Fink's cabin and beside the barn, and the petrified tree
+    511214438, 731218372, 824642218,
+    // Sheds over the railroad's tunnel behind Tiana's Bayou Adventure
+    107403736, 325930772,
 ]);
 
 // Outlines cut back to what is drawn as a plain block, as x, z, x, z.
 export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
+    // The ride building of Tiana's Bayou Adventure, without the hill in front of it
+    [
+        361504826,
+        [
+            [
+                -38.3, -31.2, -38.3, -31.4, -41.1, -31.4, -41.1, -29.4, -42, -28.6, -40.9, -27.4,
+                -40.3, -28, -38.3, -28,
+            ],
+        ],
+    ],
+    // Its hill, open in front for the pool at the foot of the drop
+    [
+        178238511,
+        [
+            [
+                -35.8, -32.5, -35.9, -32.8, -35.2, -33.2, -34.8, -33.7, -34.6, -34.2, -34.1, -34.6,
+                -33.6, -34.8, -33, -35, -32.1, -34.9, -31.9, -34, -30.6, -33.5, -30.1, -33.2, -30.5,
+                -33, -30.3, -32.6, -31.1, -32.2, -31.2, -31.9, -31.6, -31.6, -32.2, -31.5, -32.9,
+                -31.1, -33.7, -31, -34.9, -31.1, -35.4, -30.9, -35.9, -31.6, -38.2, -30.4, -38.2,
+                -31.1, -36.4, -32,
+            ],
+        ],
+    ],
     // The Haunted Mansion's ride building, without its passage under the railroad
     [
         178254960,
@@ -163,14 +222,35 @@ export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
     ],
 ]);
 
-// Bridges with a height of their own, drawn in new-orleans.ts and adventureland.ts.
-export const RAISED_BRIDGES: ReadonlySet<number> = new Set([798262057, 794585390]);
+// Bridges with a height of their own, drawn with their lands.
+export const RAISED_BRIDGES: ReadonlySet<number> = new Set([
+    798262057, 794585390,
+    // The Hungry Bear's zig-zag, and the catwalk under Big Thunder's track
+    797752624, 799275775,
+    // Tom Sawyer Island's suspension bridge, treehouse walk and Castle Rock stair
+    798249863, 119090423, 126153829, 119021056,
+]);
 
-// The Skipper’s Walk and its neighbour, whose planks the map does not mention.
-export const PLANK_BRIDGES: ReadonlySet<number> = new Set([662247065, 798260691]);
+// Bridges over water that are drawn one by one in river-bridges.ts.
+export const TIMBER_BRIDGES: ReadonlySet<number> = new Set([
+    // Frontierland's gate, the Big Thunder Trail and the barrel bridge
+    565669439, 798248304, 798249861, 119090424,
+    // The docks of the rafts and the Mark Twain
+    824070459, 107902669, 395897520,
+]);
 
-// Service alleys that the map shows as open to guests.
-export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([310706962, 358814103, 384305678]);
+// Bridges whose planks the map does not mention.
+export const PLANK_BRIDGES: ReadonlySet<number> = new Set([
+    // The Skipper’s Walk and its neighbour
+    662247065, 798260691,
+    // Tom Sawyer Island, Big Thunder Mountain's queue and the way to Winnie the Pooh
+    798250021, 798251702, 798251704, 798251705, 799242304, 799242305, 795868945,
+]);
+
+// Alleys that the map shows as open to guests, and the closed island's rope bridge and rock stair.
+export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([
+    310706962, 358814103, 384305678, 119090423, 119021056,
+]);
 
 // Bridges for cars at the edge of the resort, which are drawn as streets.
 export const ROAD_BRIDGES: ReadonlySet<number> = new Set([
@@ -185,12 +265,14 @@ export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly 
         [753161663, { kind: 'range', height: 2.8 }],
         // Radiator Cap
         [193659656, { kind: 'cap', height: 1.7 }],
-        // The bluff of Tiana's Bayou Adventure
-        [361504826, { kind: 'bluff', height: 1.7 }],
+        // The hill under the salt dome of Tiana's Bayou Adventure
+        [178238511, { kind: 'bayou', height: 1.05 }],
+        // The rock field of Big Thunder Mountain
+        [196827012, { kind: 'thunder', height: 0.42 }],
         // The hill over the Finding Nemo Submarine Voyage
         [134991863, { kind: 'lagoon', height: 0.45 }],
         // Castle Rock on Tom Sawyer Island
-        [201225819, { kind: 'bluff', height: 0.9 }],
+        [201225819, { kind: 'castlerock', height: 0.64 }],
     ]);
 
 // Scenery that nobody has mapped, placed by eye.
