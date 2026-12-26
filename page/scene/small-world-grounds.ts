@@ -170,8 +170,3 @@ export function smallWorldFootprints(): readonly Flat[] {
         ...SHRUBS.map(([x, z]) => circle(x, z, 0.14)),
     ];
 }
-
-const REPLACED = [SHOP, KIOSK];
-// Mapped blocks that are drawn here, or in another land's module, as what they really are.
-export const drawnAsShop = (outline: Flat): boolean =>
-    REPLACED.some(({ x, z }) => contains(ring(outline), x, z));

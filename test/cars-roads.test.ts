@@ -44,6 +44,7 @@ const scenery = sceneryOf(
     createProps(RESORT, uniforms),
     createBridges(RESORT, uniforms),
 );
+const racing = roadCarBoxes().map(({ road }) => road === RACE || road === SCENIC);
 const DOWN = new Vector3(0, -1, 0);
 const round = ({ x, y, z }: Vector3) => [x, y, z].map((n) => +n.toFixed(2)).join();
 const ROADS = [
@@ -114,15 +115,17 @@ describe("the racers' roads", () => {
     });
 
     it('carry cars built within the room that is kept for them', () => {
-        const wide = roadCarBoxes().filter(({ seat: [across, up, ahead], size: [w, h, l] }) => {
-            const lane = Math.min(...ROAD_CARS.map(({ aside }) => Math.abs(across - aside)));
-            return (
-                lane + w / 2 > CAR.width / 2 + 0.001 ||
-                up + h / 2 > CAR.height ||
-                up - h / 2 < -0.001 ||
-                Math.abs(ahead) + l / 2 > CAR.length / 2 + 0.001
-            );
-        });
+        const wide = roadCarBoxes()
+            .filter((_, i) => racing[i])
+            .filter(({ seat: [across, up, ahead], size: [w, h, l] }) => {
+                const lane = Math.min(...ROAD_CARS.map(({ aside }) => Math.abs(across - aside)));
+                return (
+                    lane + w / 2 > CAR.width / 2 + 0.001 ||
+                    up + h / 2 > CAR.height ||
+                    up - h / 2 < -0.001 ||
+                    Math.abs(ahead) + l / 2 > CAR.length / 2 + 0.001
+                );
+            });
         expect(wide).toEqual([]);
     });
 });
@@ -147,7 +150,7 @@ describe("the racers' cars, as drawn", () => {
             const matrix = new Matrix4();
             trains?.getMatrixAt(trains.count - count + i, matrix);
             return matrix;
-        });
+        }).filter((_, i) => racing[i]);
     };
     const TIMES = [0, 7.3, 19.9, 41, 88.8];
 

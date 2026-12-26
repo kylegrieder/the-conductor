@@ -1,4 +1,5 @@
 import type { ResortMap } from '../map/types';
+import { autopiaFootprints } from './autopia';
 import { nearBeam, onBuenaVista } from './buena-ground';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { CARS_LAND } from './cars-ground';
@@ -21,6 +22,7 @@ import { WATERFRONT } from './waterfront-ways';
 // How far a crown spreads for a tree of size one, by its shape.
 const SPREAD: Readonly<Partial<Record<Plant['kind'], number>>> = { round: 0.62, conifer: 0.32 };
 const NORTH = { west: -43, east: 18, north: -90, south: -50.5 } as const;
+const AUTOPIA = { west: 13.5, east: 31, north: -57, south: -38 } as const;
 const [TRAIN, CAR] = [0.17, 0.08];
 // Trains above this height pass over the trees.
 const TREETOPS = 1.7;
@@ -54,6 +56,7 @@ function solidsOf(map: ResortMap) {
         ...northFootprints(map),
         ...northRoofs(map),
         ...smallWorldFootprints(),
+        ...autopiaFootprints(),
         ...waterfrontFootprints(map),
         ...waterfrontRoofs(),
         ...carsFootprints(map),
@@ -131,7 +134,8 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
             return onGround.some((at) => aside(at, x, z) < SHRUB * size) ? null : plant;
         }
         const spread = SPREAD[kind];
-        if (!spread || (!within(NORTH, x, z) && !onModelled(x, z))) return plant;
+        if (!spread || (![NORTH, AUTOPIA].some((land) => within(land, x, z)) && !onModelled(x, z)))
+            return plant;
         const reach = spread * size;
         const toModels = solids
             .filter(nearTo(x, z, reach + EAVES))

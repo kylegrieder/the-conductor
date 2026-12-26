@@ -15,6 +15,7 @@ import {
 } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
+import { addAutopia } from './autopia';
 import type { Uniforms } from './materials';
 import { BEAM_HEIGHT } from './monorail-line';
 import { points } from './outline';
@@ -399,6 +400,7 @@ export function createTomorrowland(map: ResortMap, uniforms: Uniforms): Mesh {
     const pieces = createPieces();
     const put = pieces.group(0, 0);
     addPeopleMover(put, map);
+    addAutopia(pieces);
     addEntrance(pieces);
     addGrill(put);
     // Raised, so that the PeopleMover's track passes under it.

@@ -1,5 +1,6 @@
 import type { Flat, ResortMap } from '../map/types';
 import { adventurelandFootprints } from './adventureland';
+import { AUTOPIA_PAD, autopiaFootprints } from './autopia';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { mansionFootprint } from './haunted-mansion';
@@ -28,6 +29,7 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...riverRocks(map),
         ...northFootprints(map),
         ...smallWorldFootprints(),
+        ...autopiaFootprints(),
         ...waterfrontFootprints(map),
         ...carsFootprints(map),
         ...buenaFootprints(),
@@ -41,6 +43,7 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
 export const coveredGround = (map: ResortMap): readonly Flat[] => [
     ...landFootprints(map),
     ...raisedFootprints(),
+    AUTOPIA_PAD,
     ...riverRoofs(),
     ...northRoofs(map),
     ...waterfrontRoofs(),

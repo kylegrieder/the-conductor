@@ -61,7 +61,7 @@ const TRIMMED: readonly Trim[] = [
     // The canal and the mall in front of the boat ride, and the bank beside its wall
     { west: 7.2, east: 16.4, north: -62.4, south: -57.2, share: 0.34, woods: 0.4, round: true },
     // Autopia, whose roads run between the trees
-    { west: 13.5, east: 31.5, north: -57, south: -42.5, share: 0.65 },
+    { west: 13.5, east: 31.5, north: -57, south: -38.6, share: 0.7, woods: 0.85 },
     // The court in front of Pirates of the Caribbean, and the rest of New Orleans Square
     { west: -19, east: -15.2, north: -26.4, south: -23.6, share: 0.32 },
     { west: -25.8, east: -19, north: -26.6, south: -20.5, share: 0.45 },
