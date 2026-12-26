@@ -1,6 +1,6 @@
 export type Flat = readonly number[];
 
-export type Landmark = 'matterhorn' | 'space' | 'butte' | 'grizzly' | 'guardians' | 'castle';
+export type Landmark = 'matterhorn' | 'space' | 'butte' | 'grizzly' | 'castle';
 export type BuildingStyle =
     | 'timber'
     | 'canopy'
@@ -29,12 +29,10 @@ export const PROP_KINDS = [
     'xwing',
     'awing',
     'echelon',
-    'quinjet',
     'plane',
     'rocket',
     'boat',
     'observatron',
-    'watertower',
     'greattree',
     'cone',
     'tirestack',

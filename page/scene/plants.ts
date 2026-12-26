@@ -141,6 +141,9 @@ const THICK = [
 ] as const;
 // Where a single tree would stand right in front of something people come to see.
 const VIEWS = [
+    // The umbrellas in front of the test kitchen
+    [10.72, 26.8, 0.6],
+    [13.4, 26.78, 0.8],
     // Mickey's porch, Minnie's, the El CapiTOON's marquee and Roger Rabbit's front
     [-2.4, -70, 0.75],
     [0.1, -70.9, 0.55],

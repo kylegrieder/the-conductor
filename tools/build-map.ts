@@ -57,7 +57,6 @@ const LANDMARKS: Readonly<Record<Landmark, RegExp>> = {
     space: /^Space Mountain$/,
     butte: /^Willy's Butte$/,
     grizzly: /^Grizzly Peak$/,
-    guardians: /^Guardians of the Galaxy: Mission/,
     castle: /^Sleeping Beauty Castle$/,
 };
 
@@ -122,7 +121,6 @@ function findLandmarks(ways: readonly Way[]): ResortMap['landmarks'] {
         space: place('space'),
         butte: place('butte'),
         grizzly: place('grizzly'),
-        guardians: place('guardians'),
         castle: place('castle'),
     };
 }

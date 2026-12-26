@@ -24,7 +24,6 @@ const landmarks = [
     'Matterhorn Bobsleds',
     'Sleeping Beauty Castle',
     'Space Mountain',
-    'Guardians of the Galaxy: Mission Breakout',
     'Grizzly Peak',
     "Willy's Butte",
 ].map((name, i) => way(900 + i, { building: 'yes', name }, square(-40 + i * 5, -60, 3)));

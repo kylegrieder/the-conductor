@@ -6,6 +6,7 @@ import { railsOf, waysOf } from './bridges';
 import { POST, postSpots } from './building-mesh';
 import { onCarsLand } from './cars-ground';
 import { filedBoxes } from './filed-boxes';
+import { onHollywood } from './hollywood-ground';
 import { contains, extent, points, ring, segments, type Ring } from './outline';
 import { isPierSiding } from './pier-coaster';
 import { raisedAt } from './raised-ways';
@@ -14,7 +15,7 @@ import { onWaterfront } from './waterfront-ways';
 type Spot = readonly [x: number, z: number];
 type Edge = readonly [from: Vector2, to: Vector2];
 const onCheckedGround = (x: number, z: number): boolean =>
-    onWaterfront(x, z) || onCarsLand(x, z) || onBuenaVista(x, z);
+    onWaterfront(x, z) || onCarsLand(x, z) || onBuenaVista(x, z) || onHollywood(x, z);
 
 interface Wall {
     readonly edges: readonly Edge[];

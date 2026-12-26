@@ -7,6 +7,7 @@ import { buildingMesh, roofUnits } from './building-mesh';
 import { createCarsLand } from './cars-land';
 import { createCastle } from './castle';
 import { createFantasyland } from './fantasyland';
+import { createHollywood } from './hollywood-land';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { createMainStreet } from './main-street';
@@ -44,5 +45,6 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createWaterfront(map, uniforms),
         createCarsLand(uniforms),
         createBuenaVista(uniforms),
+        createHollywood(uniforms),
     );
 }

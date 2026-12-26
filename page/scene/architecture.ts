@@ -138,24 +138,13 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         'flat',
         { largest: 60 },
     ),
-    // Streamlined movie palaces and studio fronts.
-    hollywood: kit(
-        ['#f3e3c5', '#e9bd9b', '#c9d8c9', '#edd0cf'],
-        ['#bdb5a5', '#a89f90'],
-        '#c5503f',
-        WALL.deco,
-        'flat',
-        { fronts: { width: 1.3, parapet: 0.36 }, largest: 60 },
-    ),
-    // A reclaimed Stark factory: brick, steel and glass.
-    avengers: kit(
-        ['#a75b45', '#8f989f', '#b06a50', '#76828b'],
-        ['#68727a', '#555f68'],
-        '#d8392b',
-        WALL.brick,
-        'flat',
-        { largest: 60 },
-    ),
+    // The sheds behind the scenes, because everything guests see here is modelled by hand.
+    hollywood: kit(['#d9cbb0', '#cdbd9f'], ['#c9c6bc', '#b9b6ae'], '#b7a88c', WALL.ribs, 'flat', {
+        largest: 60,
+    }),
+    avengers: kit(['#c4c1b8', '#b4b6b4'], ['#aeb2b2', '#9fa4a6'], '#989c9c', WALL.ribs, 'flat', {
+        largest: 60,
+    }),
     // Route 66 roadside stops in faded desert paint.
     cars: kit(
         ['#ecd3a6', '#dc8c58', '#93cbc0', '#f0e7d2', '#d8705a'],

@@ -3,7 +3,7 @@ import { addTimber } from './timber';
 
 type Stroke = readonly [x0: number, y0: number, x1: number, y1: number];
 
-// Plain strokes on a square of one by one, only for the letters that the entrance needs.
+// Plain strokes on a square of one by one, only for the letters that the signs need.
 const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
     A: [
         [0, 0, 0.5, 1],
@@ -33,6 +33,11 @@ const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
         [0, 0, 0, 1],
         [0, 1, 1, 1],
         [0, 0.52, 0.8, 0.52],
+    ],
+    H: [
+        [0, 0, 0, 1],
+        [1, 0, 1, 1],
+        [0, 0.5, 1, 0.5],
     ],
     I: [[0.5, 0, 0.5, 1]],
     L: [
@@ -69,6 +74,17 @@ const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
     V: [
         [0, 1, 0.5, 0],
         [0.5, 0, 1, 1],
+    ],
+    W: [
+        [0, 1, 0.25, 0],
+        [0.25, 0, 0.5, 0.7],
+        [0.5, 0.7, 0.75, 0],
+        [0.75, 0, 1, 1],
+    ],
+    Y: [
+        [0, 1, 0.5, 0.5],
+        [1, 1, 0.5, 0.5],
+        [0.5, 0.5, 0.5, 0],
     ],
 };
 

@@ -1,9 +1,10 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Vector2 } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { placed } from './outline';
 import type { Pieces, Put } from './pieces';
+import { toEdge } from './plain-walls';
 import { climb, HUNGRY_BEAR_BRIDGE } from './raised-ways';
 import { rockStack } from './rock-shapes';
 import { slopes, wedge } from './shapes';
@@ -155,6 +156,14 @@ export function hungryBearDeck(): Line {
     });
 }
 
+const toLine = (line: Line, x: number, z: number): number =>
+    Math.min(
+        ...line.slice(1).map((to, i) => {
+            const from = line[i] ?? to;
+            return toEdge(x, z, [new Vector2(from[0], from[2]), new Vector2(to[0], to[2])]);
+        }),
+    );
+
 function addEntryBridge(put: Put): void {
     const deck = hungryBearDeck();
     const { width } = HUNGRY_BEAR_BRIDGE;
@@ -163,7 +172,10 @@ function addEntryBridge(put: Put): void {
     addPlanks(put, PLANK, [...deck, [x - 0.015, y, z - 0.17]], width, 0.035);
     addBents(put, deck, { colour: POST, width: width * 0.86, gap: 0.4, thick: 0.03 });
     for (const side of [-1, 1]) {
-        const edge = beside(deck, (side * width) / 2);
+        // Inside a sharp elbow the rail would otherwise fold back across the deck
+        const edge = beside(deck, (side * width) / 2).filter(
+            ([x, , z]) => toLine(deck, x, z) > width / 2 - 0.01,
+        );
         addFence(put, edge, { colour: SAGE, height: 0.12, bars: 3, gap: 0.12, thick: 0.012 });
     }
     // Two log posts with the restaurant's board between them

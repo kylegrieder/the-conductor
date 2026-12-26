@@ -2,6 +2,7 @@ import { CanvasTexture, Color, SRGBColorSpace, type Texture } from 'three';
 
 import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { paintBuenaStreet, paintEsplanade } from './buena-paving';
+import { paintHollywood } from './hollywood-paving';
 import { PAINTED } from './materials';
 import { extent, points } from './outline';
 import { between, type Random } from './random';
@@ -152,6 +153,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         paintRoute66(brush);
         paintEsplanade(brush);
         paintBuenaStreet(brush);
+        paintHollywood(brush);
         map.green.forEach(({ kind, outline }, i) => {
             const dry =
                 kind === 'scrub' && zones.zoneAt(outline[0] ?? 0, outline[1] ?? 0) === 'cars';

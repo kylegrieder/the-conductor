@@ -103,7 +103,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Grizzly River Run
     'b1d285a7-2444-4a7c-b7bb-d2d4d6428a85': { way: 278776873 },
     // Guardians of the Galaxy
-    'b7678dab-5544-48d5-8fdc-c1a0127cfbcd': { way: 313039853 },
+    'b7678dab-5544-48d5-8fdc-c1a0127cfbcd': { at: [19.95, 28.5] },
     // Radiator Springs Racers
     'c60c768b-3461-465c-8f4f-b44b087506fc': { at: [2.55, 43.35] },
     // Jumpin' Jellyfish

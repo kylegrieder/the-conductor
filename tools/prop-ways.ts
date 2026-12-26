@@ -19,8 +19,6 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     [1469383332, { kind: 'awing', turn: 2.21 }],
     // First Order TIE Echelon
     [700981542, { kind: 'echelon', turn: 0.3 }],
-    // Quinjet above Avengers Campus
-    [983358329, { kind: 'quinjet', turn: -2.4 }],
     // Plane at Grizzly Peak Airfield
     [132789411, { kind: 'plane', turn: 1.07 }],
     // Pizza Planet's rocket
@@ -37,8 +35,6 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     [168833464, { kind: 'autopia', turn: 0, base: 0 }],
     // Tomorrowland's railroad stop
     [107403768, { kind: 'trainstop', turn: -0.28, base: 0 }],
-    // Water tower in Hollywood Land
-    [108865247, { kind: 'watertower', turn: 0 }],
     // Adventureland Treehouse
     [128480616, { kind: 'greattree', turn: Math.PI }],
     // The five Cozy Cones

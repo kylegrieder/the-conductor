@@ -2,7 +2,7 @@ import { CatmullRomCurve3, Vector3, type Vector3Tuple } from 'three';
 
 type Spot = readonly [x: number, z: number];
 
-// The Red Car Trolley's single track: down the street, round the circle and out to the boulevard.
+// The Red Car Trolley's track: down the street, round the circle and along the boulevard.
 const STOPS: readonly Spot[] = [
     [-1.62, 5.8],
     [-1.13, 6.34],
@@ -32,25 +32,48 @@ const STOPS: readonly Spot[] = [
     [-1.4, 17.79],
     [-0.97, 17.57],
     [-0.65, 17.24],
-    [-0.38, 16.84],
-    [-0.12, 16.45],
-    [0.2, 16.21],
-    [0.62, 16.13],
+    [-0.36, 16.88],
+    [-0.04, 16.54],
+    [0.32, 16.3],
+    [0.8, 16.15],
     [1.6, 16.12],
     [4, 16.12],
     [7.1, 16.12],
+    [9.3, 16.1],
+    [10.4, 15.94],
+    [12.4, 15.9],
+    [14.4, 15.92],
+    [15.46, 16],
+    [16.12, 16.11],
+    [16.64, 16.38],
+    [17.08, 16.82],
+    [17.35, 17.34],
+    [17.46, 18],
+    [17.46, 19.4],
+    [17.46, 21.7],
+];
+// The second track of the boulevard's passing place, where no car runs now.
+const PASSING: readonly Spot[] = [
+    [9.3, 16.1],
+    [10.4, 16.28],
+    [12.4, 16.32],
+    [14.2, 16.28],
+    [15.46, 16],
 ];
 
 export const TROLLEY = { length: 1.2, width: 0.3, height: 0.44 } as const;
 export const WIRE_HEIGHT = 0.63;
 export const RAIL_GAUGE = 0.14;
 
-export const TROLLEY_CURVE = new CatmullRomCurve3(
-    STOPS.map(([x, z]) => new Vector3(x, 0, z)),
-    false,
-    'centripetal',
-);
-TROLLEY_CURVE.arcLengthDivisions = 1000;
+const curveOf = (spots: readonly Spot[]) =>
+    new CatmullRomCurve3(
+        spots.map(([x, z]) => new Vector3(x, 0, z)),
+        false,
+        'centripetal',
+    );
+export const PASSING_TRACK = curveOf(PASSING);
+export const TROLLEY_CURVE = curveOf(STOPS);
+TROLLEY_CURVE.arcLengthDivisions = 1700;
 export const TROLLEY_LENGTH = TROLLEY_CURVE.getLength();
 
 // How far apart the two cars keep, which run to and fro together on the one track.
@@ -58,7 +81,7 @@ const APART = 10.5;
 const BUFFER = TROLLEY.length / 2 + 0.05;
 // The shares of a round trip spent waiting at each end.
 const WAIT = 0.06;
-export const ROUND_TRIP = 150;
+export const ROUND_TRIP = 330;
 
 const ease = (share: number) => share * share * (3 - 2 * share);
 

@@ -50,8 +50,19 @@ const PALMS: readonly StreetTree[] = [
     [3.75, 15.6],
 ].map(([x = 0, z = 0]) => ({ kind: 'palm', x, z, size: 0.8 }));
 
+// Fan palms along both pavements of Hollywood Boulevard, where the aerial photographs show them.
+const BOULEVARD: readonly StreetTree[] = [
+    [13.24, 15.52],
+    [14.76, 15.52],
+    [15.9, 15.5],
+    [9.53, 16.7],
+    [10.6, 16.7],
+    [14.15, 16.7],
+    [15.64, 16.7],
+].map(([x = 0, z = 0]) => ({ kind: 'palm', x, z, size: 0.85 }));
+
 // Trees that photographs show but the map leaves out.
-export const STREET_TREES: readonly StreetTree[] = [...ISLAND, ...PAIRS, ...PALMS];
+export const STREET_TREES: readonly StreetTree[] = [...ISLAND, ...PAIRS, ...PALMS, ...BOULEVARD];
 
 // Whether one of them already grows where the map has a tree.
 export const takenByStreetTree = (x: number, z: number): boolean =>

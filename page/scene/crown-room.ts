@@ -4,6 +4,8 @@ import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { CARS_LAND } from './cars-ground';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
+import { onHollywood } from './hollywood-ground';
+import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
 import { monorailCurve } from './monorail-line';
 import { northFootprints, northRoofs } from './north-lands';
 import { contains, edgeDistance, extent, points } from './outline';
@@ -38,9 +40,11 @@ interface Land {
 const within = ({ west, east, north, south }: Land, x: number, z: number) =>
     x > west && x < east && z > north && z < south;
 
+const onLine = (x: number, z: number) => onBuenaVista(x, z) || onHollywood(x, z);
 // Palms are checked here as well as trees.
 const onModelled = (x: number, z: number) =>
-    within(WATERFRONT, x, z) || within(CARS_LAND, x, z) || onBuenaVista(x, z) || nearBeam(x, z);
+    within(WATERFRONT, x, z) || within(CARS_LAND, x, z) || onLine(x, z) || nearBeam(x, z);
+const underBeam = (x: number, z: number) => nearBeam(x, z) || onHollywood(x, z);
 const inside = (land: Land) => (x: number, z: number) => within(land, x, z);
 
 function solidsOf(map: ResortMap) {
@@ -54,6 +58,8 @@ function solidsOf(map: ResortMap) {
         ...carsRoofs(),
         ...buenaFootprints(),
         ...buenaRoofs(),
+        ...hollywoodFootprints(),
+        ...hollywoodRoofs(),
         ...decks,
     ].map((outline) => {
         const corners = points(outline);
@@ -76,8 +82,8 @@ function trainsOf(map: ResortMap): readonly Train[] {
             .map((line) => ({ curve: gadgetCurve(line), half: CAR, here: inside(NORTH) })),
         { curve: pier, half: TRAIN, here: inside(WATERFRONT) },
         { curve: sky, half: CAR, here: inside(WATERFRONT) },
-        { curve: monorailCurve(map), half: TRAIN, here: nearBeam },
-        { curve: TROLLEY_CURVE, half: TRAIN, here: onBuenaVista },
+        { curve: monorailCurve(map), half: TRAIN, here: underBeam },
+        { curve: TROLLEY_CURVE, half: TRAIN, here: onLine },
     ].flatMap(({ curve, half, here }) =>
         curve
             .getSpacedPoints(Math.ceil(curve.getLength() / 0.1))
@@ -113,7 +119,7 @@ function palmFits(
 export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     const [solids, trains] = [solidsOf(map), trainsOf(map)];
     const low = trains.filter(({ y }) => y < TREETOPS);
-    const onGround = trains.filter(({ y, x, z }) => y < 0.1 && onBuenaVista(x, z));
+    const onGround = trains.filter(({ y, x, z }) => y < 0.1 && onLine(x, z));
     return (plant) => {
         const { x, z, size, kind } = plant;
         if (kind === 'palm') {

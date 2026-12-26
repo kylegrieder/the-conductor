@@ -3,6 +3,7 @@ import { adventurelandFootprints } from './adventureland';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { mansionFootprint } from './haunted-mansion';
+import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
 import { amongGuests, monorailPosts } from './monorail-line';
 import { newOrleansFootprints } from './new-orleans';
 import { northFootprints, northRoofs } from './north-lands';
@@ -28,6 +29,7 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...waterfrontFootprints(map),
         ...carsFootprints(map),
         ...buenaFootprints(),
+        ...hollywoodFootprints(),
         ...beamFootprints(map),
         ...map.props.filter(({ kind }) => kind === 'mansion').map(mansionFootprint),
     ];
@@ -42,4 +44,5 @@ export const coveredGround = (map: ResortMap): readonly Flat[] => [
     ...waterfrontRoofs(),
     ...carsRoofs(),
     ...buenaRoofs(),
+    ...hollywoodRoofs(),
 ];
