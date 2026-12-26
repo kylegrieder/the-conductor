@@ -123,6 +123,8 @@ const PACKED = { type: UnsignedInt101111Type, format: RGBFormat } as const;
 export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     // Only the last pass is drawn on the canvas itself, and it is flat.
     const gl = new WebGLRenderer({ canvas, powerPreference: 'high-performance', depth: false });
+    const context = gl.getContext();
+    if (!(context instanceof WebGL2RenderingContext)) throw new Error('This browser lacks WebGL 2');
     // The last pass turns linear light into screen colour itself.
     gl.outputColorSpace = LinearSRGBColorSpace;
     // Three.js only logs a shader that fails, which would leave parts of the park black.
@@ -153,10 +155,24 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     let glowing = true;
     let softening = false;
 
+    // Phones copy a target's pixels to and from slow memory unless told that nobody needs them.
+    const forget = (...attachments: number[]) =>
+        context.invalidateFramebuffer(context.DRAW_FRAMEBUFFER, attachments);
+
+    // Draws a scene whose depth, and whose separate samples, are of no use once it is finished.
+    function drawScene(scene: Scene, camera: Camera, target: WebGLRenderTarget): void {
+        gl.setRenderTarget(target);
+        gl.render(scene, camera);
+        const { COLOR_ATTACHMENT0, DEPTH_ATTACHMENT } = context;
+        if (target.samples > 0) forget(COLOR_ATTACHMENT0, DEPTH_ATTACHMENT);
+        else forget(DEPTH_ATTACHMENT);
+    }
+
     // Paints over every pixel, so wiping them first would only waste time.
     function draw(material: ShaderMaterial, target: WebGLRenderTarget | null): void {
         quad.material = material;
         gl.setRenderTarget(target);
+        if (target) forget(context.COLOR_ATTACHMENT0);
         gl.autoClear = false;
         gl.render(screen, flat);
         gl.autoClear = true;
@@ -184,9 +200,8 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         passes.finishing.staged.value = actor !== undefined;
         passes.finishing.stage.value = actor ? stage.texture : null;
         if (!actor) return;
-        gl.setRenderTarget(stage);
         gl.setClearAlpha(0);
-        gl.render(actor.scene, actor.camera);
+        drawScene(actor.scene, actor.camera, stage);
         gl.setClearAlpha(1);
     }
 
@@ -231,8 +246,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             const { scene, camera, exposure, night, time, film } = picture;
             gl.info.reset();
             drawStage(picture);
-            gl.setRenderTarget(light);
-            gl.render(scene, camera);
+            drawScene(scene, camera, light);
             if (glowing) spread(night);
             passes.finishing.source.value = light.texture;
             passes.finishing.glow.value = glowing ? glow.texture : null;
