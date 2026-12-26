@@ -70,7 +70,8 @@ export function streetLamps(map: ResortMap): readonly Post[] {
                     const at = a.clone().addScaledVector(ahead, left);
                     const [x, z] = [at.x - ahead.y * side, at.y + ahead.x * side];
                     const turn = Math.atan2(ahead.x, ahead.y);
-                    found.push({ x, z, turn, reach: 0.3, base: rise(at.x, at.y) });
+                    const base = rise(at.x, at.y);
+                    if (base >= 0) found.push({ x, z, turn, reach: 0.3, base });
                 }
                 left -= length;
                 return found;

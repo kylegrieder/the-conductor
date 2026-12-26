@@ -14,8 +14,13 @@ import { onWaterfront } from './waterfront-ways';
 
 type Spot = readonly [x: number, z: number];
 type Edge = readonly [from: Vector2, to: Vector2];
+const onDowntown = (x: number, z: number): boolean => x > -54 && x < -14 && z > -8 && z < 6;
 const onCheckedGround = (x: number, z: number): boolean =>
-    onWaterfront(x, z) || onCarsLand(x, z) || onBuenaVista(x, z) || onHollywood(x, z);
+    onDowntown(x, z) ||
+    onWaterfront(x, z) ||
+    onCarsLand(x, z) ||
+    onBuenaVista(x, z) ||
+    onHollywood(x, z);
 
 interface Wall {
     readonly edges: readonly Edge[];

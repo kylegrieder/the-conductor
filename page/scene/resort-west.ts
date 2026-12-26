@@ -2,6 +2,8 @@ import { Color, Group, type Object3D } from 'three';
 
 import type { Flat } from '../map/types';
 import { addDisneylandHotel, disneylandHotelFootprints } from './disneyland-hotel';
+import { addDowntownDisney, downtownDisneyFootprints } from './downtown-disney';
+import { addEasternGateway, easternGatewayFootprints } from './eastern-gateway';
 import { createPieces, type Pieces } from './pieces';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
@@ -11,7 +13,6 @@ import {
     parkedShape,
     parkingFootprints,
 } from './parking-structures';
-import { addShopsWest, shopsWestFootprints } from './shops-west';
 import { addTramStations, stationFootprints } from './tram-stations';
 import { addPixarPlaceHotel, pixarPlaceFootprints } from './pixar-place-hotel';
 
@@ -20,7 +21,8 @@ export function addResortWest(pieces: Pieces): void {
     addPixarPlaceHotel(pieces);
     addParkingStructures(pieces);
     addTramStations(pieces);
-    addShopsWest(pieces);
+    addEasternGateway(pieces);
+    addDowntownDisney(pieces);
 }
 
 // The hotels and parking structures west of the parks, as one mesh with their parked cars.
@@ -43,5 +45,6 @@ export const resortWestFootprints = (): readonly Flat[] => [
     ...pixarPlaceFootprints(),
     ...parkingFootprints(),
     ...stationFootprints(),
-    ...shopsWestFootprints(),
+    ...easternGatewayFootprints(),
+    ...downtownDisneyFootprints(),
 ];

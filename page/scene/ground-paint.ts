@@ -2,6 +2,7 @@ import { CanvasTexture, Color, SRGBColorSpace, type Texture } from 'three';
 
 import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { paintBuenaStreet, paintEsplanade } from './buena-paving';
+import { paintDowntown } from './downtown-paving';
 import { paintHollywood, paintOverLawns } from './hollywood-paving';
 import { PAINTED } from './materials';
 import { contains, extent, points, ring } from './outline';
@@ -156,6 +157,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             stroke(brush, plaza, 0.12, paving(plaza));
         }
         paintRoute66(brush);
+        paintDowntown(brush);
         paintEsplanade(brush);
         paintBuenaStreet(brush);
         paintHollywood(brush);
