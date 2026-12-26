@@ -17,7 +17,7 @@ import type { Uniforms } from './materials';
 import { landFootprints } from './land-footprints';
 import { contains, extent, points, ring, segments, triangles, type Ring } from './outline';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
-import { OVAL_WALK, RAISED_AT, bridgeWidth, keepsToEnds } from './raised-ways';
+import { EXTRA_WALKS, OVAL_WALK, RAISED_AT, bridgeWidth, keepsToEnds } from './raised-ways';
 import { between, pick, type Random } from './random';
 import { createZones, type Zones } from './zones';
 
@@ -159,10 +159,13 @@ function stretches(map: ResortMap): readonly Stretch[] {
     const oval = OVAL_WALK.map(([from, to]) =>
         pathStretch(new Vector2(...from), new Vector2(...to), lands, OVAL_LINE),
     );
+    const extra = EXTRA_WALKS.flatMap(({ line, width }) =>
+        segments(line.flat()).map(([from, to]) => pathStretch(from, to, lands, width)),
+    );
     const plazas = map.plazas
         .flatMap((outline) => triangles(ring(outline)))
         .map((corners) => plazaStretch(corners, lands));
-    return [...paths, ...oval, ...plazas];
+    return [...paths, ...oval, ...extra, ...plazas];
 }
 
 function firstAbove(sorted: readonly number[], value: number): number {

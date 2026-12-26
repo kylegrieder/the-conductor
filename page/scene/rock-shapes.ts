@@ -8,6 +8,8 @@ export interface RockPaint {
     readonly ledge: string;
     // Overhangs and cracks.
     readonly shade: string;
+    // The colours that run down the sides in stripes, for rock with an upright grain.
+    readonly streaks?: readonly string[];
 }
 
 interface Layer {
@@ -64,10 +66,16 @@ function carved(
     const geometry = new BufferGeometry().setFromPoints(faces);
     geometry.computeVertexNormals();
     const [side, ledge, shade] = [paint.side, paint.ledge, paint.shade].map((c) => new Color(c));
+    const streaks = paint.streaks?.map((c) => new Color(c)) ?? [];
+    const sides = rings[0]?.length ?? 1;
+    const grain = (face: number) =>
+        streaks[Math.floor(noise(seed, face % sides) * streaks.length)] ?? side;
     const normal = geometry.getAttribute('normal');
     const colours = Array.from({ length: normal.count }, (_, i) => {
         const up = normal.getY(i);
-        const base = (up > 0.45 ? ledge : up < -0.12 ? shade : side) ?? new Color(paint.side);
+        const base =
+            (up > 0.45 ? ledge : up < -0.12 ? shade : grain(Math.floor(i / 6))) ??
+            new Color(paint.side);
         const { r, g, b } = base
             .clone()
             .multiplyScalar(0.94 + 0.1 * noise(seed, Math.floor(i / 6)));

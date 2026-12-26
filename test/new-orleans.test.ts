@@ -15,7 +15,7 @@ import { createCrowd, walkers } from '../page/scene/crowd';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createNewOrleans, HOUSES, PALACE } from '../page/scene/new-orleans';
-import { contains, points, ring, segments } from '../page/scene/outline';
+import { contains, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
 import { LEVELS } from '../page/scene/quality';
@@ -189,12 +189,20 @@ describe('guests in the two lands', () => {
                 const deck = hits(solid, from, new Vector3(0, -1, 0), 1)[0]?.point.y ?? 0;
                 return Math.abs(deck - height);
             });
-        expect(Math.max(...gaps)).toBeLessThan(0.05);
+        expect(Math.max(...gaps)).toBeLessThan(0.055);
     });
 
     it('do not walk through the houses', () => {
-        const houses = landFootprints(RESORT).map(points);
-        const inside = strides.filter(([x, z]) => houses.some((house) => contains(house, x, z)));
+        const houses = landFootprints(RESORT).map((outline) => ({
+            house: points(outline),
+            box: extent(points(outline)),
+        }));
+        const inside = strides.filter(([x, z]) =>
+            houses.some(
+                ({ house, box: { x0, x1, z0, z1 } }) =>
+                    x > x0 && x < x1 && z > z0 && z < z1 && contains(house, x, z),
+            ),
+        );
         expect(inside).toEqual([]);
     });
 

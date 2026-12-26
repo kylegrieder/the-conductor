@@ -116,7 +116,7 @@ function addBuilding(list: TriangleList, building: Building, land: Kit, random: 
     const pattern = size > SMALLEST_WITH_WINDOWS ? kit.pattern : WALL.bare;
     const walls = { height, colour, seed: Math.floor(random() * 50), pattern };
     const rambling = !hasSlopedRoof(corners);
-    const roofed = rambling && kit.roof !== 'flat' && kit.roof !== 'dome';
+    const roofed = rambling && kit.roof !== 'flat';
     if (kit.fronts && size > SMALLEST_WITH_WINDOWS) {
         addFronts(list, corners, walls, kit, roofed, random);
     } else addWalls(list, corners, walls);

@@ -85,8 +85,15 @@ describe('the resort', () => {
     });
 
     it('has the ships of Galaxy’s Edge, with no building in their place', () => {
-        const ships = RESORT.props.filter(({ kind }) => ['falcon', 'xwing', 'tie'].includes(kind));
-        expect(ships.map(({ kind }) => kind).sort()).toEqual(['falcon', 'tie', 'xwing', 'xwing']);
+        const ships = RESORT.props.filter(({ kind }) =>
+            ['falcon', 'xwing', 'awing', 'echelon'].includes(kind),
+        );
+        expect(ships.map(({ kind }) => kind).sort()).toEqual([
+            'awing',
+            'echelon',
+            'falcon',
+            'xwing',
+        ]);
         const covered = ships.filter(({ x, z }) =>
             RESORT.buildings.some(({ outline }) => contains(ring(outline), x, z)),
         );

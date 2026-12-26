@@ -206,6 +206,7 @@ function findGroupedBuildings(
     const drawn = new Set(ways.filter((way) => isBuilding(way) && way.closed).map(({ id }) => id));
     return elements.flatMap(({ type, id, tags, members }) => {
         if (type !== 'relation' || !tags?.building || tags.type !== 'multipolygon') return [];
+        if (HIDDEN_WAYS.has(id)) return [];
         const undrawn = members?.filter(({ ref }) => ref === undefined || !drawn.has(ref));
         const outers = rings(undrawn, 'outer').filter(inResort);
         const footprint = outers.reduce((sum, outer) => sum + area(outer), 0);

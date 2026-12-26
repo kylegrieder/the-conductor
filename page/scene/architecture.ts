@@ -21,7 +21,7 @@ export const WALL = {
     brick: 13,
 } as const;
 
-export type Roof = 'flat' | 'hip' | 'gable' | 'dome' | 'pagoda';
+export type Roof = 'flat' | 'hip' | 'gable' | 'pagoda';
 
 export interface Kit {
     readonly walls: Palette;
@@ -106,10 +106,10 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     // Sun-bleached domes with rusted metal and few openings.
     galaxy: kit(
         ['#bda384', '#a98f70', '#ccb492'],
-        ['#93866f', '#7d8b85', '#a8927a'],
+        ['#c4bcab', '#b5ac9a', '#cdc6b6'],
         '#5c7f7c',
         WALL.outpost,
-        'dome',
+        'flat',
     ),
     // A Bavarian village: plaster, dark beams and steep coloured roofs.
     fantasy: kit(
@@ -223,7 +223,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
 };
 
 const STONE: Palette = ['#a08e78', '#94836e', '#ab9a82'];
-const { toon, cars, tomorrow } = KITS;
+const { cars, tomorrow } = KITS;
 
 // Buildings people know on sight, which their land's own mix of colours would get wrong.
 const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
@@ -240,9 +240,6 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.grid,
         largest: Infinity,
     },
-    mickeys: { ...toon, walls: ['#f8dc82'], roofs: ['#d63a2f'], largest: 60 },
-    minnies: { ...toon, walls: ['#f6b3cf'], roofs: ['#a56fc0'] },
-    goofys: { ...toon, walls: ['#8fd0a0'], roofs: ['#e88a2c'] },
     // The building that Space Mountain shares with the Magic Eye Theater.
     spaceport: {
         ...tomorrow,
@@ -283,6 +280,15 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.bare,
         largest: 0,
         tallest: 0.66,
+    },
+    // The flat-roofed halls behind the house fronts of Mickey's Toontown.
+    toonstage: {
+        ...KITS.plain,
+        walls: ['#ead9b8'],
+        roofs: ['#dcdad3'],
+        pattern: WALL.bare,
+        largest: Infinity,
+        tallest: 0.72,
     },
     // Big ride buildings that guests are not meant to notice.
     backstage: {

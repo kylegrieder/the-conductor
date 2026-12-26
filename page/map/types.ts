@@ -9,9 +9,6 @@ export type BuildingStyle =
     | 'plain'
     | 'stone'
     | 'offices'
-    | 'mickeys'
-    | 'minnies'
-    | 'goofys'
     | 'smallworld'
     | 'flos'
     | 'ramones'
@@ -22,6 +19,7 @@ export type BuildingStyle =
     | 'cottage'
     | 'spaceport'
     | 'backstage'
+    | 'toonstage'
     | 'adobe';
 export type MesaKind = 'range' | 'cap' | 'lagoon' | 'thunder' | 'bayou' | 'castlerock';
 export interface Mesa {
@@ -32,7 +30,8 @@ export interface Mesa {
 export const PROP_KINDS = [
     'falcon',
     'xwing',
-    'tie',
+    'awing',
+    'echelon',
     'quinjet',
     'plane',
     'rocket',
@@ -49,7 +48,6 @@ export const PROP_KINDS = [
     'rotunda',
     'zephyr',
     'swings',
-    'spire',
     'station',
     'mansion',
     'carrousel',

@@ -2,12 +2,18 @@ import type { BuildingStyle, Flat, MesaKind, ResortMap } from '../page/map/types
 
 // Buildings with a look of their own, by OpenStreetMap way.
 export const BUILDING_STYLES = new Map<number, BuildingStyle>([
-    // Mickey's House
-    [186539115, 'mickeys'],
-    // Minnie's House
-    [49884532, 'minnies'],
-    // Goofy's House
-    [188307537, 'goofys'],
+    // Roger Rabbit's Car Toon Spin and Runaway Railway, behind their fronts
+    [133337113, 'toonstage'],
+    [987163640, 'toonstage'],
+    // Sheds and roofs behind Mickey's Toontown
+    [118694623, 'backstage'],
+    [169803043, 'backstage'],
+    [328670709, 'backstage'],
+    [170560406, 'backstage'],
+    [1082430144, 'backstage'],
+    [1082430145, 'backstage'],
+    [516271212, 'backstage'],
+    [1038939059, 'backstage'],
     // "it's a small world"
     [499783300, 'smallworld'],
     // The Fantasyland Theatre's tent, and the two stars on it
@@ -43,6 +49,10 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     // Fantasmic's boat shed
     [485465507, 'backstage'],
     [753212209, 'backstage'],
+    // The ride buildings of the Millennium Falcon and Rise of the Resistance
+    [515673763, 'backstage'],
+    [607524502, 'backstage'],
+    [617512966, 'backstage'],
     // The Adventureland Bazaar
     [500610785, 'adobe'],
 ]);
@@ -152,14 +162,32 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     593846477,
     // The boulders that the railroad crosses beside the Big Thunder Trail, drawn in north-bank.ts
     753214925,
+    // The rock that Chip 'n' Dale's coaster runs through
+    386586950,
     // The kerb of rock across the path into Bayou Country
     361502506,
     // Sheds over the railroad's tunnel behind Tiana's Bayou Adventure
     107403736, 325930772,
+    // The Millennium Falcon's control tower and hangar, drawn in falcon-berth.ts
+    991483090, 991488084, 991488085,
+    // The domes, covered walks and stalls of Black Spire Outpost
+    583817952, 589108568, 675355270, 675584609, 675685650, 700981538, 700981541, 675370511,
+    736697289, 736697292, 675354664, 1105425781, 675354663, 705316172, 706587447, 694322088,
+    675685391, 617512967, 675355267,
+    // The gun turret and rocks round the queue of Rise of the Resistance
+    704176364, 607524503, 700782181, 700782182, 700782183,
+    // The houses of Mickey, Minnie and Goofy, and parts of Donald's boat
+    186539115, 185253879, 49884532, 188307537, 152963094, 153146832, 587354380, 603527585, 15635319,
+    // The depot of Mickey's Toontown, its coaster's station, and the front of the El CapiTOON
+    421940771, 107280551, 14558732, 186354935, 186354939,
+    // Its food hall, drawn in toontown-theater.ts
+    161308590, 133337114, 133337115,
 ]);
 
 // Outlines cut back to what is drawn as a plain block, as x, z, x, z.
 export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
+    // The workshop inside the loop of Chip 'n' Dale's coaster, clear of its track
+    [112306054, [[-3.3, -65.6, -3.3, -65.78, -2.45, -65.78, -2.6, -65.3]]],
     // The ride building of Tiana's Bayou Adventure, without the hill in front of it
     [
         361504826,
@@ -203,6 +231,17 @@ export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
                 -24.6, -11, -25.4, -11, -25.5, -11.6, -26.2, -11.6, -26.2, -11, -26.6, -11, -26.6,
                 -4.8, -18, -4.8, -18, -11.1, -19.2, -11.1, -19.2, -12.1, -17.4, -15.1, -17.3, -17.9,
                 -16.6, -19.4, -16.5, -19.3,
+            ],
+        ],
+    ],
+    // The ride building of Rise of the Resistance, without the rocks round its queue
+    [
+        607524502,
+        [
+            [
+                -41, -61.5, -39.2, -58.5, -38.5, -57.1, -35.7, -58.5, -35.1, -58.7, -33.7, -58.1,
+                -32.8, -58.6, -32.3, -58.6, -29.6, -60.1, -28.7, -60.7, -28.7, -61, -26.8, -62.2,
+                -26.7, -62.6, -27.1, -63.1, -27.4, -62.9, -30.3, -67.8,
             ],
         ],
     ],
@@ -256,6 +295,8 @@ export const PLANK_BRIDGES: ReadonlySet<number> = new Set([
 // Alleys that the map shows as open to guests, and the closed island's rope bridge and rock stair.
 export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([
     310706962, 358814103, 384305678, 119090423, 119021056,
+    // The platform and ramps of Mickey's Toontown Depot, drawn with the raised railroad
+    133728383, 133728398, 133728390, 133729049,
 ]);
 
 // Bridges for cars at the edge of the resort, which are drawn as streets.
@@ -283,10 +324,5 @@ export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly 
 
 // Scenery that nobody has mapped, placed by eye.
 export const EXTRA_PROPS: ResortMap['props'] = [
-    { kind: 'spire', x: -25.5, z: -61.5, turn: 0.4, base: 0 },
-    { kind: 'spire', x: -18.2, z: -57.4, turn: 2.1, base: 0 },
-    { kind: 'spire', x: -14.4, z: -63.4, turn: 4, base: 0 },
-    { kind: 'spire', x: -32.6, z: -49.6, turn: 1.3, base: 0 },
-    { kind: 'spire', x: -40.2, z: -49.4, turn: 5.2, base: 0 },
     { kind: 'rotunda', x: -22.8, z: 33.4, turn: 0, base: 0 },
 ];

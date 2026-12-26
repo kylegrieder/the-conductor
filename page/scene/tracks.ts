@@ -13,6 +13,13 @@ import {
 
 import type { Flat, ResortMap } from '../map/types';
 import { thunderCurve } from './big-thunder-track';
+import {
+    GADGET_RED,
+    GADGET_TRAIN,
+    gadgetCurve,
+    isGadgetLoop,
+    isGadgetSiding,
+} from './gadget-coaster';
 import { instanced, type Instance } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { points } from './outline';
@@ -25,7 +32,7 @@ interface Track {
     readonly closed: boolean;
     readonly radius: number;
     readonly colour: string;
-    readonly posts?: { readonly gap: number; readonly width: number };
+    readonly posts?: { readonly gap: number; readonly width: number; readonly colour?: string };
     readonly train?: Train;
 }
 interface Train {
@@ -57,7 +64,20 @@ function coasterHeight(line: Flat, longest: boolean): Profile {
         : (x, z) => 0.45 + 0.75 * (1 + Math.sin(x * 1.1 + centre) * Math.cos(z * 0.9));
 }
 
+function gadgetCoaster(line: Flat): Track {
+    return {
+        curve: gadgetCurve(line),
+        closed: true,
+        radius: 0.026,
+        colour: GADGET_RED,
+        posts: { gap: 0.62, width: 0.045, colour: '#e0522e' },
+        train: { speed: 0.8, colours: GADGET_TRAIN, cars: 6, size: 0.22, lift: 0.075 },
+    };
+}
+
 function coaster(line: Flat, i: number): Track {
+    if (isGadgetLoop(line)) return gadgetCoaster(line);
+
     const longest = i === 0;
     const curve = curveOf(line, coasterHeight(line, longest), false);
     const track = {
@@ -80,7 +100,7 @@ function layTracks({ railroad, coasters }: ResortMap): readonly Track[] {
         colour: '#6b4a36',
         train: { speed: 0.35, colours: ['#b8392e', '#b8392e'], cars: 7, size: 0.62 },
     };
-    const rides = coasters.filter((line) => line.length >= 8).map(coaster);
+    const rides = coasters.filter((line) => line.length >= 8 && !isGadgetSiding(line)).map(coaster);
     return [park, ...rides];
 }
 
@@ -89,7 +109,11 @@ function supports({ curve, posts }: Track): Instance[] {
     const count = Math.floor(curve.getLength() / posts.gap);
     return Array.from({ length: count }, (_, i) => curve.getPointAt(i / count))
         .filter(({ y }) => y > 0.3)
-        .map(({ x, y, z }) => ({ at: [x, 0, z], size: [posts.width, y, posts.width] }));
+        .map(({ x, y, z }) => ({
+            at: [x, 0, z],
+            size: [posts.width, y, posts.width],
+            colour: new Color(posts.colour ?? '#e3e0d6'),
+        }));
 }
 
 interface Car {
@@ -153,7 +177,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
     }
     const posts = instanced(
         new BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
-        litMaterial(uniforms, { surface: 'plain', colour: '#e3e0d6' }),
+        litMaterial(uniforms, { surface: 'plain' }),
         tracks.flatMap(supports),
     );
     const mine = { curve: thunderCurve(), train: MINE_TRAIN };

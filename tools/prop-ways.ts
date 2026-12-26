@@ -14,11 +14,11 @@ interface PropWay {
 export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>([
     // Millennium Falcon
     [1329137052, { kind: 'falcon', turn: 0.72 }],
-    // The Resistance's two X-Wings
+    // The Resistance's X-wing and A-wing
     [1469383331, { kind: 'xwing', turn: -1.57 }],
-    [1469383332, { kind: 'xwing', turn: 2.21 }],
+    [1469383332, { kind: 'awing', turn: 2.21 }],
     // First Order TIE Echelon
-    [700981542, { kind: 'tie', turn: 0.3 }],
+    [700981542, { kind: 'echelon', turn: 0.3 }],
     // Quinjet above Avengers Campus
     [983358329, { kind: 'quinjet', turn: -2.4 }],
     // Plane at Grizzly Peak Airfield
@@ -68,5 +68,5 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     // King Arthur Carrousel
     [129691054, { kind: 'carrousel', turn: 0 }],
     // The clock tower of "it's a small world"
-    [135489209, { kind: 'smallworld', turn: -0.35, base: 0 }],
+    [135489209, { kind: 'smallworld', turn: -0.23, base: 0 }],
 ]);

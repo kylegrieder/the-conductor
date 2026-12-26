@@ -1,4 +1,11 @@
-import { BufferGeometry, CylinderGeometry, Float32BufferAttribute } from 'three';
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Matrix4, Vector3 } from 'three';
+
+// Stands a flat shape on its edge, with its first axis running forward.
+export const ON_EDGE = new Matrix4().makeBasis(
+    new Vector3(0, 0, 1),
+    new Vector3(1, 0, 0),
+    new Vector3(0, 1, 0),
+);
 
 // A roof with its ridge running back from the street.
 export function wedge(width: number, height: number, depth: number): BufferGeometry {

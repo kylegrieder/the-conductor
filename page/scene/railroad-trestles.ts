@@ -87,6 +87,8 @@ const BELOW_RAILS = 0.075;
 const FOOT = 0.42;
 // The station's bank in embankment.ts lies south of here.
 const SOUTH_END = -20;
+// The rise over the way in to Mickey's Toontown, drawn in toontown-railway.ts, lies east of here.
+const EAST_END = -8;
 
 const trestleAt = (x: number, z: number) =>
     TRESTLES.find(({ west, east, north, south }) => x > west && x < east && z > north && z < south);
@@ -109,7 +111,7 @@ export function raisedSections({ railroad }: RailroadMap): readonly Section[] {
     for (const point of line) {
         const [x, y, z] = point;
         const buried = inTunnel(x, z);
-        if (buried || y < 0.06 || z > SOUTH_END) {
+        if (buried || y < 0.06 || z > SOUTH_END || x > EAST_END) {
             if (last !== 'none') sections.at(-1)?.line.push(point);
             last = 'none';
             mouth = buried ? point : undefined;

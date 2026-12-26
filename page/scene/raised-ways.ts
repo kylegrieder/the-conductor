@@ -67,6 +67,46 @@ export const POOH_BRIDGE: RaisedWay = {
     ramp: 0.24,
 };
 
+// The platform of Mickey's Toontown Depot, which runs on over the way in to the land.
+export const DEPOT_PLATFORM: RaisedWay = {
+    line: [
+        [1.02, -63.62],
+        [0.92, -63.96],
+        [1.45, -64.04],
+        [2.4, -63.82],
+        [4.35, -63.38],
+        [5.6, -63.08],
+        [5.05, -62.88],
+        [4.5, -62.8],
+    ],
+    width: 0.24,
+    rise: 0.5,
+    ramp: 1.05,
+};
+
+// The toy footbridge in Goofy's yard, and the one that leads to it from the lane.
+export const YARD_BRIDGE: RaisedWay = {
+    line: [
+        [2, -66.28],
+        [2.7, -65.88],
+        [3.36, -65.65],
+        [3.47, -65.92],
+    ],
+    width: 0.24,
+    rise: 0.14,
+    ramp: 0.4,
+};
+export const PARK_BRIDGE: RaisedWay = {
+    line: [
+        [2.02, -68.1],
+        [2.42, -67.96],
+        [2.6, -67.52],
+    ],
+    width: 0.2,
+    rise: 0.08,
+    ramp: 0.2,
+};
+
 const [OUT_X, OUT_Z] = OVAL.outer;
 const [IN_X, IN_Z] = OVAL.inner;
 const [MID_X, MID_Z] = [(OUT_X + IN_X) / 2, (OUT_Z + IN_Z) / 2];
@@ -103,7 +143,15 @@ function stretchesOf(way: RaisedWay): readonly Stretch[] {
     });
 }
 
-const WAYS = [QUEUE_WAY, HUNGRY_BEAR_BRIDGE, TRAIL_BRIDGE, POOH_BRIDGE].map(stretchesOf);
+const WAYS = [
+    QUEUE_WAY,
+    HUNGRY_BEAR_BRIDGE,
+    TRAIL_BRIDGE,
+    POOH_BRIDGE,
+    DEPOT_PLATFORM,
+    YARD_BRIDGE,
+    PARK_BRIDGE,
+].map(stretchesOf);
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
@@ -169,6 +217,23 @@ export const OVAL_WALK: readonly (readonly [Spot, Spot])[] = Array.from({ length
     };
     return [at(i), at(i + 1)];
 });
+
+// Walks that the map leaves out or draws beside the bridge they belong to.
+export const EXTRA_WALKS: readonly { readonly line: readonly Spot[]; readonly width: number }[] = [
+    ...[DEPOT_PLATFORM, YARD_BRIDGE, PARK_BRIDGE].map(({ line, width }) => ({
+        line,
+        width: width - 0.12,
+    })),
+    // Under the railroad, into Mickey's Toontown
+    {
+        line: [
+            [6.45, -63.75],
+            [6.62, -63.17],
+            [6.7, -62.6],
+        ],
+        width: 0.8,
+    },
+];
 
 // What the raised ways cover, where nobody can stand on the ground.
 export function raisedFootprints(): readonly Flat[] {

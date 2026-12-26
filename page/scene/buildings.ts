@@ -9,6 +9,7 @@ import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { createMainStreet } from './main-street';
 import { createNewOrleans } from './new-orleans';
+import { createNorthLands } from './north-lands';
 import type { Random } from './random';
 import { createRiverLands } from './river-lands';
 import { createTomorrowland } from './tomorrowland';
@@ -36,5 +37,6 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createNewOrleans(uniforms),
         createAdventureland(uniforms),
         createRiverLands(map, uniforms),
+        createNorthLands(map, uniforms),
     );
 }

@@ -4,14 +4,15 @@ import { describe, expect, it } from 'vitest';
 import type { Flat } from '../page/map/types';
 import { createCrowd, inDowntown, islandOutline, islandShare, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
-import { contains, extent, ring, segments } from '../page/scene/outline';
+import { contains, edgeDistance, extent, ring, segments } from '../page/scene/outline';
+import { EXTRA_WALKS } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
 
 const people = walkers(RESORT, createRandom(3), 2000);
 const plazas = RESORT.plazas.map(ring);
-const paths = RESORT.paths.flatMap(segments);
+const paths = [...RESORT.paths, ...EXTRA_WALKS.map(({ line }) => line.flat())].flatMap(segments);
 
 function offPath(x: number, z: number): number {
     const point = new Vector2(x, z);
@@ -24,8 +25,11 @@ function offPath(x: number, z: number): number {
         }),
     );
 }
+// One triangle of the plaza at the gates reaches just past its outline
+const PLAZA_EDGE = 0.05;
 const walkable = (x: number, z: number) =>
-    offPath(x, z) < 0.4 || plazas.some((plaza) => contains(plaza, x, z));
+    offPath(x, z) < 0.4 ||
+    plazas.some((plaza) => contains(plaza, x, z) || edgeDistance(plaza, x, z) < PLAZA_EDGE);
 
 interface Shape {
     readonly outline: Flat;

@@ -27,6 +27,16 @@ const ease = (value: number) => {
     return share * share * (3 - 2 * share);
 };
 
+// The bridge that carries the railroad and its depot over the way in to Mickey's Toontown.
+export const TOON_RISE = 0.5;
+const TOON = { west: -3.3, east: 15.3, ramp: 5.4, north: -60 } as const;
+
+function toonHeight(x: number): number {
+    return (
+        TRACK + TOON_RISE * ease((x - TOON.west) / TOON.ramp) * ease((TOON.east - x) / TOON.ramp)
+    );
+}
+
 function northHeight(x: number, z: number): number {
     if (x > NORTH.east || z > NORTH.south || z < NORTH.down) return TRACK;
     const [up, down] = [(NORTH.south - z) / NORTH.ramp, (z - NORTH.down) / NORTH.ramp];
@@ -34,6 +44,7 @@ function northHeight(x: number, z: number): number {
 }
 
 export function trackHeight(x: number, z: number): number {
+    if (z < TOON.north && x > TOON.west) return toonHeight(x);
     if (z < -12) return northHeight(x, z);
     if (z > -6) return TRACK;
     const beyond = Math.max(LEVEL.west - x, x - LEVEL.east, 0);

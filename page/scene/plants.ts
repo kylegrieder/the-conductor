@@ -23,8 +23,8 @@ const PALM_SHARE: Readonly<Partial<Record<Zone, number>>> = {
     paradise: 0.4,
     cars: 0.15,
 };
-const PALMLESS: ReadonlySet<Zone> = new Set(['bayou', 'frontier']);
-const ALPINE: ReadonlySet<Zone> = new Set(['bayou', 'grizzly', 'frontier']);
+const PALMLESS: ReadonlySet<Zone> = new Set(['bayou', 'frontier', 'galaxy', 'toon']);
+const ALPINE: ReadonlySet<Zone> = new Set(['bayou', 'grizzly', 'frontier', 'galaxy']);
 interface Trim {
     readonly west: number;
     readonly east: number;
@@ -41,6 +41,10 @@ interface Trim {
 
 // Trees that are kept small, so that they never hide what stands behind them.
 const TRIMMED: readonly Trim[] = [
+    // The way in to Mickey's Toontown, and its lanes, whose trees are clipped small
+    { west: 4.8, east: 8.6, north: -65, south: -60.6, share: 0.42, woods: 0.42 },
+    { west: -6.4, east: 10.6, north: -73.6, south: -65.6, share: 0.52, woods: 0.55, round: true },
+    { west: -3, east: 10.6, north: -65.6, south: -62, share: 0.6, woods: 0.6 },
     { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
     { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
     // The banks of the castle's moat
@@ -85,6 +89,13 @@ const TRIMMED: readonly Trim[] = [
     { west: -26.4, east: -23.4, north: -40.4, south: -38, share: 0.45, woods: 0.45, round: true },
     { west: -29.4, east: -27, north: -43.9, south: -41, share: 0.42, woods: 0.45, round: true },
     { west: -28.1, east: -26.2, north: -49.8, south: -48, share: 0.4, woods: 0.4, round: true },
+    // Black Spire Outpost, and the clearings of the Resistance's fighters
+    { west: -28, east: -12, north: -66.6, south: -56, share: 0.36, woods: 0.36, round: true },
+    { west: -12, east: -9.8, north: -61.4, south: -56.4, share: 0.5, woods: 0.55, round: true },
+    { west: -24, east: -19, north: -56, south: -54.4, share: 0.45, woods: 0.45, round: true },
+    { west: -36.6, east: -33.4, north: -53.4, south: -50.6, share: 0.45, woods: 0.45, round: true },
+    { west: -39, east: -35.8, north: -56.8, south: -54, share: 0.42, woods: 0.42, round: true },
+    { west: -39.6, east: -36.8, north: -54, south: -51, share: 0.4, woods: 0.4, round: true },
 ];
 // The north and the middle of Tom Sawyer Island, which are one unbroken canopy.
 const THICK = [
@@ -93,6 +104,16 @@ const THICK = [
 ] as const;
 // Where a single tree would stand right in front of something people come to see.
 const VIEWS = [
+    // Mickey's porch, Minnie's, the El CapiTOON's marquee and Roger Rabbit's front
+    [-2.4, -70, 0.75],
+    [0.1, -70.9, 0.55],
+    [4.6, -70.1, 0.9],
+    [8, -66.9, 0.7],
+    // The gateway to Mickey's Toontown under the railroad
+    [6.2, -62, 0.9],
+    [6, -60.7, 0.7],
+    // The footbridge in Goofy's yard
+    [2.95, -65.8, 0.95],
     // The court of Pirates of the Caribbean, the Haunted Mansion's porch, Adventureland's arch
     [-17.05, -24.8, 0.75],
     [-28.1, -29.8, 0.6],
