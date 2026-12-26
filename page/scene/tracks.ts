@@ -35,6 +35,7 @@ import {
 import { createPieces } from './pieces';
 import { curveOf, railroadCurve, type Profile } from './railroad-line';
 import { roadCarBoxes } from './road-cars';
+import { ROUND_TRIP, trolleyBoxes, type Way } from './trolley-line';
 
 interface Posts {
     readonly gap: number;
@@ -195,7 +196,7 @@ function supports(track: Track): Instance[] {
 }
 
 interface Car {
-    readonly curve: CatmullRomCurve3;
+    readonly curve: Way;
     readonly speed: number;
     readonly offset: number;
     readonly size: Vector3;
@@ -204,6 +205,8 @@ interface Car {
     readonly loops: boolean;
     // To the right, up and ahead of the curve, for a box that stays level from side to side.
     readonly seat?: Vector3;
+    // How far such a box leans back from level.
+    readonly lean?: Quaternion;
 }
 
 function carsOf({ curve, train }: Pick<Track, 'curve' | 'train'>): Car[] {
@@ -233,6 +236,20 @@ const roadCars = (): Car[] =>
         seat: new Vector3(...seat),
     }));
 
+const RIGHT = new Vector3(1, 0, 0);
+const trolleyCars = (): Car[] =>
+    trolleyBoxes().map(({ way, seat, size, colour, lean }) => ({
+        curve: way,
+        speed: 1 / ROUND_TRIP,
+        offset: 0,
+        size: new Vector3(...size),
+        colour: new Color(colour),
+        lift: 0,
+        loops: false,
+        seat: new Vector3(...seat),
+        ...(lean && { lean: new Quaternion().setFromAxisAngle(RIGHT, lean) }),
+    }));
+
 const UP = new Vector3(0, 1, 0);
 const [right, above, basis] = [new Vector3(), new Vector3(), new Matrix4()];
 
@@ -255,7 +272,7 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     const [at, ahead] = [new Vector3(), new Vector3()];
     const [rotation, matrix] = [new Quaternion(), new Matrix4()];
     const move = (seconds: number) => {
-        cars.forEach(({ curve, speed, offset, size, lift, loops, seat }, i) => {
+        cars.forEach(({ curve, speed, offset, size, lift, loops, seat, lean }, i) => {
             const along = (((seconds * speed - offset) % 1) + 1) % 1;
             curve.getPointAt(along, at);
             curve.getTangentAt(along, ahead);
@@ -263,6 +280,7 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
             else at.y += lift;
             if (seat) sitOnRoad(at, ahead, seat, rotation);
             else rotation.setFromUnitVectors(FORWARD, ahead);
+            if (lean) rotation.multiply(lean);
             mesh.setMatrixAt(i, matrix.compose(at, rotation, size));
         });
         mesh.instanceMatrix.needsUpdate = true;
@@ -290,7 +308,10 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         tracks.flatMap(supports),
     );
     const mine = { curve: thunderCurve(), train: MINE_TRAIN };
-    const trains = createTrains([...[...tracks, mine].flatMap(carsOf), ...roadCars()], uniforms);
+    const trains = createTrains(
+        [...[...tracks, mine].flatMap(carsOf), ...trolleyCars(), ...roadCars()],
+        uniforms,
+    );
     const monorail = createMonorail(map, uniforms);
     return {
         object: new Group().add(rails.build(uniforms), posts, trains.mesh, monorail.object),

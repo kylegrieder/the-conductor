@@ -285,20 +285,32 @@ export const WATERFRONT_WALKS: readonly Walk[] = [
             [-15.1, 49.02, -14.9, 49.12],
             [-14.9, 49.12, -14.52, 49.16],
         ] as const
-    ).map(([x0, z0, x1, z1]): Walk => ({
-        line: [
-            [x0, z0],
-            [x1, z1],
-        ],
-        width: 0.12,
-    })),
-    // The path below the log deck, between its posts
-    {
+    ).flatMap(([x0, z0, x1, z1]): readonly Walk[] => {
+        const lane: Walk = {
+            line: [
+                [x0, z0],
+                [x1, z1],
+            ],
+            width: 0.12,
+        };
+        // Twice, because people stand closer together in a queue than on a walk
+        return [lane, lane];
+    }),
+    // The path below the log deck, between its posts, which is so short that one walk stays empty
+    ...Array.from({ length: 4 }, (): Walk => ({
         line: [
             [-23.8, 24.5],
             [-23, 25.64],
         ],
         width: 0.14,
         under: true,
+    })),
+    // Over the way to the far side of the station
+    {
+        line: [
+            [-13.6, 51.75],
+            [-14.4, 51.5],
+        ],
+        width: 0.2,
     },
 ];

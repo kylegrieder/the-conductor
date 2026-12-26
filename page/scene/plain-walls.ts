@@ -1,6 +1,7 @@
 import { Vector2 } from 'three';
 
 import type { ResortMap } from '../map/types';
+import { onBuenaVista } from './buena-ground';
 import { railsOf, waysOf } from './bridges';
 import { POST, postSpots } from './building-mesh';
 import { onCarsLand } from './cars-ground';
@@ -11,7 +12,8 @@ import { onWaterfront } from './waterfront-ways';
 
 type Spot = readonly [x: number, z: number];
 type Edge = readonly [from: Vector2, to: Vector2];
-const onCheckedGround = (x: number, z: number): boolean => onWaterfront(x, z) || onCarsLand(x, z);
+const onCheckedGround = (x: number, z: number): boolean =>
+    onWaterfront(x, z) || onCarsLand(x, z) || onBuenaVista(x, z);
 
 interface Wall {
     readonly edges: readonly Edge[];
@@ -32,7 +34,7 @@ const OPEN: ReadonlySet<string> = new Set(['canopy', 'tent', 'star']);
 const around = (corners: Ring): Edge[] =>
     corners.map((from, i) => [from, corners[(i + 1) % corners.length] ?? from]);
 
-// What the map itself draws on the waterfront and in Cars Land; elsewhere its paths run on through arcades.
+// What the map itself draws in the lands that are checked; elsewhere its paths run on through arcades.
 function wallsOf(map: ResortMap): readonly Wall[] {
     const outlines = [
         ...map.buildings.filter(({ style }) => !OPEN.has(style ?? '')),
@@ -60,7 +62,7 @@ function wallsOf(map: ResortMap): readonly Wall[] {
     ];
 }
 
-function toEdge(x: number, z: number, [a, b]: Edge): number {
+export function toEdge(x: number, z: number, [a, b]: Edge): number {
     const [dx, dz] = [b.x - a.x, b.y - a.y];
     const share = ((x - a.x) * dx + (z - a.y) * dz) / (dx * dx + dz * dz || 1);
     const along = Math.min(1, Math.max(0, share));

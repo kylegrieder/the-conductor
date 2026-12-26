@@ -1,6 +1,6 @@
 import {
     BoxGeometry,
-    CatmullRomCurve3,
+    type CatmullRomCurve3,
     Color,
     CylinderGeometry,
     Float32BufferAttribute,
@@ -17,16 +17,14 @@ import {
 import type { ResortMap } from '../map/types';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
-import { edgeDistance, points, ring } from './outline';
+import { monorailCurve, monorailPosts, POST_TOP } from './monorail-line';
 import { createPieces } from './pieces';
 import { sweep } from './sweep';
 
-export const BEAM_HEIGHT = 1.15;
 const TRAINS = ['#9c1b2a', '#1c4e7c', '#e2461e'].map((colour) => new Color(colour));
 const CARS = 5;
 const CAR_LENGTH = 0.74;
 const SPEED = 0.8;
-const POST_GAP = 2.4;
 const FORWARD = new Vector3(0, 0, 1);
 
 function build(uniforms: Uniforms, draw: (put: ReturnType<typeof group>) => void): Mesh {
@@ -75,19 +73,10 @@ function createBeam(curve: CatmullRomCurve3, map: ResortMap, uniforms: Uniforms)
     const beam = build(uniforms, (put) =>
         put(sweep(curve, Math.ceil(length / 0.3), 0.09, 0.14), '#d9d6cc', [0, 0, 0]),
     );
-    const count = Math.floor(length / POST_GAP);
-    const track = map.peoplemover.map(ring);
-    // The beam can span the gap where a post would stand in the PeopleMover's track.
-    const clear = ({ x, z }: Vector3) => track.every((line) => edgeDistance(line, x, z) > 0.3);
     const posts = instanced(
         new CylinderGeometry(0.1, 0.055, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0),
         litMaterial(uniforms, { surface: 'plain', colour: '#c6cfcb' }),
-        Array.from({ length: count }, (_, i) => curve.getPointAt(i / count))
-            .filter(clear)
-            .map(({ x, z }) => ({
-                at: [x, 0, z],
-                size: [1, BEAM_HEIGHT - 0.06, 1],
-            })),
+        monorailPosts(map, curve).map(([x, z]) => ({ at: [x, 0, z], size: [1, POST_TOP, 1] })),
     );
     return new Group().add(beam, posts);
 }
@@ -98,12 +87,7 @@ export interface Monorail {
 }
 
 export function createMonorail(map: ResortMap, uniforms: Uniforms): Monorail {
-    const [line = []] = map.monorail;
-    // A closed curve joins its own ends, so the repeated last point would make a kink.
-    const corners = points(line)
-        .slice(0, -1)
-        .map(({ x, y }) => new Vector3(x, BEAM_HEIGHT, y));
-    const curve = new CatmullRomCurve3(corners, true, 'centripetal');
+    const curve = monorailCurve(map);
     const length = curve.getLength();
     const cars = TRAINS.length * CARS;
     const bodies = fleet(bodyParts(uniforms), cars, 'bodies');

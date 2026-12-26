@@ -1,0 +1,95 @@
+import type { Put } from './pieces';
+import { addTimber } from './timber';
+
+type Stroke = readonly [x0: number, y0: number, x1: number, y1: number];
+
+// Plain strokes on a square of one by one, only for the letters that the entrance needs.
+const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
+    A: [
+        [0, 0, 0.5, 1],
+        [1, 0, 0.5, 1],
+        [0.2, 0.36, 0.8, 0.36],
+    ],
+    C: [
+        [1, 1, 0, 1],
+        [0, 1, 0, 0],
+        [0, 0, 1, 0],
+    ],
+    D: [
+        [0, 0, 0, 1],
+        [0, 1, 0.65, 1],
+        [0.65, 1, 1, 0.65],
+        [1, 0.65, 1, 0.35],
+        [1, 0.35, 0.65, 0],
+        [0.65, 0, 0, 0],
+    ],
+    E: [
+        [0, 0, 0, 1],
+        [0, 1, 1, 1],
+        [0, 0.52, 0.8, 0.52],
+        [0, 0, 1, 0],
+    ],
+    F: [
+        [0, 0, 0, 1],
+        [0, 1, 1, 1],
+        [0, 0.52, 0.8, 0.52],
+    ],
+    I: [[0.5, 0, 0.5, 1]],
+    L: [
+        [0, 1, 0, 0],
+        [0, 0, 1, 0],
+    ],
+    N: [
+        [0, 0, 0, 1],
+        [0, 1, 1, 0],
+        [1, 0, 1, 1],
+    ],
+    O: [
+        [0, 0, 0, 1],
+        [0, 1, 1, 1],
+        [1, 1, 1, 0],
+        [1, 0, 0, 0],
+    ],
+    R: [
+        [0, 0, 0, 1],
+        [0, 1, 1, 1],
+        [1, 1, 1, 0.5],
+        [1, 0.5, 0, 0.5],
+        [0.4, 0.5, 1, 0],
+    ],
+    T: [
+        [0.5, 0, 0.5, 1],
+        [0, 1, 1, 1],
+    ],
+    U: [
+        [0, 1, 0, 0],
+        [0, 0, 1, 0],
+        [1, 0, 1, 1],
+    ],
+    V: [
+        [0, 1, 0.5, 0],
+        [0.5, 0, 1, 1],
+    ],
+};
+
+export interface Lettering {
+    readonly colour: string;
+    readonly height: number;
+    readonly thick: number;
+}
+
+// One letter in the plane of its group, with its middle over the origin.
+export function addLetter(put: Put, letter: string, base: number, look: Lettering): void {
+    const { colour, height, thick } = look;
+    const wide = height * 0.72;
+    for (const [x0, y0, x1, y1] of STROKES[letter] ?? []) {
+        const at = (x: number, y: number) =>
+            [(x - 0.5) * wide, base + thick / 2 + y * (height - thick), 0] as const;
+        // A little longer than the stroke, so that corners meet without a notch
+        const [a, b] = [at(x0, y0), at(x1, y1)];
+        const spare = thick / 2 / Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const past = (from: typeof a, to: typeof a) =>
+            [to[0] + (to[0] - from[0]) * spare, to[1] + (to[1] - from[1]) * spare, 0] as const;
+        addTimber(put, colour, past(b, a), past(a, b), thick);
+    }
+}

@@ -224,6 +224,8 @@ const boardwalkPiles = (): readonly Flat[] =>
         .map(([x, , z]) => circle(x, z, 0.04));
 
 export const pierDeckFootprints = (): readonly Flat[] => [
+    // The end of the rail along the shore, beside the way to the wheel
+    [-27.79, 47.16, -29.89, 45.98, -29.93, 46.03, -27.82, 47.21],
     ...boardwalkPiles(),
     ...LANTERNS.map(([x, z]) => circle(x, z, 0.31)),
     placed(WHEEL_PLATFORM, [

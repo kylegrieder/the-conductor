@@ -16,7 +16,7 @@ import {
 
 import type { Flat, ResortMap } from '../map/types';
 import type { Uniforms } from './materials';
-import { BEAM_HEIGHT } from './monorail';
+import { BEAM_HEIGHT } from './monorail-line';
 import { points } from './outline';
 import { createPieces, type Pieces, type Put } from './pieces';
 import { sweep } from './sweep';

@@ -1,13 +1,17 @@
 import type { ResortMap } from '../map/types';
+import { onBuenaVista } from './buena-ground';
+import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { CARS_LAND } from './cars-ground';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
+import { monorailCurve } from './monorail-line';
 import { northFootprints, northRoofs } from './north-lands';
 import { contains, edgeDistance, extent, points } from './outline';
 import type { Plant } from './plants';
 import { pierCoasters } from './pier-coaster';
 import { railroadCurve } from './railroad-line';
 import { raisedFootprints } from './raised-ways';
+import { TROLLEY_CURVE } from './trolley-line';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 import { WATERFRONT } from './waterfront-ways';
 
@@ -33,7 +37,9 @@ const within = ({ west, east, north, south }: Land, x: number, z: number) =>
     x > west && x < east && z > north && z < south;
 
 // Palms are checked here as well as trees.
-const onModelled = (x: number, z: number) => within(WATERFRONT, x, z) || within(CARS_LAND, x, z);
+const onModelled = (x: number, z: number) =>
+    within(WATERFRONT, x, z) || within(CARS_LAND, x, z) || onBuenaVista(x, z);
+const inside = (land: Land) => (x: number, z: number) => within(land, x, z);
 
 function solidsOf(map: ResortMap) {
     const decks = raisedFootprints().filter(([x = 0, z = 0]) => within(WATERFRONT, x, z));
@@ -44,6 +50,8 @@ function solidsOf(map: ResortMap) {
         ...waterfrontRoofs(),
         ...carsFootprints(map),
         ...carsRoofs(),
+        ...buenaFootprints(),
+        ...buenaRoofs(),
         ...decks,
     ].map((outline) => {
         const corners = points(outline);
@@ -60,16 +68,18 @@ interface Train {
 function trainsOf(map: ResortMap): readonly Train[] {
     const { pier, sky } = pierCoasters(map);
     return [
-        { curve: railroadCurve(map.railroad), half: TRAIN, land: NORTH },
+        { curve: railroadCurve(map.railroad), half: TRAIN, here: inside(NORTH) },
         ...map.coasters
             .filter(isGadgetLoop)
-            .map((line) => ({ curve: gadgetCurve(line), half: CAR, land: NORTH })),
-        { curve: pier, half: TRAIN, land: WATERFRONT },
-        { curve: sky, half: CAR, land: WATERFRONT },
-    ].flatMap(({ curve, half, land }) =>
+            .map((line) => ({ curve: gadgetCurve(line), half: CAR, here: inside(NORTH) })),
+        { curve: pier, half: TRAIN, here: inside(WATERFRONT) },
+        { curve: sky, half: CAR, here: inside(WATERFRONT) },
+        { curve: monorailCurve(map), half: TRAIN, here: onBuenaVista },
+        { curve: TROLLEY_CURVE, half: TRAIN, here: onBuenaVista },
+    ].flatMap(({ curve, half, here }) =>
         curve
             .getSpacedPoints(Math.ceil(curve.getLength() / 0.1))
-            .filter(({ x, y, z }) => y < PALM.high && within(land, x, z))
+            .filter(({ x, y, z }) => y < PALM.high && here(x, z))
             .map(({ x, y, z }) => ({ x, y, z, half })),
     );
 }

@@ -284,6 +284,7 @@ export const riverRideFootprints = (map: ResortMap): readonly Flat[] => {
         ...RAFTS.map(([x, , z]) => circle(TURNTABLE.x + x, TURNTABLE.z + z, 0.18)),
         // The end of the viewpoint, past which the map's path runs on
         circle(-14.34, 14.94, 0.17),
+        circle(-14.48, 14.72, 0.06),
         ...BANKS.map(([x, z, size]) => circle(x, z, size)),
         ...pairsAcross(RIVER_EXIT, ROOF_POSTS, 0.03).map(([x, z]) => circle(x, z, 0.03)),
         ...spaced(LIFT, 0.4)

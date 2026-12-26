@@ -3,6 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, type Mesh } from 'three';
 import type { PropKind, ResortMap } from '../map/types';
 import * as california from './california-models';
 import { HEIGHT_SCALE } from './building-mesh';
+import { carthay } from './carthay-tower';
 import type { Uniforms } from './materials';
 import * as disneyland from './disneyland-models';
 import { createPieces, type Put } from './pieces';
@@ -55,6 +56,7 @@ const MODELS: Readonly<Record<PropKind, (put: Put) => void>> = {
     greattree,
     ...starships,
     ...california,
+    carthay,
     ...disneyland,
     ...tomorrowland,
 };

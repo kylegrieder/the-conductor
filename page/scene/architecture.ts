@@ -58,13 +58,13 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         'hip',
         { fronts: { width: 0.85, parapet: 0.26 } },
     ),
-    // Los Angeles in the 1920s: stucco, clay tile and stepped parapets.
+    // Los Angeles in the 1920s: stucco and stepped parapets round flat roofs.
     buena: kit(
         ['#f0e2c6', '#dcb389', '#c5d2c0', '#e8c9a8', '#c08a68'],
-        ['#b0593a', '#96492f'],
+        ['#a9a8a2', '#bdbcb6'],
         '#4f8a80',
         WALL.arcade,
-        'hip',
+        'flat',
         { fronts: { width: 1.15, parapet: 0.24 } },
     ),
     // Bamboo and timber huts under thatch.

@@ -1,12 +1,21 @@
 import type { Flat, ResortMap } from '../map/types';
 import { adventurelandFootprints } from './adventureland';
+import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { mansionFootprint } from './haunted-mansion';
+import { amongGuests, monorailPosts } from './monorail-line';
 import { newOrleansFootprints } from './new-orleans';
 import { northFootprints, northRoofs } from './north-lands';
+import { circle } from './outline';
 import { raisedFootprints } from './raised-ways';
 import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
+
+// The posts of the monorail's beam where guests walk among them.
+const beamFootprints = (map: ResortMap): readonly Flat[] =>
+    monorailPosts(map)
+        .filter(([x, z]) => amongGuests(x, z))
+        .map(([x, z]) => circle(x, z, 0.1));
 
 // Everything solid that the map itself does not show.
 export function landFootprints(map: ResortMap): readonly Flat[] {
@@ -18,6 +27,8 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...northFootprints(map),
         ...waterfrontFootprints(map),
         ...carsFootprints(map),
+        ...buenaFootprints(),
+        ...beamFootprints(map),
         ...map.props.filter(({ kind }) => kind === 'mansion').map(mansionFootprint),
     ];
 }
@@ -30,4 +41,5 @@ export const coveredGround = (map: ResortMap): readonly Flat[] => [
     ...northRoofs(map),
     ...waterfrontRoofs(),
     ...carsRoofs(),
+    ...buenaRoofs(),
 ];

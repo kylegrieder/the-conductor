@@ -55,8 +55,8 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     [338062802, { kind: 'geodesic', turn: 1.8 }],
     // Radiator Springs Courthouse
     [116904971, { kind: 'courthouse', turn: -2.45 }],
-    // Carthay Circle Restaurant
-    [338063157, { kind: 'carthay', turn: Math.PI }],
+    // The tower of Carthay Circle
+    [338063157, { kind: 'carthay', turn: 0 }],
     // Golden Zephyr
     [342771469, { kind: 'zephyr', turn: 0, base: 0 }],
     // Silly Symphony Swings

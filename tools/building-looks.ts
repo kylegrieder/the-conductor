@@ -245,6 +245,20 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     336617704, 336617706,
     // The rocks at the tip of the beach beside Golden Zephyr
     339519639,
+    // The Esplanade's ticket booths, kiosk and covers, and the entrance of California Adventure
+    107526318, 107526229, 109184280, 1570236633, 672808818, 336959185, 337091631, 916399078,
+    336767927, 916399077, 336767928,
+    // The Sepulveda Building, Oswald's and the block south of the bridge
+    168104572, 337262561, 152958298, 337262562, 150429464, 337090617, 337262560, 430701487,
+    430700595,
+    // The sheds behind them, and the Fountain Pump Room
+    538858135, 538858136, 538858137, 538858138, 538858139, 538858140, 538858141, 174223908,
+    888252796, 336940721, 336964132, 219057257,
+    // The block beside the gate with its porch, the Five & Dime, Big Top Toys and Elias & Company
+    336961461, 1052876668, 337090677, 337091202, 538857611, 432205356, 432205361, 123418192,
+    337089260, 337089261,
+    // The bridge that carries the monorail, and the wings, turret and porches of Carthay Circle
+    121879031, 338063116, 338063109, 336940997, 336948504,
 ]);
 
 // Ponds cut back to the part that no road covers, as x, z, x, z.

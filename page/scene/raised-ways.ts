@@ -1,4 +1,5 @@
 import type { Flat } from '../map/types';
+import { BUENA_WALKS } from './buena-walks';
 import { CARS_WALKS } from './cars-walks';
 import { WATERFRONT_WALKS, WATERFRONT_WAYS } from './waterfront-ways';
 
@@ -232,6 +233,7 @@ interface Walk {
 }
 export const EXTRA_WALKS: readonly Walk[] = [
     ...CARS_WALKS,
+    ...BUENA_WALKS,
     ...[DEPOT_PLATFORM, YARD_BRIDGE, PARK_BRIDGE].map(({ line, width }) => ({
         line,
         width: width - 0.12,

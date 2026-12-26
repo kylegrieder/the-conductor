@@ -112,7 +112,25 @@ const TRIMMED: readonly Trim[] = [
     // Radiator Springs, and the desert round its racers' roads, which has no palms
     { west: -6.2, east: 9.8, north: 27, south: 42.4, share: 0.6, woods: 0.6, round: true },
     { west: -8.6, east: 11.6, north: 42.4, south: 58, share: 0.45, woods: 0.5, round: true },
+    // The orchard round the Esplanade's booths, then Buena Vista Street and its little park
+    { west: -6.4, east: -3.8, north: -4.6, south: -0.6, share: 0.5 },
+    { west: -1.45, east: 3, north: 4.4, south: 7.1, share: 0.45 },
+    { west: -1.2, east: 1.3, north: 7.1, south: 14.2, share: 0.36 },
+    { west: 1, east: 4, north: 13.3, south: 15.8, share: 0.5 },
 ];
+// The palms that line the Esplanade's western walks and the wall beside the gate.
+const PALM_ROWS = [
+    { west: -12.1, east: -9, north: -3, south: 0.7 },
+    { west: -9, east: -6.5, north: -4.6, south: 0.7 },
+    { west: -6.2, east: -4.2, north: -0.5, south: 0 },
+    { west: -3.65, east: -3, north: -2.8, south: -0.6 },
+    { west: -3.5, east: -2.9, north: 1.2, south: 3.2 },
+    { west: -3.9, east: -1.5, north: 4.6, south: 6 },
+] as const;
+const inPalmRow = (x: number, z: number) =>
+    PALM_ROWS.some(
+        ({ west, east, north, south }) => x > west && x < east && z > north && z < south,
+    );
 // The north and the middle of Tom Sawyer Island, which are one unbroken canopy.
 const THICK = [
     { west: -30.5, east: -25, north: -48.4, south: -41, times: 1.5 },
@@ -186,6 +204,8 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         const palm =
             random() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) ||
             (random() < 0.03 && !PALMLESS.has(zones.zoneAt(x, z)));
+        // Rolls the same dice as any other tree, so that the plants after it stay as they are
+        if (inPalmRow(x, z)) return { kind: 'palm', x, z, size: between(random, 0.62, 0.8) };
         if (palm && (!trim || trim.palms))
             return { kind: 'palm', x, z, size: between(random, 0.9, 1.25) };
         return tree(x, z, between(random, 0.6, 1.15) * (trim?.share ?? 1));

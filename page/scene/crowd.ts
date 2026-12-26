@@ -13,6 +13,7 @@ import {
 import type { RideLook } from '../../shared/park-now';
 import type { Flat, ResortMap } from '../map/types';
 import { dryWalks } from './dry-land';
+import { keepsOffRails } from './keep-off-rails';
 import type { Uniforms } from './materials';
 import { landFootprints } from './land-footprints';
 import { contains, extent, points, ring, segments, triangles, type Ring } from './outline';
@@ -203,6 +204,8 @@ const MOST_TRIES = 200;
 const HOUSE_STEP = 0.04;
 // How far each side of their middle people need room.
 const SHOULDER = 0.035;
+// How far people reach past either end of their walk.
+const TOES = 0.02;
 
 function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
     const houses = landFootprints(map).map((outline) => ({
@@ -223,9 +226,10 @@ function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
             );
         const length = Math.hypot(x1 - x0, z1 - z0);
         const steps = Math.max(40, Math.ceil(length / HOUSE_STEP));
+        const toes = TOES / (length || 1);
         const [sideX, sideZ] = [(z0 - z1) / (length || 1), (x1 - x0) / (length || 1)];
         return [0, -SHOULDER, SHOULDER].every((out) =>
-            Array.from({ length: steps + 1 }, (_, i) => i / steps).every(
+            Array.from({ length: steps + 1 }, (_, i) => (i / steps) * (1 + 2 * toes) - toes).every(
                 (t) => !inside(x0 + (x1 - x0) * t + sideX * out, z0 + (z1 - z0) * t + sideZ * out),
             ),
         );
@@ -241,6 +245,7 @@ export function clearWalks(map: ResortMap): (from: Spot, to: Spot, under?: true)
         staysDry(from, to) &&
         (under || keepsToEnds(from, to)) &&
         staysOutside(from, to) &&
+        keepsOffRails(from, to) &&
         misses(from, to);
 }
 

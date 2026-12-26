@@ -7,6 +7,15 @@ interface Walk {
 
 // Walks between the cones and turntables, where the map's own paths run into the models.
 export const CARS_WALKS: readonly Walk[] = [
+    // Down the middle of Route 66, which guests have to themselves
+    {
+        line: [
+            [-3.6, 30.94],
+            [0.1, 35.44],
+            [4.2, 40.42],
+        ],
+        width: 0.6,
+    },
     // Cozy Cone's forecourt: in front of the cones, and from Route 66 past the canopy to its pool
     {
         line: [

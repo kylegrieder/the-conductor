@@ -2,6 +2,7 @@ import { BoxGeometry, Group, Mesh, type Object3D } from 'three';
 
 import type { ResortMap } from '../map/types';
 import { createAdventureland } from './adventureland';
+import { createBuenaVista } from './buena-vista';
 import { buildingMesh, roofUnits } from './building-mesh';
 import { createCarsLand } from './cars-land';
 import { createCastle } from './castle';
@@ -42,5 +43,6 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createNorthLands(map, uniforms),
         createWaterfront(map, uniforms),
         createCarsLand(uniforms),
+        createBuenaVista(uniforms),
     );
 }

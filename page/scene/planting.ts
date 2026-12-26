@@ -96,7 +96,8 @@ function fairyLights(groups: readonly (readonly Plant[])[], zones: Zones, random
             return Array.from({ length: strung ? 2 : 0 }, () => ({
                 at: [x + offset(), between(random, 0.4, size * 1.3), z + offset()],
                 colour: pick(random, FAIRY_LIGHTS),
-                share: (i + 0.5) / group.length,
+                // A little later than its tree, whose place in the count is rounded
+                share: (i + 1) / group.length,
             }));
         }),
     );
