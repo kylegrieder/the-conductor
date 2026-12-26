@@ -5,8 +5,11 @@ import {
     Mesh,
     PCFShadowMap,
     PlaneGeometry,
+    RGBAFormat,
+    RGBFormat,
     Scene,
     ShaderMaterial,
+    UnsignedInt101111Type,
     Vector2,
     Vector4,
     WebGLRenderer,
@@ -16,7 +19,7 @@ import {
 } from 'three';
 
 import type { FilmFrame } from './film';
-import { FINISH } from './finish';
+import { FINISH, SOFT_FINISH, TONED } from './finish';
 import type { LevelSettings } from './quality';
 
 const FULL_SCREEN = `
@@ -65,7 +68,8 @@ export interface Picture {
 
 export interface SceneRenderer {
     setStage(box: Box): void;
-    resize(width: number, height: number, pixelRatio: number, detail: Detail): void;
+    // Tells whether the picture is kept in packed floats.
+    resize(width: number, height: number, pixelRatio: number, detail: Detail): boolean;
     render(picture: Picture): void;
     // What the last picture took to draw.
     drawn(): { readonly draws: number; readonly triangles: number };
@@ -83,7 +87,7 @@ function createPasses() {
         exposure: { value: 1 },
         night: { value: 0 },
         texel: { value: new Vector2() },
-        soften: { value: false },
+        toned: { value: null as Texture | null },
         stage: { value: null as Texture | null },
         stageBox: { value: new Vector4(0, 0, 1, 1) },
         staged: { value: false },
@@ -102,12 +106,23 @@ function createPasses() {
             uniforms: { source, stride, threshold },
             fragmentShader: BLUR,
         }),
+        tone: new ShaderMaterial({ ...shared, uniforms: finishing, fragmentShader: TONED }),
         finish: new ShaderMaterial({ ...shared, uniforms: finishing, fragmentShader: FINISH }),
+        softFinish: new ShaderMaterial({
+            ...shared,
+            uniforms: finishing,
+            fragmentShader: SOFT_FINISH,
+        }),
     };
 }
 
+const HALF_FLOATS = { type: HalfFloatType, format: RGBAFormat } as const;
+// Half the size, which spares slow memory, but slower when each pixel holds several samples.
+const PACKED = { type: UnsignedInt101111Type, format: RGBFormat } as const;
+
 export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
-    const gl = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
+    // Only the last pass is drawn on the canvas itself, and it is flat.
+    const gl = new WebGLRenderer({ canvas, powerPreference: 'high-performance', depth: false });
     // The last pass turns linear light into screen colour itself.
     gl.outputColorSpace = LinearSRGBColorSpace;
     // Three.js only logs a shader that fails, which would leave parts of the park black.
@@ -121,21 +136,30 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     gl.info.autoReset = false;
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = PCFShadowMap;
-    const light = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
+    const light = new WebGLRenderTarget(4, 4, {
+        ...HALF_FLOATS,
+        samples: 4,
+        resolveDepthBuffer: false,
+    });
     const across = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
     const glow = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
-    const stage = new WebGLRenderTarget(4, 4, { samples: 4 });
+    const toned = new WebGLRenderTarget(4, 4, { depthBuffer: false });
+    const stage = new WebGLRenderTarget(4, 4, { samples: 4, resolveDepthBuffer: false });
     const passes = createPasses();
     const quad = new Mesh(new PlaneGeometry(2, 2), passes.blur);
     quad.frustumCulled = false;
     const screen = new Scene().add(quad);
     const flat = new Camera();
     let glowing = true;
+    let softening = false;
 
+    // Paints over every pixel, so wiping them first would only waste time.
     function draw(material: ShaderMaterial, target: WebGLRenderTarget | null): void {
         quad.material = material;
         gl.setRenderTarget(target);
+        gl.autoClear = false;
         gl.render(screen, flat);
+        gl.autoClear = true;
     }
 
     // Blurs the brightest parts at a quarter of the size.
@@ -148,6 +172,12 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         passes.threshold.value = 0;
         passes.stride.value.set(0, 1.4 / glow.height);
         draw(passes.blur, glow);
+    }
+
+    // Softening reads each pixel's tones many times over, so they are worked out once beforehand.
+    function finish(): void {
+        if (softening) draw(passes.tone, toned);
+        draw(softening ? passes.softFinish : passes.finish, null);
     }
 
     function drawStage({ stage: actor }: Picture): void {
@@ -178,6 +208,8 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         resize(width, height, pixelRatio, detail) {
             glowing = detail.glow;
             if (light.samples !== detail.smoothing) {
+                const packed = !detail.smoothing && gl.extensions.has('EXT_color_buffer_float');
+                Object.assign(light.texture, packed ? PACKED : HALF_FLOATS);
                 light.samples = detail.smoothing;
                 light.dispose();
             }
@@ -187,9 +219,13 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             light.setSize(w, h);
             passes.finishing.aspect.value = width / height;
             passes.finishing.texel.value.set(1 / w, 1 / h);
-            passes.finishing.soften.value = detail.smoothing === 0;
+            softening = detail.smoothing === 0;
+            if (softening) toned.setSize(w, h);
+            else toned.dispose();
+            passes.finishing.toned.value = toned.texture;
             across.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
             glow.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
+            return light.texture.type === PACKED.type;
         },
         render(picture) {
             const { scene, camera, exposure, night, time, film } = picture;
@@ -205,7 +241,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             passes.finishing.time.value = time;
             passes.finishing.wave.value = film.wave;
             passes.finishing.iris.value = film.iris;
-            draw(passes.finish, null);
+            finish();
         },
         drawn() {
             const { calls, triangles, lines } = gl.info.render;
@@ -213,7 +249,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             return { draws: calls, triangles: triangles + Math.round(lines / 3) };
         },
         dispose() {
-            [light, across, glow, stage].forEach((target) => target.dispose());
+            [light, across, glow, toned, stage].forEach((target) => target.dispose());
             gl.dispose();
         },
     };

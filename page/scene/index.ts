@@ -179,7 +179,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         canvas.dataset.quality = level;
         const pixelRatio = Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
         park.setDetail(settings);
-        renderer.resize(width, height, pixelRatio, settings);
+        uniforms.coarse.value = renderer.resize(width, height, pixelRatio, settings) ? 1 : 0;
         uniforms.pointSize.value = height * pixelRatio * 1.45;
         viewer.resize(width / height);
         measure();

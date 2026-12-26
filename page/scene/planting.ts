@@ -7,6 +7,7 @@ import {
     type BufferGeometry,
     type Object3D,
 } from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import type { ResortMap } from '../map/types';
 import type { Vec3 } from './astronomy';
@@ -41,7 +42,9 @@ function lumpy(detail: number): BufferGeometry {
         point.multiplyScalar(1 + 0.16 * Math.sin(x * 13 + y * 7) * Math.cos(z * 11 - y * 5));
         position.setXYZ(i, point.x, point.y, point.z);
     }
-    return geometry;
+    // The seam of its unused texture coordinates would keep corners from being shared.
+    geometry.deleteAttribute('uv');
+    return mergeVertices(geometry);
 }
 
 function palmGeometry(): BufferGeometry {

@@ -7,7 +7,7 @@ import type { Uniforms } from './materials';
 const FRAGMENT = `
 varying vec3 vDirection;
 uniform vec3 zenith, horizon, sunDirection, sunGlow, moonDirection;
-uniform float night, moonlight;
+uniform float night, moonlight, coarse;
 float hash(vec3 q) { return fract(sin(dot(q, vec3(12.9, 78.2, 37.7))) * 43758.5); }
 void main() {
     vec3 d = normalize(vDirection);
@@ -18,10 +18,13 @@ void main() {
     colour += step(.9975, hash(star)) * hash(star + 1.) * night * smoothstep(.03, .3, d.y);
     float m = dot(d, moonDirection);
     colour += vec3(.95, .95, .85) * (smoothstep(.99955, .9997, m) * 1.6 + pow(max(m, 0.), 500.) * .12) * moonlight;
+    // Scatters the coarser steps, which would otherwise show as faint bands across the sky.
+    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+    colour *= 1. + coarse * grain * vec3(.0156, .0156, .0312);
     gl_FragColor = vec4(colour, 1.);
 }`;
 
-export function createSkyDome({ zenith, horizon, sunDirection, night }: Uniforms) {
+export function createSkyDome({ zenith, horizon, sunDirection, night, coarse }: Uniforms) {
     const own = {
         sunGlow: { value: new Color() },
         moonDirection: { value: new Vector3() },
@@ -31,7 +34,7 @@ export function createSkyDome({ zenith, horizon, sunDirection, night }: Uniforms
         name: 'sky',
         side: BackSide,
         depthWrite: false,
-        uniforms: { zenith, horizon, sunDirection, night, ...own },
+        uniforms: { zenith, horizon, sunDirection, night, coarse, ...own },
         vertexShader: `
             varying vec3 vDirection;
             void main() {

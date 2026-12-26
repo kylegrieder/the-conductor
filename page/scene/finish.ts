@@ -1,10 +1,8 @@
-// When softening, blends along edges found by brightness, which costs far less than extra samples.
-const PARK = `
+// Turns light into the colours of the screen, which is the dearest work done for each pixel.
+const TONES = `
 varying vec2 vUv;
 uniform sampler2D source, glow;
 uniform float exposure, night;
-uniform vec2 texel;
-uniform bool soften;
 vec3 halo;
 vec3 aces(vec3 x) {
     return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
@@ -12,26 +10,45 @@ vec3 aces(vec3 x) {
 vec3 seen(vec2 uv) {
     return pow(aces((texture2D(source, uv).rgb + halo) * exposure), vec3(1. / 2.2));
 }
-float brightness(vec2 offset) {
-    return dot(seen(vUv + offset * texel), vec3(.3, .59, .11));
-}
-vec3 softened(vec3 middle) {
+void findHalo() { halo = texture2D(glow, vUv).rgb * mix(.35, .8, night); }`;
+
+// Keeps each pixel's brightness beside its colour, for the edges to be found by.
+export const TONED = `${TONES}
+void main() {
+    findHalo();
+    vec3 colour = seen(vUv);
+    gl_FragColor = vec4(colour, dot(colour, vec3(.3, .59, .11)));
+}`;
+
+const SHARP = `${TONES}
+vec3 finished() {
+    findHalo();
+    return seen(vUv);
+}`;
+
+// Blends along edges found by brightness, which costs far less than extra samples.
+const SOFTENED = `${TONES}
+uniform sampler2D toned;
+uniform vec2 texel;
+float brightness(vec2 offset) { return texture2D(toned, vUv + offset * texel).a; }
+vec3 finished() {
+    vec4 middle = texture2D(toned, vUv);
     float nw = brightness(vec2(-1., 1.)), ne = brightness(vec2(1., 1.));
     float sw = brightness(vec2(-1., -1.)), se = brightness(vec2(1., -1.));
-    float m = dot(middle, vec3(.3, .59, .11));
-    float darkest = min(m, min(min(nw, ne), min(sw, se)));
-    float lightest = max(m, max(max(nw, ne), max(sw, se)));
-    if (lightest - darkest < max(.03, lightest * .1)) return middle;
+    float darkest = min(middle.a, min(min(nw, ne), min(sw, se)));
+    float lightest = max(middle.a, max(max(nw, ne), max(sw, se)));
+    if (lightest - darkest < max(.03, lightest * .1)) return middle.rgb;
     vec2 along = vec2(sw + se - nw - ne, nw + sw - ne - se);
     float ease = max((nw + ne + sw + se) * .03, .008);
     float scale = 1. / (min(abs(along.x), abs(along.y)) + ease);
     vec2 path = clamp(along * scale, -8., 8.) * texel;
+    // Mixed as light rather than as tones, which would darken every edge.
+    findHalo();
     vec3 near = .5 * (seen(vUv - path / 6.) + seen(vUv + path / 6.));
     vec3 far = near * .5 + .25 * (seen(vUv - path * .5) + seen(vUv + path * .5));
     float check = dot(far, vec3(.3, .59, .11));
     return check < darkest || check > lightest ? near : far;
-}
-`;
+}`;
 
 // His spot on the screen: a warm light on him at night, and a shadow under him by day.
 const STAGE = `
@@ -79,11 +96,9 @@ vec3 waveOver(vec3 colour) {
     return colour + vec3(1., .85, .5) * shine * .8;
 }`;
 
-export const FINISH = `${PARK}${STAGE}${FILM}
+const LAST = `${STAGE}${FILM}
 void main() {
-    halo = texture2D(glow, vUv).rgb * mix(.35, .8, night);
-    vec3 colour = seen(vUv);
-    if (soften) colour = softened(colour);
+    vec3 colour = finished();
     colour = mix(vec3(dot(colour, vec3(.3, .55, .15))), colour, 1.14);
     colour *= 1. - .6 * pow(length((vUv - .5) * vec2(1.05, 1.)), 2.);
     if (staged) colour = stageLit(colour);
@@ -93,3 +108,7 @@ void main() {
     if (wave < 8.) colour = waveOver(colour);
     gl_FragColor = vec4(colour, 1.);
 }`;
+
+export const FINISH = `${SHARP}${LAST}`;
+// The same picture from one whose tones are ready, for the levels without extra samples.
+export const SOFT_FINISH = `${SOFTENED}${LAST}`;

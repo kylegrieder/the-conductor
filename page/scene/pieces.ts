@@ -13,6 +13,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Vec3 } from './astronomy';
 import { litMaterial, type Uniforms } from './materials';
 import { shareCorners } from './share-corners';
+import { slimGeometry } from './slim-geometry';
 
 export type Put = (
     geometry: BufferGeometry,
@@ -77,7 +78,7 @@ export function createPieces({ windowed = false } = {}) {
         build(uniforms: Uniforms): Mesh {
             const surface = windowed ? 'wall' : 'plain';
             const material = litMaterial(uniforms, { surface, vertexColors: true });
-            const mesh = new Mesh(mergeGeometries(geometries), material);
+            const mesh = new Mesh(slimGeometry(mergeGeometries(geometries)), material);
             geometries.forEach((geometry) => geometry.dispose());
             mesh.castShadow = true;
             mesh.receiveShadow = true;
