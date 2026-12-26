@@ -21,6 +21,7 @@
             hidden
         ></canvas>
         <div id="labels" role="group" aria-label="Rides in view" hidden></div>
+        <div id="windows" role="group" aria-label="Video windows" hidden></div>
         <header>
             <div>
                 <h1>The Conductor</h1>
@@ -59,6 +60,7 @@
                         <button type="button" data-press="towers" aria-pressed="true">
                             Wait towers
                         </button>
+                        <button type="button" data-press="clips" aria-pressed="true">Videos</button>
                         <button type="button" data-press="mickey" aria-pressed="true">
                             Mickey
                         </button>
@@ -284,6 +286,14 @@
                 <p class="credit">Unofficial. Not affiliated with Disney.</p>
             </section>
         </footer>
+        <section id="clip" aria-labelledby="clip-title" hidden>
+            <div>
+                <b id="clip-title"></b>
+                <button type="button" id="clip-close" aria-label="Close the video">&times;</button>
+            </div>
+            <div id="clip-screen"></div>
+            <a id="clip-link" target="_blank" rel="noopener"></a>
+        </section>
         <div id="card" hidden>
             <p>The Conductor</p>
             <p>in which a mouse leads two parks<br />through a busy day</p>

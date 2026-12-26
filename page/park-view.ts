@@ -1,3 +1,4 @@
+import { createClipCard } from './clip-card';
 import { showControls } from './controls';
 import { startGreeting } from './greeting';
 import { showHood } from './hood-panel';
@@ -43,6 +44,7 @@ function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
     byId('park', HTMLCanvasElement).hidden = !visible;
     byId('labels', HTMLElement).hidden = !visible;
+    byId('windows', HTMLElement).hidden = !visible;
     byId('controls', HTMLElement).hidden = !visible;
     byId('mickey', HTMLElement).hidden = !visible;
     byId('timeline', HTMLElement).hidden = !visible;
@@ -74,6 +76,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     const controls = showControls(store, calm);
     const stopSound = startSound(store);
     const hood = showHood(store, calm);
+    const clips = createClipCard();
     const opened = performance.now();
     let timeline: { stop(): void } | undefined;
     let guide: { stop(): void } | undefined;
@@ -89,6 +92,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         greeting?.stop();
         bubble?.stop();
         hood.stop();
+        clips.stop();
         fallBack();
     };
     return openPark({
@@ -117,6 +121,8 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),
+                windows: byId('windows', HTMLElement),
+                clips,
                 map,
                 store,
                 calm,

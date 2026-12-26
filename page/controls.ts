@@ -6,6 +6,7 @@ export type Button =
     | 'film'
     | 'sound'
     | 'towers'
+    | 'clips'
     | 'mickey'
     | 'fact'
     | 'hush'
@@ -37,6 +38,8 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return { sound: !state.sound };
         case 'towers':
             return { towers: !state.towers };
+        case 'clips':
+            return { clips: !state.clips };
         case 'mickey':
             return { mickey: !state.mickey, telling: false };
         case 'fact':
@@ -80,7 +83,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
 }
 
 export const keepsMenu = (button: Button): boolean =>
-    ['film', 'sound', 'towers', 'mickey'].includes(button);
+    ['film', 'sound', 'towers', 'clips', 'mickey'].includes(button);
 
 export function chooseRide(state: AppState, ride: string): Partial<AppState> {
     if (state.panel === 'ride' && state.ride === ride) return press(state, 'ride');
@@ -113,6 +116,7 @@ const isOn = (state: AppState, button: Button): boolean =>
     (button === 'film' && state.film) ||
     (button === 'sound' && state.sound) ||
     (button === 'towers' && state.towers) ||
+    (button === 'clips' && state.clips) ||
     (button === 'mickey' && state.mickey);
 
 // Falls back to the menu's button, since a folded menu hides the one that was asked for.
@@ -220,6 +224,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
                 film: false,
                 sound: false,
                 towers: true,
+                clips: true,
                 mickey: true,
                 telling: false,
                 at: undefined,

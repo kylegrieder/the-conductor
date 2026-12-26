@@ -18,6 +18,7 @@ import { createFireworks } from './fireworks';
 import { footings } from './footings';
 import { createGround } from './ground';
 import { createFilm, type FilmFrame } from './film';
+import { createClipMarkers, type ClipEvents } from './clip-markers';
 import { createLabels } from './labels';
 import { createLandmarks } from './landmarks';
 import { createLighting } from './lighting';
@@ -41,6 +42,8 @@ import { createXray } from './xray';
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
     readonly labels: HTMLElement;
+    readonly windows: HTMLElement;
+    readonly clips: ClipEvents;
     readonly map: ResortMap;
     readonly store: Store<AppState>;
     readonly calm: boolean;
@@ -158,6 +161,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const labels = createLabels(options.labels, options.map, choose, () =>
         canvas.focus({ preventScroll: true }),
     );
+    const markers = createClipMarkers(options.windows, options.clips);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
     const rideAt = (point: Point) =>
         labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
@@ -272,7 +276,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
             film: frame,
             stage: onStage ? mickey : undefined,
         });
-        if (frames++ % 2 === 0) labels.place(viewer.camera, columns.topOf);
+        if (frames++ % 2 === 0)
+            markers.place(viewer.camera, labels.place(viewer.camera, columns.topOf));
     }
 
     function update(state: AppState): void {
@@ -287,6 +292,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             watch();
         }
         if (state.towers !== before.towers) showTowers(state);
+        if (state.clips !== before.clips) markers.setShown(state.clips);
         if (state.facts !== before.facts) talking = TELLS_FACT;
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
@@ -298,7 +304,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
         }
         const resized = state.panel !== before.panel || state.ride !== before.ride;
         const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
-        const swapped = state.mickey !== before.mickey || state.intro !== before.intro;
+        const talked = state.telling !== before.telling;
+        const swapped = talked || state.mickey !== before.mickey || state.intro !== before.intro;
         if (resized || cleared || swapped) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
@@ -335,6 +342,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         stopTaps();
         stopUpdates();
         labels.stop();
+        markers.stop();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);
         dispose(
@@ -377,6 +385,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     void document.fonts.ready.then(() => signal.aborted || measure());
     showWaits(shown);
     showTowers(shown);
+    markers.setShown(shown.clips);
     viewer.flyTo(viewOf(shown.park));
     run();
     return { stop };

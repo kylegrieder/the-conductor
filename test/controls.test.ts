@@ -29,6 +29,12 @@ describe('the buttons', () => {
         expect(keepsMenu('towers')).toBe(true);
     });
 
+    it('hide the video windows and bring them back, without folding the menu', () => {
+        expect(press(state, 'clips')).toEqual({ clips: false });
+        expect(press({ ...state, clips: false }, 'clips')).toEqual({ clips: true });
+        expect(keepsMenu('clips')).toBe(true);
+    });
+
     it('hide Mickey and bring him back, taking his speech bubble with him', () => {
         const talking = { ...state, facts: 2, telling: true };
         const hidden = { ...talking, ...press(talking, 'mickey') };

@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+import { cardPlace, playerUrl } from '../page/clip-card';
+import { CLIPS } from '../page/clips';
+
+const SCREEN = { width: 390, height: 844 };
+const CARD = { width: 374, height: 300 };
+
+describe('the clips', () => {
+    it('each belong to a different area', () => {
+        expect(new Set(CLIPS.map(({ area }) => area)).size).toBe(CLIPS.length);
+        expect(CLIPS.every(({ id }) => /^[\w-]{11}$/.test(id))).toBe(true);
+    });
+
+    it('play muted from where the video reaches the area, on the host the page may frame', () => {
+        const [clip] = CLIPS;
+        if (!clip) throw new Error('There are no clips');
+        const url = new URL(playerUrl(clip));
+        expect(url.searchParams.get('mute')).toBe('1');
+        expect(url.searchParams.get('start')).toBe(String(clip.start));
+        expect(readFileSync('firebase.json', 'utf8')).toMatch(
+            new RegExp(`frame-src [^;]*${url.origin}`),
+        );
+    });
+});
+
+describe('cardPlace', () => {
+    const marker = (left: number, top: number) => ({ left, top, width: 34, height: 26 });
+
+    it('sits above its window, or below when there is no room', () => {
+        expect(cardPlace(marker(180, 500), CARD, SCREEN).y).toBe(500 - 300 - 8);
+        expect(cardPlace(marker(180, 100), CARD, SCREEN).y).toBe(100 + 26 + 8);
+    });
+
+    it('stays wholly on the screen', () => {
+        for (const left of [0, 200, 380])
+            for (const top of [0, 290, 830]) {
+                const { x, y } = cardPlace(marker(left, top), CARD, SCREEN);
+                expect(x).toBeGreaterThanOrEqual(8);
+                expect(x + CARD.width).toBeLessThanOrEqual(SCREEN.width - 8);
+                expect(y).toBeGreaterThanOrEqual(8);
+                expect(y + CARD.height).toBeLessThanOrEqual(SCREEN.height - 8);
+            }
+    });
+});

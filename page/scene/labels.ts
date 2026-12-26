@@ -113,7 +113,8 @@ interface Label {
 export interface Labels {
     show(looks: readonly RideLook[]): void;
     setShown(shown: boolean): void;
-    place(camera: PerspectiveCamera, topOf: (id: string) => number): void;
+    // Gives back everything on the screen that nothing else should cover.
+    place(camera: PerspectiveCamera, topOf: (id: string) => number): readonly Area[];
     // The ride under a point on the screen, by its label, its column or the ground below.
     pick(
         point: Point,
@@ -156,7 +157,7 @@ function textAreas(): Area[] {
     });
     const solid = [
         ...document.querySelectorAll(
-            "#mickey, #menu, #menu[aria-expanded='true'] + #controls, #ask, #hood, #ride, #credits",
+            "#mickey, #menu, #menu[aria-expanded='true'] + #controls, #tray, #bubble, #ask, #hood, #ride, #credits",
         ),
     ];
     return [...areas, ...solid.map((element) => element.getBoundingClientRect())];
@@ -222,6 +223,10 @@ export function createLabels(
                 if (!label.shown || !box) continue;
                 label.node.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
             }
+            return [
+                ...keepClear,
+                ...boxes.filter(({ id }) => chosen.has(id)).map((box) => areaOf(box)),
+            ];
         },
         pick(point, camera, topOf, exactly) {
             const { clientWidth: width, clientHeight: height } = host;
