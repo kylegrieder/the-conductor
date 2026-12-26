@@ -15,6 +15,27 @@ export const project = ({ lon, lat }: GeoPoint): Point => [
 ];
 export const flat = (points: readonly Point[]): Flat => points.flat().map(round1);
 
+// Whether two sides of a closed outline cross, which leaves no sure inside to fill.
+export function crossesItself(outline: Flat): boolean {
+    const corners = Array.from({ length: outline.length / 2 }, (_, i): Point => [
+        outline[i * 2] ?? 0,
+        outline[i * 2 + 1] ?? 0,
+    ]);
+    const sides = corners.map(
+        (from, i) => [from, corners[(i + 1) % corners.length] ?? from] as const,
+    );
+    const turn = (a: Point, b: Point, c: Point) =>
+        Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    return sides.some(([a, b], i) =>
+        sides
+            .slice(i + 2, i ? undefined : -1)
+            .some(
+                ([c, d]) =>
+                    turn(a, b, c) * turn(a, b, d) <= 0 && turn(c, d, a) * turn(c, d, b) <= 0,
+            ),
+    );
+}
+
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function touching(a: Point | undefined, b: Point | undefined): boolean {

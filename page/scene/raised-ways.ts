@@ -1,6 +1,20 @@
 import type { Flat } from '../map/types';
+import { BUENA_WALKS } from './buena-walks';
+import { CARS_WALKS } from './cars-walks';
+import { HOLLYWOOD_WALKS } from './hollywood-walks';
+import { WATERFRONT_WALKS, WATERFRONT_WAYS } from './waterfront-ways';
 
 type Spot = readonly [x: number, z: number];
+
+// A footbridge that climbs from its first end, and comes down again unless it leads indoors.
+export interface RaisedWay {
+    readonly line: readonly Spot[];
+    readonly width: number;
+    readonly rise: number;
+    // How far along the bridge its slope runs.
+    readonly ramp: number;
+    readonly indoors?: true;
+}
 
 // The oval walkway in front of Pirates of the Caribbean, whose northern half is the deck.
 export const OVAL = {
@@ -20,16 +34,151 @@ export const QUEUE_BRIDGE = {
     ramp: 0.24,
 } as const;
 
+// The zig-zag up to the Hungry Bear's upper deck.
+export const HUNGRY_BEAR_BRIDGE: RaisedWay = {
+    line: [
+        [-30.85, -37.3],
+        [-31.6, -37.6],
+        [-32.1, -37.08],
+        [-32.68, -37.72],
+        [-32.76, -38.66],
+    ],
+    width: 0.34,
+    rise: 0.36,
+    ramp: 2.1,
+    indoors: true,
+};
+
+// The broad log bridge that carries the Big Thunder Trail over Bear Creek.
+export const TRAIL_BRIDGE: RaisedWay = {
+    line: [
+        [-16.88, -45.25],
+        [-16.37, -46.4],
+    ],
+    width: 0.66,
+    rise: 0.125,
+    ramp: 0.34,
+};
+
+// The little arch in Bayou Country where people race sticks.
+export const POOH_BRIDGE: RaisedWay = {
+    line: [
+        [-38.25, -35.86],
+        [-38.1, -36.46],
+    ],
+    width: 0.22,
+    rise: 0.12,
+    ramp: 0.24,
+};
+
+// The platform of Mickey's Toontown Depot, which runs on over the way in to the land.
+export const DEPOT_PLATFORM: RaisedWay = {
+    line: [
+        [1.02, -63.62],
+        [0.92, -63.96],
+        [1.45, -64.04],
+        [2.4, -63.82],
+        [4.35, -63.38],
+        [5.5, -63.1],
+        [5.5, -62.74],
+        [4.5, -62.76],
+    ],
+    width: 0.24,
+    rise: 0.5,
+    ramp: 1.05,
+};
+
+// The toy footbridge in Goofy's yard, and the one that leads to it from the lane.
+export const YARD_BRIDGE: RaisedWay = {
+    line: [
+        [2, -66.28],
+        [2.7, -65.88],
+        [3.36, -65.65],
+        [3.47, -65.92],
+    ],
+    width: 0.24,
+    rise: 0.14,
+    ramp: 0.4,
+};
+export const PARK_BRIDGE: RaisedWay = {
+    line: [
+        [2.02, -68.1],
+        [2.42, -67.96],
+        [2.6, -67.52],
+    ],
+    width: 0.2,
+    rise: 0.08,
+    ramp: 0.2,
+};
+
 const [OUT_X, OUT_Z] = OVAL.outer;
 const [IN_X, IN_Z] = OVAL.inner;
 const [MID_X, MID_Z] = [(OUT_X + IN_X) / 2, (OUT_Z + IN_Z) / 2];
 const GENTLE = 0.42;
 const { from: FOOT, to: HEAD } = QUEUE_BRIDGE;
-const LENGTH = Math.hypot(HEAD[0] - FOOT[0], HEAD[1] - FOOT[1]);
-const AHEAD: Spot = [(HEAD[0] - FOOT[0]) / LENGTH, (HEAD[1] - FOOT[1]) / LENGTH];
+const QUEUE_WAY: RaisedWay = {
+    line: [FOOT, HEAD],
+    width: QUEUE_BRIDGE.width,
+    rise: QUEUE_BRIDGE.rise,
+    ramp: QUEUE_BRIDGE.ramp * Math.hypot(HEAD[0] - FOOT[0], HEAD[1] - FOOT[1]),
+};
+
+interface Stretch {
+    readonly way: RaisedWay;
+    readonly from: Spot;
+    readonly ahead: Spot;
+    readonly length: number;
+    // How far along the way this stretch starts, and how long the whole way is.
+    readonly before: number;
+    readonly total: number;
+}
+
+function stretchesOf(way: RaisedWay): readonly Stretch[] {
+    const legs = way.line.slice(1).map((to, i) => {
+        const from = way.line[i] ?? to;
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const ahead: Spot = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
+        return { from, ahead, length };
+    });
+    const total = legs.reduce((sum, { length }) => sum + length, 0);
+    return legs.map((leg, i) => {
+        const before = legs.slice(0, i).reduce((sum, { length }) => sum + length, 0);
+        return { ...leg, way, before, total };
+    });
+}
+
+const WAYS = [
+    QUEUE_WAY,
+    HUNGRY_BEAR_BRIDGE,
+    TRAIL_BRIDGE,
+    POOH_BRIDGE,
+    DEPOT_PLATFORM,
+    YARD_BRIDGE,
+    PARK_BRIDGE,
+    ...WATERFRONT_WAYS,
+].map(stretchesOf);
+
+const STRETCHES = WAYS.flat();
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
+
+// How high a bridge's deck is, by how far along it somebody has walked.
+export function climb({ rise, ramp, indoors }: RaisedWay, along: number, total: number): number {
+    return rise * clamp((indoors ? along : Math.min(along, total - along)) / ramp);
+}
+
+// Most stretches are nowhere near, and everybody's walk asks about all of them.
+const farFrom = ({ from, length, way }: Stretch, x: number, z: number): boolean =>
+    Math.abs(x - from[0]) + Math.abs(z - from[1]) > (length + way.width + 0.15) * 1.5;
+
+function place({ from, ahead, length, way }: Stretch, x: number, z: number) {
+    const [dx, dz] = [x - from[0], z - from[1]];
+    const share = (dx * ahead[0] + dz * ahead[1]) / length;
+    const along = clamp(share) * length;
+    const aside = Math.hypot(dx - ahead[0] * along, dz - ahead[1] * along);
+    return { share, along, aside, on: aside <= way.width / 2 };
+}
 
 // How high the oval's deck is, by how far round from its nearer end.
 function ovalRise(across: number, north: number): number {
@@ -40,10 +189,7 @@ function ovalRise(across: number, north: number): number {
 export function ovalPoint(angle: number, edge: 'outer' | 'inner'): readonly [Spot, number] {
     const [a, b] = OVAL[edge];
     const [across, north] = [Math.cos(angle) * a, Math.sin(angle) * b];
-    return [
-        [OVAL.x + across, OVAL.z - north],
-        ovalRise(Math.cos(angle) * MID_X, Math.sin(angle) * MID_Z),
-    ];
+    return [[OVAL.x + across, OVAL.z - north], ovalRise(across, north)];
 }
 
 const northOfOval = (z: number) => OVAL.z - z;
@@ -54,21 +200,24 @@ function onOval(x: number, z: number): boolean {
     return north > 0 && within && (across / IN_X) ** 2 + (north / IN_Z) ** 2 >= 1;
 }
 
-const alongBridge = (x: number, z: number) =>
-    ((x - FOOT[0]) * AHEAD[0] + (z - FOOT[1]) * AHEAD[1]) / LENGTH;
+const onWay = (way: readonly Stretch[], x: number, z: number) =>
+    way.some((stretch) => !farFrom(stretch, x, z) && place(stretch, x, z).on);
 
-export function onQueueBridge(x: number, z: number): boolean {
-    const along = alongBridge(x, z);
-    const aside = Math.abs((x - FOOT[0]) * AHEAD[1] - (z - FOOT[1]) * AHEAD[0]);
-    return aside <= QUEUE_BRIDGE.width / 2 && along >= 0 && along <= 1;
-}
+// How wide the footbridge under somebody is, if they are on one.
+export const bridgeWidth = (x: number, z: number): number | undefined =>
+    WAYS.find((way) => onWay(way, x, z))?.[0]?.way.width;
 
-// How high guests stand above the ground, which is nowhere but on the two raised ways.
+// How high guests stand above the ground, which is nowhere but on the raised ways.
 export function raisedAt(x: number, z: number): number {
     if (onOval(x, z)) return ovalRise(x - OVAL.x, northOfOval(z));
-    if (!onQueueBridge(x, z)) return 0;
-    const along = alongBridge(x, z);
-    return QUEUE_BRIDGE.rise * clamp(Math.min(along, 1 - along) / QUEUE_BRIDGE.ramp);
+    let highest = 0;
+    for (const stretch of STRETCHES) {
+        const { way, before, total } = stretch;
+        if (farFrom(stretch, x, z)) continue;
+        const { on, along } = place(stretch, x, z);
+        if (on) highest = Math.max(highest, climb(way, before + along, total));
+    }
+    return highest;
 }
 
 // The walk round the oval's deck, in stretches short enough to follow its curve.
@@ -80,22 +229,69 @@ export const OVAL_WALK: readonly (readonly [Spot, Spot])[] = Array.from({ length
     return [at(i), at(i + 1)];
 });
 
-// What the two raised ways cover, where nobody can stand on the ground.
+// Walks that the map leaves out or draws beside the bridge they belong to.
+interface Walk {
+    readonly line: readonly Spot[];
+    readonly width: number;
+    readonly under?: true;
+    // How many times busier it is than other walks of its length.
+    readonly weight?: number;
+}
+export const EXTRA_WALKS: readonly Walk[] = [
+    ...CARS_WALKS,
+    ...BUENA_WALKS,
+    ...HOLLYWOOD_WALKS,
+    ...[DEPOT_PLATFORM, YARD_BRIDGE, PARK_BRIDGE].map(({ line, width }) => ({
+        line,
+        width: width - 0.12,
+    })),
+    // Under the railroad, into Mickey's Toontown
+    {
+        line: [
+            [6.45, -63.75],
+            [6.62, -63.17],
+            [6.7, -62.6],
+        ],
+        width: 0.8,
+    },
+    ...WATERFRONT_WALKS,
+];
+
+// How far rails stand out from the edge of a deck.
+const RAIL = 0.02;
+
+// What the raised ways cover, where nobody can stand on the ground.
 export function raisedFootprints(): readonly Flat[] {
     const arc = (edge: 'outer' | 'inner') =>
         Array.from({ length: 13 }, (_, i) => ovalPoint((i / 12) * Math.PI, edge)[0]);
-    const half = QUEUE_BRIDGE.width / 2;
-    const corner = ([x, z]: Spot, side: number): Spot => [
-        x - AHEAD[1] * half * side,
-        z + AHEAD[0] * half * side,
-    ];
-    return [
-        [...arc('outer'), ...arc('inner').toReversed()].flat(),
-        [corner(FOOT, 1), corner(HEAD, 1), corner(HEAD, -1), corner(FOOT, -1)].flat(),
-    ];
+    const decks = WAYS.flat().map(({ from: [x, z], ahead: [ax, az], length, way }) => {
+        const half = way.width / 2 + RAIL;
+        return [0, length, length, 0].flatMap((along, i) => {
+            const side = i < 2 ? half : -half;
+            return [x + ax * along - az * side, z + az * along + ax * side];
+        });
+    });
+    return [[...arc('outer'), ...arc('inner').toReversed()].flat(), ...decks];
 }
 
 const float = (value: number) => value.toFixed(5);
+
+function stretchSums({ from, ahead, length, before, total, way }: Stretch, i: number): string {
+    const along = `${float(before)} + t${i}`;
+    const climbed = way.indoors
+        ? along
+        : `min(${along}, ${float(total)} - ${along.replace('+', '-')})`;
+    return `
+    float x${i} = at.x - ${float(from[0])};
+    float z${i} = at.y - ${float(from[1])};
+    float t${i} = clamp(x${i} * ${float(ahead[0])} + z${i} * ${float(ahead[1])}, 0., ${float(length)});
+    float a${i} = x${i} - t${i} * ${float(ahead[0])};
+    float b${i} = z${i} - t${i} * ${float(ahead[1])};
+    float on${i} = step(a${i} * a${i} + b${i} * b${i}, ${float((way.width / 2) ** 2)});
+    float h${i} = on${i} * clamp((${climbed}) / ${float(way.ramp)}, 0., 1.) * ${float(way.rise)};`;
+}
+
+const highest = STRETCHES.map((_, i) => `h${i}`).reduce((most, next) => `max(${most}, ${next})`);
 
 // The same heights for the crowd's shader, in plain sums that a test can also work out.
 export const RAISED_AT = `
@@ -108,18 +304,35 @@ float raisedAt(vec2 at) {
     float east = abs(across) / ${float(MID_X)};
     float up = north / ${float(MID_Z)};
     float turn = clamp(up / max(east + up, .000001) / ${float(GENTLE)}, 0., 1.);
-    float x = at.x - ${float(FOOT[0])};
-    float z = at.y - ${float(FOOT[1])};
-    float along = (x * ${float(AHEAD[0])} + z * ${float(AHEAD[1])}) / ${float(LENGTH)};
-    float aside = abs(x * ${float(AHEAD[1])} - z * ${float(AHEAD[0])});
-    float bridge = step(aside, ${float(QUEUE_BRIDGE.width / 2)}) * step(0., along) * step(along, 1.);
-    float climb = clamp(min(along, 1. - along) / ${float(QUEUE_BRIDGE.ramp)}, 0., 1.);
-    return deck * turn * turn * (3. - 2. * turn) * ${float(OVAL.rise)}
-        + bridge * climb * ${float(QUEUE_BRIDGE.rise)};
+    ${STRETCHES.map(stretchSums).join('')}
+    return deck * turn * turn * (3. - 2. * turn) * ${float(OVAL.rise)} + ${highest};
 }`;
 
 const STEP = 0.03;
-const nearEither = (x: number, z: number) => x > -19.5 && x < -11 && z > -26.5 && z < -21;
+const LEVEL = 0.025;
+// The room that a walker needs between their middle and a rail.
+const ELBOW = 0.045;
+// The same for somebody on the ground outside, where the rail's posts stand out.
+const BESIDE = 0.08;
+const REACH = 1;
+const BOXES = [
+    ...raisedFootprints().map((outline) => {
+        const xs = outline.filter((_, i) => i % 2 === 0);
+        const zs = outline.filter((_, i) => i % 2 === 1);
+        return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] as const;
+    }),
+];
+const nearAny = (x: number, z: number) =>
+    BOXES.some(
+        ([x0, x1, z0, z1]) => x > x0 - REACH && x < x1 + REACH && z > z0 - REACH && z < z1 + REACH,
+    );
+
+// Whether a point lies past one end of a bridge instead of beside it.
+function pastEnd(way: readonly Stretch[], [x, z]: Spot): boolean {
+    const [first, last] = [way[0], way.at(-1)];
+    if (!first || !last) return false;
+    return place(first, x, z).share <= 0 || place(last, x, z).share >= 1;
+}
 
 // Whether a step goes on or off a raised way through its rail instead of at one of its ends.
 function throughRail(before: Spot, after: Spot): boolean {
@@ -127,20 +340,41 @@ function throughRail(before: Spot, after: Spot): boolean {
     if (outsideOval && (onOval(...before) || onOval(...after))) {
         return northOfOval(outsideOval[1]) > 0;
     }
-    const outside = [before, after].find((spot) => !onQueueBridge(...spot));
-    if (!outside || !(onQueueBridge(...before) || onQueueBridge(...after))) return false;
-    const along = alongBridge(...outside);
-    return along >= 0 && along <= 1;
+    // Decks that meet at one height, like a boardwalk's and its bridge's, have no rail between.
+    const [low, high] = [raisedAt(...before), raisedAt(...after)].toSorted((a, b) => a - b);
+    if (low && high && low > LEVEL && high - low < LEVEL) return false;
+    return WAYS.some((way) => {
+        const [was, is] = [onWay(way, ...before), onWay(way, ...after)];
+        return was !== is && !pastEnd(way, was ? after : before);
+    });
+}
+
+// Whether somebody would brush against the rail of a raised way, from either side of it.
+function hugsRail(x: number, z: number): boolean {
+    if (onOval(x, z)) return false;
+    const sides = STRETCHES.map((stretch) => {
+        if (farFrom(stretch, x, z)) return 'away';
+        const [dx, dz] = [x - stretch.from[0], z - stretch.from[1]];
+        const [ax, az] = stretch.ahead;
+        const along = dx * ax + dz * az;
+        const beside = along > -ELBOW && along < stretch.length + ELBOW;
+        const { aside } = place(stretch, x, z);
+        const half = stretch.way.width / 2;
+        if (aside <= half - ELBOW) return 'clear';
+        return beside && Math.abs(dx * az - dz * ax) < half + BESIDE ? 'rail' : 'away';
+    });
+    return sides.includes('rail') && !sides.includes('clear');
 }
 
 // Whether a straight walk joins and leaves the raised ways only at their ends.
 export function keepsToEnds([x0, z0]: Spot, [x1, z1]: Spot): boolean {
-    if (!nearEither(x0, z0) && !nearEither(x1, z1)) return true;
+    if (!nearAny(x0, z0) && !nearAny(x1, z1)) return true;
+    if (hugsRail(x0, z0)) return false;
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / STEP));
     let before: Spot = [x0, z0];
     for (let i = 1; i <= steps; i++) {
         const here: Spot = [x0 + ((x1 - x0) * i) / steps, z0 + ((z1 - z0) * i) / steps];
-        if (throughRail(before, here)) return false;
+        if (throughRail(before, here) || hugsRail(...here)) return false;
         before = here;
     }
     return true;

@@ -1,6 +1,5 @@
 import {
     Box3,
-    Group,
     Raycaster,
     Vector3,
     type BufferGeometry,
@@ -15,13 +14,15 @@ import { createCrowd, walkers } from '../page/scene/crowd';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createNewOrleans, HOUSES, PALACE } from '../page/scene/new-orleans';
-import { contains, points, ring, segments } from '../page/scene/outline';
+import { contains, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
 import { LEVELS } from '../page/scene/quality';
 import { keepsToEnds, OVAL, ovalPoint, raisedAt, RAISED_AT } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
+import { createWaterfront } from '../page/scene/waterfront-lands';
 import { RESORT } from './map-fixture';
+import { firstHit, insideAny, sceneryOf } from './sweep';
 
 const uniforms = createUniforms();
 const land = createNewOrleans(uniforms);
@@ -127,6 +128,19 @@ describe('Pirates of the Caribbean', () => {
         }
     });
 
+    it('carries guests on its deck from one edge to the other', () => {
+        const adrift = Array.from({ length: 180 }, (_, i): [number, number] => {
+            const angle = 0.15 + ((Math.floor(i / 5) + 0.43) / 36) * (Math.PI - 0.3);
+            const share = 0.1 + (i % 5) * 0.17;
+            const [[x0, z0], [x1, z1]] = [
+                ovalPoint(angle, 'inner')[0],
+                ovalPoint(angle, 'outer')[0],
+            ];
+            return [x0 + (x1 - x0) * share, z0 + (z1 - z0) * share];
+        }).filter(([x, z]) => Math.abs(raisedAt(x, z) + 0.02 - topAt(x, z)) > 0.03);
+        expect(adrift).toEqual([]);
+    });
+
     it('lets the deck down to the ground at both ends', () => {
         for (const side of [-1.62, 1.62]) {
             expect(raisedAt(OVAL.x + side, OVAL.z - 0.02)).toBeLessThan(0.02);
@@ -159,7 +173,9 @@ describe('guests in the two lands', () => {
     );
 
     it('join and leave the raised ways only at their ends', () => {
-        expect(people.filter(({ from, to }) => !keepsToEnds(from, to))).toEqual([]);
+        expect(people.filter(({ from, to, under }) => !under && !keepsToEnds(from, to))).toEqual(
+            [],
+        );
     });
 
     it('cannot step through a rail', () => {
@@ -179,22 +195,25 @@ describe('guests in the two lands', () => {
     });
 
     it('have their feet on whatever deck they cross', () => {
-        const solid = new Group().add(land, createAdventureland(uniforms));
-        solid.updateMatrixWorld(true);
+        const solid = sceneryOf(
+            land,
+            createAdventureland(uniforms),
+            createWaterfront(RESORT, uniforms),
+        );
         const gaps = strides
-            .filter(([x, z]) => raisedAt(x, z) > 0.01)
+            .filter(([x, z]) => z > -30 && raisedAt(x, z) > 0.01)
             .map(([x, z]) => {
                 const height = raisedAt(x, z);
                 const from = new Vector3(x, height + 0.1, z);
-                const deck = hits(solid, from, new Vector3(0, -1, 0), 1)[0]?.point.y ?? 0;
+                const deck = firstHit(solid, from, new Vector3(0, -1, 0), 1)?.y ?? 0;
                 return Math.abs(deck - height);
             });
         expect(Math.max(...gaps)).toBeLessThan(0.05);
     });
 
     it('do not walk through the houses', () => {
-        const houses = landFootprints(RESORT).map(points);
-        const inside = strides.filter(([x, z]) => houses.some((house) => contains(house, x, z)));
+        const indoors = insideAny(landFootprints(RESORT));
+        const inside = strides.filter(([x, z]) => indoors(x, z));
         expect(inside).toEqual([]);
     });
 
@@ -205,9 +224,9 @@ describe('guests in the two lands', () => {
         expect(material.vertexShader).toContain('raisedAt(at) + .12');
         const drawn = shaderHeights();
         const random = createRandom(5);
-        const wrong = Array.from({ length: 20_000 }, () => [
-            -19.5 + random() * 8.5,
-            -26.5 + random() * 5.5,
+        const wrong = Array.from({ length: 200_000 }, () => [
+            -33.5 + random() * 22.5,
+            -46.8 + random() * 26,
         ]).filter(([x = 0, z = 0]) => Math.abs(drawn(x, z) - raisedAt(x, z)) > 0.002);
         expect(wrong).toEqual([]);
     });

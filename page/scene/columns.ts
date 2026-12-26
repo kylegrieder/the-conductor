@@ -23,6 +23,10 @@ import type { RideLook } from '../../shared/park-now';
 import type { Uniforms } from './materials';
 import { landColour } from './zones';
 
+const RING_SHARE = 1.65;
+// The middle of the band that lies round the foot of a column.
+export const RING = 0.62 * RING_SHARE * 0.9;
+
 export interface ColumnShape {
     readonly height: number;
     readonly radius: number;
@@ -76,7 +80,7 @@ void main() {
 const FRAGMENT = `
 varying vec3 vColour;
 varying float vHeight, vFacing, vHollow, vTall;
-uniform float time, night, softness, glow, cover;
+uniform float time, night, softness, glow, cover, coarse;
 void main() {
     float y = clamp(vHeight, 0., 1.);
     float facing = clamp(vFacing, .001, 1.);
@@ -87,13 +91,22 @@ void main() {
     vec3 glowing = vColour * bright * pow(facing, softness) * glow;
     float solid = cover * (.42 + .4 * rim + .5 * cap);
     vec3 glass = mix(vColour * 1.15, vec3(1.3), .25 * rim + .35 * cap + .12 * ripple) * solid;
+    // Dark ripples go below nothing, so packed floats take that light from what is behind instead.
+    float below = coarse * max(-min(min(glass.r, glass.g), glass.b), 0.);
+    glass += below;
+    solid += below / .3;
     float edges = max(max(smoothstep(.84, .9, y), 1. - smoothstep(.1, .16, y)), smoothstep(.75, .95, rim));
     float stripes = max(smoothstep(.5, .58, fract(vTall * 1.6)), smoothstep(.94, .97, y));
     float shown = vHollow > 1.5 ? stripes : mix(1., edges, vHollow);
     gl_FragColor = vec4(mix(glass, glowing, night), clamp(solid, 0., 1.) * (1. - night)) * shown;
 }`;
 
-function beam({ time, night }: Uniforms, softness: number, glow: number, cover: number): Material {
+function beam(
+    { time, night, coarse }: Uniforms,
+    softness: number,
+    glow: number,
+    cover: number,
+): Material {
     return new ShaderMaterial({
         transparent: true,
         depthWrite: false,
@@ -105,6 +118,7 @@ function beam({ time, night }: Uniforms, softness: number, glow: number, cover: 
         uniforms: {
             time,
             night,
+            coarse,
             softness: { value: softness },
             glow: { value: glow },
             cover: { value: cover },
@@ -195,7 +209,7 @@ export function createColumns(
         const inner = shape?.hollow ? 0 : down ? 0.3 * pulse : 0.27;
         put(outer, radius, tall);
         put(core, radius * inner, tall);
-        put(ring, radius * (down ? 2.6 * pulse : 1.65), 1);
+        put(ring, radius * (down ? 2.6 * pulse : RING_SHARE), 1);
     }
 
     columns.forEach((_, i) => [outer, core, ring].forEach((mesh) => mesh.setColorAt(i, colour)));

@@ -1,6 +1,6 @@
 export type Flat = readonly number[];
 
-export type Landmark = 'matterhorn' | 'space' | 'butte' | 'grizzly' | 'guardians' | 'castle';
+export type Landmark = 'matterhorn' | 'space' | 'butte' | 'grizzly' | 'castle';
 export type BuildingStyle =
     | 'timber'
     | 'canopy'
@@ -9,21 +9,16 @@ export type BuildingStyle =
     | 'plain'
     | 'stone'
     | 'offices'
-    | 'mickeys'
-    | 'minnies'
-    | 'goofys'
     | 'smallworld'
-    | 'flos'
-    | 'ramones'
-    | 'luigis'
-    | 'curios'
     | 'mission'
     | 'backlot'
     | 'cottage'
     | 'spaceport'
     | 'backstage'
-    | 'adobe';
-export type MesaKind = 'range' | 'cap' | 'bluff' | 'lagoon';
+    | 'toonstage'
+    | 'adobe'
+    | 'seaside';
+export type MesaKind = 'lagoon' | 'thunder' | 'bayou' | 'castlerock';
 export interface Mesa {
     readonly kind: MesaKind;
     readonly height: number;
@@ -32,13 +27,12 @@ export interface Mesa {
 export const PROP_KINDS = [
     'falcon',
     'xwing',
-    'tie',
-    'quinjet',
+    'awing',
+    'echelon',
     'plane',
     'rocket',
     'boat',
     'observatron',
-    'watertower',
     'greattree',
     'cone',
     'tirestack',
@@ -49,7 +43,6 @@ export const PROP_KINDS = [
     'rotunda',
     'zephyr',
     'swings',
-    'spire',
     'station',
     'mansion',
     'carrousel',
@@ -62,7 +55,8 @@ export const PROP_KINDS = [
 export type PropKind = (typeof PROP_KINDS)[number];
 export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 
-export type BridgeKind = 'wood' | 'stone';
+// A timber bridge is drawn one by one, so the map only says where it can be walked on.
+export type BridgeKind = 'wood' | 'stone' | 'timber';
 export type StreetKind = 'freeway' | 'avenue' | 'street';
 export interface Street {
     readonly kind: StreetKind;

@@ -2,16 +2,22 @@ import { BoxGeometry, Group, Mesh, type Object3D } from 'three';
 
 import type { ResortMap } from '../map/types';
 import { createAdventureland } from './adventureland';
+import { createBuenaVista } from './buena-vista';
 import { buildingMesh, roofUnits } from './building-mesh';
+import { createCarsLand } from './cars-land';
 import { createCastle } from './castle';
 import { createFantasyland } from './fantasyland';
+import { createHollywood } from './hollywood-land';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { createMainStreet } from './main-street';
 import { createNewOrleans } from './new-orleans';
+import { createNorthLands } from './north-lands';
 import type { Random } from './random';
+import { createRiverLands } from './river-lands';
 import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
+import { createWaterfront } from './waterfront-lands';
 
 export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
     const walls = new Mesh(
@@ -34,5 +40,11 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createTomorrowland(map, uniforms),
         createNewOrleans(uniforms),
         createAdventureland(uniforms),
+        createRiverLands(map, uniforms),
+        createNorthLands(map, uniforms),
+        createWaterfront(map, uniforms),
+        createCarsLand(uniforms),
+        createBuenaVista(uniforms),
+        createHollywood(uniforms),
     );
 }

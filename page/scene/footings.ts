@@ -5,6 +5,12 @@ import type { ResortMap } from '../map/types';
 const ABOVE_EVERYTHING = 50;
 const STRAIGHT_DOWN = new Vector3(0, -1, 0);
 
+// Rides whose ring needs lifting over the roofs or the coaster's track around it.
+const LIFTED: ReadonlyMap<string, number> = new Map([
+    ['86ab3069-110d-49c5-a7e7-29ddf28695a6', 0.85],
+    ['f44a5072-3cda-4c7c-8574-33ad09d16cca', 1.4],
+]);
+
 // The height of whatever stands at each ride, so a column can rise from its top and be seen whole.
 export function footings(map: ResortMap, solids: readonly Object3D[]): ReadonlyMap<string, number> {
     solids.forEach((solid) => solid.updateMatrixWorld(true));
@@ -13,7 +19,7 @@ export function footings(map: ResortMap, solids: readonly Object3D[]): ReadonlyM
         map.rides.map(({ id, x, z }) => {
             ray.set(new Vector3(x, ABOVE_EVERYTHING, z), STRAIGHT_DOWN);
             const [highest] = ray.intersectObjects([...solids]);
-            return [id, highest?.point.y ?? 0];
+            return [id, Math.max(highest?.point.y ?? 0, LIFTED.get(id) ?? 0)];
         }),
     );
 }

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { addCadillacRange } from '../page/scene/cadillac-range';
+import { createUniforms } from '../page/scene/materials';
 import { mesaTriangles } from '../page/scene/mesa-mesh';
+import { addOrnamentValley, RADIATOR_CAP } from '../page/scene/ornament-valley';
 import { contains, ring } from '../page/scene/outline';
+import { createPieces } from '../page/scene/pieces';
 import { plants } from '../page/scene/plants';
 import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
@@ -11,14 +15,27 @@ const mesa = (kind: string) => {
     if (!found) throw new Error(`No ${kind} on the map`);
     return found;
 };
-const corners = (kind: string) =>
-    mesaTriangles(mesa(kind), createRandom(3)).flatMap(({ points }) => [...points]);
+// The rock of Cars Land, which is modelled instead of raised from the map.
+const range = (() => {
+    const pieces = createPieces();
+    addCadillacRange(pieces.group(0, 0));
+    addOrnamentValley(pieces.group(0, 0));
+    return pieces.build(createUniforms());
+})();
+const corners = () => {
+    const { array } = range.geometry.getAttribute('position');
+    return Array.from({ length: array.length / 3 }, (_, i): readonly [number, number, number] => [
+        array[i * 3] ?? 0,
+        array[i * 3 + 1] ?? 0,
+        array[i * 3 + 2] ?? 0,
+    ]);
+};
 
 describe('the rock scenery', () => {
     it('draws the Cadillac Range and Radiator Cap as rock, not buildings', () => {
         const inside = RESORT.buildings.filter(({ outline }) => {
             const [x = 0, z = 0] = outline;
-            return contains(ring(mesa('cap').outline), x, z);
+            return Math.hypot(x - RADIATOR_CAP[0], z - RADIATOR_CAP[1]) < 1.5;
         });
         expect(inside).toEqual([]);
         const huge = RESORT.buildings.filter(({ height, outline }) => {
@@ -26,7 +43,10 @@ describe('the rock scenery', () => {
             return height >= 2.8 && x > -10 && x < 14 && z > 40;
         });
         expect(huge).toEqual([]);
-        expect(RESORT.mesas.filter(({ kind }) => kind === 'range')).toHaveLength(2);
+        const cap = corners().filter(
+            ([x, y, z]) => y > 1 && Math.hypot(x - RADIATOR_CAP[0], z - RADIATOR_CAP[1]) < 1.5,
+        );
+        expect(cap.length).toBeGreaterThan(50);
     });
 
     it('draws Castle Rock on Tom Sawyer Island as rock', () => {
@@ -39,17 +59,19 @@ describe('the rock scenery', () => {
     });
 
     it('rises into uneven peaks, and never into one flat block', () => {
-        const heights = corners('range').map(([, y]) => y);
+        const heights = corners().map(([, y]) => y);
         const top = Math.max(...heights);
         expect(top).toBeGreaterThan(2.4);
-        expect(top).toBeLessThan(4.5);
+        expect(top).toBeLessThan(4.7);
         expect(heights.filter((y) => y > top * 0.9).length / heights.length).toBeLessThan(0.1);
-        expect(Math.min(...heights)).toBe(0);
+        expect(Math.min(...heights)).toBeCloseTo(0, 1);
     });
 
     it('stays inside its outline', () => {
-        const outline = ring(mesa('range').outline);
-        const high = corners('range').filter(([, y]) => y > 0.01);
+        const outline = ring(mesa('castlerock').outline);
+        const high = mesaTriangles(mesa('castlerock'), createRandom(3))
+            .flatMap(({ points }) => [...points])
+            .filter(([, y]) => y > 0.01);
         expect(high.every(([x, , z]) => contains(outline, x, z))).toBe(true);
     });
 

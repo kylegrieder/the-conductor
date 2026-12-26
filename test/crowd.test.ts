@@ -2,16 +2,17 @@ import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { Flat } from '../page/map/types';
-import { createCrowd, inDowntown, walkers } from '../page/scene/crowd';
+import { createCrowd, inDowntown, islandOutline, islandShare, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, ring, segments } from '../page/scene/outline';
+import { EXTRA_WALKS, raisedAt, raisedFootprints } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
 
 const people = walkers(RESORT, createRandom(3), 2000);
 const plazas = RESORT.plazas.map(ring);
-const paths = RESORT.paths.flatMap(segments);
+const paths = [...RESORT.paths, ...EXTRA_WALKS.map(({ line }) => line.flat())].flatMap(segments);
 
 function offPath(x: number, z: number): number {
     const point = new Vector2(x, z);
@@ -47,14 +48,15 @@ const within = (shapes: ReturnType<typeof outlines>, x: number, z: number) =>
             contains(shore, x, z) &&
             !islands.some((island) => contains(island, x, z)),
     );
-const [water, bridges] = [outlines(RESORT.water), outlines(RESORT.bridges)];
+const decks = raisedFootprints().map((outline) => ({ outline }));
+const [water, bridges] = [outlines(RESORT.water), outlines([...RESORT.bridges, ...decks])];
 
 describe('walkers', () => {
     it('cross water only on a bridge', () => {
         const swimming = people.filter(({ from, to }) =>
             Array.from({ length: 41 }, (_, i) => i / 40).some((t) => {
                 const [x, z] = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-                return within(water, x, z) && !within(bridges, x, z);
+                return within(water, x, z) && !within(bridges, x, z) && raisedAt(x, z) === 0;
             }),
         );
         expect(swimming).toEqual([]);
@@ -90,8 +92,9 @@ describe('walkers', () => {
 });
 
 describe('createCrowd', () => {
-    const crowd = createCrowd(RESORT, createUniforms(), createRandom(3), 2000);
-    const empty = { dl: 0, dca: 0, gates: 0, downtown: 0 };
+    // About 80 of these are on the island, the emptiest place, and chance moves that by 9 or so
+    const crowd = createCrowd(RESORT, createUniforms(), createRandom(3), 5000);
+    const empty = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0 };
 
     it('starts empty', () => {
         expect(crowd.showing()).toEqual(empty);
@@ -106,10 +109,27 @@ describe('createCrowd', () => {
         expect(crowd.showing().dl).toBeGreaterThan(half.dl * 1.6);
     });
 
+    it('empties Tom Sawyer Island while it is closed, and fills it again', () => {
+        const id = '07952343-3498-404b-8337-734de9a185c1';
+        const shore = ring(islandOutline(RESORT));
+        const there = people.filter(({ place }) => place === 'island');
+        expect(there.length).toBeGreaterThan(10);
+        const astray = people.filter(
+            ({ from, to, place }) =>
+                (contains(shore, ...from) && contains(shore, ...to)) !== (place === 'island'),
+        );
+        expect(astray.length).toBeLessThan(there.length * 0.1);
+        crowd.setAmount({ ...empty, dl: 1, island: islandShare([{ id, kind: 'closed' }], 1) });
+        expect(crowd.showing().island).toBe(0);
+        expect(crowd.showing().dl).toBeGreaterThan(0);
+        crowd.setAmount({ ...empty, dl: 1, island: islandShare([{ id, kind: 'open' }], 1) });
+        expect(crowd.showing().island).toBeGreaterThan(5);
+    });
+
     it('has people for every place', () => {
-        crowd.setAmount({ dl: 1, dca: 1, gates: 1, downtown: 1 });
-        const { dl, dca, gates, downtown } = crowd.showing();
-        expect(Math.min(dl, dca, gates, downtown)).toBeGreaterThan(30);
-        expect(dl + dca + gates + downtown).toBe(2000);
+        crowd.setAmount({ dl: 1, dca: 1, gates: 1, downtown: 1, island: 1 });
+        const { dl, dca, gates, downtown, island } = crowd.showing();
+        expect(Math.min(dl, dca, gates, downtown, island)).toBeGreaterThan(30);
+        expect(dl + dca + gates + downtown + island).toBe(5000);
     });
 });

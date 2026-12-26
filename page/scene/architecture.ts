@@ -21,7 +21,7 @@ export const WALL = {
     brick: 13,
 } as const;
 
-export type Roof = 'flat' | 'hip' | 'gable' | 'dome' | 'pagoda';
+export type Roof = 'flat' | 'hip' | 'gable' | 'pagoda';
 
 export interface Kit {
     readonly walls: Palette;
@@ -58,13 +58,13 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         'hip',
         { fronts: { width: 0.85, parapet: 0.26 } },
     ),
-    // Los Angeles in the 1920s: stucco, clay tile and stepped parapets.
+    // Los Angeles in the 1920s: stucco and stepped parapets round flat roofs.
     buena: kit(
         ['#f0e2c6', '#dcb389', '#c5d2c0', '#e8c9a8', '#c08a68'],
-        ['#b0593a', '#96492f'],
+        ['#a9a8a2', '#bdbcb6'],
         '#4f8a80',
         WALL.arcade,
-        'hip',
+        'flat',
         { fronts: { width: 1.15, parapet: 0.24 } },
     ),
     // Bamboo and timber huts under thatch.
@@ -87,8 +87,8 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     ),
     // Board walls behind tall false fronts.
     frontier: kit(
-        ['#a65a38', '#c48b55', '#8d6747', '#d8b680', '#76897f'],
-        ['#6b4a37', '#7c5a44'],
+        ['#8d7a64', '#a08c70', '#7c6a56', '#b39d7c', '#76897f'],
+        ['#6f6252', '#7c6a56'],
         '#f1e4c6',
         WALL.planks,
         'gable',
@@ -106,10 +106,10 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     // Sun-bleached domes with rusted metal and few openings.
     galaxy: kit(
         ['#bda384', '#a98f70', '#ccb492'],
-        ['#93866f', '#7d8b85', '#a8927a'],
+        ['#c4bcab', '#b5ac9a', '#cdc6b6'],
         '#5c7f7c',
         WALL.outpost,
-        'dome',
+        'flat',
     ),
     // A Bavarian village: plaster, dark beams and steep coloured roofs.
     fantasy: kit(
@@ -138,24 +138,13 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         'flat',
         { largest: 60 },
     ),
-    // Streamlined movie palaces and studio fronts.
-    hollywood: kit(
-        ['#f3e3c5', '#e9bd9b', '#c9d8c9', '#edd0cf'],
-        ['#bdb5a5', '#a89f90'],
-        '#c5503f',
-        WALL.deco,
-        'flat',
-        { fronts: { width: 1.3, parapet: 0.36 }, largest: 60 },
-    ),
-    // A reclaimed Stark factory: brick, steel and glass.
-    avengers: kit(
-        ['#a75b45', '#8f989f', '#b06a50', '#76828b'],
-        ['#68727a', '#555f68'],
-        '#d8392b',
-        WALL.brick,
-        'flat',
-        { largest: 60 },
-    ),
+    // The sheds behind the scenes, because everything guests see here is modelled by hand.
+    hollywood: kit(['#d9cbb0', '#cdbd9f'], ['#c9c6bc', '#b9b6ae'], '#b7a88c', WALL.ribs, 'flat', {
+        largest: 60,
+    }),
+    avengers: kit(['#c4c1b8', '#b4b6b4'], ['#aeb2b2', '#9fa4a6'], '#989c9c', WALL.ribs, 'flat', {
+        largest: 60,
+    }),
     // Route 66 roadside stops in faded desert paint.
     cars: kit(
         ['#ecd3a6', '#dc8c58', '#93cbc0', '#f0e7d2', '#d8705a'],
@@ -165,28 +154,28 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         'hip',
         { fronts: { width: 1.05, parapet: 0.24 } },
     ),
-    // San Francisco wharf buildings with Tokyo roofs.
+    // Warehouses on a wharf, under shallow roofs of corrugated metal.
     fransokyo: kit(
-        ['#c9503a', '#ead6ae', '#578f94', '#93483a'],
-        ['#2b7276', '#3b4d66', '#93372d'],
-        '#f3c552',
-        WALL.brick,
-        'pagoda',
-        { pitch: 1.2, fronts: { width: 1.3, parapet: 0.03 } },
+        ['#d9c68c', '#8e3a2e', '#4f7f76', '#c9ae86'],
+        ['#a9aaa4', '#8b9a9a', '#9a9c98'],
+        '#2f6e5a',
+        WALL.planks,
+        'gable',
+        { pitch: 0.8, fronts: { width: 1.3, parapet: 0.08 } },
     ),
-    // A white seaside pier with candy-coloured roofs.
+    // A cream seaside pier with sea-blue roofs.
     pier: kit(
-        ['#fbf8ee', '#f8e59e', '#b7e1ee', '#fac0ab'],
-        ['#2a87cb', '#e63f34', '#f5b932'],
-        '#e63f34',
+        ['#eadfc0', '#f4efe2', '#dfe6e0'],
+        ['#4aa8c0', '#3e9ab8', '#4a9cb4'],
+        '#f4efe2',
         WALL.victorian,
         'hip',
         { pitch: 1.5, fronts: { width: 1.2, parapet: 0.05 } },
     ),
-    // A Victorian lakeside park with copper-green roofs.
+    // A Victorian lakeside park with roofs of old copper.
     paradise: kit(
-        ['#f0e3c6', '#cde2d9', '#f4dab1'],
-        ['#3d8e83', '#c66a43'],
+        ['#e8dcc0', '#f0e3c6', '#ecd8c0'],
+        ['#7e9e8c', '#6fa08a'],
         '#fbf5e6',
         WALL.arcade,
         'hip',
@@ -223,7 +212,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
 };
 
 const STONE: Palette = ['#a08e78', '#94836e', '#ab9a82'];
-const { toon, cars, tomorrow } = KITS;
+const { tomorrow } = KITS;
 
 // Buildings people know on sight, which their land's own mix of colours would get wrong.
 const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
@@ -232,6 +221,8 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         fronts: { width: 1.3, parapet: 0.02 },
         largest: Infinity,
     }),
+    // Shops of Pixar Pier that stand on San Fransokyo's side of the water.
+    seaside: KITS.pier,
     stone: kit(STONE, STONE, '#a08e78', WALL.bare, 'hip'),
     plain: { ...KITS.plain, pattern: WALL.bare },
     offices: {
@@ -240,9 +231,6 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.grid,
         largest: Infinity,
     },
-    mickeys: { ...toon, walls: ['#f8dc82'], roofs: ['#d63a2f'], largest: 60 },
-    minnies: { ...toon, walls: ['#f6b3cf'], roofs: ['#a56fc0'] },
-    goofys: { ...toon, walls: ['#8fd0a0'], roofs: ['#e88a2c'] },
     // The building that Space Mountain shares with the Magic Eye Theater.
     spaceport: {
         ...tomorrow,
@@ -258,21 +246,6 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         roofs: ['#e9eef2'],
         largest: Infinity,
     },
-    flos: {
-        ...tomorrow,
-        pattern: WALL.ribbon,
-        walls: ['#f6f7f4'],
-        roofs: ['#58c4bd'],
-        trim: '#f06a9b',
-    },
-    ramones: {
-        ...cars,
-        walls: ['#e9d3ae', '#7e5aa8', '#5fa86d'],
-        trim: '#5fa86d',
-        pattern: WALL.deco,
-    },
-    luigis: { ...cars, walls: ['#f5e6c0', '#e9c66b'], roofs: ['#3f8a4e'], trim: '#c9362b' },
-    curios: { ...cars, walls: ['#b5503a'], pattern: WALL.planks },
     mission: { ...KITS.vineyard, pitch: 1 },
     tent: { ...KITS.plain, roofs: ['#f4f4f2'], trim: '#e4e6e8' },
     // The plain roofs behind the shopfronts and village houses that are drawn one by one.
@@ -283,6 +256,15 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.bare,
         largest: 0,
         tallest: 0.66,
+    },
+    // The flat-roofed halls behind the house fronts of Mickey's Toontown.
+    toonstage: {
+        ...KITS.plain,
+        walls: ['#ead9b8'],
+        roofs: ['#dcdad3'],
+        pattern: WALL.bare,
+        largest: Infinity,
+        tallest: 0.72,
     },
     // Big ride buildings that guests are not meant to notice.
     backstage: {

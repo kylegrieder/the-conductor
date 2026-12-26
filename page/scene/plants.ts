@@ -1,8 +1,10 @@
 import type { GreenKind, ResortMap } from '../map/types';
+import { crownRoom } from './crown-room';
 import { onBank } from './embankment';
 import { coveredGround } from './land-footprints';
 import { contains, extent, points } from './outline';
 import { between, type Random } from './random';
+import { STREET_TREES, takenByStreetTree } from './street-trees';
 import { createZones, type Zone } from './zones';
 
 export interface Plant {
@@ -10,6 +12,8 @@ export interface Plant {
     readonly x: number;
     readonly z: number;
     readonly size: number;
+    // How high the middle of a round crown is held, where a trunk is drawn for it.
+    readonly up?: number;
 }
 
 // Plants per square map unit.
@@ -23,7 +27,8 @@ const PALM_SHARE: Readonly<Partial<Record<Zone, number>>> = {
     paradise: 0.4,
     cars: 0.15,
 };
-const ALPINE: ReadonlySet<Zone> = new Set(['bayou', 'grizzly', 'frontier']);
+const PALMLESS: ReadonlySet<Zone> = new Set(['bayou', 'frontier', 'galaxy', 'toon']);
+const ALPINE: ReadonlySet<Zone> = new Set(['bayou', 'grizzly', 'frontier', 'galaxy']);
 interface Trim {
     readonly west: number;
     readonly east: number;
@@ -34,10 +39,17 @@ interface Trim {
     readonly woods?: number;
     // Whether palms still grow here, which hide little.
     readonly palms?: true;
+    // Whether every tree here has a round crown, because the tall conifers hide too much.
+    readonly round?: true;
 }
 
 // Trees that are kept small, so that they never hide what stands behind them.
 const TRIMMED: readonly Trim[] = [
+    // The way in to Mickey's Toontown, and its lanes, whose trees are clipped small
+    { west: 4.8, east: 8.6, north: -65, south: -60.6, share: 0.42, woods: 0.42 },
+    { west: -6.4, east: 10.6, north: -73.6, south: -65.6, share: 0.52, woods: 0.55, round: true },
+    { west: -3, east: 10.6, north: -65.6, south: -62, share: 0.6, woods: 0.6 },
+    { west: -8.8, east: -3, north: -65.6, south: -60.2, share: 0.5, woods: 0.5, round: true },
     { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
     { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
     // The banks of the castle's moat
@@ -63,13 +75,113 @@ const TRIMMED: readonly Trim[] = [
     // The river between the dock and the jungle, and the pool below Schweitzer Falls
     { west: -11.3, east: -7.8, north: -24.9, south: -22.6, share: 0.6, woods: 0.65, palms: true },
     { west: -8.7, east: -6.2, north: -19.9, south: -17.8, share: 0.7, woods: 0.7, palms: true },
+    // Rainbow Ridge, then the station and rocks of Big Thunder Mountain
+    { west: -10.6, east: -8.7, north: -42.4, south: -39, share: 0.4, woods: 0.45, round: true },
+    { west: -15.4, east: -9, north: -50.8, south: -38, share: 0.5, woods: 0.5, round: true },
+    // Frontierland's street, and the bank where the Mark Twain lands
+    { west: -13.4, east: -4.4, north: -38, south: -32.6, share: 0.5, round: true },
+    { west: -15.6, east: -13.4, north: -37.6, south: -30.5, share: 0.42, round: true },
+    // The bridge over Bear Creek, and the tipis
+    { west: -17.8, east: -15.4, north: -47.4, south: -44.4, share: 0.4, woods: 0.45, round: true },
+    { west: -22.6, east: -19.8, north: -49.3, south: -47.2, share: 0.4, woods: 0.4, round: true },
+    // Tiana's Bayou Adventure, the Hungry Bear and Fowler's Harbor
+    { west: -36.2, east: -28.6, north: -37.4, south: -32.6, share: 0.4, woods: 0.4, round: true },
+    { west: -34.4, east: -30.2, north: -43.4, south: -36.6, share: 0.5, woods: 0.5, round: true },
+    { west: -28.4, east: -24, north: -35.6, south: -30.4, share: 0.55, round: true },
+    // Tom Sawyer Island's tavern, cove, Castle Rock, fort and cabin
+    { west: -21.8, east: -18, north: -33.6, south: -30, share: 0.5, woods: 0.5, round: true },
+    { west: -23.4, east: -19.4, north: -39, south: -35.8, share: 0.42, woods: 0.45, round: true },
+    { west: -26.4, east: -23.4, north: -40.4, south: -38, share: 0.45, woods: 0.45, round: true },
+    { west: -29.4, east: -27, north: -43.9, south: -41, share: 0.42, woods: 0.45, round: true },
+    { west: -28.1, east: -26.2, north: -49.8, south: -48, share: 0.4, woods: 0.4, round: true },
+    // Black Spire Outpost, and the clearings of the Resistance's fighters
+    { west: -28, east: -12, north: -66.6, south: -56, share: 0.36, woods: 0.36, round: true },
+    { west: -12, east: -9.8, north: -61.4, south: -56.4, share: 0.5, woods: 0.55, round: true },
+    { west: -24, east: -19, north: -56, south: -54.4, share: 0.45, woods: 0.45, round: true },
+    { west: -36.6, east: -33.4, north: -53.4, south: -50.6, share: 0.45, woods: 0.45, round: true },
+    { west: -39, east: -35.8, north: -56.8, south: -54, share: 0.42, woods: 0.42, round: true },
+    { west: -39.6, east: -36.8, north: -54, south: -51, share: 0.4, woods: 0.4, round: true },
+    // The shore of Pixar Pier and the ground round the Incredicoaster
+    { west: -28, east: -11.5, north: 43, south: 53, share: 0.45, woods: 0.45, palms: true },
+    // The terraces before The Little Mermaid, and the rides of Paradise Gardens
+    { west: -28.6, east: -18.2, north: 32.6, south: 38.4, share: 0.42, palms: true },
+    { west: -37.6, east: -28.6, north: 28.5, south: 41.5, share: 0.5, woods: 0.5, palms: true },
+    // The two ends of San Fransokyo's bridge, and the wharf
+    { west: -17.6, east: -10.6, north: 32.6, south: 42, share: 0.45, woods: 0.5, palms: true },
+    // Grizzly River Run and its bridges, the Redwood Creek Challenge Trail, and the airfield
+    { west: -21.6, east: -9.6, north: 13.4, south: 27, share: 0.5, woods: 0.5, palms: true },
+    { west: -27.4, east: -21.6, north: 20.4, south: 28, share: 0.42, woods: 0.45, palms: true },
+    { west: -13.8, east: -5, north: 8.6, south: 13.4, share: 0.55, woods: 0.6, palms: true },
+    // Radiator Springs, and the desert round its racers' roads, which has no palms
+    { west: -6.2, east: 9.8, north: 27, south: 42.4, share: 0.6, woods: 0.6, round: true },
+    { west: -8.6, east: 11.6, north: 42.4, south: 58, share: 0.45, woods: 0.5, round: true },
+    // The orchard round the Esplanade's booths, then Buena Vista Street and its little park
+    { west: -6.4, east: -3.8, north: -4.6, south: -0.6, share: 0.5 },
+    { west: -1.45, east: 3, north: 4.4, south: 7.1, share: 0.45 },
+    { west: -1.2, east: 1.3, north: 7.1, south: 14.2, share: 0.36 },
+    { west: 1, east: 4, north: 13.3, south: 15.8, share: 0.5 },
 ];
+// The palms that line the Esplanade's western walks and the wall beside the gate.
+const PALM_ROWS = [
+    { west: -12.1, east: -9, north: -3, south: 0.7 },
+    { west: -9, east: -6.5, north: -4.6, south: 0.7 },
+    { west: -6.2, east: -4.2, north: -0.5, south: 0 },
+    { west: -3.65, east: -3, north: -2.8, south: -0.6 },
+    { west: -3.5, east: -2.9, north: 1.2, south: 3.2 },
+    { west: -3.9, east: -1.5, north: 4.6, south: 6 },
+] as const;
+const inPalmRow = (x: number, z: number) =>
+    PALM_ROWS.some(
+        ({ west, east, north, south }) => x > west && x < east && z > north && z < south,
+    );
+// The north and the middle of Tom Sawyer Island, which are one unbroken canopy.
+const THICK = [
+    { west: -30.5, east: -25, north: -48.4, south: -41, times: 1.5 },
+    { west: -23, east: -18, north: -38, south: -33.6, times: 1.4 },
+] as const;
 // Where a single tree would stand right in front of something people come to see.
 const VIEWS = [
+    // The umbrellas in front of the test kitchen
+    [10.72, 26.8, 0.6],
+    [13.4, 26.78, 0.8],
+    // Mickey's porch, Minnie's, the El CapiTOON's marquee and Roger Rabbit's front
+    [-2.4, -70, 0.75],
+    [0.1, -70.9, 0.55],
+    [4.6, -70.1, 0.9],
+    [8, -66.9, 0.7],
+    // The gateway to Mickey's Toontown under the railroad
+    [6.2, -62, 0.9],
+    [6, -60.7, 0.7],
+    // The footbridge in Goofy's yard
+    [2.95, -65.8, 0.95],
+    // The mouths of the railroad's hill, seen from the street, and the shuttle from the village
+    [-8.6, -63.3, 0.9],
+    [-6.1, -62.9, 1.2],
+    [-3.6, -63.6, 0.9],
+    [-13.6, -58.9, 0.8],
+    [-12.5, -57.6, 0.7],
     // The court of Pirates of the Caribbean, the Haunted Mansion's porch, Adventureland's arch
     [-17.05, -24.8, 0.75],
     [-28.1, -29.8, 0.6],
     [-4, -30.3, 0.9],
+    // Tiana's chute, the Hungry Bear's bridges, Fowler's Harbor and the Pooh Stix Bridge
+    [-31.1, -35.1, 0.8],
+    [-33.3, -36.7, 0.5],
+    [-31.9, -37.3, 0.5],
+    [-25.5, -32.4, 0.8],
+    [-38.18, -36.2, 0.6],
+    // San Fransokyo's bridge, the Mermaid's arch, Jessie's carousel and the bear of Grizzly Peak
+    [-15.6, 35.6, 0.8],
+    [-12.4, 37.1, 0.7],
+    [-23.15, 34, 1],
+    [-21.4, 49.6, 0.7],
+    [-7.9, 23.9, 1],
+    // The arch of Cars Land, the way in to the racers' queue, the truss and Fillmore's dome
+    [-6, 41.6, 1.1],
+    [-5.4, 42.4, 0.8],
+    [3.3, 43.6, 0.95],
+    [3.1, 45, 0.9],
+    [-4.2, 33.1, 1],
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
@@ -87,12 +199,19 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const zones = createZones(map);
     const tree = (x: number, z: number, size: number): Plant => {
         const { id, distance } = zones.nearest(x, z);
-        const alpine = distance < 7 && (id === MATTERHORN || ALPINE.has(zones.zoneAt(x, z)));
+        const alpine =
+            !trimOf(x, z)?.round &&
+            distance < 7 &&
+            (id === MATTERHORN || ALPINE.has(zones.zoneAt(x, z)));
         return { kind: alpine && random() < 0.55 ? 'conifer' : 'round', x, z, size };
     };
     const mapped = points(map.trees).map(({ x, y: z }): Plant => {
         const trim = trimOf(x, z);
-        const palm = random() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) || random() < 0.03;
+        const palm =
+            random() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) ||
+            (random() < 0.03 && !PALMLESS.has(zones.zoneAt(x, z)));
+        // Rolls the same dice as any other tree, so that the plants after it stay as they are
+        if (inPalmRow(x, z)) return { kind: 'palm', x, z, size: between(random, 0.62, 0.8) };
         if (palm && (!trim || trim.palms))
             return { kind: 'palm', x, z, size: between(random, 0.9, 1.25) };
         return tree(x, z, between(random, 0.6, 1.15) * (trim?.share ?? 1));
@@ -100,7 +219,12 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const scattered = map.green.flatMap(({ kind, outline }) => {
         const corners = points(outline);
         const { x0, x1, z0, z1 } = extent(corners);
-        const count = Math.ceil((x1 - x0) * (z1 - z0) * DENSITY[kind] - random());
+        const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+        const thick = THICK.find(
+            ({ west, east, north, south }) => mx > west && mx < east && mz > north && mz < south,
+        );
+        const density = DENSITY[kind] * (kind === 'wood' ? (thick?.times ?? 1) : 1);
+        const count = Math.ceil((x1 - x0) * (z1 - z0) * density - random());
         return Array.from({ length: Math.max(count, 0) }).flatMap((): Plant[] => {
             const [x, z] = [between(random, x0, x1), between(random, z0, z1)];
             if (!contains(corners, x, z)) return [];
@@ -111,11 +235,20 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             return [{ kind: 'shrub', x, z, size: between(random, 0.16, 0.42) }];
         });
     });
-    const mesas = map.mesas.map(({ outline }) => points(outline));
-    const houses = coveredGround(map).map(points);
+    const solids = [...map.mesas.map(({ outline }) => outline), ...coveredGround(map)].map(
+        (outline) => ({ corners: points(outline), box: extent(points(outline)) }),
+    );
+    const inside = (x: number, z: number) =>
+        solids.some(
+            ({ corners, box: { x0, x1, z0, z1 } }) =>
+                x >= x0 && x <= x1 && z >= z0 && z <= z1 && contains(corners, x, z),
+        );
     const clear = ({ x, z }: Plant) =>
         !onBank(x, z) &&
+        !takenByStreetTree(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
-        ![...mesas, ...houses].some((solid) => contains(solid, x, z));
-    return shuffled([...mapped, ...scattered].filter(clear), random);
+        !inside(x, z);
+    const fitted = crownRoom(map);
+    const growing = [...mapped, ...scattered].filter(clear).flatMap((plant) => fitted(plant) ?? []);
+    return shuffled([...growing, ...STREET_TREES], random);
 }

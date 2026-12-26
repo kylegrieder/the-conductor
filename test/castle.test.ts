@@ -6,6 +6,7 @@ import { createFantasyland } from '../page/scene/fantasyland';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
 import { RESORT } from './map-fixture';
+import { firstHit, sceneryOf } from './sweep';
 
 const castle = createCastle(createUniforms());
 castle.updateMatrixWorld(true);
@@ -14,8 +15,9 @@ village.updateMatrixWorld(true);
 
 const hits = (at: Vector3, towards: Vector3, reach: number, model = castle) =>
     new Raycaster(at, towards.normalize(), 0, reach).intersectObject(model, true);
+const scenery = sceneryOf(castle);
 const roofAt = (x: number, z: number) =>
-    hits(new Vector3(x, 9, z), new Vector3(0, -1, 0), 9)[0]?.point.y ?? 0;
+    firstHit(scenery, new Vector3(x, 9, z), new Vector3(0, -1, 0), 9)?.y ?? 0;
 
 describe('Sleeping Beauty Castle', () => {
     it('is only a little taller than life, not twice its height', () => {

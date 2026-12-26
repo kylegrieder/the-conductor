@@ -1,16 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
+import { ShapeUtils } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import type { ResortMap } from '../page/map/types';
+import { packMap, unpackMap } from '../page/map/packed-map';
 import { contains, ring, ringArea, ringCentre } from '../page/scene/outline';
 import { RIDES } from '../shared/rides';
+import { RESORT } from './map-fixture';
 
 const file = readFileSync('page/map/resort.json');
-const { rides, buildings } = JSON.parse(file.toString()) as ResortMap;
+const { rides, buildings, plazas } = unpackMap(JSON.parse(file.toString()));
 
 describe('the resort map', () => {
+    it('comes back from its packed form unchanged', () => {
+        const outline = [-31.45, 33.35, 0.1, -80, 12.345, 0.3, 12.4, 0.2, 0, 0];
+        const map = { ...RESORT, plazas: [outline], trees: [1.1, 2.2] };
+        expect(unpackMap(JSON.parse(packMap(map)))).toEqual(map);
+        expect(packMap(RESORT)).toBe(file.toString().trim());
+    });
+
     it('places every ride exactly once', () => {
         expect(rides.map(({ id }) => id).toSorted()).toEqual(RIDES.map(({ id }) => id).toSorted());
     });
@@ -34,6 +43,18 @@ describe('the resort map', () => {
         const parks = new Map(RIDES.map(({ id, park }) => [id, park]));
         const misplaced = rides.filter(({ id, z }) => (parks.get(id) === 'dl' ? z > -10 : z < 5));
         expect(misplaced).toEqual([]);
+    });
+
+    it('has no plaza whose outline crosses itself, which would spill guests outside it', () => {
+        const spilt = plazas.map((plaza) => {
+            const corners = ring(plaza);
+            const filled = ShapeUtils.triangulateShape(corners, []).map((triangle) =>
+                Math.abs(ShapeUtils.area(triangle.flatMap((i) => corners[i] ?? []))),
+            );
+            const sum = filled.reduce((total, part) => total + part, 0);
+            return +Math.abs(sum - Math.abs(ringArea(corners))).toFixed(4);
+        });
+        expect(spilt.filter((area) => area > 0.0001)).toEqual([]);
     });
 
     it('includes the hotel beside California Adventure', () => {

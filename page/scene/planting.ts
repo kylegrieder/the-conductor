@@ -7,6 +7,7 @@ import {
     type BufferGeometry,
     type Object3D,
 } from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import type { ResortMap } from '../map/types';
 import type { Vec3 } from './astronomy';
@@ -41,7 +42,9 @@ function lumpy(detail: number): BufferGeometry {
         point.multiplyScalar(1 + 0.16 * Math.sin(x * 13 + y * 7) * Math.cos(z * 11 - y * 5));
         position.setXYZ(i, point.x, point.y, point.z);
     }
-    return geometry;
+    // The seam of its unused texture coordinates would keep corners from being shared.
+    geometry.deleteAttribute('uv');
+    return mergeVertices(geometry);
 }
 
 function palmGeometry(): BufferGeometry {
@@ -66,7 +69,7 @@ function palmGeometry(): BufferGeometry {
     return toGeometry(list.build());
 }
 
-function instanceOf({ kind, x, z, size }: Plant, random: Random): Instance {
+function instanceOf({ kind, x, z, size, up }: Plant, random: Random): Instance {
     const turn = between(random, 0, 6);
     if (kind === 'palm') {
         return { at: [x, 0, z], size: [size, between(random, 1, 1.5), 1], turn };
@@ -80,7 +83,7 @@ function instanceOf({ kind, x, z, size }: Plant, random: Random): Instance {
         if (random() < 0.25) colour.lerp(new Color(pick(random, FLOWERS)), 0.6);
         return { at: [x, size * 0.35, z], size: [size, size * 0.8, size], turn, colour };
     }
-    const height = size * 0.62 * HEIGHT_SCALE;
+    const height = up ?? size * 0.62 * HEIGHT_SCALE;
     return { at: [x, height, z], size: [size, size * 1.1, size], turn, colour };
 }
 
@@ -93,7 +96,8 @@ function fairyLights(groups: readonly (readonly Plant[])[], zones: Zones, random
             return Array.from({ length: strung ? 2 : 0 }, () => ({
                 at: [x + offset(), between(random, 0.4, size * 1.3), z + offset()],
                 colour: pick(random, FAIRY_LIGHTS),
-                share: (i + 0.5) / group.length,
+                // A little later than its tree, whose place in the count is rounded
+                share: (i + 1) / group.length,
             }));
         }),
     );

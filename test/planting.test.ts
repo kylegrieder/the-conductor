@@ -49,6 +49,12 @@ describe('createPlanting', () => {
             lights?.geometry.getAttribute('position').count ?? 0,
         );
 
+    it('shares the corners of a detailed crown, which thousands of trees repeat', () => {
+        const crown = planting.object.children[0] as InstancedMesh;
+        expect(crown.geometry.index?.count).toBe(240);
+        expect(crown.geometry.getAttribute('position').count).toBe(42);
+    });
+
     it('removes the lights of the trees it removes', () => {
         planting.setShare(1);
         const [allTrees, allLights] = [shown(), lit()];

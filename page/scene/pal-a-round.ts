@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
-import { createPieces } from './pieces';
+import { around, createPieces, type Put } from './pieces';
 
 export const CABINS = 24;
 export const WHEEL_RADIUS = 2.5;
@@ -74,6 +74,36 @@ function createFrame(uniforms: Uniforms): Object3D {
     return pieces.build(uniforms);
 }
 
+// A smiling sun over the hub, on the side that looks across Paradise Bay.
+function addSun(put: Put): void {
+    const [gold, amber, dark] = ['#f4c832', '#e8a226', '#4a2a1a'];
+    const depth = -0.46;
+    around(16, (angle, i) => {
+        const long = i % 2 ? 0.34 : 0.46;
+        const reach = 0.5 + long / 2;
+        const at = [Math.cos(angle) * reach, Math.sin(angle) * reach, depth] as const;
+        put(new ConeGeometry(0.1, long, 4), i % 2 ? amber : gold, at, (ray) => {
+            ray.rotation.z = angle - Math.PI / 2;
+            ray.scale.z = 0.3;
+        });
+    });
+    put(new CylinderGeometry(0.52, 0.52, 0.07, 28).rotateX(Math.PI / 2), gold, [0, 0, depth]);
+    for (const side of [-1, 1]) {
+        put(new CylinderGeometry(0.06, 0.06, 0.03, 10).rotateX(Math.PI / 2), dark, [
+            side * 0.17,
+            0.13,
+            depth - 0.045,
+        ]);
+        put(new CylinderGeometry(0.07, 0.07, 0.02, 10).rotateX(Math.PI / 2), amber, [
+            side * 0.3,
+            -0.08,
+            depth - 0.04,
+        ]);
+    }
+    const smile = new TorusGeometry(0.26, 0.025, 5, 14, Math.PI * 0.8);
+    put(smile.rotateZ(Math.PI * 1.1), dark, [0, -0.02, depth - 0.045]);
+}
+
 function createStand(uniforms: Uniforms): Object3D {
     const pieces = createPieces();
     const put = pieces.group(0, 0);
@@ -84,6 +114,7 @@ function createStand(uniforms: Uniforms): Object3D {
             });
         }
     }
+    addSun(put);
     return pieces.build(uniforms);
 }
 

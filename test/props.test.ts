@@ -51,13 +51,13 @@ describe('the resort', () => {
     it('stands the boats on the ground, and the Observatron with its own platform', () => {
         const bases = (kind: PropKind) =>
             RESORT.props.filter((prop) => prop.kind === kind).map(({ base }) => base);
-        expect(bases('boat')).toEqual([0, 0]);
+        expect(bases('boat')).toEqual([0]);
         expect(bases('observatron')).toEqual([0]);
     });
 
     it('stands everything on the ground except what stands on a roof or a bank', () => {
         const raised = RESORT.props.filter(({ base }) => base > 0).map(({ kind }) => kind);
-        expect(raised.sort()).toEqual(['quinjet', 'station']);
+        expect(raised.sort()).toEqual(['station']);
     });
 
     it('leaves no mapped block around the small world clock or the hub of the swings', () => {
@@ -85,8 +85,15 @@ describe('the resort', () => {
     });
 
     it('has the ships of Galaxy’s Edge, with no building in their place', () => {
-        const ships = RESORT.props.filter(({ kind }) => ['falcon', 'xwing', 'tie'].includes(kind));
-        expect(ships.map(({ kind }) => kind).sort()).toEqual(['falcon', 'tie', 'xwing', 'xwing']);
+        const ships = RESORT.props.filter(({ kind }) =>
+            ['falcon', 'xwing', 'awing', 'echelon'].includes(kind),
+        );
+        expect(ships.map(({ kind }) => kind).sort()).toEqual([
+            'awing',
+            'echelon',
+            'falcon',
+            'xwing',
+        ]);
         const covered = ships.filter(({ x, z }) =>
             RESORT.buildings.some(({ outline }) => contains(ring(outline), x, z)),
         );

@@ -22,12 +22,20 @@ const lines = [...spots].map(([id, spot]) => ({
         return [spot[0] + dx, spot[1] + dz] as const;
     }),
 }));
-const buildings = RESORT.buildings.map(({ outline }) => ring(outline));
+const buildings = RESORT.buildings.map(({ outline, holes = [] }) => ({
+    walls: ring(outline),
+    courts: holes.map(ring),
+}));
 
 describe('queueSpots', () => {
     it('keeps everybody in line outside the buildings', () => {
         const hidden = lines.filter(({ people }) =>
-            people.some(([x, z]) => buildings.some((outline) => contains(outline, x, z))),
+            people.some(([x, z]) =>
+                buildings.some(
+                    ({ walls, courts }) =>
+                        contains(walls, x, z) && !courts.some((court) => contains(court, x, z)),
+                ),
+            ),
         );
         expect(hidden.map(({ id }) => id)).toEqual([]);
     });

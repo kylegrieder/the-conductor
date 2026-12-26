@@ -14,21 +14,17 @@ interface PropWay {
 export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>([
     // Millennium Falcon
     [1329137052, { kind: 'falcon', turn: 0.72 }],
-    // The Resistance's two X-Wings
+    // The Resistance's X-wing and A-wing
     [1469383331, { kind: 'xwing', turn: -1.57 }],
-    [1469383332, { kind: 'xwing', turn: 2.21 }],
+    [1469383332, { kind: 'awing', turn: 2.21 }],
     // First Order TIE Echelon
-    [700981542, { kind: 'tie', turn: 0.3 }],
-    // Quinjet above Avengers Campus
-    [983358329, { kind: 'quinjet', turn: -2.4 }],
+    [700981542, { kind: 'echelon', turn: 0.3 }],
     // Plane at Grizzly Peak Airfield
     [132789411, { kind: 'plane', turn: 1.07 }],
     // Pizza Planet's rocket
     [1343857736, { kind: 'rocket', turn: 0 }],
     // Donald's Boat
     [108426829, { kind: 'boat', turn: 1.1 }],
-    // Unnamed ship beside the Rivers of America
-    [156768541, { kind: 'boat', turn: 2.29 }],
     // Tomorrowland's Observatron
     [107804130, { kind: 'observatron', turn: 0, base: 0 }],
     // Astro Orbitor
@@ -39,8 +35,6 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     [168833464, { kind: 'autopia', turn: 0, base: 0 }],
     // Tomorrowland's railroad stop
     [107403768, { kind: 'trainstop', turn: -0.28, base: 0 }],
-    // Water tower in Hollywood Land
-    [108865247, { kind: 'watertower', turn: 0 }],
     // Adventureland Treehouse
     [128480616, { kind: 'greattree', turn: Math.PI }],
     // The five Cozy Cones
@@ -57,8 +51,8 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     [338062802, { kind: 'geodesic', turn: 1.8 }],
     // Radiator Springs Courthouse
     [116904971, { kind: 'courthouse', turn: -2.45 }],
-    // Carthay Circle Restaurant
-    [338063157, { kind: 'carthay', turn: Math.PI }],
+    // The tower of Carthay Circle
+    [338063157, { kind: 'carthay', turn: 0 }],
     // Golden Zephyr
     [342771469, { kind: 'zephyr', turn: 0, base: 0 }],
     // Silly Symphony Swings
@@ -70,5 +64,5 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     // King Arthur Carrousel
     [129691054, { kind: 'carrousel', turn: 0 }],
     // The clock tower of "it's a small world"
-    [135489209, { kind: 'smallworld', turn: -0.35, base: 0 }],
+    [135489209, { kind: 'smallworld', turn: -0.23, base: 0 }],
 ]);

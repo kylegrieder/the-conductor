@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
 
-import type { ResortMap } from '../page/map/types';
+import { unpackMap } from '../page/map/packed-map';
 
-export const RESORT = JSON.parse(readFileSync('page/map/resort.json', 'utf8')) as ResortMap;
+export const RESORT = unpackMap(JSON.parse(readFileSync('page/map/resort.json', 'utf8')));

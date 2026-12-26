@@ -8,13 +8,14 @@ import {
     ShaderMaterial,
     ShapeUtils,
     type Object3D,
+    type Vector2,
 } from 'three';
 
 import type { ResortMap } from '../map/types';
 import { createGlow } from './glow';
 import { paintGround, paintLamplight, paintShade } from './ground-paint';
 import { litMaterial, MAP_UV, type Uniforms } from './materials';
-import { points, segments } from './outline';
+import { extent, points, segments } from './outline';
 import { between, type Random } from './random';
 import { createZones } from './zones';
 
@@ -34,20 +35,40 @@ export function lampPosts(map: ResortMap, random: Random): readonly number[] {
     });
 }
 
+const [CLEAR, RIVER, CREEK] = [
+    { r: 0.035, g: 0.13, b: 0.12 },
+    { r: 0.016, g: 0.052, b: 0.044 },
+    { r: 0.075, g: 0.045, b: 0.022 },
+];
+
+// The Rivers of America with their coves are dark green, and Big Thunder's creek is brown.
+function tintOf(shore: readonly Vector2[]) {
+    const { x0, x1, z0, z1 } = extent(shore);
+    const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+    if (x > -13.5 && x < -9 && z > -43 && z < -40) return CREEK;
+    return x < -14 && x > -30 && z < -31 && z > -48 ? RIVER : CLEAR;
+}
+
 function waterGeometry(map: ResortMap): BufferGeometry {
     const positions: number[] = [];
     const index: number[] = [];
+    const tints: number[] = [];
     for (const { outline, holes } of map.water) {
         const shore = points(outline);
         const islands = holes.map(points);
         const first = positions.length / 3;
         // Triangulating can drop a repeated closing point, so the corners are read afterwards.
         const faces = ShapeUtils.triangulateShape(shore, islands);
-        [shore, ...islands].flat().forEach(({ x, y }) => positions.push(x, 0.035, y));
+        const { r, g, b } = tintOf(shore);
+        [shore, ...islands].flat().forEach(({ x, y }) => {
+            positions.push(x, 0.035, y);
+            tints.push(r, g, b);
+        });
         faces.flat().forEach((corner) => index.push(corner + first));
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('tint', new Float32BufferAttribute(tints, 3));
     geometry.setIndex(index);
     return geometry;
 }
@@ -57,13 +78,15 @@ function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
         side: DoubleSide,
         uniforms: { ...uniforms },
         vertexShader: `
-            varying vec3 vWorld;
+            attribute vec3 tint;
+            varying vec3 vWorld, vTint;
             void main() {
                 vWorld = position;
+                vTint = tint;
                 gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
             }`,
         fragmentShader: `
-            varying vec3 vWorld;
+            varying vec3 vWorld, vTint;
             uniform float time, night, lamps;
             uniform sampler2D lampMap;
             uniform vec3 zenith, horizon, sunDirection, sunColour, ambient;
@@ -75,7 +98,7 @@ function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
                 vec3 eye = normalize(cameraPosition - vWorld);
                 vec3 bounced = reflect(-eye, n);
                 float mirror = .04 + .96 * pow(1. - max(dot(n, eye), 0.), 4.);
-                vec3 colour = vec3(.035, .13, .12) * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
+                vec3 colour = vTint * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
                 colour += mix(horizon, zenith, clamp(bounced.y * 1.3, 0., 1.)) * mirror;
                 colour += sunColour * pow(max(dot(bounced, sunDirection), 0.), 260.) * 3.;
                 vec2 mapUv = ${MAP_UV} + n.xz * .015;

@@ -99,24 +99,9 @@ function addGable(list: TriangleList, corners: Ring, plan: RoofPlan): boolean {
     return true;
 }
 
-function addDome(list: TriangleList, corners: Ring, plan: RoofPlan, random: Random): void {
-    const height = Math.sqrt(ringArea(corners)) * 0.42;
-    const rings = 4;
-    let [edge, from]: [Ring, number] = [corners, plan.from];
-    for (let i = 1; i <= rings; i++) {
-        const [before, after] = [i - 1, i].map((step) => ((step / rings) * Math.PI) / 2.15);
-        const inset = Math.cos(after ?? 0) / Math.cos(before ?? 0);
-        const rise = height * (Math.sin(after ?? 0) - Math.sin(before ?? 0));
-        edge = addSlope(list, edge, { from, rise, inset }, plan.colour, random);
-        from += rise;
-    }
-    addLid(list, edge, from, plan.colour);
-}
-
 export function addRoof(list: TriangleList, corners: Ring, plan: RoofPlan, random: Random): void {
     const { roof, pitch, from, colour } = plan;
     if (roof === 'gable' && addGable(list, corners, plan)) return;
-    if (roof === 'dome') return addDome(list, corners, plan, random);
     const size = ringArea(corners);
     const rise = Math.min(0.62, 0.18 + Math.sqrt(size) * 0.17) * pitch;
     if (roof === 'pagoda') {

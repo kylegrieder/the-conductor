@@ -26,16 +26,25 @@ function insideLandmark(map: ResortMap, { x, y }: Vector2): boolean {
     );
 }
 
-function addPosts(list: TriangleList, corners: Ring, height: number, colour: Color): void {
+export const POST = 0.025;
+
+// Where the posts of a canopy stand.
+export function postSpots(corners: Ring): readonly Vector2[] {
     const pieces = triangles(corners);
     const every = Math.ceil(corners.length / 8);
-    for (const corner of corners.filter((_, i) => i % every === 0)) {
-        const piece = pieces.find((triangle) => triangle.includes(corner));
-        if (!piece) continue;
-        // The middle of a triangle is always under the roof, even where the outline bends inwards.
-        const { x, y } = corner.clone().lerp(ringCentre(piece), 0.15);
+    return corners
+        .filter((_, i) => i % every === 0)
+        .flatMap((corner) => {
+            const piece = pieces.find((triangle) => triangle.includes(corner));
+            // The middle of a triangle is always under the roof, even where the outline bends inwards.
+            return piece ? [corner.clone().lerp(ringCentre(piece), 0.15)] : [];
+        });
+}
+
+function addPosts(list: TriangleList, corners: Ring, height: number, colour: Color): void {
+    for (const { x, y } of postSpots(corners)) {
         const post = ring(
-            [-1, -1, 1, -1, 1, 1, -1, 1].map((side, i) => (i % 2 ? y : x) + side * 0.025),
+            [-1, -1, 1, -1, 1, 1, -1, 1].map((side, i) => (i % 2 ? y : x) + side * POST),
         );
         addWalls(list, post, { height, colour, seed: 0, pattern: WALL.bare });
     }
@@ -43,7 +52,7 @@ function addPosts(list: TriangleList, corners: Ring, height: number, colour: Col
 
 const ROCKS: Readonly<Partial<Record<Zone, Palette>>> = {
     cars: ['#c4713d', '#d28450', '#b5632f'],
-    frontier: ['#bd7547', '#c98a5b', '#a8623a'],
+    frontier: ['#c4ae92', '#b9a084', '#cbb89f'],
     galaxy: ['#8f7f6a', '#7d6f5e', '#a3917a'],
 };
 // Rock areas this big are hills, which one smooth boulder would not suit.
@@ -51,7 +60,7 @@ const SMALLEST_HILL = 5;
 const HILLS: Readonly<Partial<Record<Zone, Hill['kind']>>> = {
     grizzly: 'granite',
     galaxy: 'badlands',
-    frontier: 'badlands',
+    frontier: 'riverbank',
 };
 const PLAIN_ROCK: Palette = ['#9a8568', '#a8927a'];
 
@@ -116,7 +125,7 @@ function addBuilding(list: TriangleList, building: Building, land: Kit, random: 
     const pattern = size > SMALLEST_WITH_WINDOWS ? kit.pattern : WALL.bare;
     const walls = { height, colour, seed: Math.floor(random() * 50), pattern };
     const rambling = !hasSlopedRoof(corners);
-    const roofed = rambling && kit.roof !== 'flat' && kit.roof !== 'dome';
+    const roofed = rambling && kit.roof !== 'flat';
     if (kit.fronts && size > SMALLEST_WITH_WINDOWS) {
         addFronts(list, corners, walls, kit, roofed, random);
     } else addWalls(list, corners, walls);
@@ -149,7 +158,8 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
         const { x, y } = ringCentre(corners);
         const zone = zoneAt(x, y);
         const kind = HILLS[zone];
-        if (kind && ringArea(corners) > SMALLEST_HILL) hills.push({ kind, height: 1.5, outline });
+        if (kind && ringArea(corners) > SMALLEST_HILL)
+            hills.push({ kind, height: kind === 'riverbank' ? 0.45 : 1.5, outline });
         else addRock(list, corners, zone, random);
     }
     for (const mesa of hills) {

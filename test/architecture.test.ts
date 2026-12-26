@@ -76,9 +76,9 @@ describe('architecture kits', () => {
     });
 
     it('lets a well-known building override its land', () => {
-        const mickey = kitFor('mickeys', 'toon');
-        expect(mickey).not.toBe(KITS.toon);
-        expect(RESORT.buildings.some(({ style }) => style === 'mickeys')).toBe(true);
+        const small = kitFor('smallworld', 'fantasy');
+        expect(small).not.toBe(KITS.fantasy);
+        expect(RESORT.buildings.some(({ style }) => style === 'smallworld')).toBe(true);
     });
 
     it.each([

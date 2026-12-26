@@ -50,7 +50,7 @@ describe('bridges', () => {
     it('lie just above the water', () => {
         const mesh = createBridges(RESORT, createUniforms());
         mesh.updateMatrixWorld(true);
-        const ray = new Raycaster(new Vector3(-14.5, 5, 47.3), new Vector3(0, -1, 0));
+        const ray = new Raycaster(new Vector3(0.4, 5, -39.9), new Vector3(0, -1, 0));
         const top = ray.intersectObject(mesh, true)[0]?.point.y ?? 0;
         expect(top).toBeGreaterThan(0.035);
         expect(top).toBeLessThan(0.12);
@@ -62,7 +62,7 @@ describe('the bank under the train station', () => {
         const station = RESORT.props.find(({ kind }) => kind === 'station');
         expect((station?.base ?? 0) * 1.25).toBeCloseTo(RISE, 1);
         expect(trackHeight(0.4, -9)).toBeGreaterThan(RISE);
-        expect(trackHeight(-20, -30)).toBeLessThan(0.1);
+        expect(trackHeight(-21, -15.4)).toBeLessThan(0.1);
     });
 
     it('leaves a tunnel on each side for guests to walk in', () => {

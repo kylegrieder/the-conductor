@@ -4,15 +4,18 @@ import {
     BACKSTAGE_WAYS,
     BUILDING_STYLES,
     CUT_OUTLINES,
+    CUT_PONDS,
     HIDDEN_WAYS,
     MESA_WAYS,
     PLANK_BRIDGES,
     RAISED_BRIDGES,
     ROAD_BRIDGES,
+    TIMBER_BRIDGES,
 } from './building-looks';
 import {
     area,
     bounds,
+    crossesItself,
     flat,
     lineLength,
     project,
@@ -54,7 +57,6 @@ const LANDMARKS: Readonly<Record<Landmark, RegExp>> = {
     space: /^Space Mountain$/,
     butte: /^Willy's Butte$/,
     grizzly: /^Grizzly Peak$/,
-    guardians: /^Guardians of the Galaxy: Mission/,
     castle: /^Sleeping Beauty Castle$/,
 };
 
@@ -82,6 +84,18 @@ function closedOutline(
     return corners.length > 2 && area(corners) > smallest ? flat(corners) : null;
 }
 
+// An outline drawn coarsely if that keeps its sides apart, and as finely as it takes otherwise.
+function plainOutline({ points: line }: Way, tolerance: number, smallest: number): Flat | null {
+    const coarse = closedOutline(line, tolerance, smallest);
+    if (!coarse || !crossesItself(coarse)) return coarse;
+    const fine = [tolerance, tolerance / 3, tolerance / 9].map((within) =>
+        simplify(line.slice(0, -1), within)
+            .flat()
+            .map((value) => Math.round(value * 100) / 100),
+    );
+    return fine.find((outline) => !crossesItself(outline)) ?? coarse;
+}
+
 function outlineOf(way: Way, tolerance: number, smallest: number): Flat | null {
     return closedOutline(way.points, tolerance, smallest);
 }
@@ -107,7 +121,6 @@ function findLandmarks(ways: readonly Way[]): ResortMap['landmarks'] {
         space: place('space'),
         butte: place('butte'),
         grizzly: place('grizzly'),
-        guardians: place('guardians'),
         castle: place('castle'),
     };
 }
@@ -139,7 +152,8 @@ function isPropPart({ tags, points: corners }: Way, props: readonly Way[]): bool
 }
 
 // Rockwork is mapped in layers, and the layers are the same hill.
-function isBuried({ points: corners }: Way, mesas: readonly Way[]): boolean {
+function isBuried({ id, points: corners }: Way, mesas: readonly Way[]): boolean {
+    if (CUT_OUTLINES.has(id)) return false;
     const { x, z } = bounds(corners);
     return mesas.some((mesa) => contains(points(flat(mesa.points)), x, z));
 }
@@ -147,7 +161,8 @@ function isBuried({ points: corners }: Way, mesas: readonly Way[]): boolean {
 function findMesas(ways: readonly Way[]): ResortMap['mesas'] {
     return ways.flatMap((way) => {
         const mesa = MESA_WAYS.get(way.id);
-        const outline = mesa ? outlineOf(way, 0.07, 0.12) : null;
+        const [cut] = CUT_OUTLINES.get(way.id) ?? [];
+        const outline = mesa ? (cut ?? outlineOf(way, 0.07, 0.12)) : null;
         return mesa && outline ? [{ ...mesa, outline }] : [];
     });
 }
@@ -203,6 +218,7 @@ function findGroupedBuildings(
     const drawn = new Set(ways.filter((way) => isBuilding(way) && way.closed).map(({ id }) => id));
     return elements.flatMap(({ type, id, tags, members }) => {
         if (type !== 'relation' || !tags?.building || tags.type !== 'multipolygon') return [];
+        if (HIDDEN_WAYS.has(id)) return [];
         const undrawn = members?.filter(({ ref }) => ref === undefined || !drawn.has(ref));
         const outers = rings(undrawn, 'outer').filter(inResort);
         const footprint = outers.reduce((sum, outer) => sum + area(outer), 0);
@@ -294,7 +310,10 @@ function findWater(elements: readonly OsmElement[], ways: readonly Way[]): Resor
     });
     const ponds = ways
         .filter(({ tags, closed }) => tags.natural === 'water' && closed)
-        .map(({ points }) => ({ outline: flat(simplify(points, 0.08)), holes: [] }));
+        .map(({ id, points }) => ({
+            outline: CUT_PONDS.get(id) ?? flat(simplify(points, 0.08)),
+            holes: [],
+        }));
     return [...lakes, ...ponds];
 }
 
@@ -365,10 +384,12 @@ function findLineBridges(
     return ways.flatMap((way) => {
         const { id, tags, closed } = way;
         const footbridge = tags.bridge === 'yes' && /footway|pedestrian/.test(tags.highway ?? '');
-        if (closed || !footbridge || isPrivate(tags) || HIDDEN_WAYS.has(id)) return [];
+        const elsewhere = HIDDEN_WAYS.has(id) || RAISED_BRIDGES.has(id);
+        if (closed || !footbridge || isPrivate(tags) || elsewhere) return [];
         if (!water.some(({ outline }) => crosses(way, outline))) return [];
         if (decks.some((deck) => crosses(way, deck))) return [];
-        return [{ kind: 'wood' as const, outline: deckAlong(simplify(way.points, 0.05)) }];
+        const kind = TIMBER_BRIDGES.has(id) ? ('timber' as const) : ('wood' as const);
+        return [{ kind, outline: deckAlong(simplify(way.points, 0.05)) }];
     });
 }
 
@@ -377,13 +398,14 @@ function findBridges(ways: readonly Way[]): ResortMap['bridges'] {
         ({ tags }) => /footway|pedestrian/.test(tags.highway ?? '') && !isPrivate(tags),
     );
     const rails = ways.filter(({ tags }) => tags.railway);
-    return ways.flatMap((way) => {
+    return ways.flatMap((way): ResortMap['bridges'] => {
         const { id, tags, closed } = way;
         if (!closed || tags.man_made !== 'bridge' || tags.building) return [];
         const elsewhere = ROAD_BRIDGES.has(id) || RAISED_BRIDGES.has(id);
         const outline = elsewhere ? null : outlineOf(way, 0.04, 0.03);
         if (!outline || rails.some((rail) => crosses(rail, outline))) return [];
         if (!walks.some((walk) => walk !== way && crosses(walk, outline))) return [];
+        if (TIMBER_BRIDGES.has(id)) return [{ kind: 'timber', outline }];
         const planks = tags.surface === 'wood' || PLANK_BRIDGES.has(id);
         const wooden = planks || bounds(way.points).z > 30;
         return [{ kind: wooden ? ('wood' as const) : ('stone' as const), outline }];
@@ -395,6 +417,9 @@ function findTracks(ways: readonly Way[], wanted: (tags: Way['tags']) => boolean
         (a, b) => lineLength(b) - lineLength(a),
     );
 }
+
+const isOnBigThunder = (line: readonly Point[]) =>
+    line.every(([x, z]) => x > -17 && x < -5 && z > -52 && z < -37);
 
 const isPeopleMover = ({ railway = '', name = '' }: Way['tags']) =>
     /^(abandoned|disused)$/.test(railway) && /PeopleMover/.test(name);
@@ -410,6 +435,16 @@ function placeRides(elements: readonly OsmElement[], places: RidePlaces): Resort
     });
 }
 
+const findRocks = (ways: readonly Way[]): ResortMap['rocks'] =>
+    ways
+        .filter(
+            ({ id, closed, tags }) =>
+                closed && tags.natural === 'bare_rock' && !HIDDEN_WAYS.has(id),
+        )
+        .filter((way) => !isBuilding(way))
+        .map((way) => outlineOf(way, 0.1, 0.06))
+        .filter(isFlat);
+
 export function buildMap(
     elements: readonly OsmElement[],
     places: RidePlaces,
@@ -420,10 +455,10 @@ export function buildMap(
         const closed = points.length > 3 && touching(points[0], points.at(-1));
         return [{ id, tags: tags ?? {}, points, closed }];
     });
-    const areas = (wanted: (tags: Way['tags']) => boolean, tolerance: number, smallest: number) =>
+    const areas = (wanted: (way: Way) => boolean, tolerance: number, smallest: number) =>
         ways
-            .filter((way) => way.closed && !isBuilding(way) && wanted(way.tags))
-            .map((way) => outlineOf(way, tolerance, smallest))
+            .filter((way) => way.closed && !isBuilding(way) && wanted(way))
+            .map((way) => plainOutline(way, tolerance, smallest))
             .filter(isFlat);
     const trees = elements.flatMap(({ type, lon, lat }): Point[] =>
         type === 'node' && lon !== undefined && lat !== undefined ? [project({ lon, lat })] : [],
@@ -442,19 +477,17 @@ export function buildMap(
         water,
         bridges: [...bridges, ...findLineBridges(ways, water, bridges)],
         paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),
-        plazas: areas((tags) => tags.highway === 'pedestrian' && !isPrivate(tags), 0.09, 0.3),
+        plazas: areas(
+            ({ id, tags }) =>
+                tags.highway === 'pedestrian' && !isPrivate(tags) && !BACKSTAGE_WAYS.has(id),
+            0.09,
+            0.3,
+        ),
         roads: findLines(ways, /^service$/, 0.12, 1.5),
-        parking: areas(({ amenity }) => amenity === 'parking', 0.15, 1),
+        parking: areas(({ tags }) => tags.amenity === 'parking', 0.15, 1),
         green: findGreen(ways),
         mesas: findMesas(ways),
-        rocks: ways
-            .filter(
-                ({ id, closed, tags }) =>
-                    closed && tags.natural === 'bare_rock' && !HIDDEN_WAYS.has(id),
-            )
-            .filter((way) => !isBuilding(way))
-            .map((way) => outlineOf(way, 0.1, 0.06))
-            .filter(isFlat),
+        rocks: findRocks(ways),
         trees: flat(trees.filter((tree) => inResort([tree]))),
         railroad: flat(simplify(railroad, 0.05)),
         monorail: findTracks(ways, ({ railway }) => railway === 'monorail')
@@ -463,7 +496,11 @@ export function buildMap(
         peoplemover: findTracks(ways, isPeopleMover)
             .filter((line) => lineLength(line) > 0.5)
             .map((line) => flat(simplify(line, 0.03))),
-        coasters: findTracks(ways, (tags) => tags.roller_coaster === 'track')
+        // Big Thunder Mountain's track runs in and out of its rocks, so it is drawn by hand.
+        coasters: findTracks(
+            ways.filter(({ points: line }) => !isOnBigThunder(line)),
+            (tags) => tags.roller_coaster === 'track',
+        )
             .filter((line) => lineLength(line) > 3)
             .map((line) => flat(simplify(line, 0.04))),
         landmarks: findLandmarks(ways),

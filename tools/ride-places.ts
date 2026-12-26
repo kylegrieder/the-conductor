@@ -53,7 +53,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Tiana's Bayou Adventure
     'a9076acd-7630-4bad-a8da-e6bd689ddcac': { way: 361504826 },
     // Millennium Falcon
-    'b2c2549c-e9da-4fdd-98ea-1dcff596fed7': { way: 515673763 },
+    'b2c2549c-e9da-4fdd-98ea-1dcff596fed7': { at: [-20.5, -63.15] },
     // Peter Pan's Flight
     'c23af6ba-8515-406a-8a48-d0818ba0bfc9': { at: [1.3, -44] },
     // Storybook Land Canal Boats
@@ -63,7 +63,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Dumbo the Flying Elephant
     'cc980e8e-192f-48b6-848c-27784084e54b': { at: [0.85, -50.7] },
     // Runaway Railway
-    'cd670bff-81d1-4f34-8676-7bafdf49220a': { at: [4.3, -72] },
+    'cd670bff-81d1-4f34-8676-7bafdf49220a': { at: [5.9, -72.3] },
     // Mad Tea Party
     'e0cfed11-96d7-40f3-907f-5cfed172592a': { way: 109506979 },
     // Adventureland Treehouse
@@ -83,7 +83,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Monsters, Inc.
     '40524fba-5d84-49e7-9204-f493dbe2d5a4': { way: 188171538 },
     // Mater's Jingle Jamboree
-    '46097afe-a1ea-4807-93d3-14d14f36e55f': { way: 336617708 },
+    '46097afe-a1ea-4807-93d3-14d14f36e55f': { at: [-1.02, 29.96] },
     // Pixar Pal-A-Round
     '4ca6cdbf-4c5f-45bf-b0dc-db83393ec208': { way: 123138989 },
     // Silly Symphony Swings
@@ -95,7 +95,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Soarin’
     '77f205a4-d482-4d91-a5ff-71e54a086ad2': { way: 312369808 },
     // Luigi's Joy to the Whirl
-    '7a09a2f0-e226-4f3e-86f8-2598ab67ec44': { way: 113656587 },
+    '7a09a2f0-e226-4f3e-86f8-2598ab67ec44': { at: [8.05, 37.5] },
     // Toy Story Midway Mania!
     '86ab3069-110d-49c5-a7e7-29ddf28695a6': { way: 113878103 },
     // Mickey's PhilharMagic
@@ -103,9 +103,9 @@ export const RIDE_PLACES: RidePlaces = {
     // Grizzly River Run
     'b1d285a7-2444-4a7c-b7bb-d2d4d6428a85': { way: 278776873 },
     // Guardians of the Galaxy
-    'b7678dab-5544-48d5-8fdc-c1a0127cfbcd': { way: 313039853 },
+    'b7678dab-5544-48d5-8fdc-c1a0127cfbcd': { at: [19.95, 28.5] },
     // Radiator Springs Racers
-    'c60c768b-3461-465c-8f4f-b44b087506fc': { way: 433220883 },
+    'c60c768b-3461-465c-8f4f-b44b087506fc': { at: [2.55, 43.35] },
     // Jumpin' Jellyfish
     'c8a4b7b1-c1b2-4dfe-b73c-4e834b4a73db': { at: [-34.1, 34.4] },
     // Redwood Creek Challenge Trail

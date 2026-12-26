@@ -1,14 +1,36 @@
 import type { Flat, ResortMap } from '../map/types';
 import { adventurelandFootprints } from './adventureland';
+import { buenaFootprints, buenaRoofs } from './buena-vista';
+import { carsFootprints, carsRoofs } from './cars-land';
 import { mansionFootprint } from './haunted-mansion';
+import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
+import { amongGuests, monorailPosts } from './monorail-line';
 import { newOrleansFootprints } from './new-orleans';
+import { northFootprints, northRoofs } from './north-lands';
+import { circle } from './outline';
 import { raisedFootprints } from './raised-ways';
+import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
+import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 
-// Everything solid in New Orleans Square and Adventureland that the map itself does not show.
+// The posts of the monorail's beam where guests walk among them.
+const beamFootprints = (map: ResortMap): readonly Flat[] =>
+    monorailPosts(map)
+        .filter(([x, z]) => amongGuests(x, z))
+        .map(([x, z]) => circle(x, z, 0.1));
+
+// Everything solid that the map itself does not show.
 export function landFootprints(map: ResortMap): readonly Flat[] {
     return [
         ...newOrleansFootprints(),
         ...adventurelandFootprints(),
+        ...riverFootprints(map),
+        ...riverRocks(map),
+        ...northFootprints(map),
+        ...waterfrontFootprints(map),
+        ...carsFootprints(map),
+        ...buenaFootprints(),
+        ...hollywoodFootprints(),
+        ...beamFootprints(map),
         ...map.props.filter(({ kind }) => kind === 'mansion').map(mansionFootprint),
     ];
 }
@@ -17,4 +39,10 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
 export const coveredGround = (map: ResortMap): readonly Flat[] => [
     ...landFootprints(map),
     ...raisedFootprints(),
+    ...riverRoofs(),
+    ...northRoofs(map),
+    ...waterfrontRoofs(),
+    ...carsRoofs(),
+    ...buenaRoofs(),
+    ...hollywoodRoofs(),
 ];

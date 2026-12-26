@@ -16,28 +16,28 @@ const LOOKS = {
     stone: { deck: '#a89f92', rail: '#c4b8a6' },
 } as const;
 
+type Boxed<Shape> = { readonly shape: Shape; readonly box: ReturnType<typeof extent> };
 interface Ways {
-    readonly paths: readonly Edge[];
-    readonly plazas: readonly Ring[];
+    readonly paths: readonly Boxed<Edge>[];
+    readonly plazas: readonly Boxed<Ring>[];
 }
+const boxed = <Shape extends Ring>(shape: Shape): Boxed<Shape> => ({ shape, box: extent(shape) });
 
 export const waysOf = (map: Pick<ResortMap, 'paths' | 'plazas'>): Ways => ({
-    paths: map.paths.flatMap(segments),
-    plazas: map.plazas.map(ring),
+    paths: map.paths.flatMap(segments).map(boxed),
+    plazas: map.plazas.map((outline) => boxed(ring(outline))),
 });
 
 // Only the ways that come near a bridge matter to it, and there are thousands of others.
 function wayOver(ways: Ways, bridge: Ring) {
     const { x0, x1, z0, z1 } = extent(bridge);
-    const near = (corners: Ring) => {
-        const box = extent(corners);
-        return box.x1 > x0 - 0.5 && box.x0 < x1 + 0.5 && box.z1 > z0 - 0.5 && box.z0 < z1 + 0.5;
-    };
+    const near = ({ box }: Boxed<unknown>) =>
+        box.x1 > x0 - 0.5 && box.x0 < x1 + 0.5 && box.z1 > z0 - 0.5 && box.z0 < z1 + 0.5;
     const paths = ways.paths.filter(near);
     const plazas = ways.plazas.filter(near);
     return ({ x, y }: Vector2): boolean =>
-        paths.some((path) => edgeDistance(path, x, y) < 0.16) ||
-        plazas.some((plaza) => contains(plaza, x, y));
+        paths.some(({ shape }) => edgeDistance(shape, x, y) < 0.16) ||
+        plazas.some(({ shape }) => contains(shape, x, y));
 }
 
 // Sides with a rail: those that nobody walks across.
@@ -110,6 +110,7 @@ export function createBridges(map: ResortMap, uniforms: Uniforms): Mesh {
     const list = createTriangleList();
     const ways = waysOf(map);
     for (const bridge of map.bridges) {
+        if (bridge.kind === 'timber') continue;
         const corners = ring(bridge.outline);
         const { deck, rail } = LOOKS[bridge.kind];
         const [floor, side] = [new Color(deck), new Color(deck).multiplyScalar(0.7)];

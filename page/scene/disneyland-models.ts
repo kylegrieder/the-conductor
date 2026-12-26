@@ -1,11 +1,4 @@
-import {
-    BoxGeometry,
-    ConeGeometry,
-    CylinderGeometry,
-    DodecahedronGeometry,
-    SphereGeometry,
-    TorusGeometry,
-} from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 
 import { around, type Put } from './pieces';
 import { slopes } from './storefronts';
@@ -78,8 +71,9 @@ export function carrousel(put: Put): void {
 // The white and gold front of "it's a small world", around its smiling clock.
 export function smallworld(put: Put): void {
     const white = '#fdfdfb';
-    const back = -0.35;
-    const shapes = [-3.7, -3, -2.3, -1.6, -0.9, 0.9, 1.6, 2.3, 3, 3.7];
+    const back = -0.06;
+    // The railroad runs behind it, and its west end stops short of the way in to Toontown
+    const shapes = [-2.3, -1.6, -0.9, 0.9, 1.6, 2.3, 3, 3.7];
     shapes.forEach((x, i) => {
         const height = 0.85 + ((i * 7) % 5) * 0.2;
         put(new BoxGeometry(0.62, height, 0.3), white, [x, height / 2, back]);
@@ -102,21 +96,4 @@ export function smallworld(put: Put): void {
     put(smile, '#c9362b', [0, 1.32, 0.38]);
     put(new ConeGeometry(0.5, 0.75, 4).rotateY(Math.PI / 4), white, [0, 2.1, 0]);
     put(new SphereGeometry(0.1, 8, 6), GOLD, [0, 2.52, 0]);
-}
-
-// The petrified trees over Black Spire Outpost.
-export function spire(put: Put): void {
-    const rock = ['#85755f', '#97866d', '#75674f'];
-    const stack = [
-        [0, 0, 0.62, 0.42, 1.3],
-        [0.06, 1.2, 0.42, 0.26, 1.2],
-        [0.02, 2.3, 0.27, 0.03, 1.4],
-        [0.5, 0, 0.36, 0.05, 1.7],
-        [-0.42, 0, 0.32, 0.04, 1.3],
-    ] as const;
-    stack.forEach(([x, y, wide, narrow, height], i) => {
-        const colour = rock[i % rock.length] ?? '#85755f';
-        put(new CylinderGeometry(narrow, wide, height, 7), colour, [x, y + height / 2, x * 0.4]);
-    });
-    put(new DodecahedronGeometry(0.5), '#97866d', [0.2, 0.5, -0.4]);
 }

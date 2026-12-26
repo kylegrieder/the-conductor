@@ -23,6 +23,8 @@ export function createUniforms() {
         sunDirection: { value: new Vector3(0, 1, 0) },
         zenith: { value: new Color() },
         horizon: { value: new Color() },
+        // 1 while the picture is kept in packed floats, which have no negatives and coarser steps.
+        coarse: { value: 0 },
         groundMap: { value: new Texture() },
         lampMap: { value: new Texture() },
         shadeMap: { value: new Texture() },
@@ -115,7 +117,7 @@ if (pattern > 0) {
 diffuseColor.rgb *= .8 + .2 * clamp(vWorld.y * 1.6, 0., 1.);`;
 
 const LAMPLIGHT = `
-totalEmissiveRadiance += diffuseColor.rgb * texture2D(lampMap, mapUv).rgb * inside * night
+if (night > 0.) totalEmissiveRadiance += diffuseColor.rgb * texture2D(lampMap, mapUv).rgb * inside * night
     * (.08 + .92 * lamps) * 1.5 * exp(-max(vWorld.y, 0.) * .8);`;
 
 // Painted lines, from each point's place across the road, along it, and the number of lanes.
