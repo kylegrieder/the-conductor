@@ -19,11 +19,11 @@ import { createMouth, faceParts, HEAD_SIZE } from './face';
 import { createHose } from './hose';
 import { createParts, drawn, painted } from './parts';
 
-const BLACK = { paint: '#17151b', gloss: 1 };
-const RED = { paint: '#e0281e', gloss: 0.35 };
-const SHOE = { paint: '#e2a02c', gloss: 0.5 };
+const BLACK = { paint: '#17151b' };
+const RED = { paint: '#e0281e' };
+const SHOE = { paint: '#e2a02c' };
 const GLOVE = { paint: '#ffffff' };
-const GOLD = { paint: '#f0bd45', gloss: 0.8, inked: false };
+const GOLD = { paint: '#f0bd45', inked: false };
 const FLAT = Math.PI / 2;
 const UP = new Vector3(0, 1, 0);
 
@@ -47,7 +47,7 @@ function podium(): BufferGeometry {
         [0, -0.72],
     ] as const;
     return createParts()
-        .add(spun(side, false), { paint: '#a8231c', gloss: 0.3 })
+        .add(spun(side, false), { paint: '#a8231c' })
         .add(ring(1.31, 0.035), GOLD, { at: [0, -0.17, 0] })
         .add(ring(1.4, 0.04), GOLD, { at: [0, -0.6, 0] })
         .build();
@@ -120,7 +120,7 @@ function addBaton(parts: ReturnType<typeof createParts>): void {
     const stick = new CylinderGeometry(0.018, 0.034, 1.35, 7);
     parts.add(stick, { paint: '#fffdf4' }, { at: [0, 0.62, 0] }, held);
     const grip = { at: [0, -0.06, 0], size: [0.06, 0.09, 0.06] } as const;
-    parts.add(ball(), { paint: '#b5532a', gloss: 0.4 }, grip, held);
+    parts.add(ball(), { paint: '#b5532a' }, grip, held);
 }
 
 function headGroup(cel: Cel) {

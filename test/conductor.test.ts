@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createConductor, type Direction } from '../page/scene/mickey/conductor';
 
-const CALM: Direction = { average: 20, watching: false, raise: 1, calm: false };
+const CALM: Direction = { average: 20, watching: false, talking: false, raise: 1, calm: false };
 const conduct = (seconds: number, change: Partial<Direction> = {}) => {
     const conductor = createConductor();
     return Array.from({ length: seconds * 60 }, () =>
@@ -29,6 +29,15 @@ describe('the conductor', () => {
     it('turns to watch the park while time moves', () => {
         expect(conduct(3).at(-1)?.turn).toBeLessThan(0.6);
         expect(conduct(3, { watching: true }).at(-1)?.turn).toBeGreaterThan(2.2);
+    });
+
+    it('faces us and moves his mouth while he talks', () => {
+        const spread = (change: Partial<Direction>) => {
+            const mouths = conduct(3, change).map(({ mouth }) => mouth);
+            return Math.max(...mouths) - Math.min(...mouths);
+        };
+        expect(conduct(3, { talking: true, watching: true }).at(-1)?.turn).toBeLessThan(0.6);
+        expect(spread({ talking: true })).toBeGreaterThan(spread({}) * 2);
     });
 
     it('stands still when motion is reduced', () => {

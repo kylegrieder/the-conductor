@@ -6,6 +6,9 @@ export type Button =
     | 'film'
     | 'sound'
     | 'towers'
+    | 'mickey'
+    | 'fact'
+    | 'hush'
     | 'intro'
     | 'skip'
     | 'ask'
@@ -34,6 +37,12 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return { sound: !state.sound };
         case 'towers':
             return { towers: !state.towers };
+        case 'mickey':
+            return { mickey: !state.mickey, telling: false };
+        case 'fact':
+            return { telling: true, facts: state.facts + 1 };
+        case 'hush':
+            return { telling: false };
         case 'intro':
             return {
                 ...UNFLOWN,
@@ -42,21 +51,26 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                 park: undefined,
                 film: false,
                 towers: true,
+                mickey: true,
+                telling: false,
                 at: undefined,
                 playing: undefined,
             };
         case 'skip':
             return { intro: 'none' };
         case 'ask':
-            return state.panel === 'ask' ? { panel: undefined, route: NO_ROUTE } : { panel: 'ask' };
+            return state.panel === 'ask'
+                ? { panel: undefined, route: NO_ROUTE }
+                : { panel: 'ask', telling: false };
         case 'hood':
             return state.panel === 'hood'
                 ? { panel: undefined }
-                : { ...UNFLOWN, panel: 'hood', park: undefined, intro: 'none' };
+                : { ...UNFLOWN, panel: 'hood', park: undefined, intro: 'none', telling: false };
         case 'credits':
             return {
                 panel: state.panel === 'credits' ? undefined : 'credits',
                 route: NO_ROUTE,
+                telling: false,
             };
         case 'ride':
             return { panel: undefined };
@@ -65,11 +79,19 @@ export function press(state: AppState, button: Button): Partial<AppState> {
     }
 }
 
-export const keepsMenu = (button: Button): boolean => ['film', 'sound', 'towers'].includes(button);
+export const keepsMenu = (button: Button): boolean =>
+    ['film', 'sound', 'towers', 'mickey'].includes(button);
 
 export function chooseRide(state: AppState, ride: string): Partial<AppState> {
     if (state.panel === 'ride' && state.ride === ride) return press(state, 'ride');
-    return { ...UNFLOWN, panel: 'ride', ride, park: undefined, flights: state.flights + 1 };
+    return {
+        ...UNFLOWN,
+        panel: 'ride',
+        ride,
+        park: undefined,
+        flights: state.flights + 1,
+        telling: false,
+    };
 }
 
 export const startsWithIntro = (seen: boolean, calm: boolean): boolean => !seen && !calm;
@@ -90,7 +112,8 @@ const isOn = (state: AppState, button: Button): boolean =>
     button === state.panel ||
     (button === 'film' && state.film) ||
     (button === 'sound' && state.sound) ||
-    (button === 'towers' && state.towers);
+    (button === 'towers' && state.towers) ||
+    (button === 'mickey' && state.mickey);
 
 // Falls back to the menu's button, since a folded menu hides the one that was asked for.
 function focusOn(
@@ -117,10 +140,11 @@ function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButto
         node.addEventListener('click', click, { signal });
     }
     const escape = ({ key }: KeyboardEvent) => {
-        const { intro, panel, menu } = store.get();
+        const { intro, panel, menu, telling } = store.get();
         if (key !== 'Escape') return;
         if (intro !== 'none') return store.set(press(store.get(), 'skip'));
         if (menu) return store.set({ menu: false });
+        if (telling) return store.set({ telling: false });
         if (panel === undefined) return;
         store.set(press(store.get(), panel));
         focusOn(buttons, openerOf(buttons, panel));
@@ -174,6 +198,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         document.body.classList.toggle('credits', state.panel === 'credits');
         document.body.classList.toggle('greeted', state.greeted);
         document.body.classList.toggle('intro', playing);
+        document.body.classList.toggle('no-mickey', !state.mickey);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;
         if (playing && !wasPlaying) skip?.focus(QUIETLY);
@@ -195,6 +220,8 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
                 film: false,
                 sound: false,
                 towers: true,
+                mickey: true,
+                telling: false,
                 at: undefined,
                 playing: undefined,
                 panel: undefined,

@@ -12,7 +12,7 @@ import { createParts, painted } from './parts';
 
 export const HEAD_SIZE = 0.84;
 const SKIN = '#ffe8cf';
-const LINE = { paint: '#0b090c', gloss: -1, inked: false } as const;
+const LINE = { paint: '#0b090c', inked: false } as const;
 
 interface Bump {
     readonly at: Vec3;
@@ -47,7 +47,7 @@ export function faceParts(): BufferGeometry {
     for (const { at, size } of [MUZZLE, JAW]) {
         parts.add(new SphereGeometry(1, 32, 22), skin, { at, size });
     }
-    const nose = { paint: '#17151b', gloss: 1, inked: false };
+    const nose = { paint: '#17151b', inked: false };
     parts.add(new SphereGeometry(1, 20, 14), nose, {
         at: [0, -0.05, 1.13],
         size: [0.185, 0.135, 0.15],

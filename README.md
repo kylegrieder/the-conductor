@@ -4,9 +4,9 @@ A living map of the Disneyland Resort in Anaheim, conducted by a 1930-style cart
 
 **Status:** milestone 4 of 6. The page opens on a live 3D park under Anaheim's real sky, conducted by Mickey, with a timeline that replays the last 24 hours and plays the rest of today's forecast. A plain table is one click away. The Claude guide and the engineering view come next.
 
-## Ask Claude
+## Ask Mickey
 
-A question passes from the cheapest check to the dearest, so most abuse costs nothing:
+Mickey's answers are powered by Claude. A question passes from the cheapest check to the dearest, so most abuse costs nothing:
 
 1. A signed session, which needs a human check (Cloudflare Turnstile).
 2. Limits for each visitor, and a reservation from the site's daily and monthly budget.

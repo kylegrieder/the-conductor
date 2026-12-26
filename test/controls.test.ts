@@ -29,6 +29,29 @@ describe('the buttons', () => {
         expect(keepsMenu('towers')).toBe(true);
     });
 
+    it('hide Mickey and bring him back, taking his speech bubble with him', () => {
+        const talking = { ...state, facts: 2, telling: true };
+        const hidden = { ...talking, ...press(talking, 'mickey') };
+        expect(hidden).toMatchObject({ mickey: false, telling: false });
+        expect(press(hidden, 'mickey')).toMatchObject({ mickey: true, telling: false });
+        expect(press(hidden, 'intro')).toMatchObject({ mickey: true });
+        expect(keepsMenu('mickey')).toBe(true);
+    });
+
+    it('ask Mickey for one fact after another', () => {
+        const once = { ...state, ...press(state, 'fact') };
+        expect(once).toMatchObject({ telling: true, facts: 1 });
+        expect(press(once, 'fact')).toMatchObject({ telling: true, facts: 2 });
+        expect(press(once, 'hush')).toEqual({ telling: false });
+    });
+
+    it('close his bubble when a panel opens, because both need the room', () => {
+        const talking = { ...state, telling: true };
+        for (const button of ['ask', 'hood', 'credits', 'intro'] as const)
+            expect(press(talking, button)).toMatchObject({ telling: false });
+        expect(chooseRide(talking, 'matterhorn')).toMatchObject({ telling: false });
+    });
+
     it('replay the intro over the whole resort, ending in colour', () => {
         const busy = { ...state, park: 'dca', film: true, sound: true } as const;
         expect({ ...busy, ...press(busy, 'intro') }).toMatchObject({
@@ -41,11 +64,11 @@ describe('the buttons', () => {
     });
 });
 
-describe('the Ask Claude button', () => {
+describe('the Ask Mickey button', () => {
     const asked = { ...state, panel: 'ask', ride: 'a', route: ['a', 'b'] } as const;
 
     it('opens the panel, and closes it when pressed again, taking the route with it', () => {
-        expect(press(state, 'ask')).toEqual({ panel: 'ask' });
+        expect(press(state, 'ask')).toEqual({ panel: 'ask', telling: false });
         expect({ ...asked, ...press(asked, 'ask') }).toMatchObject({
             panel: undefined,
             route: [],
@@ -74,7 +97,7 @@ describe('the Under the hood button', () => {
     });
 });
 
-describe('the menu on small screens', () => {
+describe('the menu', () => {
     it('opens, and closes when pressed again', () => {
         expect(press(state, 'menu')).toEqual({ menu: true });
         expect(press({ ...state, menu: true }, 'menu')).toEqual({ menu: false });

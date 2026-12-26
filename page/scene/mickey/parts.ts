@@ -17,8 +17,6 @@ import { screenColour, type Cel } from './cel';
 
 export interface Look {
     readonly paint: ColorRepresentation;
-    // Below zero means flat paint that no light touches.
-    readonly gloss?: number;
     readonly inked?: boolean;
 }
 
@@ -38,7 +36,6 @@ export function painted(source: BufferGeometry, look: Look): BufferGeometry {
         );
     source.deleteAttribute('uv');
     source.setAttribute('paint', fill([r, g, b]));
-    source.setAttribute('gloss', fill([look.gloss ?? 0]));
     source.setAttribute('ink', fill([look.inked === false ? 0 : 1]));
     return source;
 }

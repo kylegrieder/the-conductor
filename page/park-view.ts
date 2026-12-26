@@ -79,6 +79,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     let guide: { stop(): void } | undefined;
     let ride: { stop(): void } | undefined;
     let greeting: { stop(): void } | undefined;
+    let bubble: { stop(): void } | undefined;
     const giveUp = () => {
         controls.stop();
         stopSound();
@@ -86,6 +87,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         guide?.stop();
         ride?.stop();
         greeting?.stop();
+        bubble?.stop();
         hood.stop();
         fallBack();
     };
@@ -96,17 +98,19 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 import('./timeline-view'),
                 import('./guide-panel'),
                 import('./ride-panel'),
+                import('./mickey-bubble'),
                 loadMap(),
             ]),
         show() {
             showNote('');
             setParkVisible(true);
         },
-        start([{ startPark }, { showTimeline }, { showGuide }, { showRide }, map]) {
+        start([{ startPark }, { showTimeline }, { showGuide }, { showRide }, { showBubble }, map]) {
             timeline = showTimeline(store);
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
             ride = showRide(store);
+            bubble = showBubble(store);
             greeting = startGreeting(store, () =>
                 byId('brief', HTMLElement).contains(document.activeElement),
             );

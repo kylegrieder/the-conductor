@@ -12,14 +12,18 @@ export interface AppState {
     readonly sound: boolean;
     // Whether the columns and labels of the waits stand over the park.
     readonly towers: boolean;
+    readonly mickey: boolean;
+    // Whether his speech bubble is open, and how many facts he has been asked for.
+    readonly telling: boolean;
+    readonly facts: number;
     readonly intro: Intro;
     // The moment on the timeline, or undefined to stay with the present.
     readonly at: number | undefined;
     readonly playing: 'day' | 'rest' | undefined;
     readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | undefined;
-    // Whether the buttons are unfolded on a small screen, where they are tucked away.
+    // Whether the buttons are unfolded from the menu.
     readonly menu: boolean;
-    // Whether the opening tip and map credit have had their time on a small screen.
+    // Whether the opening tip and map credit have had their time.
     readonly greeted: boolean;
     // The ride the camera has flown to.
     readonly ride: string | undefined;
@@ -39,6 +43,9 @@ export const freshState = (now: number, status = ''): AppState => ({
     film: false,
     sound: false,
     towers: true,
+    mickey: true,
+    telling: false,
+    facts: 0,
     intro: 'none',
     at: undefined,
     playing: undefined,

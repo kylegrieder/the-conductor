@@ -53,6 +53,7 @@ export interface ParkOptions {
 
 const LONGEST_STEP = 0.05;
 const WATCHES_FLIGHT = 1.6;
+const TELLS_FACT = 4;
 const PLAYED_VOLLEY = 9;
 
 function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
@@ -171,7 +172,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     let current = parkNow(undefined, 0);
     let shown = store.get();
     let onStage = false;
-    let watching = 0;
+    let [watching, talking] = [0, 0];
     let celebrated = false;
 
     function resize(): void {
@@ -211,14 +212,16 @@ export function startPark(options: ParkOptions): { stop(): void } {
 
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
         watching = Math.max(watching - step, 0);
+        talking = shown.telling ? Math.max(talking - step, 0) : 0;
         const colouring = shown.intro !== 'none' && wave > 0 && wave < 2.2;
         const direction = {
             average: current.average,
             watching: watching > 0 || colouring || shown.playing !== undefined,
+            talking: talking > 0,
             raise,
             calm,
         };
-        mickey.move(step, direction, uniforms, viewer.camera.matrixWorldInverse);
+        mickey.move(step, direction, uniforms.night.value);
     }
 
     function govern(ms: number): void {
@@ -284,6 +287,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             watch();
         }
         if (state.towers !== before.towers) showTowers(state);
+        if (state.facts !== before.facts) talking = TELLS_FACT;
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
             const lines = state.panel === 'hood';
@@ -294,7 +298,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
         }
         const resized = state.panel !== before.panel || state.ride !== before.ride;
         const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
-        if (resized || cleared || state.intro !== before.intro) measure();
+        const swapped = state.mickey !== before.mickey || state.intro !== before.intro;
+        if (resized || cleared || swapped) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
             celebrated = false;

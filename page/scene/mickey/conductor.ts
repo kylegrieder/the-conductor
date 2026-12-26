@@ -5,6 +5,7 @@ export interface Direction {
     // The average wait in minutes, which sets the tempo.
     readonly average: number;
     readonly watching: boolean;
+    readonly talking: boolean;
     readonly raise: number;
     readonly calm: boolean;
 }
@@ -56,31 +57,35 @@ export function createConductor() {
     let look: readonly [number, number] = [0, 0];
     let [nextGlance, atPark, mouth] = [0, false, 0.16];
 
-    function glance(watching: boolean, calm: boolean, step: number): void {
+    function glance(watching: boolean, talking: boolean, calm: boolean, step: number): void {
         if (time > nextGlance && !calm) {
             nextGlance = time + 2.2 + random() * 2.6;
             atPark = !atPark;
         }
-        const wanted = watching ? 0 : atPark ? 0.55 : -0.34;
+        const wanted = watching || talking ? 0 : atPark ? 0.55 : -0.34;
         yaw = calm ? wanted : toward(yaw, wanted, 4, step);
         look = [
-            toward(look[0], atPark && !watching ? 0.75 : -0.25, 5, step),
+            toward(look[0], atPark && !watching && !talking ? 0.75 : -0.25, 5, step),
             toward(look[1], 0.05, 5, step),
         ];
     }
 
     return {
-        move(step: number, { average, watching, raise, calm }: Direction): Pose {
+        move(step: number, { average, watching: wants, talking, raise, calm }: Direction): Pose {
             const motion = calm ? 0 : 1;
+            const watching = wants && !talking;
             time += step;
             beat += step * (0.9 + average / 45) * 1.9 * motion;
             const goal = watching ? FACING_THE_PARK : FACING_US;
             turn = calm ? goal : toward(turn, goal, 3.4, step);
             raised = calm ? raise : toward(raised, raise, 5, step);
-            glance(watching, calm, step);
+            glance(watching, talking, calm, step);
             const blinking = time % BLINK_EVERY;
             const closing = Math.abs(blinking - BLINK_TIME / 2) / (BLINK_TIME / 2);
-            mouth = toward(mouth, 0.16 + 0.05 * Math.sin(beat), 12, step);
+            // Two beats out of step look like words rather than chewing.
+            const words = 0.2 + 0.13 * Math.sin(time * 17) + 0.07 * Math.sin(time * 27);
+            const open = talking && !calm ? words : 0.16 + 0.05 * Math.sin(beat);
+            mouth = toward(mouth, open, talking ? 30 : 12, step);
             const wrist = Math.sin(beat + 0.8) * 0.24 * motion;
             const lift = (from: number) => motion * Math.max(0, Math.sin(beat + from)) * 0.13;
             const squash = 1 + 0.035 * Math.sin(beat * 2) * motion;
