@@ -28,7 +28,12 @@ export interface Viewer {
 }
 
 // Turns the visitor's moves into a camera that glides after them, or jumps when motion is reduced.
-export function createViewer(canvas: HTMLCanvasElement, calm: boolean, onMove: () => void): Viewer {
+export function createViewer(
+    canvas: HTMLCanvasElement,
+    calm: boolean,
+    onMove: () => void,
+    held: () => boolean,
+): Viewer {
     const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 1200);
     const small = () => window.innerWidth <= SMALL_SCREEN;
     const pullBack = () => pullBackFor(camera.aspect, small());
@@ -57,7 +62,7 @@ export function createViewer(canvas: HTMLCanvasElement, calm: boolean, onMove: (
             camera.updateProjectionMatrix();
         },
         move(step) {
-            untouchedFor += step;
+            untouchedFor = held() ? 0 : untouchedFor + step;
             if (!calm) goal = drifted(goal, untouchedFor, step);
             shown = eased(shown, goal, calm ? 1 : 1 - Math.exp(-step * CAMERA_SPEED));
             const view = fitted(shown, camera.aspect, small());

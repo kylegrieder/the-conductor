@@ -213,11 +213,14 @@
                 type="button"
                 id="mickey"
                 data-press="fact"
+                aria-expanded="false"
+                aria-controls="bubble"
                 aria-label="Mickey. Hear a fact about the resort"
                 hidden
             ></button>
+            <p id="bubble-spoken" class="spoken" role="status"></p>
             <section id="bubble" aria-label="Mickey says" hidden>
-                <div role="status">
+                <div>
                     <b id="bubble-title"></b>
                     <p id="bubble-fact"></p>
                 </div>

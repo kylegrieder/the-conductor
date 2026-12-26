@@ -51,6 +51,8 @@ export interface ParkOptions {
     // Where Mickey stands, laid out by the page's own styles.
     readonly spot: HTMLElement;
     readonly cardShownFor: number;
+    // Called while everything is still on the page.
+    readonly onFailing: () => void;
     readonly onLost: () => void;
     onFigures(figures: Figures): void;
 }
@@ -156,16 +158,15 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const xray = createXray(scene);
     const meter = createMeter();
     const stillness = createStillness(calm);
-    const viewer = createViewer(canvas, calm, stillness.wake);
+    const toPark = () => canvas.focus({ preventScroll: true });
+    const markers = createClipMarkers(options.windows, options.clips, toPark);
+    const viewer = createViewer(canvas, calm, stillness.wake, markers.inUse);
     const mickey = createMickey();
     const film = createFilm(calm, options.cardShownFor);
     const choose = (ride: string) => {
         if (store.get().intro === 'none') store.set(chooseRide(store.get(), ride));
     };
-    const labels = createLabels(options.labels, options.map, choose, () =>
-        canvas.focus({ preventScroll: true }),
-    );
-    const markers = createClipMarkers(options.windows, options.clips);
+    const labels = createLabels(options.labels, options.map, choose, toPark);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
     const rideAt = (point: Point) =>
         labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
@@ -358,6 +359,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     }
 
     function fail(): void {
+        options.onFailing();
         stop();
         onLost();
     }

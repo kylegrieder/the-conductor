@@ -7,11 +7,12 @@ import {
     type Object3D,
 } from 'three';
 
+import { unpackQueues, type Spot } from '../map/packed-queues';
+import packed from '../map/queues.json';
 import type { ResortMap } from '../map/types';
 import type { RideLook } from '../../shared/park-now';
 import type { Uniforms } from './materials';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
-import { queueLines, type Spot } from './queue-lines';
 
 export interface Queues {
     readonly object: Object3D;
@@ -30,7 +31,7 @@ interface Place {
 }
 
 function placesIn(map: ResortMap): readonly Place[] {
-    const lines = queueLines(map);
+    const lines = unpackQueues(packed);
     return map.rides.flatMap(({ id }, ride) => {
         const line = lines.get(id) ?? [];
         return line.map((here, order) => {

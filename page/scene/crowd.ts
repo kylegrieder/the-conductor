@@ -250,7 +250,20 @@ interface Stop {
     readonly near: readonly NearRide[];
 }
 
+// Rides draw on guests from so far off that everybody within a few metres can share an answer.
+function ridesBySpot(map: ResortMap): (spot: Spot) => readonly NearRide[] {
+    const known = new Map<string, readonly NearRide[]>();
+    return ([x, z]) => {
+        const [column, row] = [Math.round(x), Math.round(z)];
+        const key = `${column},${row}`;
+        const rides = known.get(key) ?? nearRides(map, column, row);
+        known.set(key, rides);
+        return rides;
+    };
+}
+
 function stopsOf(map: ResortMap, { trips, placeOf }: Outing): readonly (readonly Stop[])[] {
+    const ridesNear = ridesBySpot(map);
     return trips.map((trip) => {
         const total = tripLength(trip) || 1;
         let gone = 0;
@@ -259,17 +272,16 @@ function stopsOf(map: ResortMap, { trips, placeOf }: Outing): readonly (readonly
             share: gone / total,
             place: leg ? placeOf(leg) : 'gates',
             under: leg?.under ?? false,
-            near: nearRides(map, ...spot),
+            near: ridesNear(spot),
         });
-        const stops = trip.map((leg) => {
+        const stops = trip.map((leg): Stop => {
             const here = stop(leg.from, leg);
             gone += legLength(leg);
             return here;
         });
         const last = trip.at(-1);
         gone = total;
-        const end = stop(last?.to ?? [0, 0], last);
-        return [...stops, ...Array.from({ length: STOPS - stops.length }, () => end)];
+        return [...stops, stop(last?.to ?? [0, 0], last)];
     });
 }
 
@@ -324,11 +336,21 @@ export function createCrowd(
     const object = new Points(geometry, material);
     object.frustumCulled = false;
     let crowding = (_stop: Stop): number => 0;
+    stops.forEach((trip, row) => {
+        for (let i = 0; i < STOPS; i++) {
+            const stop = trip[Math.min(i, trip.length - 1)];
+            if (stop) table.set([...stop.spot, stop.share], (row * STOPS + i) * 4);
+        }
+    });
 
     function fill(): void {
-        stops.flat().forEach((stop, i) => {
-            const { spot, share, under } = stop;
-            table.set([...spot, share, crowding(stop) + (under ? UNDER : 0)], i * 4);
+        stops.forEach((trip, row) => {
+            let level = 0;
+            for (let i = 0; i < STOPS; i++) {
+                const stop = trip[i];
+                if (stop) level = crowding(stop) + (stop.under ? UNDER : 0);
+                table[(row * STOPS + i) * 4 + 3] = level;
+            }
         });
         texture.needsUpdate = true;
     }
@@ -338,8 +360,14 @@ export function createCrowd(
         object,
         setAmount(amounts, looks = []) {
             const pull = pullOf(looks);
+            const pulls = new Map<readonly NearRide[], number>();
+            const pullAt = (near: readonly NearRide[]) => {
+                const known = pulls.get(near) ?? pull(near);
+                pulls.set(near, known);
+                return known;
+            };
             crowding = ({ place, near }) =>
-                Math.min(amounts[place] * (EVERY_RIDE_COUNTS.has(place) ? pull(near) : 1), 1);
+                Math.min(amounts[place] * (EVERY_RIDE_COUNTS.has(place) ? pullAt(near) : 1), 1);
             fill();
         },
         setLimit: (people) => geometry.setDrawRange(0, people),

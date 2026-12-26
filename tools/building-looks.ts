@@ -539,7 +539,7 @@ export const ROAD_BRIDGES: ReadonlySet<number> = new Set([
     799570230, 799572982, 799572983, 796236678,
 ]);
 
-// Hills and rockwork that are mapped as buildings. Heights are in map units.
+// Hills and rockwork that are mapped as buildings, with heights in map units.
 export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly height: number }> =
     new Map([
         // The hill under the salt dome of Tiana's Bayou Adventure

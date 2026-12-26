@@ -7,7 +7,7 @@ const EDGE = 8;
 export interface ClipCard {
     enter(clip: Clip, marker: HTMLElement): void;
     leave(): void;
-    press(clip: Clip, marker: HTMLElement): void;
+    press(clip: Clip, marker: HTMLElement, byKey: boolean): void;
     hidden(clip: Clip): void;
     close(): void;
     stop(): void;
@@ -64,12 +64,51 @@ function createPlayer(clip: Clip): HTMLIFrameElement {
     return frame;
 }
 
-// Shows one clip at a time. Nothing is asked of YouTube until a visitor points at a window.
-export function createClipCard(): ClipCard {
-    const card = find('clip');
-    const title = find('clip-title');
-    const screen = find('clip-screen');
+// Closes the open clip on Escape, or on a press anywhere but the clip and its window.
+function listenForDismissal(
+    isOpen: () => boolean,
+    holds: (target: Node) => boolean,
+    close: () => void,
+    signal: AbortSignal,
+): void {
+    document.addEventListener(
+        'pointerdown',
+        ({ target }) => {
+            if (isOpen() && target instanceof Node && !holds(target)) close();
+        },
+        { signal, capture: true },
+    );
+    document.addEventListener(
+        'keydown',
+        (event) => {
+            if (event.key !== 'Escape' || !isOpen()) return;
+            // One press closes one thing, so a panel behind the video stays open.
+            event.stopPropagation();
+            close();
+        },
+        { signal, capture: true },
+    );
+}
+
+function fillCard(card: HTMLElement, clip: Clip, marker: HTMLElement): void {
     const link = find<HTMLAnchorElement>('clip-link');
+    find('clip-title').textContent = clip.area;
+    link.textContent = `${clip.channel} on YouTube`;
+    link.href = `https://www.youtube.com/watch?v=${clip.id}&t=${clip.start}s`;
+    find('clip-screen').replaceChildren(createPlayer(clip));
+    card.hidden = false;
+    const { x, y } = cardPlace(marker.getBoundingClientRect(), card.getBoundingClientRect(), {
+        width: window.innerWidth,
+        height: window.innerHeight,
+    });
+    card.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+// Shows one clip at a time, and asks nothing of YouTube until a visitor points at a window.
+export function createClipCard(calm: boolean): ClipCard {
+    const card = find('clip');
+    const screen = find('clip-screen');
+    const closer = find('clip-close');
     const listeners = new AbortController();
     const { signal } = listeners;
     let open: { readonly clip: Clip; readonly marker: HTMLElement } | undefined;
@@ -96,16 +135,7 @@ export function createClipCard(): ClipCard {
         close();
         open = { clip, marker };
         marker.ariaExpanded = 'true';
-        title.textContent = clip.area;
-        link.textContent = `${clip.channel} on YouTube`;
-        link.href = `https://www.youtube.com/watch?v=${clip.id}&t=${clip.start}s`;
-        screen.replaceChildren(createPlayer(clip));
-        card.hidden = false;
-        const { x, y } = cardPlace(marker.getBoundingClientRect(), card.getBoundingClientRect(), {
-            width: window.innerWidth,
-            height: window.innerHeight,
-        });
-        card.style.transform = `translate(${x}px, ${y}px)`;
+        fillCard(card, clip, marker);
     }
 
     function leave(): void {
@@ -115,36 +145,22 @@ export function createClipCard(): ClipCard {
 
     card.addEventListener('pointerenter', () => clearTimeout(timer), { signal });
     card.addEventListener('pointerleave', leave, { signal });
-    find('clip-close').addEventListener('click', close, { signal });
-    document.addEventListener(
-        'pointerdown',
-        ({ target }) => {
-            if (open && target instanceof Node && !card.contains(target)) {
-                if (!open.marker.contains(target)) close();
-            }
-        },
-        { signal, capture: true },
-    );
-    document.addEventListener(
-        'keydown',
-        (event) => {
-            if (event.key !== 'Escape' || !open) return;
-            // One press closes one thing, so a panel behind the video stays open.
-            event.stopPropagation();
-            close();
-        },
-        { signal, capture: true },
-    );
+    closer.addEventListener('click', close, { signal });
+    const holds = (target: Node) => card.contains(target) || !!open?.marker.contains(target);
+    listenForDismissal(() => open !== undefined, holds, close, signal);
     return {
         enter(clip, marker) {
             clearTimeout(timer);
-            if (!pinned) timer = setTimeout(() => show(clip, marker), HOVER_MS);
+            // Visitors who asked for less motion get a video only by pressing its window.
+            if (!pinned && !calm) timer = setTimeout(() => show(clip, marker), HOVER_MS);
         },
         leave,
-        press(clip, marker) {
+        press(clip, marker, byKey) {
             if (open?.clip === clip && pinned) return close();
             show(clip, marker);
             pinned = true;
+            // The card is far down the page, so the keyboard is taken to it.
+            if (byKey) closer.focus({ preventScroll: true });
         },
         hidden(clip) {
             if (open?.clip === clip) close();

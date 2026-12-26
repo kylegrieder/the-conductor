@@ -80,7 +80,7 @@ function waysOf(map: ResortMap): readonly Way[] {
 }
 
 // Every path and plaza that guests may use, joined into one network.
-export function createWalkways(map: ResortMap, busy: Busyness): Walkways {
+function createNetwork() {
     const at: Vector2[] = [];
     const links: Link[][] = [];
     const places = nearby();
@@ -99,7 +99,12 @@ export function createWalkways(map: ResortMap, busy: Busyness): Walkways {
         links[a]?.push({ ...link, to: b, length });
         links[b]?.push({ ...link, to: a, length });
     };
+    return { at, links, places, place, joined, join };
+}
+type Network = ReturnType<typeof createNetwork>;
 
+// Lays every path as short links, and returns where the paths end.
+function addWays({ at, place, join }: Network, map: ResortMap, busy: Busyness): readonly number[] {
     const ends: number[] = [];
     for (const { line, width, weight = 1, under } of waysOf(map)) {
         let last: number | undefined;
@@ -120,28 +125,34 @@ export function createWalkways(map: ResortMap, busy: Busyness): Walkways {
             }
         });
     }
-    const paths = at.length;
+    return ends;
+}
 
-    for (const plaza of map.plazas) {
-        const corners = ring(plaza);
-        const { x0, x1, z0, z1 } = extent(corners);
-        const first = at.length;
-        for (let x = x0 + PLAZA_STEP / 2; x < x1; x += PLAZA_STEP)
-            for (let z = z0 + PLAZA_STEP / 2; z < z1; z += PLAZA_STEP)
-                if (contains(corners, x, z)) place(new Vector2(x, z));
-        for (let i = first; i < at.length; i++) {
-            const spot = at[i];
-            if (!spot) continue;
-            const inside = AROUND.every(([x, z]) => contains(corners, spot.x + x, spot.y + z));
-            const width = inside ? PLAZA_STEP : EDGE_WIDTH;
-            for (const other of places.near(spot, PLAZA_REACH)) {
-                const gap = spot.distanceTo(at[other] ?? spot);
-                // Each square of plaza is shared among the four ways that cross it.
-                const pull = (PLAZA_STEP ** 2 / 4 / Math.max(gap, 0.1)) * busy(spot.x, spot.y);
-                if (other >= first || gap < PLAZA_STEP) join(i, other, { pull, width });
-            }
+function addPlaza(network: Network, plaza: ResortMap['plazas'][number], busy: Busyness): void {
+    const { at, places, place, join } = network;
+    const corners = ring(plaza);
+    const { x0, x1, z0, z1 } = extent(corners);
+    const first = at.length;
+    for (let x = x0 + PLAZA_STEP / 2; x < x1; x += PLAZA_STEP)
+        for (let z = z0 + PLAZA_STEP / 2; z < z1; z += PLAZA_STEP)
+            if (contains(corners, x, z)) place(new Vector2(x, z));
+    for (let i = first; i < at.length; i++) {
+        const spot = at[i];
+        if (!spot) continue;
+        const inside = AROUND.every(([x, z]) => contains(corners, spot.x + x, spot.y + z));
+        const width = inside ? PLAZA_STEP : EDGE_WIDTH;
+        for (const other of places.near(spot, PLAZA_REACH)) {
+            const gap = spot.distanceTo(at[other] ?? spot);
+            // Each square of plaza is shared among the four ways that cross it.
+            const pull = (PLAZA_STEP ** 2 / 4 / Math.max(gap, 0.1)) * busy(spot.x, spot.y);
+            if (other >= first || gap < PLAZA_STEP) join(i, other, { pull, width });
         }
     }
+}
+
+// A path that stops just short of another is joined to it.
+function joinEnds(network: Network, ends: readonly number[], paths: number, busy: Busyness): void {
+    const { at, links, places, joined, join } = network;
     for (const end of ends) {
         const spot = at[end];
         if (!spot) continue;
@@ -152,5 +163,13 @@ export function createWalkways(map: ResortMap, busy: Busyness): Walkways {
         if (closest === undefined || (links[end]?.length ?? 0) > 1) continue;
         join(end, closest, { pull: PATH_WIDTH * busy(spot.x, spot.y), width: 0.3 });
     }
-    return { at, links };
+}
+
+export function createWalkways(map: ResortMap, busy: Busyness): Walkways {
+    const network = createNetwork();
+    const ends = addWays(network, map, busy);
+    const paths = network.at.length;
+    for (const plaza of map.plazas) addPlaza(network, plaza, busy);
+    joinEnds(network, ends, paths, busy);
+    return { at: network.at, links: network.links };
 }

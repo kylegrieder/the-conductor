@@ -16,6 +16,7 @@ import {
 } from 'three';
 
 import { evenPace } from './even-pace';
+import { face } from './facing';
 import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
 import { CAR_PITCH, CARS, FIRST_CAR, railroadStops, timetable } from './railroad-timetable';
@@ -241,7 +242,6 @@ export interface RailroadTrains {
     move(seconds: number): void;
 }
 
-const FORWARD = new Vector3(0, 0, 1);
 const STEAM = new Color('#eef0f2');
 
 export function createRailroadTrains(line: CatmullRomCurve3, uniforms: Uniforms): RailroadTrains {
@@ -261,7 +261,7 @@ export function createRailroadTrains(line: CatmullRomCurve3, uniforms: Uniforms)
         const along = (((distance / length) % 1) + 1) % 1;
         curve.getPointAt(along, at);
         curve.getTangentAt(along, ahead);
-        rotation.setFromUnitVectors(FORWARD, ahead);
+        face(rotation, ahead);
     };
 
     function puff(train: number, i: number, seconds: number): void {

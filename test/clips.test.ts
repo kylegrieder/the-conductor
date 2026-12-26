@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { cardPlace, playerUrl } from '../page/clip-card';
 import { CLIPS } from '../page/clips';
+import { placeMarkers } from '../page/scene/clip-markers';
 
 const SCREEN = { width: 390, height: 844 };
 const CARD = { width: 374, height: 300 };
@@ -43,5 +44,22 @@ describe('cardPlace', () => {
                 expect(y).toBeGreaterThanOrEqual(8);
                 expect(y + CARD.height).toBeLessThanOrEqual(SCREEN.height - 8);
             }
+    });
+});
+
+describe('a window', () => {
+    const screen = { width: 1000, height: 800 };
+    const label = { left: 470, right: 530, top: 370, bottom: 410 };
+    const at = (inUse: boolean) => [
+        { id: 'castle', x: 500, y: 400, width: 36, priority: 1, inUse },
+        { id: 'pier', x: 200, y: 400, width: 36, priority: 0, inUse: false },
+    ];
+
+    it('gives way to the name of a ride', () => {
+        expect(placeMarkers(at(false), screen, 9, [label])).toEqual(['pier']);
+    });
+
+    it('stays where it is while somebody uses it', () => {
+        expect(placeMarkers(at(true), screen, 9, [label])).toEqual(['castle', 'pier']);
     });
 });

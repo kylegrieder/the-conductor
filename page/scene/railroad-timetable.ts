@@ -46,8 +46,8 @@ function eased(share: number): number {
     return (share - GATHERING / 2) / (1 - GATHERING);
 }
 
-// How far along the track each train's front is. All four move on by one station together, so one
-// of them is always at or between each pair of stations.
+// How far along the track each train's front is, when all four move on by one station together so
+// that one is always at or between each pair.
 export function timetable(
     stops: readonly Stop[],
     length: number,

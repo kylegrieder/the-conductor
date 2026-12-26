@@ -52,10 +52,11 @@ function setParkVisible(visible: boolean): void {
     byId('map-credit', HTMLElement).hidden = !visible;
 }
 
-function fallBack(): void {
-    const { activeElement } = document;
-    const hiding = ['park', 'menu', 'controls', 'timeline'].map((id) => byId(id, HTMLElement));
-    const wasFocused = hiding.some((part) => part.contains(activeElement));
+const PARK_PARTS =
+    '#park, #labels, #windows, #clip, #menu, #controls, #mickey, #bubble, #timeline, #credits';
+const focusInPark = () => document.activeElement?.closest(PARK_PARTS) != null;
+
+function fallBack(wasFocused: boolean): void {
     setParkVisible(false);
     showNote(STOPPED);
     showSwitch('Try the 3D park again', '/');
@@ -76,14 +77,20 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     const controls = showControls(store, calm);
     const stopSound = startSound(store);
     const hood = showHood(store, calm);
-    const clips = createClipCard();
+    const clips = createClipCard(calm);
     const opened = performance.now();
     let timeline: { stop(): void } | undefined;
     let guide: { stop(): void } | undefined;
     let ride: { stop(): void } | undefined;
     let greeting: { stop(): void } | undefined;
     let bubble: { stop(): void } | undefined;
+    // Asked before anything is taken away, because removing a control drops its focus.
+    let wasFocused = false;
+    const noteFocus = () => {
+        wasFocused ||= focusInPark();
+    };
     const giveUp = () => {
+        noteFocus();
         controls.stop();
         stopSound();
         timeline?.stop();
@@ -93,7 +100,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         bubble?.stop();
         hood.stop();
         clips.stop();
-        fallBack();
+        fallBack(wasFocused);
     };
     return openPark({
         load: () =>
@@ -128,6 +135,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 calm,
                 spot: byId('mickey', HTMLElement),
                 cardShownFor: (performance.now() - opened) / 1000,
+                onFailing: noteFocus,
                 onLost: giveUp,
                 onFigures: hood.show,
             });

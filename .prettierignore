@@ -3,3 +3,4 @@ functions/lib/
 package-lock.json
 *.md
 page/map/resort.json
+page/map/queues.json

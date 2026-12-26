@@ -34,13 +34,13 @@ const STAYING_BONUS = 4;
 const FOCUS_BONUS = 1000;
 const COLUMN_RADIUS = 0.62;
 
-const areaOf = ({ x, y, width }: LabelBox): Area => ({
+export const areaOf = ({ x, y, width }: LabelBox): Area => ({
     left: x - width / 2,
     top: y - LABEL_HEIGHT,
     right: x + width / 2,
     bottom: y,
 });
-const overlaps = (a: Area, b: Area) =>
+export const overlaps = (a: Area, b: Area) =>
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 export function placeLabels(

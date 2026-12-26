@@ -12,6 +12,7 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
     const bubble = find('#bubble');
     const title = find('#bubble-title');
     const fact = find('#bubble-fact');
+    const spoken = find('#bubble-spoken');
     const tell = createTeller();
     let told = store.get().facts;
 
@@ -20,11 +21,14 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
         if (!telling && bubble.contains(document.activeElement))
             mickey.focus({ preventScroll: true });
         bubble.hidden = !telling;
+        mickey.ariaExpanded = String(telling);
         if (facts === told) return;
         told = facts;
         const next = tell();
         title.textContent = next.title;
         fact.textContent = next.fact;
+        // Screen readers only announce a change inside a line that is already showing.
+        spoken.textContent = `${next.title}: ${next.fact}`;
     }
 
     const stopUpdates = store.subscribe(show);
@@ -33,6 +37,7 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
         stop() {
             stopUpdates();
             bubble.hidden = true;
+            spoken.textContent = '';
         },
     };
 }

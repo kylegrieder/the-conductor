@@ -22,6 +22,7 @@ import {
     isGadgetSiding,
 } from './gadget-coaster';
 import { instanced, type Instance } from './instances';
+import { face } from './facing';
 import { litMaterial, type Uniforms } from './materials';
 import { points } from './outline';
 import { createMonorail } from './monorail';
@@ -70,7 +71,6 @@ interface Train {
     readonly upright?: true;
 }
 
-const FORWARD = new Vector3(0, 0, 1);
 // Big Thunder Mountain's, which has a track of its own.
 const MINE_TRAIN: Train = {
     speed: 1.3,
@@ -248,17 +248,7 @@ const trolleyCars = (): Car[] =>
     }));
 
 const UP = new Vector3(0, 1, 0);
-const [right, above, basis] = [new Vector3(), new Vector3(), new Matrix4()];
-
-// Turns a box along the road without rolling it, and sets it in its place on the car.
-function sitOnRoad(at: Vector3, ahead: Vector3, seat: Vector3, rotation: Quaternion): void {
-    right.crossVectors(UP, ahead).normalize();
-    above.crossVectors(ahead, right);
-    rotation.setFromRotationMatrix(basis.makeBasis(right, above, ahead));
-    at.addScaledVector(right, -seat.x)
-        .addScaledVector(above, seat.y)
-        .addScaledVector(ahead, seat.z);
-}
+const place = new Vector3();
 
 function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     const material = litMaterial(uniforms, { surface: 'plain' });
@@ -273,10 +263,10 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
             const along = (((seconds * speed - offset) % 1) + 1) % 1;
             curve.getPointAt(along, at);
             curve.getTangentAt(along, ahead);
-            if (loops) at.addScaledVector(upright(at, ahead), lift);
-            else at.y += lift;
-            if (seat) sitOnRoad(at, ahead, seat, rotation);
-            else rotation.setFromUnitVectors(FORWARD, ahead);
+            const up = loops ? upright(at, ahead) : UP;
+            at.addScaledVector(up, lift);
+            face(rotation, ahead, up);
+            if (seat) at.add(place.set(-seat.x, seat.y, seat.z).applyQuaternion(rotation));
             if (lean) rotation.multiply(lean);
             mesh.setMatrixAt(i, matrix.compose(at, rotation, size));
         });

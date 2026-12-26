@@ -72,6 +72,22 @@ describe('the railroad’s trains', () => {
         expect(cars.every(({ count }) => count === 20)).toBe(true);
     });
 
+    it('stay level from side to side on every slope and bend', () => {
+        const [matrix, sideways] = [new Matrix4(), new Vector3()];
+        const leans = moments.flatMap((seconds) => {
+            trains.move(seconds);
+            const turns = engines.map(({ quaternion }) =>
+                matrix.makeRotationFromQuaternion(quaternion).clone(),
+            );
+            for (let i = 0; i < 20; i++) {
+                cars[0]?.getMatrixAt(i, matrix);
+                turns.push(matrix.clone());
+            }
+            return turns.map((turn) => Math.abs(sideways.setFromMatrixColumn(turn, 0).y));
+        });
+        expect(Math.max(...leans)).toBeLessThan(0.01);
+    });
+
     it('stay on the rails and coupled', () => {
         const matrix = new Matrix4();
         for (const seconds of moments.filter((_, i) => i % 20 === 0)) {

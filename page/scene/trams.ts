@@ -11,6 +11,7 @@ import {
 
 import type { ResortMap } from '../map/types';
 import { addBox } from './boxes';
+import { face } from './facing';
 import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
 import { TRAM, tramLine, tramParts } from './tram-line';
@@ -66,7 +67,6 @@ function fleet(draw: (put: Put) => void, count: number, name: string, uniforms: 
     return mesh;
 }
 
-const FORWARD = new Vector3(0, 0, 1);
 // The top of the road they run on.
 const ROAD = 0.02;
 
@@ -86,7 +86,7 @@ export function createTrams(map: ResortMap, uniforms: Uniforms): Trams {
             tramParts(line, tram, seconds).forEach((along, part) => {
                 line.curve.getPointAt(along / line.length, at);
                 line.curve.getTangentAt(along / line.length, ahead);
-                rotation.setFromUnitVectors(FORWARD, ahead);
+                face(rotation, ahead);
                 matrix.compose(at.setY(ROAD), rotation, whole);
                 if (part) cars.setMatrixAt(tram * TRAM.cars + part - 1, matrix);
                 else tractors.setMatrixAt(tram, matrix);

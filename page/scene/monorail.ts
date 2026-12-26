@@ -15,6 +15,7 @@ import {
 } from 'three';
 
 import type { ResortMap } from '../map/types';
+import { face } from './facing';
 import { evenPace } from './even-pace';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
@@ -26,7 +27,6 @@ const TRAINS = ['#9c1b2a', '#1c4e7c', '#e2461e'].map((colour) => new Color(colou
 const CARS = 5;
 const CAR_LENGTH = 0.74;
 const SPEED = 0.8;
-const FORWARD = new Vector3(0, 0, 1);
 
 function build(uniforms: Uniforms, draw: (put: ReturnType<typeof group>) => void): Mesh {
     const pieces = createPieces();
@@ -101,7 +101,7 @@ export function createMonorail(map: ResortMap, uniforms: Uniforms): Monorail {
         const along = (((distance / length) % 1) + 1) % 1;
         curve.getPointAt(along, at);
         curve.getTangentAt(along, ahead);
-        rotation.setFromUnitVectors(FORWARD, ahead);
+        face(rotation, ahead);
         return matrix.compose(at, rotation, whole);
     };
     TRAINS.forEach((colour, train) => {

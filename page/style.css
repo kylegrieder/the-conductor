@@ -682,6 +682,17 @@ button[aria-disabled='true'] {
     content: '';
 }
 
+/* Heard by screen readers, and never seen. */
+.spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* The town reaches behind the text at the side, and would show between its letters. */
 .park-view #labels::before {
     position: absolute;
