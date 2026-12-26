@@ -108,7 +108,14 @@ export function missesWalls(map: ResortMap): (from: Spot, to: Spot) => boolean {
                 box.z0 < south + room &&
                 !(low && raisedAt(x0, z0) && raisedAt(x1, z1)) &&
                 ((solid && contains(solid, x0, z0)) ||
-                    edges.some((edge) => apart(walk, edge) < room)),
+                    edges.some(
+                        ([a, b]) =>
+                            Math.max(a.x, b.x) > west - room &&
+                            Math.min(a.x, b.x) < east + room &&
+                            Math.max(a.y, b.y) > north - room &&
+                            Math.min(a.y, b.y) < south + room &&
+                            apart(walk, [a, b]) < room,
+                    )),
         );
     };
 }

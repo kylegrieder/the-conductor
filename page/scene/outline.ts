@@ -58,11 +58,12 @@ export function triangles(
 
 export function contains(corners: Ring, x: number, z: number): boolean {
     let inside = false;
-    corners.forEach((a, i) => {
-        const b = corners.at(i - 1) ?? a;
-        const crosses = a.y > z !== b.y > z;
-        if (crosses && x < ((b.x - a.x) * (z - a.y)) / (b.y - a.y) + a.x) inside = !inside;
-    });
+    let b = corners.at(-1);
+    for (const a of corners) {
+        if (b && a.y > z !== b.y > z && x < ((b.x - a.x) * (z - a.y)) / (b.y - a.y) + a.x)
+            inside = !inside;
+        b = a;
+    }
     return inside;
 }
 

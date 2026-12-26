@@ -8,8 +8,8 @@ import { coveredGround } from '../page/scene/land-footprints';
 import { contains, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
-import { LONGEST_QUEUE, queueRing, queueSlots } from '../page/scene/queue-spots';
-import { queueSpots, standingRoom } from '../page/scene/queue-spots';
+import { queueLines } from '../page/scene/queue-lines';
+import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { QUEUE_BRIDGE, raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
@@ -198,17 +198,15 @@ describe('what stands around the new models', () => {
     });
 
     it('is no queue inside them, though every line has room', () => {
-        const room = standingRoom(RESORT);
+        const queues = queueLines(RESORT);
         const near = [...queueSpots(RESORT)].filter(
             ([, [x, z]]) => x > -32 && x < -2 && z > -34 && z < -18,
         );
         expect(near.length).toBeGreaterThan(5);
-        for (const [, spot] of near) {
-            const line = queueSlots(room(spot), spot).map((slot) => queueRing(slot));
+        for (const [name] of near) {
+            const line = queues.get(name) ?? [];
             expect(line).toHaveLength(LONGEST_QUEUE);
-            const inside = line.filter(([dx, dz]) =>
-                solids.some((solid) => contains(solid, spot[0] + dx, spot[1] + dz)),
-            );
+            const inside = line.filter(([x, z]) => solids.some((solid) => contains(solid, x, z)));
             expect(inside).toEqual([]);
         }
     });

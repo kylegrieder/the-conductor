@@ -11,68 +11,84 @@ import type { ResortMap } from '../map/types';
 import type { RideLook } from '../../shared/park-now';
 import type { Uniforms } from './materials';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
-import {
-    QUEUE_GROWTH,
-    QUEUE_START,
-    QUEUE_TURN,
-    queueSlots,
-    queueSpots,
-    standingRoom,
-} from './queue-spots';
-import { pick, type Random } from './random';
+import { queueLines, type Spot } from './queue-lines';
 
 export interface Queues {
     readonly object: Object3D;
     show(looks: readonly RideLook[]): void;
 }
 
-// One figure for each minute of wait up to 90, winding outward beside the ride.
-export function createQueues(map: ResortMap, uniforms: Uniforms, random: Random): Queues {
-    const spots = queueSpots(map);
-    const room = standingRoom(map);
-    const slots = map.rides.flatMap(({ id, x: rideX, z: rideZ }, ride) => {
-        const [x, z] = spots.get(id) ?? [rideX, rideZ];
-        return queueSlots(room([x, z]), [x, z]).map((slot, order) => ({ x, z, ride, order, slot }));
+// Somebody whose place ahead is further off waits for the gap to be taken up out of sight.
+const NEXT_PLACE = 0.25;
+const PACE = 0.45;
+
+interface Place {
+    readonly here: Spot;
+    readonly ahead: Spot;
+    readonly ride: number;
+    readonly order: number;
+}
+
+function placesIn(map: ResortMap): readonly Place[] {
+    const lines = queueLines(map);
+    return map.rides.flatMap(({ id }, ride) => {
+        const line = lines.get(id) ?? [];
+        return line.map((here, order) => {
+            const next = line[order - 2] ?? here;
+            const near = Math.hypot(next[0] - here[0], next[1] - here[1]) < NEXT_PLACE;
+            return { here, ahead: near ? next : here, ride, order };
+        });
     });
+}
+
+// One figure for each minute of wait up to 90, two by two along the path beside the ride.
+export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
+    const places = placesIn(map);
     const geometry = new BufferGeometry();
     const put = (name: string, size: number, values: number[]) =>
         geometry.setAttribute(name, new Float32BufferAttribute(values, size));
     put(
         'position',
         3,
-        slots.flatMap(({ x, z }) => [x, 0.16, z]),
+        places.flatMap(({ here: [x, z] }) => [x, 0.16, z]),
+    );
+    put(
+        'ahead',
+        2,
+        places.flatMap(({ ahead }) => ahead),
     );
     put(
         'place',
-        3,
-        slots.flatMap(({ ride, order, slot }) => [ride, order, slot]),
-    );
-    put(
-        'color',
-        3,
-        slots.flatMap(() => new Color(pick(random, CLOTHES)).toArray()),
+        2,
+        places.flatMap(({ ride, order }) => [ride, order]),
     );
     const waits = { value: map.rides.map(() => 0) };
+    const clothes = { value: CLOTHES.map((colour) => new Color(colour)) };
     const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
     const material = new ShaderMaterial({
-        uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, waits },
+        uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, waits, clothes },
         vertexShader: `
-            attribute vec3 place;
-            attribute vec3 color;
+            attribute vec2 ahead, place;
             varying vec3 vColour;
             uniform float time, pointSize;
             uniform float waits[${map.rides.length}];
+            uniform vec3 clothes[${CLOTHES.length}];
             ${PERSON_LIGHT}
             void main() {
-                float along = place.z - fract(time * .45);
+                float turns = time * ${PACE} + place.x * .37;
+                float row = floor(place.y * .5);
+                float lane = place.y - row * 2.;
+                // Each row waits a moment longer than the one in front before it moves up.
+                float forward = smoothstep(.5, .8, fract(turns) + .2 * fract(row * .31));
                 float shown = step(place.y + .5, waits[int(place.x + .5)]);
-                vec2 around = vec2(cos(along * ${QUEUE_TURN}), sin(along * ${QUEUE_TURN}))
-                    * (${QUEUE_START} + along * ${QUEUE_GROWTH});
-                vec3 world = position + vec3(around.x, 0., around.y);
+                vec3 world = vec3(mix(position.xz, ahead, forward), position.y).xzy;
                 vec4 view = modelViewMatrix * vec4(world, 1.);
-                vColour = personLight(color, world) * 1.3;
+                // Colours move up with the line, so each figure keeps its own.
+                float who = mod(row + floor(turns), 97.);
+                int colour = int(mod(floor(who * who * .37) + lane * 2. + place.x, ${CLOTHES.length}.));
+                vColour = personLight(clothes[colour], world) * 1.3;
                 gl_Position = shown > .5 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-                gl_PointSize = clamp(.16 * pointSize / -view.z, 1.6, 10.);
+                gl_PointSize = clamp(.14 * pointSize / -view.z, 1.6, 10.);
             }`,
         fragmentShader: PERSON_DOT,
     });

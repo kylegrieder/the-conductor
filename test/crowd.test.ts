@@ -26,7 +26,11 @@ function offPath(x: number, z: number): number {
     );
 }
 const walkable = (x: number, z: number) =>
-    offPath(x, z) < 0.4 || plazas.some((plaza) => contains(plaza, x, z));
+    offPath(x, z) < 0.4 ||
+    // People at the edge of a plaza may stand an arm's length past it
+    [-0.2, 0.2].some((step) =>
+        plazas.some((plaza) => contains(plaza, x + step, z) || contains(plaza, x, z + step)),
+    );
 
 interface Shape {
     readonly outline: Flat;

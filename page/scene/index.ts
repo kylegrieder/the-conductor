@@ -64,7 +64,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const buildings = createBuildings(map, uniforms, random);
     const feet = footings(map, [buildings, landmarks.solid]);
     const columns = createColumns(map, uniforms, calm, feet);
-    const queues = createQueues(map, uniforms, createRandom(11));
+    const queues = createQueues(map, uniforms);
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
     const ground = createGround(map, uniforms, random, small);
     const cars = createCars(map, uniforms, createRandom(23));
@@ -108,7 +108,8 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
             queues.show(rides);
             landmarks.show(rides);
             const gates = Math.max(crowds.dl, crowds.dca);
-            crowd.setAmount({ ...crowds, gates, downtown, island: islandShare(rides, crowds.dl) });
+            const island = islandShare(rides, crowds.dl);
+            crowd.setAmount({ ...crowds, gates, downtown, island }, rides);
             cars.setTraffic(traffic);
         },
         move(seconds: number) {

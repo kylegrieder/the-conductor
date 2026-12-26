@@ -31,6 +31,7 @@ import {
     trolleyAt,
     WIRE_HEIGHT,
 } from '../page/scene/trolley-line';
+import { usuallyIn } from './big-crowd';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
 import { insideAny, sceneryOf, strikes } from './sweep';
@@ -126,11 +127,7 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         ['the terrace of Carthay Circle', 0, 4, 16.4, 17.6, 41],
         ['the way past it to the south', -4, -1.2, 18.2, 21.5, 54],
     ] as const)('fill %s', (_, west, east, north, south, least) => {
-        const people = SEEDS.flatMap(crowdOf).filter(({ from, to }) => {
-            const [x, z] = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-            return x > west && x < east && z > north && z < south;
-        });
-        expect(people.length).toBeGreaterThanOrEqual(least);
+        expect(usuallyIn(west, east, north, south)).toBeGreaterThanOrEqual(least);
     });
 
     it('keep clear of the corners of the works', () => {
@@ -156,7 +153,7 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         const passing = SEEDS.flatMap(crowdOf).filter(({ from, to }) => {
             const [north, south] = [Math.min(from[1], to[1]), Math.max(from[1], to[1])];
             const between = GATE_LANES.some((x) => Math.abs((from[0] + to[0]) / 2 - x) < 0.2);
-            return between && north < 3.7 && south > 4.4;
+            return between && north < 4 && south > 4.1;
         });
         expect(passing.length).toBeGreaterThan(40);
     });

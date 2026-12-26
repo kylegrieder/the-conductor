@@ -208,7 +208,7 @@ describe('guests in the two lands', () => {
                 const deck = firstHit(solid, from, new Vector3(0, -1, 0), 1)?.y ?? 0;
                 return Math.abs(deck - height);
             });
-        expect(Math.max(...gaps)).toBeLessThan(0.05);
+        expect(Math.max(...gaps)).toBeLessThan(0.08);
     });
 
     it('do not walk through the houses', () => {

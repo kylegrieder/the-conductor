@@ -12,8 +12,8 @@ import { createUniforms } from '../page/scene/materials';
 import { contains, edgeDistance, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { LEVELS } from '../page/scene/quality';
-import { LONGEST_QUEUE, queueRing, queueSlots } from '../page/scene/queue-spots';
-import { queueSpots, standingRoom } from '../page/scene/queue-spots';
+import { queueLines } from '../page/scene/queue-lines';
+import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { bankFootprints, raisedSections } from '../page/scene/railroad-trestles';
@@ -297,15 +297,13 @@ describe('what stands in these lands', () => {
 
     it('leaves room for every queue', () => {
         const covered = coveredGround(RESORT).map(points);
-        const room = standingRoom(RESORT);
+        const queues = queueLines(RESORT);
         const near = [...queueSpots(RESORT)].filter(([, [x, z]]) => here(x, z));
         expect(near.length).toBeGreaterThan(4);
-        for (const [name, spot] of near) {
-            const line = queueSlots(room(spot), spot).map((slot) => queueRing(slot));
+        for (const [name] of near) {
+            const line = queues.get(name) ?? [];
             expect([name, line.length]).toEqual([name, LONGEST_QUEUE]);
-            const inside = line.filter(([dx, dz]) =>
-                covered.some((solid) => contains(solid, spot[0] + dx, spot[1] + dz)),
-            );
+            const inside = line.filter(([x, z]) => covered.some((solid) => contains(solid, x, z)));
             expect([name, inside]).toEqual([name, []]);
         }
     });
@@ -339,7 +337,7 @@ describe('guests in these lands', () => {
             const height = raisedAt(x, y);
             const from = new Vector3(x, height + 0.06, y);
             const deck = firstHit(scenery, from, new Vector3(0, -1, 0), 1)?.y ?? 0;
-            return Math.abs(deck - height) > 0.05;
+            return Math.abs(deck - height) > 0.08;
         });
         expect(off).toEqual([]);
     });

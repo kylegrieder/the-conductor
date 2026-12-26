@@ -12,18 +12,14 @@ import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, points, segments } from '../page/scene/outline';
 import { createProps } from '../page/scene/props';
-import {
-    LONGEST_QUEUE,
-    queueRing,
-    queueSlots,
-    queueSpots,
-    standingRoom,
-} from '../page/scene/queue-spots';
+import { queueLines } from '../page/scene/queue-lines';
+import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { CAR, RACE, ROAD_CARS, roadPoints, SCENIC } from '../page/scene/racers-road';
 import { createRandom } from '../page/scene/random';
 import { createTracks } from '../page/scene/tracks';
 import { toGeometry } from '../page/scene/triangle-list';
 import { createWaterfront } from '../page/scene/waterfront-lands';
+import { usuallyIn } from './big-crowd';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
 import { covers, firstHit, insideAny, sceneryOf, strikes } from './sweep';
@@ -94,23 +90,19 @@ describe('guests in Cars Land', () => {
         ["Cozy Cone's forecourt", 1, 5, 33, 36.5, 48],
         ["the lanes round Mater's turntables", -3.5, 1, 27.5, 31, 38],
     ] as const)('fill %s', (_, west, east, north, south, least) => {
-        const people = [13, 1, 2, 3, 4, 17].flatMap(crowdOf).filter(({ from, to }) => {
-            const [x, z] = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-            return x > west && x < east && z > north && z < south;
-        });
-        expect(people.length).toBeGreaterThanOrEqual(least);
+        expect(usuallyIn(west, east, north, south)).toBeGreaterThanOrEqual(least);
     });
 
     it('stand in line clear of every model', () => {
-        const room = standingRoom(RESORT);
+        const queues = queueLines(RESORT);
         const near = [...queueSpots(RESORT)].filter(([, [x, z]]) => onCarsLand(x, z));
         expect(near.length).toBeGreaterThan(2);
         const body = new Vector3(0.03, 0.14, 0.03);
         for (const [name, spot] of near) {
-            const line = queueSlots(room(spot), spot).map((slot) => queueRing(slot));
+            const line = queues.get(name) ?? [];
             expect([name, line.length]).toEqual([name, LONGEST_QUEUE]);
             const caught = line
-                .map(([dx, dz]) => new Vector3(spot[0] + dx, 0.16, spot[1] + dz))
+                .map(([x, z]) => new Vector3(x, 0.16, z))
                 .filter((at) => strikes(models, at, FORWARD, body));
             expect([name, caught.map(round)]).toEqual([name, []]);
             const ride = RESORT.rides.find(({ id }) => id === name);

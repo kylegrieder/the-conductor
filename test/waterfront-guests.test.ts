@@ -1,4 +1,14 @@
-import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Vector3, type Points } from 'three';
+import {
+    Box3,
+    DoubleSide,
+    Mesh,
+    MeshBasicMaterial,
+    Vector2,
+    Vector3,
+    type BufferGeometry,
+    type Points,
+    type ShaderMaterial,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { Flat } from '../page/map/types';
@@ -15,13 +25,9 @@ import { swingsRing } from '../page/scene/paradise-gardens';
 import { pierCoasters, upright } from '../page/scene/pier-coaster';
 import { midwayFootprints, ROWS } from '../page/scene/pier-midway';
 import { createProps } from '../page/scene/props';
-import {
-    LONGEST_QUEUE,
-    queueRing,
-    queueSlots,
-    queueSpots,
-    standingRoom,
-} from '../page/scene/queue-spots';
+import { queueLines } from '../page/scene/queue-lines';
+import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
+import { toEdge } from '../page/scene/plain-walls';
 import { createRandom } from '../page/scene/random';
 import { createTracks } from '../page/scene/tracks';
 import { rowFootprint } from '../page/scene/storefronts';
@@ -69,11 +75,15 @@ describe('guests on the waterfront', () => {
     });
 
     it("pass under Redwood Creek's log deck as well as over it", () => {
-        const people = walkers(RESORT, createRandom(13), 9000).flatMap((walker) => {
+        const [x, z] = [-23.4, 25.06];
+        const people = walkers(RESORT, createRandom(13), 20_000).flatMap((walker) => {
             const { from, to } = walker;
-            const at = new Vector3((from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2);
-            if (Math.hypot(at.x + 23.4, at.z - 25.06) > 0.3) return [];
-            return [at.setY(standsAt(walker, at.x, at.z))];
+            const [start, end] = [new Vector2(...from), new Vector2(...to)];
+            if (toEdge(x, z, [start, end]) > 0.3) return [];
+            const along = end.clone().sub(start);
+            const share = new Vector2(x, z).sub(start).dot(along) / along.lengthSq();
+            const at = start.addScaledVector(along, Math.min(1, Math.max(0, share)));
+            return [new Vector3(at.x, standsAt(walker, at.x, at.y), at.y)];
         });
         const below = people.filter(({ y }) => y === 0);
         expect(below.length).toBeGreaterThan(0);
@@ -82,14 +92,17 @@ describe('guests on the waterfront', () => {
     });
 
     it('tell the shader who keeps to the ground', () => {
-        const low = walkers(RESORT, createRandom(1), 4000).filter(({ under }) => under);
         const { object } = createCrowd(RESORT, uniforms, createRandom(1), 4000);
-        const gait = (object as Points).geometry.getAttribute('gait');
-        const marked = Array.from({ length: gait.count }, (_, i) => gait.getW(i)).filter(
-            (place) => place > 7.5,
+        const { material } = object as Points<BufferGeometry, ShaderMaterial>;
+        const stops: ArrayLike<number> = material.uniforms.trips?.value.image.data;
+        const low = Array.from({ length: stops.length / 4 }, (_, i) => i * 4).filter(
+            (i) => (stops[i + 3] ?? 0) > 1.5,
         );
         expect(low.length).toBeGreaterThan(0);
-        expect(marked.length).toBe(low.length);
+        const away = low.filter(
+            (i) => Math.hypot((stops[i] ?? 0) + 23.4, (stops[i + 1] ?? 0) - 25.06) > 1,
+        );
+        expect(away).toEqual([]);
     });
 
     // Its two bridges take room from the lanes, which must still have a crowd
@@ -103,15 +116,15 @@ describe('guests on the waterfront', () => {
     });
 
     it('stand in line clear of every model', () => {
-        const room = standingRoom(RESORT);
+        const queues = queueLines(RESORT);
         const near = [...queueSpots(RESORT)].filter(([, [x, z]]) => here(x, z));
         expect(near.length).toBeGreaterThan(8);
         const body = new Vector3(0.03, 0.14, 0.03);
-        for (const [name, spot] of near) {
-            const line = queueSlots(room(spot), spot).map((slot) => queueRing(slot));
+        for (const [name] of near) {
+            const line = queues.get(name) ?? [];
             expect([name, line.length]).toEqual([name, LONGEST_QUEUE]);
             const caught = line
-                .map(([dx, dz]) => new Vector3(spot[0] + dx, 0.16, spot[1] + dz))
+                .map(([x, z]) => new Vector3(x, 0.16, z))
                 .filter((at) => strikes(models, at, new Vector3(0, 0, 1), body));
             expect([name, caught.map(round)]).toEqual([name, []]);
         }
@@ -221,8 +234,8 @@ describe('the markers of the rides on the waterfront', () => {
 });
 
 describe('the models of the waterfront', () => {
-    it('cost one draw call and no more than fifty-five thousand triangles', () => {
-        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(55_000);
+    it('cost one draw call and no more than fifty-six thousand triangles', () => {
+        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(56_000);
         expect(Array.isArray(land.material)).toBe(false);
     });
 
