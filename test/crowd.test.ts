@@ -5,7 +5,7 @@ import type { Flat } from '../page/map/types';
 import { createCrowd, inDowntown, islandOutline, islandShare, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, ring, segments } from '../page/scene/outline';
-import { EXTRA_WALKS } from '../page/scene/raised-ways';
+import { EXTRA_WALKS, raisedFootprints } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
@@ -48,7 +48,8 @@ const within = (shapes: ReturnType<typeof outlines>, x: number, z: number) =>
             contains(shore, x, z) &&
             !islands.some((island) => contains(island, x, z)),
     );
-const [water, bridges] = [outlines(RESORT.water), outlines(RESORT.bridges)];
+const decks = raisedFootprints().map((outline) => ({ outline }));
+const [water, bridges] = [outlines(RESORT.water), outlines([...RESORT.bridges, ...decks])];
 
 describe('walkers', () => {
     it('cross water only on a bridge', () => {
@@ -91,7 +92,7 @@ describe('walkers', () => {
 });
 
 describe('createCrowd', () => {
-    const crowd = createCrowd(RESORT, createUniforms(), createRandom(3), 2000);
+    const crowd = createCrowd(RESORT, createUniforms(), createRandom(5), 2000);
     const empty = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0 };
 
     it('starts empty', () => {

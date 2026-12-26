@@ -3,7 +3,6 @@ import {
     Color,
     ConeGeometry,
     CylinderGeometry,
-    DodecahedronGeometry,
     Float32BufferAttribute,
     Group,
     type BufferGeometry,
@@ -13,6 +12,7 @@ import {
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { createAstroRockets } from './astro-orbitor';
+import { addGrizzlyPeak, FACING } from './grizzly-peak';
 import type { Uniforms } from './materials';
 import { matterhornGeometry } from './matterhorn';
 import { createPalARound } from './pal-a-round';
@@ -61,31 +61,6 @@ function crag({ width, depth, height, roughness, lean }: Crag, paint: Paint): Bu
     return geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
 }
 
-// The summit is carved like a bear with its head thrown back.
-function addBearHead(put: Put): void {
-    const [granite, dark] = ['#8d7d6a', '#5f5346'];
-    put(new DodecahedronGeometry(0.62, 1).scale(1, 0.95, 1.1), granite, [-0.5, 4.05, 0]);
-    put(new CylinderGeometry(0.2, 0.36, 0.75, 8), granite, [-1.02, 4.35, 0], (snout) => {
-        snout.rotation.z = 1;
-    });
-    put(new DodecahedronGeometry(0.13), dark, [-1.36, 4.57, 0]);
-    for (const side of [-1, 1]) {
-        put(new ConeGeometry(0.18, 0.34, 5), granite, [-0.15, 4.68, side * 0.36]);
-        put(new DodecahedronGeometry(0.07), dark, [-0.82, 4.42, side * 0.33]);
-    }
-}
-
-function addGrizzlyPeak(put: Put): void {
-    const [light, dark, moss] = palette('#96836c', '#6d5f50', '#4f6b38') as [Color, Color, Color];
-    const shape = { width: 2.3, depth: 2.3, height: 4.1, roughness: 0.22, lean: -0.22 };
-    const paint: Paint = (y, up, x) => {
-        if (up > 0.42 && y < 0.6) return moss;
-        return Math.sin(y * 9 + x * 6) > 0.1 ? light : dark;
-    };
-    put(crag(shape, paint), 'painted', [0, 0, 0]);
-    addBearHead(put);
-}
-
 function addButte(put: Put, radius: number, height: number): void {
     const [red, pale, dark] = palette('#c9753f', '#e09a62', '#a95a30') as [Color, Color, Color];
     const shape = { width: radius, depth: radius * 0.8, height, roughness: 0.2, lean: 0.12 };
@@ -129,7 +104,7 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     const pieces = createPieces();
     const { matterhorn, space, butte, grizzly, guardians } = map.landmarks;
     pieces.group(matterhorn[0], matterhorn[1])(matterhornGeometry(), 'painted', [0, 0, 0]);
-    addGrizzlyPeak(pieces.group(grizzly[0], grizzly[1]));
+    addGrizzlyPeak(pieces.group(grizzly[0], grizzly[1], 1, { turn: FACING }));
     addButte(pieces.group(butte[0], butte[1]), 1.3, 3);
     addSpaceMountain(pieces.group(space[0], space[1]), space[2]);
     addGuardiansTower(pieces.group(guardians[0], guardians[1]));

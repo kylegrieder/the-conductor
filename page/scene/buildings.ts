@@ -14,6 +14,7 @@ import type { Random } from './random';
 import { createRiverLands } from './river-lands';
 import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
+import { createWaterfront } from './waterfront-lands';
 
 export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
     const walls = new Mesh(
@@ -38,5 +39,6 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         createAdventureland(uniforms),
         createRiverLands(map, uniforms),
         createNorthLands(map, uniforms),
+        createWaterfront(map, uniforms),
     );
 }

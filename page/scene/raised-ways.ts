@@ -1,4 +1,5 @@
 import type { Flat } from '../map/types';
+import { WATERFRONT_WALKS, WATERFRONT_WAYS } from './waterfront-ways';
 
 type Spot = readonly [x: number, z: number];
 
@@ -151,7 +152,10 @@ const WAYS = [
     DEPOT_PLATFORM,
     YARD_BRIDGE,
     PARK_BRIDGE,
+    ...WATERFRONT_WAYS,
 ].map(stretchesOf);
+
+const STRETCHES = WAYS.flat();
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
@@ -166,7 +170,7 @@ function place({ from, ahead, length, way }: Stretch, x: number, z: number) {
     const share = (dx * ahead[0] + dz * ahead[1]) / length;
     const along = clamp(share) * length;
     const aside = Math.hypot(dx - ahead[0] * along, dz - ahead[1] * along);
-    return { share, along, on: aside <= way.width / 2 };
+    return { share, along, aside, on: aside <= way.width / 2 };
 }
 
 // How high the oval's deck is, by how far round from its nearer end.
@@ -199,11 +203,15 @@ export const bridgeWidth = (x: number, z: number): number | undefined =>
 // How high guests stand above the ground, which is nowhere but on the raised ways.
 export function raisedAt(x: number, z: number): number {
     if (onOval(x, z)) return ovalRise(x - OVAL.x, northOfOval(z));
-    const heights = WAYS.flat().map((stretch) => {
+    let highest = 0;
+    for (const stretch of STRETCHES) {
+        const { from, length, way, before, total } = stretch;
+        // Most stretches are nowhere near, and everybody's walk asks about all of them
+        if (Math.abs(x - from[0]) + Math.abs(z - from[1]) > (length + way.width) * 1.5) continue;
         const { on, along } = place(stretch, x, z);
-        return on ? climb(stretch.way, stretch.before + along, stretch.total) : 0;
-    });
-    return Math.max(...heights);
+        if (on) highest = Math.max(highest, climb(way, before + along, total));
+    }
+    return highest;
 }
 
 // The walk round the oval's deck, in stretches short enough to follow its curve.
@@ -230,14 +238,18 @@ export const EXTRA_WALKS: readonly { readonly line: readonly Spot[]; readonly wi
         ],
         width: 0.8,
     },
+    ...WATERFRONT_WALKS,
 ];
+
+// How far rails stand out from the edge of a deck.
+const RAIL = 0.02;
 
 // What the raised ways cover, where nobody can stand on the ground.
 export function raisedFootprints(): readonly Flat[] {
     const arc = (edge: 'outer' | 'inner') =>
         Array.from({ length: 13 }, (_, i) => ovalPoint((i / 12) * Math.PI, edge)[0]);
     const decks = WAYS.flat().map(({ from: [x, z], ahead: [ax, az], length, way }) => {
-        const half = way.width / 2;
+        const half = way.width / 2 + RAIL;
         return [0, length, length, 0].flatMap((along, i) => {
             const side = i < 2 ? half : -half;
             return [x + ax * along - az * side, z + az * along + ax * side];
@@ -263,7 +275,6 @@ function stretchSums({ from, ahead, length, before, total, way }: Stretch, i: nu
     float h${i} = on${i} * clamp((${climbed}) / ${float(way.ramp)}, 0., 1.) * ${float(way.rise)};`;
 }
 
-const STRETCHES = WAYS.flat();
 const highest = STRETCHES.map((_, i) => `h${i}`).reduce((most, next) => `max(${most}, ${next})`);
 
 // The same heights for the crowd's shader, in plain sums that a test can also work out.
@@ -282,6 +293,9 @@ float raisedAt(vec2 at) {
 }`;
 
 const STEP = 0.03;
+const LEVEL = 0.025;
+// The room that a walker needs between their middle and a rail.
+const ELBOW = 0.045;
 const REACH = 1;
 const BOXES = [
     ...raisedFootprints().map((outline) => {
@@ -308,10 +322,29 @@ function throughRail(before: Spot, after: Spot): boolean {
     if (outsideOval && (onOval(...before) || onOval(...after))) {
         return northOfOval(outsideOval[1]) > 0;
     }
+    // Decks that meet at one height, like a boardwalk's and its bridge's, have no rail between.
+    const [low, high] = [raisedAt(...before), raisedAt(...after)].toSorted((a, b) => a - b);
+    if (low && high && low > LEVEL && high - low < LEVEL) return false;
     return WAYS.some((way) => {
         const [was, is] = [onWay(way, ...before), onWay(way, ...after)];
         return was !== is && !pastEnd(way, was ? after : before);
     });
+}
+
+// Whether somebody would brush against the rail of a raised way, from either side of it.
+function hugsRail(x: number, z: number): boolean {
+    if (onOval(x, z)) return false;
+    const sides = STRETCHES.map((stretch) => {
+        const [dx, dz] = [x - stretch.from[0], z - stretch.from[1]];
+        const [ax, az] = stretch.ahead;
+        const along = dx * ax + dz * az;
+        const beside = along > -ELBOW && along < stretch.length + ELBOW;
+        const { aside } = place(stretch, x, z);
+        const half = stretch.way.width / 2;
+        if (aside <= half - ELBOW) return 'clear';
+        return beside && Math.abs(dx * az - dz * ax) < half + ELBOW ? 'rail' : 'away';
+    });
+    return sides.includes('rail') && !sides.includes('clear');
 }
 
 // Whether a straight walk joins and leaves the raised ways only at their ends.
@@ -321,7 +354,7 @@ export function keepsToEnds([x0, z0]: Spot, [x1, z1]: Spot): boolean {
     let before: Spot = [x0, z0];
     for (let i = 1; i <= steps; i++) {
         const here: Spot = [x0 + ((x1 - x0) * i) / steps, z0 + ((z1 - z0) * i) / steps];
-        if (throughRail(before, here)) return false;
+        if (throughRail(before, here) || hugsRail(...here)) return false;
         before = here;
     }
     return true;

@@ -24,6 +24,14 @@ import { instanced, type Instance } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { points } from './outline';
 import { createMonorail } from './monorail';
+import {
+    isPierCoaster,
+    isPierSiding,
+    isSkySchool,
+    pierCoasterCurve,
+    skySchoolCurve,
+    upright,
+} from './pier-coaster';
 import { createPieces } from './pieces';
 import { curveOf, railroadCurve, type Profile } from './railroad-line';
 
@@ -38,6 +46,8 @@ interface Track {
     readonly curve: CatmullRomCurve3;
     readonly closed: boolean;
     readonly radius: number;
+    // How many pieces its rail is drawn in, where its points already lie close together.
+    readonly steps?: number;
     readonly colour: string;
     readonly posts?: Posts;
     readonly train?: Train;
@@ -50,6 +60,8 @@ interface Train {
     readonly size: number;
     // How far its middle rides above the track.
     readonly lift?: number;
+    // Whether it rides over a loop, where its middle is below the track.
+    readonly upright?: true;
 }
 
 const FORWARD = new Vector3(0, 0, 1);
@@ -62,13 +74,11 @@ const MINE_TRAIN: Train = {
     lift: 0.09,
 };
 
-// The map has no track heights, so hills are invented, tallest on the longest coaster.
-function coasterHeight(line: Flat, longest: boolean): Profile {
+// The map has no track heights, so hills are invented.
+function coasterHeight(line: Flat): Profile {
     const corners = points(line);
     const centre = corners.reduce((sum, { y }) => sum + y, 0) / corners.length;
-    return longest
-        ? (x, z) => 0.5 + 3 * (0.5 + 0.5 * Math.sin(x * 0.42 + 1.1) * Math.cos(z * 0.55)) ** 1.3
-        : (x, z) => 0.45 + 0.75 * (1 + Math.sin(x * 1.1 + centre) * Math.cos(z * 0.9));
+    return (x, z) => 0.45 + 0.75 * (1 + Math.sin(x * 1.1 + centre) * Math.cos(z * 0.9));
 }
 
 function gadgetCoaster(line: Flat): Track {
@@ -82,21 +92,53 @@ function gadgetCoaster(line: Flat): Track {
     };
 }
 
+// Their white and pale blue frames are drawn with the pier.
+function pierCoaster(line: Flat): Track {
+    return {
+        curve: pierCoasterCurve(line),
+        closed: true,
+        radius: 0.045,
+        steps: 620,
+        colour: '#eceeea',
+        train: {
+            speed: 2.4,
+            colours: ['#c9141e', '#c9141e'],
+            cars: 6,
+            size: 0.28,
+            lift: 0.1,
+            upright: true,
+        },
+    };
+}
+
+function skySchool(line: Flat): Track {
+    return {
+        curve: skySchoolCurve(line),
+        closed: true,
+        radius: 0.026,
+        steps: 220,
+        colour: '#c8ccd0',
+        train: { speed: 1, colours: ['#2a62b0', '#2a62b0'], cars: 2, size: 0.22, lift: 0.08 },
+    };
+}
+
 function coaster(line: Flat, i: number): Track {
     if (isGadgetLoop(line)) return gadgetCoaster(line);
 
-    const longest = i === 0;
-    const curve = curveOf(line, coasterHeight(line, longest), false);
+    if (isPierCoaster(line)) return pierCoaster(line);
+    if (isSkySchool(line)) return skySchool(line);
+
+    const curve = curveOf(line, coasterHeight(line), false);
     const track = {
         curve,
         closed: false,
-        radius: longest ? 0.075 : 0.05,
-        colour: longest ? '#e4473a' : i === 1 ? '#7d5236' : '#c9b07a',
-        posts: { gap: longest ? 1 : 1.3, width: 0.035 },
+        radius: 0.05,
+        colour: i === 1 ? '#7d5236' : '#c9b07a',
+        posts: { gap: 1.3, width: 0.035 },
     };
     if (curve.getLength() <= 18) return track;
-    const [speed, colour] = longest ? [2.4, '#f2f2ee'] : [1.5, '#e8b23a'];
-    return { ...track, train: { speed, colours: [colour, colour], cars: 5, size: 0.32 } };
+    const colours = ['#e8b23a', '#e8b23a'] as const;
+    return { ...track, train: { speed: 1.5, colours, cars: 5, size: 0.32 } };
 }
 
 function layTracks({ railroad, coasters }: ResortMap): readonly Track[] {
@@ -107,7 +149,10 @@ function layTracks({ railroad, coasters }: ResortMap): readonly Track[] {
         colour: '#6b4a36',
         train: { speed: 0.35, colours: ['#b8392e', '#b8392e'], cars: 7, size: 0.62 },
     };
-    const rides = coasters.filter((line) => line.length >= 8 && !isGadgetSiding(line)).map(coaster);
+    const rides = coasters
+        .map((line, i) => ({ line, i }))
+        .filter(({ line }) => line.length >= 8 && !isGadgetSiding(line) && !isPierSiding(line))
+        .map(({ line, i }) => coaster(line, i));
     return [park, ...rides];
 }
 
@@ -155,11 +200,12 @@ interface Car {
     readonly size: Vector3;
     readonly colour: Color;
     readonly lift: number;
+    readonly loops: boolean;
 }
 
 function carsOf({ curve, train }: Pick<Track, 'curve' | 'train'>): Car[] {
     if (!train) return [];
-    const { speed, colours, cars, size, lift = 0.2 } = train;
+    const { speed, colours, cars, size, lift = 0.2, upright: loops = false } = train;
     const length = curve.getLength();
     return Array.from({ length: cars }, (_, i) => ({
         curve,
@@ -168,6 +214,7 @@ function carsOf({ curve, train }: Pick<Track, 'curve' | 'train'>): Car[] {
         size: new Vector3(size * 0.5, size * 0.52, size * 1.02),
         colour: new Color(colours[i ? 1 : 0]),
         lift,
+        loops,
     }));
 }
 
@@ -180,11 +227,12 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     const [at, ahead] = [new Vector3(), new Vector3()];
     const [rotation, matrix] = [new Quaternion(), new Matrix4()];
     const move = (seconds: number) => {
-        cars.forEach(({ curve, speed, offset, size, lift }, i) => {
+        cars.forEach(({ curve, speed, offset, size, lift, loops }, i) => {
             const along = (((seconds * speed - offset) % 1) + 1) % 1;
             curve.getPointAt(along, at);
             curve.getTangentAt(along, ahead);
-            at.y += lift;
+            if (loops) at.addScaledVector(upright(at, ahead), lift);
+            else at.y += lift;
             rotation.setFromUnitVectors(FORWARD, ahead);
             mesh.setMatrixAt(i, matrix.compose(at, rotation, size));
         });
@@ -203,8 +251,8 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
     const tracks = layTracks(map);
     const rails = createPieces();
     const put = rails.group(0, 0);
-    for (const { curve, closed, radius, colour } of tracks) {
-        const steps = Math.min(1200, curve.points.length * 6);
+    for (const { curve, closed, radius, colour, steps: wanted } of tracks) {
+        const steps = wanted ?? Math.min(1200, curve.points.length * 6);
         put(new TubeGeometry(curve, steps, radius, 5, closed), colour, [0, 0, 0]);
     }
     const posts = instanced(

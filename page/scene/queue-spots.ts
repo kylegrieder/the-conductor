@@ -25,7 +25,7 @@ export function queueRing(slot: number): Spot {
 
 export const LONGEST_QUEUE = 90;
 // How far out along its spiral a queue may look for dry places.
-const FARTHEST_SLOT = 420;
+const FARTHEST_SLOT = 480;
 const FARTHEST = QUEUE_START + FARTHEST_SLOT * QUEUE_GROWTH;
 
 type Free = (x: number, z: number) => boolean;

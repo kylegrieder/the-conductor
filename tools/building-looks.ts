@@ -55,6 +55,25 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [617512966, 'backstage'],
     // The Adventureland Bazaar
     [500610785, 'adobe'],
+    // The halls and sheds behind Pixar Pier and Paradise Gardens
+    [49824709, 'backstage'],
+    [49824692, 'backstage'],
+    [49824693, 'backstage'],
+    [49824683, 'backstage'],
+    [49824685, 'backstage'],
+    [263309755, 'backstage'],
+    [336697424, 'backstage'],
+    [182136186, 'backstage'],
+    [122763728, 'backstage'],
+    [107526345, 'backstage'],
+    [298051792, 'backstage'],
+    [339007185, 'backstage'],
+    [600554493, 'backstage'],
+    [123418104, 'backstage'],
+    [123418108, 'backstage'],
+    // Knick's Knacks, and the ice cream stand behind it
+    [49824676, 'seaside'],
+    [49824680, 'seaside'],
 ]);
 
 // Main Street's blocks, whose shopfronts are drawn one by one in main-street.ts.
@@ -77,8 +96,11 @@ const RIVER_BELLE = [136453369];
 // The Golden Horseshoe, the Stage Door Café, Pioneer Mercantile and Rancho del Zocalo, whose
 // fronts are drawn in frontierland.ts.
 const FRONTIERLAND = [616075967, 616075970, 524871039, 210671491];
-[...BACKLOTS, ...RIDE_BUILDINGS, ...HOUSES, ...RIVER_BELLE, ...FRONTIERLAND].forEach((way) =>
-    BUILDING_STYLES.set(way, 'backlot'),
+// Midway Mania and its neighbour, the restrooms and the crescent behind Jessie's carousel, whose
+// fronts are drawn in pier-midway.ts.
+const PIER = [113878103, 118424339, 49824808, 122098715];
+[...BACKLOTS, ...RIDE_BUILDINGS, ...HOUSES, ...RIVER_BELLE, ...FRONTIERLAND, ...PIER].forEach(
+    (way) => BUILDING_STYLES.set(way, 'backlot'),
 );
 
 // Pieces of something that is already drawn whole.
@@ -182,6 +204,37 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     421940771, 107280551, 14558732, 186354935, 186354939,
     // Its food hall, drawn in toontown-theater.ts
     161308590, 133337114, 133337115,
+    // Pixar Pier's gateway and the Lamplight Lounge
+    376306074, 376306342, 382827692, 382827707, 382827710, 107526370, 109688518, 123050069,
+    123050070, 123050073, 174875004, 174875005, 174875008, 174859655, 327531407, 112293941,
+    591497227,
+    // The fountain kiosks in Paradise Bay, and its square viewing platforms
+    107897079, 107897088, 107897105, 107897107, 107897109, 107897121, 304759996, 304759997,
+    304760000, 304760057, 304760058, 362895637, 362895638,
+    // Jessie's Critter Carousel, Inside Out, Poultry Palace, the wheel's station, a turret and
+    // the roofs of the Incredicoaster's station
+    // Two sheds that the Incredicoaster's track runs through
+    336943395, 583079124,
+    // The banks where Mountain Road crosses Grizzly River Run, drawn in grizzly-river.ts
+    121865045, 183946306, 332481161, 332534369, 332534371, 120639750, 122098718, 107918245,
+    99409018, 150725489, 121870860, 339628293, 174425337, 122630262, 194882113, 194882116,
+    580260275, 597967676,
+    // The Little Mermaid's front, its rotunda, and the rides of Paradise Gardens
+    337747257, 337422997, 337425009, 337426360, 337438794, 337663892, 49824831, 130351586,
+    342771467, 109197839, 109197841, 108865231,
+    // The gazebo that was demolished in 2026
+    336272510,
+    // The towers of San Fransokyo's bridge, and a canopy over its wharf
+    1204304223, 1204304224, 120334119,
+    // Cocina Cucamonga and the bar beside it
+    49824674, 122091409, 122091410, 174875507, 311523767, 1193002692,
+    // The hangar of Soarin' and the lookout beside it
+    121865023, 312369808, 1085873689, 312369809, 346647759, 1085873685, 1085873686, 1085873687,
+    1085873688, 590266315,
+    // Grizzly River Run's mill, turntable, lift and covered bridge
+    107526336, 154271978, 3694216, 333377091, 111949555,
+    // The lookouts and camp circles of the Redwood Creek Challenge Trail
+    107526269, 107526282, 120110008, 120110011, 414351135, 107920634, 107920636,
 ]);
 
 // Outlines cut back to what is drawn as a plain block, as x, z, x, z.
@@ -338,6 +391,8 @@ export const RAISED_BRIDGES: ReadonlySet<number> = new Set([
     797752624, 799275775,
     // Tom Sawyer Island's suspension bridge, treehouse walk and Castle Rock stair
     798249863, 119090423, 126153829, 119021056,
+    // The rope bridges of the Redwood Creek Challenge Trail
+    794583287, 794583288, 794583289,
 ]);
 
 // Bridges over water that are drawn one by one in river-bridges.ts.
@@ -346,6 +401,14 @@ export const TIMBER_BRIDGES: ReadonlySet<number> = new Set([
     565669439, 798248304, 798249861, 119090424,
     // The docks of the rafts and the Mark Twain
     824070459, 107902669, 395897520,
+    // The bridge to Pixar Pier and its curved boardwalk
+    798535379, 798534978,
+    // The planked walk round Paradise Bay
+    122742627, 113715797, 573768004, 573768005, 573768009,
+    // San Fransokyo's bridge
+    408072019,
+    // Mountain Road, the way out of Grizzly River Run, its lift and the head of the Scenic Route
+    651473873, 111936073, 437475727, 794584424, 651361684,
 ]);
 
 // Bridges whose planks the map does not mention.
@@ -354,6 +417,8 @@ export const PLANK_BRIDGES: ReadonlySet<number> = new Set([
     662247065, 798260691,
     // Tom Sawyer Island, Big Thunder Mountain's queue and the way to Winnie the Pooh
     798250021, 798251702, 798251704, 798251705, 799242304, 799242305, 795868945,
+    // The Redwood Creek Challenge Trail's log decks
+    794583282, 794583284, 794583286, 798532390, 798533002,
 ]);
 
 // Alleys that the map shows as open to guests, and the closed island's rope bridge and rock stair.
@@ -361,6 +426,10 @@ export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([
     310706962, 358814103, 384305678, 119090423, 119021056,
     // The platform and ramps of Mickey's Toontown Depot, drawn with the raised railroad
     133728383, 133728398, 133728390, 133729049,
+    // Walks beside the middle of Pixar Pier's curved boardwalk, which one broad deck replaces
+    174420557, 387948538, 591497224, 1476272892, 1476272893, 1476272894, 1452655387,
+    // The covered twin of a bridge in the Incredicoaster's queue
+    240754354,
 ]);
 
 // Bridges for cars at the edge of the resort, which are drawn as streets.
@@ -388,5 +457,5 @@ export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly 
 
 // Scenery that nobody has mapped, placed by eye.
 export const EXTRA_PROPS: ResortMap['props'] = [
-    { kind: 'rotunda', x: -22.8, z: 33.4, turn: 0, base: 0 },
+    { kind: 'rotunda', x: -19.1, z: 31.9, turn: 0, base: 0 },
 ];

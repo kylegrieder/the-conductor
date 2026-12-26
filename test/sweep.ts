@@ -1,7 +1,7 @@
 import { Box3, Matrix4, Mesh, Quaternion, Ray, Triangle, Vector3, type Object3D } from 'three';
 
 import type { Flat } from '../page/map/types';
-import { contains, extent, points, ring } from '../page/scene/outline';
+import { contains, extent, points, ring, type Ring } from '../page/scene/outline';
 
 const FORWARD = new Vector3(0, 0, 1);
 const CELL = 0.5;
@@ -74,15 +74,24 @@ export const covers = (scenery: Scenery, at: Vector3, way: 'up' | 'down', reach:
 
 // Tells whether a point is inside any of many outlines, looking closely only at those around it.
 export function insideAny(outlines: readonly Flat[]): (x: number, z: number) => boolean {
-    const shapes = outlines.map((outline) => ({
-        corners: ring(outline),
-        ...extent(points(outline)),
-    }));
+    const filed = new Map<string, (ReturnType<typeof extent> & { corners: Ring })[]>();
+    for (const outline of outlines) {
+        const box = extent(points(outline));
+        const { x0, x1, z0, z1 } = box;
+        const shape = { corners: ring(outline), ...box };
+        for (const name of cells(new Box3(new Vector3(x0, 0, z0), new Vector3(x1, 0, z1)))) {
+            const list = filed.get(name);
+            if (list) list.push(shape);
+            else filed.set(name, [shape]);
+        }
+    }
     return (x, z) =>
-        shapes.some(
-            ({ corners, x0, x1, z0, z1 }) =>
-                x >= x0 && x <= x1 && z >= z0 && z <= z1 && contains(corners, x, z),
-        );
+        filed
+            .get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`)
+            ?.some(
+                ({ corners, x0, x1, z0, z1 }) =>
+                    x >= x0 && x <= x1 && z >= z0 && z <= z1 && contains(corners, x, z),
+            ) ?? false;
 }
 
 // Whether a box that faces along `ahead` cuts through any triangle.

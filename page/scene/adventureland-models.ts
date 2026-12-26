@@ -226,7 +226,7 @@ export function temple(put: Put): void {
     for (const [x, z] of [
         [0.5, 0.36],
         [-0.48, 0.42],
-        [0.46, -0.42],
+        [0.56, -0.02],
     ] as const) {
         put(new DodecahedronGeometry(0.13), '#756955', [x, 0.07, z]);
     }

@@ -189,5 +189,11 @@ export const parkFootprints = (): readonly Flat[] => [
     circle(2.42, -66.58, 0.2),
     circle(1.65, -66.73, 0.18),
     circle(0.35, -66.72, 0.08),
+    // The end posts of the bridge from the lane
+    circle(2.05, -68.185, 0.04),
+    [6.08, -70.15, 6.46, -70.15, 6.46, -69.94, 6.08, -69.94],
 ];
-export const parkRoofs = (): readonly Flat[] => [circle(DREAMING_TREE.x, DREAMING_TREE.z, 0.6)];
+export const parkRoofs = (): readonly Flat[] => [
+    circle(DREAMING_TREE.x, DREAMING_TREE.z, 0.6),
+    PARK_BRIDGE.line.flatMap(([x, z]) => [x, z]),
+];

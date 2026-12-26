@@ -5,8 +5,9 @@ import { newOrleansFootprints } from './new-orleans';
 import { northFootprints, northRoofs } from './north-lands';
 import { raisedFootprints } from './raised-ways';
 import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
+import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 
-// Everything solid in the western and northern lands that the map itself does not show.
+// Everything solid that the map itself does not show.
 export function landFootprints(map: ResortMap): readonly Flat[] {
     return [
         ...newOrleansFootprints(),
@@ -14,6 +15,7 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...riverFootprints(map),
         ...riverRocks(map),
         ...northFootprints(map),
+        ...waterfrontFootprints(map),
         ...map.props.filter(({ kind }) => kind === 'mansion').map(mansionFootprint),
     ];
 }
@@ -24,4 +26,5 @@ export const coveredGround = (map: ResortMap): readonly Flat[] => [
     ...raisedFootprints(),
     ...riverRoofs(),
     ...northRoofs(map),
+    ...waterfrontRoofs(),
 ];

@@ -321,8 +321,8 @@ describe('guests in these lands', () => {
 
     it('walk round everything solid, all the way', () => {
         expect(strides.length).toBeGreaterThan(2000);
-        const solids = landFootprints(RESORT).map(points);
-        const inside = strides.filter(({ x, y }) => solids.some((solid) => contains(solid, x, y)));
+        const solid = insideAny(landFootprints(RESORT));
+        const inside = strides.filter(({ x, y }) => solid(x, y));
         expect(inside).toEqual([]);
     });
 

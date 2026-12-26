@@ -165,28 +165,28 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         'hip',
         { fronts: { width: 1.05, parapet: 0.24 } },
     ),
-    // San Francisco wharf buildings with Tokyo roofs.
+    // Warehouses on a wharf, under shallow roofs of corrugated metal.
     fransokyo: kit(
-        ['#c9503a', '#ead6ae', '#578f94', '#93483a'],
-        ['#2b7276', '#3b4d66', '#93372d'],
-        '#f3c552',
-        WALL.brick,
-        'pagoda',
-        { pitch: 1.2, fronts: { width: 1.3, parapet: 0.03 } },
+        ['#d9c68c', '#8e3a2e', '#4f7f76', '#c9ae86'],
+        ['#a9aaa4', '#8b9a9a', '#9a9c98'],
+        '#2f6e5a',
+        WALL.planks,
+        'gable',
+        { pitch: 0.8, fronts: { width: 1.3, parapet: 0.08 } },
     ),
-    // A white seaside pier with candy-coloured roofs.
+    // A cream seaside pier with sea-blue roofs.
     pier: kit(
-        ['#fbf8ee', '#f8e59e', '#b7e1ee', '#fac0ab'],
-        ['#2a87cb', '#e63f34', '#f5b932'],
-        '#e63f34',
+        ['#eadfc0', '#f4efe2', '#dfe6e0'],
+        ['#4aa8c0', '#3e9ab8', '#4a9cb4'],
+        '#f4efe2',
         WALL.victorian,
         'hip',
         { pitch: 1.5, fronts: { width: 1.2, parapet: 0.05 } },
     ),
-    // A Victorian lakeside park with copper-green roofs.
+    // A Victorian lakeside park with roofs of old copper.
     paradise: kit(
-        ['#f0e3c6', '#cde2d9', '#f4dab1'],
-        ['#3d8e83', '#c66a43'],
+        ['#e8dcc0', '#f0e3c6', '#ecd8c0'],
+        ['#7e9e8c', '#6fa08a'],
         '#fbf5e6',
         WALL.arcade,
         'hip',
@@ -232,6 +232,8 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         fronts: { width: 1.3, parapet: 0.02 },
         largest: Infinity,
     }),
+    // Shops of Pixar Pier that stand on San Fransokyo's side of the water.
+    seaside: KITS.pier,
     stone: kit(STONE, STONE, '#a08e78', WALL.bare, 'hip'),
     plain: { ...KITS.plain, pattern: WALL.bare },
     offices: {

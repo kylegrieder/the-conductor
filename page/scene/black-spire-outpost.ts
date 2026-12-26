@@ -399,6 +399,9 @@ export const outpostFootprints = (): readonly Flat[] => [
         [-0.54, 0.07],
     ]),
     circle(...STALL, 0.2),
+    circle(-15.58, -59.32, 0.03),
+    ...UMBRELLAS.map(([x, z]) => circle(x, z, 0.03)),
+    circle(-16.86, -61.29, 0.07),
     ...dockFootprints(),
     ...gateFootprints(),
 ];

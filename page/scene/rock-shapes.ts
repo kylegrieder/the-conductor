@@ -50,7 +50,7 @@ export function rockStack(
 }
 
 // The faces between rings of points and over the last one, painted by which way they look.
-function carved(
+export function carved(
     rings: readonly (readonly Vector3[])[],
     top: Vector3,
     seed: number,

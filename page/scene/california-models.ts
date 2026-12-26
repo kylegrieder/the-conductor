@@ -1,6 +1,7 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 
 import { around, type Put } from './pieces';
+import { addTimber } from './timber';
 
 const SIDES = [-1, 1] as const;
 
@@ -78,60 +79,84 @@ export function carthay(put: Put): void {
     }
 }
 
-// The domed seaside pavilion in front of Ariel's Undersea Adventure.
+// The domed seaside pavilion at the end of Ariel's Undersea Adventure.
 export function rotunda(put: Put): void {
-    const [stone, dome] = ['#f1e8d4', '#5fb3ac'];
-    put(new CylinderGeometry(0.9, 0.95, 0.2, 24), stone, [0, 0.1, 0]);
-    around(12, (angle) => {
-        const at = [Math.sin(angle) * 0.78, 0.6, Math.cos(angle) * 0.78] as const;
-        put(new CylinderGeometry(0.06, 0.07, 0.85, 8), stone, at);
+    const [stone, dome] = ['#efe4c6', '#a9b8c8'];
+    put(new CylinderGeometry(0.68, 0.72, 0.12, 16), stone, [0, 0.06, 0]);
+    around(10, (angle) => {
+        const at = [Math.sin(angle) * 0.56, 0.5, Math.cos(angle) * 0.56] as const;
+        put(new CylinderGeometry(0.045, 0.055, 0.8, 6, 1, true), stone, at);
     });
-    put(new CylinderGeometry(0.95, 0.9, 0.2, 24), stone, [0, 1.1, 0]);
-    put(new SphereGeometry(0.85, 20, 9, 0, Math.PI * 2, 0, Math.PI / 2), dome, [0, 1.18, 0]);
-    put(new CylinderGeometry(0.12, 0.14, 0.2, 8), stone, [0, 2.1, 0]);
-    put(new ConeGeometry(0.05, 0.4, 6), '#d9a93f', [0, 2.38, 0]);
+    put(new CylinderGeometry(0.7, 0.66, 0.16, 16), stone, [0, 0.96, 0]);
+    put(new SphereGeometry(0.62, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), dome, [0, 1.03, 0]);
+    put(new CylinderGeometry(0.09, 0.1, 0.14, 8), stone, [0, 1.7, 0]);
+    put(new ConeGeometry(0.04, 0.28, 6), '#d9a93f', [0, 1.9, 0]);
 }
 
+// Golden Zephyr: six silver rockets on cables round a red tower of open steel.
 export function zephyr(put: Put): void {
-    put(new CylinderGeometry(0.12, 0.3, 2.3, 10), '#c9ccd2', [0, 1.15, 0]);
-    put(new TorusGeometry(0.55, 0.05, 6, 24).rotateX(Math.PI / 2), '#c9473d', [0, 2.2, 0]);
-    put(new ConeGeometry(0.1, 0.5, 8), '#d9a93f', [0, 2.55, 0]);
+    const [red, silver, drum] = ['#a8262e', '#c8ccd4', '#bfb29a'];
+    put(new CylinderGeometry(0.72, 0.8, 0.3, 16), drum, [0, 0.15, 0]);
+    put(new CylinderGeometry(0.74, 0.74, 0.05, 16), red, [0, 0.32, 0]);
+    const reach = (y: number) => 0.2 - 0.035 * y;
+    const levels = [0.35, 0.85, 1.35, 1.85, 2.35, 2.8];
+    for (const [sx, sz] of [
+        [1, 1],
+        [1, -1],
+        [-1, -1],
+        [-1, 1],
+    ] as const) {
+        levels.forEach((y, i) => {
+            const below = levels[i - 1];
+            if (below === undefined) return;
+            const [a, b] = [reach(below), reach(y)];
+            addTimber(put, red, [sx * a, below, sz * a], [sx * b, y, sz * b], 0.04);
+            // Each corner's brace leans to the next one round
+            const [nx, nz] = [sx === sz ? sx : -sx, sx === sz ? -sz : sz];
+            addTimber(put, red, [sx * a, below, sz * a], [nx * b, y, nz * b], 0.022);
+        });
+    }
+    for (const y of [1.1, 1.6, 2.1]) {
+        put(new CylinderGeometry(0.1, 0.1, 0.38, 10).rotateX(Math.PI / 2), '#e8d38a', [0, y, 0]);
+    }
+    put(new CylinderGeometry(0.1, 0.5, 0.2, 12), '#e8a03a', [0, 0.72, 0]);
+    put(new BoxGeometry(1.1, 0.05, 0.05), red, [0, 2.82, 0]);
+    put(new BoxGeometry(0.05, 0.05, 1.1), red, [0, 2.82, 0]);
+    for (const side of SIDES) {
+        put(new BoxGeometry(1.1, 0.05, 0.05), red, [0, 2.82, side * 0.55]);
+        put(new BoxGeometry(0.05, 0.05, 1.1), red, [side * 0.55, 2.82, 0]);
+    }
+    put(new ConeGeometry(0.08, 0.36, 6), '#e8d38a', [0, 3.02, 0]);
     around(6, (angle) => {
         const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        const rocket = new SphereGeometry(0.13, 10, 7).scale(1, 1, 3.1);
-        put(rocket, '#dfe3e8', [x * 0.95, 0.62, z * 0.95], (car) => {
+        const rocket = new SphereGeometry(0.11, 8, 6).scale(1, 1, 3);
+        put(rocket, silver, [x * 1.05, 0.75, z * 1.05], (car) => {
             car.rotation.y = angle + Math.PI / 2;
         });
-        put(
-            new CylinderGeometry(0.012, 0.012, 1.6, 4),
-            '#8c9199',
-            [x * 0.75, 1.4, z * 0.75],
-            (rod) => {
-                rod.rotation.order = 'YXZ';
-                rod.rotation.set(-0.26, angle, 0);
-            },
-        );
+        addTimber(put, '#8c9199', [x * 1.05, 0.84, z * 1.05], [x * 0.5, 2.8, z * 0.5], 0.012);
     });
 }
 
-// Silly Symphony Swings, under Mickey's storm-tossed band canopy.
+// Silly Symphony Swings, whose blue drum is painted with sky and hills.
 export function swings(put: Put): void {
-    put(new CylinderGeometry(0.25, 0.4, 2, 12), '#e9d6ae', [0, 1, 0]);
-    put(new CylinderGeometry(1.15, 0.5, 0.35, 24), '#c9473d', [0, 2.05, 0]);
-    put(new ConeGeometry(1.2, 0.5, 24), '#3f8fc4', [0, 2.47, 0]);
-    put(new SphereGeometry(0.12, 10, 8), '#f2c94c', [0, 2.78, 0]);
+    put(new CylinderGeometry(0.42, 0.5, 0.16, 14), '#cdbfa4', [0, 0.08, 0]);
+    put(new CylinderGeometry(0.29, 0.33, 0.45, 14), '#5c9a4a', [0, 0.38, 0]);
+    put(new CylinderGeometry(0.26, 0.29, 0.75, 14), '#4a86c0', [0, 0.95, 0]);
+    put(new CylinderGeometry(0.86, 0.28, 0.2, 20), '#24406e', [0, 1.4, 0]);
+    put(new CylinderGeometry(0.88, 0.88, 0.05, 20), '#c23a36', [0, 1.52, 0]);
+    for (let i = 0; i < 16; i++) {
+        const [from, share] = [(i / 16) * Math.PI * 2, Math.PI / 8];
+        const slice = new ConeGeometry(0.88, 0.24, 1, 1, true, from, share);
+        put(slice, i % 2 ? '#f0e8dc' : '#c23a36', [0, 1.66, 0]);
+    }
+    put(new SphereGeometry(0.07, 8, 6), '#f2c94c', [0, 1.8, 0]);
     around(20, (angle, i) => {
         const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        const colour = i % 2 ? '#f2c94c' : '#c9473d';
-        put(new BoxGeometry(0.09, 0.09, 0.09), colour, [x * 1.35, 0.95, z * 1.35]);
-        put(
-            new CylinderGeometry(0.008, 0.008, 1, 4),
-            '#d8d8d8',
-            [x * 1.22, 1.45, z * 1.22],
-            (chain) => {
-                chain.rotation.order = 'YXZ';
-                chain.rotation.set(-0.26, angle, 0);
-            },
-        );
+        put(new BoxGeometry(0.08, 0.08, 0.06), i % 2 ? '#e8b83a' : '#c9473d', [
+            x * 1.16,
+            0.62,
+            z * 1.16,
+        ]);
+        addTimber(put, '#d8d8d8', [x * 1.16, 0.66, z * 1.16], [x * 0.82, 1.5, z * 0.82], 0.008);
     });
 }

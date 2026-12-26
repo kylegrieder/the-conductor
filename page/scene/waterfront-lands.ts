@@ -1,0 +1,49 @@
+import type { Mesh } from 'three';
+
+import type { Flat, ResortMap } from '../map/types';
+import { addAirfield, airfieldFootprints } from './airfield';
+import { addGrizzlyRiver, riverRideFootprints, riverRideRoofs } from './grizzly-river';
+import { addIncredicoaster, coasterFootprints } from './incredicoaster';
+import type { Uniforms } from './materials';
+import { addParadiseGardens, gardensFootprints } from './paradise-gardens';
+import { addPierDecks, pierDeckFootprints } from './pier-decks';
+import { addPierGateway, gatewayFootprints, gatewayRoofs } from './pier-gateway';
+import { addPierMidway, midwayFootprints } from './pier-midway';
+import { createPieces } from './pieces';
+import { addRedwoodCreek, redwoodFootprints, redwoodRoofs } from './redwood-creek';
+import { addSanFransokyo, fransokyoFootprints } from './san-fransokyo';
+
+// Pixar Pier, Paradise Gardens, San Fransokyo Square and Grizzly Peak, as one mesh.
+export function createWaterfront(map: ResortMap, uniforms: Uniforms): Mesh {
+    const pieces = createPieces({ windowed: true });
+    addIncredicoaster(pieces, map);
+    addPierDecks(pieces);
+    addPierGateway(pieces);
+    addPierMidway(pieces);
+    addParadiseGardens(pieces);
+    addSanFransokyo(pieces);
+    addGrizzlyRiver(pieces, map);
+    addRedwoodCreek(pieces);
+    addAirfield(pieces);
+    return pieces.build(uniforms);
+}
+
+// What nobody can walk through in these lands.
+export const waterfrontFootprints = (map: ResortMap): readonly Flat[] => [
+    ...coasterFootprints(map),
+    ...pierDeckFootprints(),
+    ...gatewayFootprints(),
+    ...midwayFootprints(),
+    ...gardensFootprints(),
+    ...fransokyoFootprints(),
+    ...riverRideFootprints(map),
+    ...redwoodFootprints(),
+    ...airfieldFootprints(),
+];
+
+// Roofs and bridges that guests walk under but nothing grows through.
+export const waterfrontRoofs = (): readonly Flat[] => [
+    ...gatewayRoofs(),
+    ...riverRideRoofs(),
+    ...redwoodRoofs(),
+];

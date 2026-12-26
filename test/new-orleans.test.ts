@@ -20,6 +20,7 @@ import { createProps } from '../page/scene/props';
 import { LEVELS } from '../page/scene/quality';
 import { keepsToEnds, OVAL, ovalPoint, raisedAt, RAISED_AT } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
+import { createWaterfront } from '../page/scene/waterfront-lands';
 import { RESORT } from './map-fixture';
 import { firstHit, insideAny, sceneryOf } from './sweep';
 
@@ -192,7 +193,11 @@ describe('guests in the two lands', () => {
     });
 
     it('have their feet on whatever deck they cross', () => {
-        const solid = sceneryOf(land, createAdventureland(uniforms));
+        const solid = sceneryOf(
+            land,
+            createAdventureland(uniforms),
+            createWaterfront(RESORT, uniforms),
+        );
         const gaps = strides
             .filter(([x, z]) => z > -30 && raisedAt(x, z) > 0.01)
             .map(([x, z]) => {

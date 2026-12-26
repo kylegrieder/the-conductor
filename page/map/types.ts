@@ -20,7 +20,8 @@ export type BuildingStyle =
     | 'spaceport'
     | 'backstage'
     | 'toonstage'
-    | 'adobe';
+    | 'adobe'
+    | 'seaside';
 export type MesaKind = 'range' | 'cap' | 'lagoon' | 'thunder' | 'bayou' | 'castlerock';
 export interface Mesa {
     readonly kind: MesaKind;

@@ -98,6 +98,17 @@ const TRIMMED: readonly Trim[] = [
     { west: -36.6, east: -33.4, north: -53.4, south: -50.6, share: 0.45, woods: 0.45, round: true },
     { west: -39, east: -35.8, north: -56.8, south: -54, share: 0.42, woods: 0.42, round: true },
     { west: -39.6, east: -36.8, north: -54, south: -51, share: 0.4, woods: 0.4, round: true },
+    // The shore of Pixar Pier and the ground round the Incredicoaster
+    { west: -28, east: -11.5, north: 43, south: 53, share: 0.45, woods: 0.45, palms: true },
+    // The terraces before The Little Mermaid, and the rides of Paradise Gardens
+    { west: -28.6, east: -18.2, north: 32.6, south: 38.4, share: 0.42, palms: true },
+    { west: -37.6, east: -28.6, north: 28.5, south: 41.5, share: 0.5, woods: 0.5, palms: true },
+    // The two ends of San Fransokyo's bridge, and the wharf
+    { west: -17.6, east: -10.6, north: 32.6, south: 42, share: 0.45, woods: 0.5, palms: true },
+    // Grizzly River Run and its bridges, the Redwood Creek Challenge Trail, and the airfield
+    { west: -21.6, east: -9.6, north: 13.4, south: 27, share: 0.5, woods: 0.5, palms: true },
+    { west: -27.4, east: -21.6, north: 20.4, south: 28, share: 0.42, woods: 0.45, palms: true },
+    { west: -13.8, east: -5, north: 8.6, south: 13.4, share: 0.55, woods: 0.6, palms: true },
 ];
 // The north and the middle of Tom Sawyer Island, which are one unbroken canopy.
 const THICK = [
@@ -132,6 +143,12 @@ const VIEWS = [
     [-31.9, -37.3, 0.5],
     [-25.5, -32.4, 0.8],
     [-38.18, -36.2, 0.6],
+    // San Fransokyo's bridge, the Mermaid's arch, Jessie's carousel and the bear of Grizzly Peak
+    [-15.6, 35.6, 0.8],
+    [-12.4, 37.1, 0.7],
+    [-23.15, 34, 1],
+    [-21.4, 49.6, 0.7],
+    [-7.9, 23.9, 1],
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
@@ -183,12 +200,18 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             return [{ kind: 'shrub', x, z, size: between(random, 0.16, 0.42) }];
         });
     });
-    const mesas = map.mesas.map(({ outline }) => points(outline));
-    const houses = coveredGround(map).map(points);
+    const solids = [...map.mesas.map(({ outline }) => outline), ...coveredGround(map)].map(
+        (outline) => ({ corners: points(outline), box: extent(points(outline)) }),
+    );
+    const inside = (x: number, z: number) =>
+        solids.some(
+            ({ corners, box: { x0, x1, z0, z1 } }) =>
+                x >= x0 && x <= x1 && z >= z0 && z <= z1 && contains(corners, x, z),
+        );
     const clear = ({ x, z }: Plant) =>
         !onBank(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
-        ![...mesas, ...houses].some((solid) => contains(solid, x, z));
+        !inside(x, z);
     const fitted = crownRoom(map);
     const growing = [...mapped, ...scattered].filter(clear).flatMap((plant) => fitted(plant) ?? []);
     return shuffled(growing, random);

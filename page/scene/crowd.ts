@@ -180,21 +180,33 @@ function firstAbove(sorted: readonly number[], value: number): number {
 
 const MOST_TRIES = 200;
 const HOUSE_STEP = 0.04;
+// How far each side of their middle people need room.
+const SHOULDER = 0.035;
 
 function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
     const houses = landFootprints(map).map((outline) => ({
         corners: points(outline),
         box: extent(points(outline)),
     }));
-    const inside = (x: number, z: number) =>
-        houses.some(
-            ({ corners, box: { x0, x1, z0, z1 } }) =>
-                x > x0 && x < x1 && z > z0 && z < z1 && contains(corners, x, z),
-        );
     return ([x0, z0], [x1, z1]) => {
-        const steps = Math.max(40, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / HOUSE_STEP));
-        return Array.from({ length: steps + 1 }, (_, i) => i / steps).every(
-            (t) => !inside(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t),
+        const [west, east] = [Math.min(x0, x1) - SHOULDER, Math.max(x0, x1) + SHOULDER];
+        const [north, south] = [Math.min(z0, z1) - SHOULDER, Math.max(z0, z1) + SHOULDER];
+        const near = houses.filter(
+            ({ box }) => box.x1 > west && box.x0 < east && box.z1 > north && box.z0 < south,
+        );
+        if (near.length === 0) return true;
+        const inside = (x: number, z: number) =>
+            near.some(
+                ({ corners, box }) =>
+                    x > box.x0 && x < box.x1 && z > box.z0 && z < box.z1 && contains(corners, x, z),
+            );
+        const length = Math.hypot(x1 - x0, z1 - z0);
+        const steps = Math.max(40, Math.ceil(length / HOUSE_STEP));
+        const [sideX, sideZ] = [(z0 - z1) / (length || 1), (x1 - x0) / (length || 1)];
+        return [0, -SHOULDER, SHOULDER].every((out) =>
+            Array.from({ length: steps + 1 }, (_, i) => i / steps).every(
+                (t) => !inside(x0 + (x1 - x0) * t + sideX * out, z0 + (z1 - z0) * t + sideZ * out),
+            ),
         );
     };
 }

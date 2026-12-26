@@ -23,7 +23,7 @@ const PAVING: Readonly<Record<Zone, string>> = {
     avengers: '#9d9fa2',
     cars: '#b0765a',
     fransokyo: '#a99a90',
-    pier: '#c4ab84',
+    pier: '#998a84',
     paradise: '#c0ad95',
     grizzly: '#a08b72',
     vineyard: '#c9ad85',

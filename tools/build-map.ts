@@ -453,9 +453,9 @@ export function buildMap(
         const closed = points.length > 3 && touching(points[0], points.at(-1));
         return [{ id, tags: tags ?? {}, points, closed }];
     });
-    const areas = (wanted: (tags: Way['tags']) => boolean, tolerance: number, smallest: number) =>
+    const areas = (wanted: (way: Way) => boolean, tolerance: number, smallest: number) =>
         ways
-            .filter((way) => way.closed && !isBuilding(way) && wanted(way.tags))
+            .filter((way) => way.closed && !isBuilding(way) && wanted(way))
             .map((way) => plainOutline(way, tolerance, smallest))
             .filter(isFlat);
     const trees = elements.flatMap(({ type, lon, lat }): Point[] =>
@@ -475,9 +475,14 @@ export function buildMap(
         water,
         bridges: [...bridges, ...findLineBridges(ways, water, bridges)],
         paths: findLines(ways, /footway|pedestrian|path/, 0.15, 0.8),
-        plazas: areas((tags) => tags.highway === 'pedestrian' && !isPrivate(tags), 0.09, 0.3),
+        plazas: areas(
+            ({ id, tags }) =>
+                tags.highway === 'pedestrian' && !isPrivate(tags) && !BACKSTAGE_WAYS.has(id),
+            0.09,
+            0.3,
+        ),
         roads: findLines(ways, /^service$/, 0.12, 1.5),
-        parking: areas(({ amenity }) => amenity === 'parking', 0.15, 1),
+        parking: areas(({ tags }) => tags.amenity === 'parking', 0.15, 1),
         green: findGreen(ways),
         mesas: findMesas(ways),
         rocks: findRocks(ways),
