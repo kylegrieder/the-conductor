@@ -185,7 +185,7 @@ const BAR = { gap: 0.22, wide: 0.11, long: 0.34 } as const;
 // The white bars of the crossings, which lie on top of the roads.
 export function createCrossings({ streets, surroundings }: ResortMap, uniforms: Uniforms): Mesh {
     const sheet = createSheet();
-    const rise = bridges(streets);
+    const rise = bridges({ streets, surroundings });
     for (const [from, to] of surroundings.crossings.map(points)) {
         if (!from || !to) continue;
         const length = from.distanceTo(to);

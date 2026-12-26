@@ -10,7 +10,9 @@ import { createRandom } from '../page/scene/random';
 import { points, segments } from '../page/scene/outline';
 import { createPieces } from '../page/scene/pieces';
 import { addResortWest } from '../page/scene/resort-west';
+import { bridges, LANE } from '../page/scene/streets';
 import { surroundingTrees } from '../page/scene/surrounding-spots';
+import { createTramBridge } from '../page/scene/tram-bridge';
 import { TRAM, TRAM_REACH, tramLine, tramParts } from '../page/scene/tram-line';
 import { addTramStations, PLATFORMS } from '../page/scene/tram-stations';
 import { toGeometry } from '../page/scene/triangle-list';
@@ -98,6 +100,7 @@ describe('the parking trams', () => {
             mapped(RESORT.buildings),
             mapped(RESORT.surroundings.buildings),
             createMonorail(RESORT, uniforms).object,
+            createTramBridge(RESORT, uniforms),
         );
         const room = new Vector3(TRAM.width + 0.04, TRAM.height, 0.7);
         const struck = every(0.25)
@@ -106,6 +109,18 @@ describe('the parking trams', () => {
             )
             .map(({ at }) => `${at.x.toFixed(1)},${at.z.toFixed(1)}`);
         expect(struck).toEqual([]);
+    });
+
+    it('pass under every street that they cross, clear of its cars', () => {
+        const rise = bridges(RESORT);
+        const roads = RESORT.streets.flatMap(({ line: road, lanes }) =>
+            segments(road).map((part) => ({ part, half: (lanes * LANE) / 2 })),
+        );
+        const under = every(0.1).filter(({ at }) =>
+            roads.some(({ part, half }) => fromLine(at.x, at.z, [part]) < half + TRAM.width / 2),
+        );
+        expect(under.length).toBeGreaterThan(0);
+        for (const { at } of under) expect(rise(at.x, at.z)).toBeGreaterThan(TRAM.height + 0.05);
     });
 
     it('have no tree in their way', () => {
@@ -131,6 +146,26 @@ describe('the parking trams', () => {
             }),
         );
         expect(hit).toEqual([]);
+    });
+
+    it('have no guest walk through the walls of the bridge over them', () => {
+        const rise = bridges(RESORT);
+        const people = walkers(RESORT, createRandom(13), 3500).filter(({ from: [x, z] }) => {
+            return Math.hypot(x + 47, z + 59) < 14;
+        });
+        const roads = RESORT.streets.map(({ line: road, lanes }) => {
+            return { parts: segments(road), half: (lanes * LANE) / 2 };
+        });
+        const through = people.filter(({ from, to }) =>
+            [0, 0.2, 0.4, 0.6, 0.8, 1].some((share) => {
+                const x = from[0] + (to[0] - from[0]) * share;
+                const z = from[1] + (to[1] - from[1]) * share;
+                if (rise(x, z) < 0.1) return false;
+                return roads.some(({ parts, half }) => fromLine(x, z, parts) < half);
+            }),
+        );
+        expect(people.length).toBeGreaterThan(0);
+        expect(through).toEqual([]);
     });
 
     it('stop at stations whose parts all hold together', () => {

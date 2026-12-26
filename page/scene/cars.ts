@@ -150,7 +150,7 @@ export function createCars(
     uniforms: Uniforms,
     random: Random,
 ): Cars {
-    const rise = bridges(map.streets);
+    const rise = bridges(map);
     const lanes = map.streets.flatMap((street) =>
         lanesOf(street, street.kind === 'freeway' ? level : rise),
     );

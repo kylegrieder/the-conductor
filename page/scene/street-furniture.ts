@@ -26,8 +26,9 @@ export interface Post {
 const avenuesOf = (streets: readonly Street[]) => streets.filter(({ kind }) => kind !== 'freeway');
 
 // A mast for every signal on the map, on the kerb to the right of the way the traffic runs.
-export function signalPosts({ streets, surroundings }: ResortMap): readonly Post[] {
-    const rise = bridges(streets);
+export function signalPosts(map: ResortMap): readonly Post[] {
+    const { streets, surroundings } = map;
+    const rise = bridges(map);
     const placed: Post[] = [];
     for (const { x, y: z } of points(surroundings.signals)) {
         const near = avenuesOf(streets)
@@ -53,8 +54,9 @@ export function signalPosts({ streets, surroundings }: ResortMap): readonly Post
 }
 
 // Lamps along the outer kerb of every avenue, spaced evenly.
-export function streetLamps({ streets }: Pick<ResortMap, 'streets'>): readonly Post[] {
-    const rise = bridges(streets);
+export function streetLamps(map: ResortMap): readonly Post[] {
+    const { streets } = map;
+    const rise = bridges(map);
     return streets
         .filter(({ kind }) => kind === 'avenue')
         .flatMap(({ line, lanes }) => {

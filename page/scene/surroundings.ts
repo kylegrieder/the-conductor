@@ -8,6 +8,7 @@ import { createPieces } from './pieces';
 import { lumpy, palmGeometry } from './planting';
 import { between, createRandom, pick } from './random';
 import { wedge } from './shapes';
+import { createTramBridge } from './tram-bridge';
 import { createStreetFurniture } from './street-furniture';
 import { createCrossings, createSurroundingGround } from './surrounding-ground';
 import { surroundingTrees } from './surrounding-spots';
@@ -99,6 +100,7 @@ export function createSurroundings(map: ResortMap, uniforms: Uniforms): Surround
             createSurroundingGround(map, uniforms),
             createCrossings(map, uniforms),
             createStreetFurniture(map, uniforms),
+            createTramBridge(map, uniforms),
             createBlocks(map, uniforms),
             createHouses(map, uniforms),
             ...trees,
