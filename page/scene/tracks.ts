@@ -36,6 +36,7 @@ import {
 import { createPieces } from './pieces';
 import { curveOf, railroadCurve, type Profile } from './railroad-line';
 import { roadCarBoxes } from './road-cars';
+import { createTrams } from './trams';
 import { ROUND_TRIP, trolleyBoxes, type Way } from './trolley-line';
 
 interface Posts {
@@ -315,11 +316,19 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         uniforms,
     );
     const monorail = createMonorail(map, uniforms);
+    const trams = createTrams(map, uniforms);
     return {
-        object: new Group().add(rails.build(uniforms), posts, trains.mesh, monorail.object),
+        object: new Group().add(
+            rails.build(uniforms),
+            posts,
+            trains.mesh,
+            monorail.object,
+            trams.object,
+        ),
         move(seconds) {
             trains.move(seconds);
             monorail.move(seconds);
+            trams.move(seconds);
         },
     };
 }

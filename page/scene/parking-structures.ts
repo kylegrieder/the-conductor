@@ -45,6 +45,12 @@ const UNDERPASSES: readonly { readonly x: Span; readonly z: Span }[] = [
     { x: [-63.4, -58.1], z: [-56.7, -42.4] },
 ];
 
+// Where the trams' road leaves the southern structure, which its columns stand clear of.
+const GATES = [
+    [-61.2, -56.5],
+    [-58.4, -43.9],
+] as const;
+
 // Open floors, each with a solid rail round it, over a dark inside that is set well back.
 function addDeck(put: Put, deck: Deck): void {
     const [[west, east], [north, south]] = [deck.x, deck.z];
@@ -90,8 +96,10 @@ function addDeck(put: Put, deck: Deck): void {
 
 function addColumns(put: Put, { x: [west, east], z: [north, south], floors }: Deck): void {
     const top = floors * STOREY - 0.05;
-    const post = (x: number, z: number) =>
+    const post = (x: number, z: number) => {
+        if (GATES.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 0.75)) return;
         addBox(put, CONCRETE, [x - 0.05, x + 0.05], [0, top], [z - 0.05, z + 0.05]);
+    };
     const across = Math.round((east - west) / 1.8);
     for (let i = 0; i <= across; i++) {
         const x = west + 0.12 + (i / across) * (east - west - 0.24);

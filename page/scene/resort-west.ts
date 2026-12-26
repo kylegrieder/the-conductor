@@ -11,12 +11,14 @@ import {
     parkedShape,
     parkingFootprints,
 } from './parking-structures';
+import { addTramStations, stationFootprints } from './tram-stations';
 import { addPixarPlaceHotel, pixarPlaceFootprints } from './pixar-place-hotel';
 
 export function addResortWest(pieces: Pieces): void {
     addDisneylandHotel(pieces);
     addPixarPlaceHotel(pieces);
     addParkingStructures(pieces);
+    addTramStations(pieces);
 }
 
 // The hotels and parking structures west of the parks, as one mesh with their parked cars.
@@ -38,4 +40,5 @@ export const resortWestFootprints = (): readonly Flat[] => [
     ...disneylandHotelFootprints(),
     ...pixarPlaceFootprints(),
     ...parkingFootprints(),
+    ...stationFootprints(),
 ];
