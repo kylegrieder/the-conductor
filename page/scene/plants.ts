@@ -109,6 +109,9 @@ const TRIMMED: readonly Trim[] = [
     { west: -21.6, east: -9.6, north: 13.4, south: 27, share: 0.5, woods: 0.5, palms: true },
     { west: -27.4, east: -21.6, north: 20.4, south: 28, share: 0.42, woods: 0.45, palms: true },
     { west: -13.8, east: -5, north: 8.6, south: 13.4, share: 0.55, woods: 0.6, palms: true },
+    // Radiator Springs, and the desert round its racers' roads, which has no palms
+    { west: -6.2, east: 9.8, north: 27, south: 42.4, share: 0.6, woods: 0.6, round: true },
+    { west: -8.6, east: 11.6, north: 42.4, south: 58, share: 0.45, woods: 0.5, round: true },
 ];
 // The north and the middle of Tom Sawyer Island, which are one unbroken canopy.
 const THICK = [
@@ -149,6 +152,12 @@ const VIEWS = [
     [-23.15, 34, 1],
     [-21.4, 49.6, 0.7],
     [-7.9, 23.9, 1],
+    // The arch of Cars Land, the way in to the racers' queue, the truss and Fillmore's dome
+    [-6, 41.6, 1.1],
+    [-5.4, 42.4, 0.8],
+    [3.3, 43.6, 0.95],
+    [3.1, 45, 0.9],
+    [-4.2, 33.1, 1],
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 

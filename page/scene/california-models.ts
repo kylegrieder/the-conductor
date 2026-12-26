@@ -7,35 +7,54 @@ const SIDES = [-1, 1] as const;
 
 // The Cozy Cone Motel is a row of giant traffic cones.
 export function cone(put: Put): void {
-    put(new BoxGeometry(0.72, 0.06, 0.72), '#e8641f', [0, 0.03, 0]);
-    put(new CylinderGeometry(0.07, 0.33, 1, 20), '#f0701f', [0, 0.55, 0]);
-    put(new CylinderGeometry(0.185, 0.245, 0.24, 20), '#fdf8ee', [0, 0.62, 0]);
+    put(new BoxGeometry(0.72, 0.06, 0.72), '#e4743a', [0, 0.03, 0]);
+    put(new CylinderGeometry(0.07, 0.33, 1, 20), '#f0813c', [0, 0.55, 0]);
+    put(new CylinderGeometry(0.128, 0.175, 0.18, 20), '#f4eee4', [0, 0.8, 0]);
     put(new BoxGeometry(0.16, 0.26, 0.1), '#7a3a1c', [0, 0.17, 0.27]);
 }
 
 export function tirestack(put: Put): void {
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 12; i++) {
         const tyre = new TorusGeometry(0.17 - i * 0.004, 0.065, 7, 14).rotateX(Math.PI / 2);
-        put(tyre, i % 2 ? '#2a2a2c' : '#3a3a3d', [i * 0.028, 0.07 + i * 0.12, 0]);
+        put(tyre, i % 2 ? '#2a2a2c' : '#3a3a3d', [i * 0.022, 0.07 + i * 0.12, 0]);
     }
 }
 
 export function quonset(put: Put): void {
-    const shell = new CylinderGeometry(0.62, 0.62, 1.5, 18, 1, false, -Math.PI / 2, Math.PI);
-    // Lying down, with the open half in the ground.
-    put(shell.rotateX(-Math.PI / 2), '#6d7a4a', [0, 0, 0]);
-    put(new BoxGeometry(0.4, 0.42, 0.06), '#d9c9a0', [0, 0.21, 0.75]);
+    for (const side of SIDES) {
+        const shell = new CylinderGeometry(0.46, 0.46, 1.4, 14, 1, false, -Math.PI / 2, Math.PI);
+        // Lying down, with the open half in the ground.
+        put(shell.rotateX(-Math.PI / 2), '#a2a9b0', [side * 0.42, 0, 0]);
+        for (const rib of [-0.7, -0.35, 0, 0.35, 0.7]) {
+            const hoop = new TorusGeometry(0.46, 0.014, 3, 12, Math.PI);
+            put(hoop, '#7d848b', [side * 0.42, 0, rib]);
+        }
+        put(new BoxGeometry(0.3, 0.3, 0.05), '#4c5a42', [side * 0.42, 0.15, 0.71]);
+    }
+    put(new BoxGeometry(0.9, 0.16, 0.04), '#e8dfc4', [0, 0.52, 0.66]);
+    addTimber(put, '#6d7a4a', [-0.5, 0.68, 0.62], [0.4, 0.76, 0.62], 0.07);
+    put(new ConeGeometry(0.08, 0.16, 8).rotateZ(-Math.PI / 2), '#b8402f', [0.47, 0.766, 0.62]);
 }
 
 export function geodesic(put: Put): void {
     put(new CylinderGeometry(0.52, 0.52, 0.12, 12), '#7a5a8c', [0, 0.06, 0]);
     const dome = new SphereGeometry(0.54, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    put(dome, '#9ccf86', [0, 0.16, 0]);
+    put(dome, '#d9cfd4', [0, 0.16, 0]);
+    // A few painted panes
+    for (const [turn, colour] of [
+        [0.5, '#9c7aa8'],
+        [2.1, '#8fb87a'],
+        [3.9, '#c98aa0'],
+        [5.3, '#8fb87a'],
+    ] as const) {
+        const pane = new SphereGeometry(0.546, 1, 1, turn, 0.6, 0.85, 0.5);
+        put(pane, colour, [0, 0.16, 0]);
+    }
     put(new BoxGeometry(0.24, 0.32, 0.14), '#e9a23f', [0, 0.16, 0.5]);
 }
 
 export function courthouse(put: Put): void {
-    const [brick, stone] = ['#b7694c', '#f1e4c8'];
+    const [brick, stone] = ['#9e4a38', '#e8dcc0'];
     put(new BoxGeometry(1.3, 0.85, 0.95), brick, [0, 0.42, 0]);
     put(new BoxGeometry(1.4, 0.08, 1.05), stone, [0, 0.88, 0]);
     for (let i = 0; i < 4; i++) {
@@ -54,7 +73,7 @@ export function courthouse(put: Put): void {
         '#ffffff',
         [0, 1.18, 0.22],
     );
-    put(new SphereGeometry(0.24, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), '#7b9a86', [0, 1.38, 0]);
+    put(new SphereGeometry(0.24, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), '#6f9a86', [0, 1.38, 0]);
     put(new CylinderGeometry(0.01, 0.02, 0.35, 5), stone, [0, 1.75, 0]);
 }
 

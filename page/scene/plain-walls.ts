@@ -3,6 +3,7 @@ import { Vector2 } from 'three';
 import type { ResortMap } from '../map/types';
 import { railsOf, waysOf } from './bridges';
 import { POST, postSpots } from './building-mesh';
+import { onCarsLand } from './cars-ground';
 import { contains, extent, points, ring, segments, type Ring } from './outline';
 import { isPierSiding } from './pier-coaster';
 import { raisedAt } from './raised-ways';
@@ -10,6 +11,8 @@ import { onWaterfront } from './waterfront-ways';
 
 type Spot = readonly [x: number, z: number];
 type Edge = readonly [from: Vector2, to: Vector2];
+const onCheckedGround = (x: number, z: number): boolean => onWaterfront(x, z) || onCarsLand(x, z);
+
 interface Wall {
     readonly edges: readonly Edge[];
     readonly half: number;
@@ -29,7 +32,7 @@ const OPEN: ReadonlySet<string> = new Set(['canopy', 'tent', 'star']);
 const around = (corners: Ring): Edge[] =>
     corners.map((from, i) => [from, corners[(i + 1) % corners.length] ?? from]);
 
-// What the map itself draws on the waterfront; elsewhere its paths run on through arcades.
+// What the map itself draws on the waterfront and in Cars Land; elsewhere its paths run on through arcades.
 function wallsOf(map: ResortMap): readonly Wall[] {
     const outlines = [
         ...map.buildings.filter(({ style }) => !OPEN.has(style ?? '')),
@@ -42,7 +45,7 @@ function wallsOf(map: ResortMap): readonly Wall[] {
     const ways = waysOf(map);
     const rails = map.bridges
         .filter(({ kind, outline }) => {
-            return kind !== 'timber' && points(outline).some(({ x, y }) => onWaterfront(x, y));
+            return kind !== 'timber' && points(outline).some(({ x, y }) => onCheckedGround(x, y));
         })
         .flatMap((bridge) => railsOf(bridge, ways));
     return [
@@ -86,7 +89,7 @@ export function missesWalls(map: ResortMap): (from: Spot, to: Spot) => boolean {
         room: SHOULDER + wall.half,
     }));
     return ([x0, z0], [x1, z1]) => {
-        if (!onWaterfront(x0, z0) && !onWaterfront(x1, z1)) return true;
+        if (!onCheckedGround(x0, z0) && !onCheckedGround(x1, z1)) return true;
         const walk: Edge = [new Vector2(x0, z0), new Vector2(x1, z1)];
         const [west, east] = [Math.min(x0, x1), Math.max(x0, x1)];
         const [north, south] = [Math.min(z0, z1), Math.max(z0, z1)];

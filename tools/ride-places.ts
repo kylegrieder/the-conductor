@@ -95,7 +95,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Soarin’
     '77f205a4-d482-4d91-a5ff-71e54a086ad2': { way: 312369808 },
     // Luigi's Joy to the Whirl
-    '7a09a2f0-e226-4f3e-86f8-2598ab67ec44': { way: 113656587 },
+    '7a09a2f0-e226-4f3e-86f8-2598ab67ec44': { at: [8.05, 37.5] },
     // Toy Story Midway Mania!
     '86ab3069-110d-49c5-a7e7-29ddf28695a6': { way: 113878103 },
     // Mickey's PhilharMagic
@@ -105,7 +105,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Guardians of the Galaxy
     'b7678dab-5544-48d5-8fdc-c1a0127cfbcd': { way: 313039853 },
     // Radiator Springs Racers
-    'c60c768b-3461-465c-8f4f-b44b087506fc': { way: 433220883 },
+    'c60c768b-3461-465c-8f4f-b44b087506fc': { at: [2.55, 43.35] },
     // Jumpin' Jellyfish
     'c8a4b7b1-c1b2-4dfe-b73c-4e834b4a73db': { at: [-34.1, 34.4] },
     // Redwood Creek Challenge Trail

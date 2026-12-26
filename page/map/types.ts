@@ -10,10 +10,6 @@ export type BuildingStyle =
     | 'stone'
     | 'offices'
     | 'smallworld'
-    | 'flos'
-    | 'ramones'
-    | 'luigis'
-    | 'curios'
     | 'mission'
     | 'backlot'
     | 'cottage'
@@ -22,7 +18,7 @@ export type BuildingStyle =
     | 'toonstage'
     | 'adobe'
     | 'seaside';
-export type MesaKind = 'range' | 'cap' | 'lagoon' | 'thunder' | 'bayou' | 'castlerock';
+export type MesaKind = 'lagoon' | 'thunder' | 'bayou' | 'castlerock';
 export interface Mesa {
     readonly kind: MesaKind;
     readonly height: number;

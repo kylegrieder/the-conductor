@@ -174,6 +174,58 @@ export const ROPE_BRIDGES: readonly RaisedWay[] = [
     },
 ];
 
+// The way in for people who ride the Incredicoaster alone, up on to the boardwalk.
+export const SINGLES_BRIDGE: RaisedWay = {
+    line: [
+        [-14.24, 48.88],
+        [-14.6, 48.72],
+        [-15.05, 48.58],
+        [-15.4, 48.3],
+    ],
+    width: 0.24,
+    rise: 0.3,
+    ramp: 0.9,
+    indoors: true,
+};
+// The covered bridge beside the one to the far side of the station, which it runs into.
+export const COVERED_BRIDGE: RaisedWay = {
+    line: [
+        [-15.32, 50.72],
+        [-14.62, 51.02],
+        [-13.9, 51.2],
+        [-13.56, 51.56],
+    ],
+    width: 0.24,
+    rise: 0.34,
+    ramp: 0.55,
+    indoors: true,
+};
+
+// The paved walk on a stone wall along the water north of San Fransokyo's red bridge.
+export const QUAY_WALK: RaisedWay = {
+    line: [
+        [-14.5, 33],
+        [-13.9, 33.26],
+        [-11.95, 33.24],
+        [-10.85, 32.9],
+        [-10.4, 32.25],
+    ],
+    width: 0.34,
+    rise: 0.1,
+    ramp: 0.35,
+};
+
+// The high deck of logs over the paths where the Redwood Creek Challenge Trail begins.
+export const LOG_DECK: RaisedWay = {
+    line: [
+        [-22.62, 24.5],
+        [-24.2, 25.62],
+    ],
+    width: 0.3,
+    rise: 0.4,
+    ramp: 0.6,
+};
+
 export const WATERFRONT_WAYS: readonly RaisedWay[] = [
     PIER_BRIDGE,
     BOARDWALK,
@@ -186,6 +238,10 @@ export const WATERFRONT_WAYS: readonly RaisedWay[] = [
     RIVER_EXIT,
     SCENIC_ROUTE,
     ...ROPE_BRIDGES,
+    SINGLES_BRIDGE,
+    COVERED_BRIDGE,
+    QUAY_WALK,
+    LOG_DECK,
 ];
 
 // Where these lands lie.
@@ -205,6 +261,10 @@ const WALKED = [
     VIEWPOINT,
     RIVER_EXIT,
     ...ROPE_BRIDGES,
+    SINGLES_BRIDGE,
+    COVERED_BRIDGE,
+    QUAY_WALK,
+    LOG_DECK,
 ];
 export const WATERFRONT_WALKS = WALKED.map(({ line, width }) => ({
     line,

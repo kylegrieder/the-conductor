@@ -223,7 +223,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
 };
 
 const STONE: Palette = ['#a08e78', '#94836e', '#ab9a82'];
-const { cars, tomorrow } = KITS;
+const { tomorrow } = KITS;
 
 // Buildings people know on sight, which their land's own mix of colours would get wrong.
 const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
@@ -257,21 +257,6 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         roofs: ['#e9eef2'],
         largest: Infinity,
     },
-    flos: {
-        ...tomorrow,
-        pattern: WALL.ribbon,
-        walls: ['#f6f7f4'],
-        roofs: ['#58c4bd'],
-        trim: '#f06a9b',
-    },
-    ramones: {
-        ...cars,
-        walls: ['#e9d3ae', '#7e5aa8', '#5fa86d'],
-        trim: '#5fa86d',
-        pattern: WALL.deco,
-    },
-    luigis: { ...cars, walls: ['#f5e6c0', '#e9c66b'], roofs: ['#3f8a4e'], trim: '#c9362b' },
-    curios: { ...cars, walls: ['#b5503a'], pattern: WALL.planks },
     mission: { ...KITS.vineyard, pitch: 1 },
     tent: { ...KITS.plain, roofs: ['#f4f4f2'], trim: '#e4e6e8' },
     // The plain roofs behind the shopfronts and village houses that are drawn one by one.

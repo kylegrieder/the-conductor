@@ -4,14 +4,22 @@ import { gzipSync } from 'node:zlib';
 import { ShapeUtils } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import type { ResortMap } from '../page/map/types';
+import { packMap, unpackMap } from '../page/map/packed-map';
 import { contains, ring, ringArea, ringCentre } from '../page/scene/outline';
 import { RIDES } from '../shared/rides';
+import { RESORT } from './map-fixture';
 
 const file = readFileSync('page/map/resort.json');
-const { rides, buildings, plazas } = JSON.parse(file.toString()) as ResortMap;
+const { rides, buildings, plazas } = unpackMap(JSON.parse(file.toString()));
 
 describe('the resort map', () => {
+    it('comes back from its packed form unchanged', () => {
+        const outline = [-31.45, 33.35, 0.1, -80, 12.345, 0.3, 12.4, 0.2, 0, 0];
+        const map = { ...RESORT, plazas: [outline], trees: [1.1, 2.2] };
+        expect(unpackMap(JSON.parse(packMap(map)))).toEqual(map);
+        expect(packMap(RESORT)).toBe(file.toString().trim());
+    });
+
     it('places every ride exactly once', () => {
         expect(rides.map(({ id }) => id).toSorted()).toEqual(RIDES.map(({ id }) => id).toSorted());
     });

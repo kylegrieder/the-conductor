@@ -5,7 +5,7 @@ import type { Flat } from '../page/map/types';
 import { createCrowd, inDowntown, islandOutline, islandShare, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, ring, segments } from '../page/scene/outline';
-import { EXTRA_WALKS, raisedFootprints } from '../page/scene/raised-ways';
+import { EXTRA_WALKS, raisedAt, raisedFootprints } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
@@ -56,7 +56,7 @@ describe('walkers', () => {
         const swimming = people.filter(({ from, to }) =>
             Array.from({ length: 41 }, (_, i) => i / 40).some((t) => {
                 const [x, z] = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-                return within(water, x, z) && !within(bridges, x, z);
+                return within(water, x, z) && !within(bridges, x, z) && raisedAt(x, z) === 0;
             }),
         );
         expect(swimming).toEqual([]);

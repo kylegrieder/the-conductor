@@ -16,12 +16,16 @@ import { createRandom } from '../page/scene/random';
 import { toGeometry } from '../page/scene/triangle-list';
 import {
     BOARDWALK,
+    COVERED_BRIDGE,
     LAGOON_WALK,
+    LOG_DECK,
     MOUNTAIN_ROAD,
     PIER_BRIDGE,
+    QUAY_WALK,
     RIVER_EXIT,
     ROPE_BRIDGES,
     SCENIC_ROUTE,
+    SINGLES_BRIDGE,
     STATION_BRIDGE,
     TORII_BRIDGE,
     VIEWPOINT,
@@ -60,6 +64,10 @@ const WAYS: readonly (readonly [string, RaisedWay])[] = [
     ['the first rope bridge', ROPE_BRIDGES[0] ?? BOARDWALK],
     ['the second rope bridge', ROPE_BRIDGES[1] ?? BOARDWALK],
     ['the third rope bridge', ROPE_BRIDGES[2] ?? BOARDWALK],
+    ["the bridge into the Incredicoaster's queue", SINGLES_BRIDGE],
+    ["the covered bridge in the Incredicoaster's queue", COVERED_BRIDGE],
+    ['the walk along the quay', QUAY_WALK],
+    ['the log deck of the Redwood Creek Challenge Trail', LOG_DECK],
 ];
 
 interface Step {
@@ -308,6 +316,7 @@ describe('what guests pass under on the waterfront', () => {
         ['the gateways of the red bridge', [-15.1, 35.14], [-13.1, 36.23]],
         ['the roof over the river bridge', [-16.5, 18.48], [-15.4, 18.7]],
         ["Grizzly River Run's lift", [-14, 24.2], [-14.75, 25.6]],
+        ['the roof over the covered queue bridge', [-14.62, 51.02], [-13.95, 51.19]],
     ] as const)('leaves headroom under %s', (_, from, to) => {
         const steps = walk(from, to);
         expect(steps.some(({ at }) => covers(models, at, 'up', 2))).toBe(true);

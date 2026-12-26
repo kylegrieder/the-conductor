@@ -19,6 +19,7 @@ const LAMP = '#e8b428';
 const CORNER = [
     [-16.87, 43.35, 0.66],
     [-16.5, 43.62, 0.42],
+    [-15.42, 48.3, 0.26],
 ] as const;
 
 function addLamp(put: Put, x: number, y: number, z: number): void {
@@ -134,6 +135,7 @@ function addStationBridge(put: Put): void {
         deck: '#8e9498',
         side: '#5a5e66',
         fence: { colour: '#5a5e66', height: 0.13, bars: 2, gap: 0.2, thick: 0.009 },
+        open: [[-13.6, 51.5, 0.24]],
     });
     for (const [x, z] of pairsAcross(STATION_BRIDGE, [0.24, 0.76], -0.02)) {
         put(new BoxGeometry(0.03, 0.31, 0.03), '#5a5e66', [x, 0.155, z]);
@@ -213,7 +215,16 @@ export function addPierDecks(pieces: Pieces): void {
     addWheelPlatform(pieces);
 }
 
+// The piles of the boardwalk stand just outside its rail, where a long queue may pass.
+const boardwalkPiles = (): readonly Flat[] =>
+    [1, -1]
+        .flatMap((side) =>
+            spaced(mitred(deckLine(BOARDWALK), side * (BOARDWALK.width / 2 + 0.022)), 0.34),
+        )
+        .map(([x, , z]) => circle(x, z, 0.04));
+
 export const pierDeckFootprints = (): readonly Flat[] => [
+    ...boardwalkPiles(),
     ...LANTERNS.map(([x, z]) => circle(x, z, 0.31)),
     placed(WHEEL_PLATFORM, [
         [-0.76, -0.22],

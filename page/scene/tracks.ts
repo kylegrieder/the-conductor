@@ -34,6 +34,7 @@ import {
 } from './pier-coaster';
 import { createPieces } from './pieces';
 import { curveOf, railroadCurve, type Profile } from './railroad-line';
+import { roadCarBoxes } from './road-cars';
 
 interface Posts {
     readonly gap: number;
@@ -201,6 +202,8 @@ interface Car {
     readonly colour: Color;
     readonly lift: number;
     readonly loops: boolean;
+    // To the right, up and ahead of the curve, for a box that stays level from side to side.
+    readonly seat?: Vector3;
 }
 
 function carsOf({ curve, train }: Pick<Track, 'curve' | 'train'>): Car[] {
@@ -218,6 +221,31 @@ function carsOf({ curve, train }: Pick<Track, 'curve' | 'train'>): Car[] {
     }));
 }
 
+const roadCars = (): Car[] =>
+    roadCarBoxes().map(({ road, speed, offset, seat, size, colour }) => ({
+        curve: road.curve,
+        speed,
+        offset,
+        size: new Vector3(...size),
+        colour: new Color(colour),
+        lift: 0,
+        loops: false,
+        seat: new Vector3(...seat),
+    }));
+
+const UP = new Vector3(0, 1, 0);
+const [right, above, basis] = [new Vector3(), new Vector3(), new Matrix4()];
+
+// Turns a box along the road without rolling it, and sets it in its place on the car.
+function sitOnRoad(at: Vector3, ahead: Vector3, seat: Vector3, rotation: Quaternion): void {
+    right.crossVectors(UP, ahead).normalize();
+    above.crossVectors(ahead, right);
+    rotation.setFromRotationMatrix(basis.makeBasis(right, above, ahead));
+    at.addScaledVector(right, -seat.x)
+        .addScaledVector(above, seat.y)
+        .addScaledVector(ahead, seat.z);
+}
+
 function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     const material = litMaterial(uniforms, { surface: 'plain' });
     const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), material, cars.length);
@@ -227,13 +255,14 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     const [at, ahead] = [new Vector3(), new Vector3()];
     const [rotation, matrix] = [new Quaternion(), new Matrix4()];
     const move = (seconds: number) => {
-        cars.forEach(({ curve, speed, offset, size, lift, loops }, i) => {
+        cars.forEach(({ curve, speed, offset, size, lift, loops, seat }, i) => {
             const along = (((seconds * speed - offset) % 1) + 1) % 1;
             curve.getPointAt(along, at);
             curve.getTangentAt(along, ahead);
             if (loops) at.addScaledVector(upright(at, ahead), lift);
             else at.y += lift;
-            rotation.setFromUnitVectors(FORWARD, ahead);
+            if (seat) sitOnRoad(at, ahead, seat, rotation);
+            else rotation.setFromUnitVectors(FORWARD, ahead);
             mesh.setMatrixAt(i, matrix.compose(at, rotation, size));
         });
         mesh.instanceMatrix.needsUpdate = true;
@@ -261,7 +290,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         tracks.flatMap(supports),
     );
     const mine = { curve: thunderCurve(), train: MINE_TRAIN };
-    const trains = createTrains([...tracks, mine].flatMap(carsOf), uniforms);
+    const trains = createTrains([...[...tracks, mine].flatMap(carsOf), ...roadCars()], uniforms);
     const monorail = createMonorail(map, uniforms);
     return {
         object: new Group().add(rails.build(uniforms), posts, trains.mesh, monorail.object),

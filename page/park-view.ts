@@ -1,6 +1,7 @@
 import { showControls } from './controls';
 import { startGreeting } from './greeting';
 import { showHood } from './hood-panel';
+import { unpackMap } from './map/packed-map';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
@@ -63,7 +64,7 @@ function fallBack(): void {
 async function loadMap(): Promise<ResortMap> {
     const response = await fetch(mapUrl, { signal: AbortSignal.timeout(MAP_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`The map answered ${response.status}`);
-    return (await response.json()) as ResortMap;
+    return unpackMap(await response.json());
 }
 
 function openParkOver(store: Store<AppState>): Promise<void> {

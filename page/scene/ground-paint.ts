@@ -4,6 +4,8 @@ import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { PAINTED } from './materials';
 import { extent, points } from './outline';
 import { between, type Random } from './random';
+import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
+import { BEACH_SHORE } from './waterside';
 import { landColour, type Zone, type Zones } from './zones';
 
 type Brush = CanvasRenderingContext2D;
@@ -36,6 +38,16 @@ const GREENS: Readonly<Record<GreenKind, readonly string[]>> = {
     scrub: ['#7a8450', '#6e7d47'],
     sand: ['#dcc898'],
 };
+
+// The sand and red earth between the racers' roads.
+const ORNAMENT_VALLEY: Flat = [
+    -8.2, 43, -6.2, 42.75, -5.2, 42.75, -3.5, 42.45, -1.2, 42.75, -0.6, 43, 0.9, 43.05, 1.7, 43.6,
+    5, 43.8, 5.5, 43.2, 7, 42.3, 9.6, 42.3, 11.2, 44, 11.1, 46.8, 5.6, 53.8, 2, 51, -8, 51.2,
+];
+// The little beach beside Golden Zephyr.
+const BEACH: Flat = BEACH_SHORE.flat();
+const DESERT = ['#b99a6c', '#c09f74'] as const;
+const ASPHALT = '#44464a';
 
 // Autopia's roads are not mapped, only the planted islands between them.
 const AUTOPIA: Flat = [
@@ -113,22 +125,38 @@ function paintSpeckles(brush: Brush, count: number, random: Random): void {
     }
 }
 
+function paintRoute66(brush: Brush): void {
+    stroke(brush, ROUTE_66.flat(), ROUTE_WIDTH + 0.14, '#b8aa98');
+    stroke(brush, ARCH_ROAD.flat(), 0.62, '#55565a');
+    stroke(brush, ROUTE_66.flat(), ROUTE_WIDTH, ASPHALT);
+    brush.save();
+    brush.lineCap = 'butt';
+    brush.setLineDash([0.22, 0.42]);
+    stroke(brush, ROUTE_66.flat(), 0.035, '#d9d6c8');
+    brush.restore();
+}
+
 export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
     const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
     const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
         fill(brush, AUTOPIA, '#a3a39d');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
         map.parking.forEach((outline) => paintParking(brush, outline));
+        fill(brush, ORNAMENT_VALLEY, '#c69a72');
         map.paths.forEach((path) => stroke(brush, path, 0.62, paving(path)));
         for (const plaza of map.plazas) {
             fill(brush, plaza, paving(plaza));
             stroke(brush, plaza, 0.12, paving(plaza));
         }
+        paintRoute66(brush);
         map.green.forEach(({ kind, outline }, i) => {
-            const shades = GREENS[kind];
+            const dry =
+                kind === 'scrub' && zones.zoneAt(outline[0] ?? 0, outline[1] ?? 0) === 'cars';
+            const shades = dry ? DESERT : GREENS[kind];
             fill(brush, outline, shades[i % shades.length] ?? '#5f8a3a');
             if (kind === 'grass') stroke(brush, outline, 0.05, '#d6cdbd');
         });
+        fill(brush, BEACH, '#cdb894');
         paintSpeckles(brush, small ? 9_000 : 34_000, random);
     });
     texture.colorSpace = SRGBColorSpace;

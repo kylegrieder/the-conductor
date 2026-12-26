@@ -1,5 +1,6 @@
 import type { Flat, ResortMap } from '../map/types';
 import { adventurelandFootprints } from './adventureland';
+import { carsFootprints, carsRoofs } from './cars-land';
 import { mansionFootprint } from './haunted-mansion';
 import { newOrleansFootprints } from './new-orleans';
 import { northFootprints, northRoofs } from './north-lands';
@@ -16,6 +17,7 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...riverRocks(map),
         ...northFootprints(map),
         ...waterfrontFootprints(map),
+        ...carsFootprints(map),
         ...map.props.filter(({ kind }) => kind === 'mansion').map(mansionFootprint),
     ];
 }
@@ -27,4 +29,5 @@ export const coveredGround = (map: ResortMap): readonly Flat[] => [
     ...riverRoofs(),
     ...northRoofs(map),
     ...waterfrontRoofs(),
+    ...carsRoofs(),
 ];

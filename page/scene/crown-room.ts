@@ -1,4 +1,6 @@
 import type { ResortMap } from '../map/types';
+import { CARS_LAND } from './cars-ground';
+import { carsFootprints, carsRoofs } from './cars-land';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
 import { northFootprints, northRoofs } from './north-lands';
 import { contains, edgeDistance, extent, points } from './outline';
@@ -30,6 +32,9 @@ interface Land {
 const within = ({ west, east, north, south }: Land, x: number, z: number) =>
     x > west && x < east && z > north && z < south;
 
+// Palms are checked here as well as trees.
+const onModelled = (x: number, z: number) => within(WATERFRONT, x, z) || within(CARS_LAND, x, z);
+
 function solidsOf(map: ResortMap) {
     const decks = raisedFootprints().filter(([x = 0, z = 0]) => within(WATERFRONT, x, z));
     return [
@@ -37,6 +42,8 @@ function solidsOf(map: ResortMap) {
         ...northRoofs(map),
         ...waterfrontFootprints(map),
         ...waterfrontRoofs(),
+        ...carsFootprints(map),
+        ...carsRoofs(),
         ...decks,
     ].map((outline) => {
         const corners = points(outline);
@@ -96,10 +103,10 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     return (plant) => {
         const { x, z, size, kind } = plant;
         if (kind === 'palm') {
-            return !within(WATERFRONT, x, z) || palmFits(plant, solids, trains) ? plant : null;
+            return !onModelled(x, z) || palmFits(plant, solids, trains) ? plant : null;
         }
         const spread = SPREAD[kind];
-        if (!spread || ![NORTH, WATERFRONT].some((land) => within(land, x, z))) return plant;
+        if (!spread || (!within(NORTH, x, z) && !onModelled(x, z))) return plant;
         const reach = spread * size;
         const toModels = solids
             .filter(nearTo(x, z, reach + EAVES))

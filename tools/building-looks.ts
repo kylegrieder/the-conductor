@@ -26,16 +26,13 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [631985983, 'cottage'],
     // The old Mineral Hall, on the corner of Rancho del Zocalo
     [251114444, 'mission'],
-    // Flo's V8 Café
-    [337560481, 'flos'],
-    // Ramone's House of Body Art
-    [428705532, 'ramones'],
-    // Luigi's
-    [113656587, 'luigis'],
+    // The halls behind Route 66 and their yard
+    [181562419, 'backstage'],
+    [159130757, 'backstage'],
+    [159130758, 'backstage'],
+    [169202600, 'backstage'],
     // Space Mountain and the Magic Eye Theater
     [372931495, 'spaceport'],
-    // Radiator Springs Curios
-    [112392312, 'curios'],
     // The ride buildings of the Haunted Mansion, Pirates of the Caribbean and Indiana Jones
     [178254960, 'backstage'],
     [824031784, 'backstage'],
@@ -234,6 +231,20 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     107526336, 154271978, 3694216, 333377091, 111949555,
     // The lookouts and camp circles of the Redwood Creek Challenge Trail
     107526269, 107526282, 120110008, 120110011, 414351135, 107920634, 107920636,
+    // The Cadillac Range, Radiator Cap and the rocks between the racers' roads
+    359510920, 753161663, 193659656, 193659657, 336453735, 336942663, 359512257, 359842133,
+    359842217, 359842297, 360429512, 390183180, 390183181, 390292786, 390293360, 425620005,
+    425620008, 739674534,
+    // The queue of Radiator Springs Racers, its water tower and the knobs over the middle lane
+    359510915, 170189359, 170564787, 170564788, 170564789, 359842085,
+    // Flo's V8 Café, Ramone's, Radiator Springs Curios, Luigi's and the awning of the Cozy Cones
+    337560481, 336245089, 336245091, 336449632, 336942164, 337560245, 337561731, 323939859,
+    323944059, 323944060, 428705532, 113656586, 428705531, 336617702, 112392312, 173904076,
+    113656587, 174883118, 755357932, 120588747,
+    // The two sheds between the turntables of Mater's Jingle Jamboree
+    336617704, 336617706,
+    // The rocks at the tip of the beach beside Golden Zephyr
+    339519639,
 ]);
 
 // Outlines cut back to what is drawn as a plain block, as x, z, x, z.
@@ -395,6 +406,17 @@ export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
             ],
         ],
     ],
+    // The show building of Radiator Springs Racers, behind the range and the two mouths of the road
+    [
+        753161662,
+        [
+            [
+                -7, 54, -4.6, 54, -4.6, 54.1, -5.5, 54.1, -5.5, 54.7, -6, 54.7, -6, 57.3, 1.9, 57.2,
+                1.9, 56.5, 3.1, 56.5, 4.6, 54.5, 3.2, 53.4, 1.8, 52.2, 1.8, 51.3, -2.9, 51.3, -2.9,
+                51.6, -7, 51.6,
+            ],
+        ],
+    ],
     // New Orleans Square's four blocks, set back behind their house fronts
     [
         11281957,
@@ -420,6 +442,8 @@ export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
 // Bridges with a height of their own, drawn with their lands.
 export const RAISED_BRIDGES: ReadonlySet<number> = new Set([
     798262057, 794585390,
+    // The racers' road over their queue and over itself
+    730869353, 730869354, 730869355,
     // The Hungry Bear's zig-zag, and the catwalk under Big Thunder's track
     797752624, 799275775,
     // Tom Sawyer Island's suspension bridge, treehouse walk and Castle Rock stair
@@ -461,8 +485,6 @@ export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([
     133728383, 133728398, 133728390, 133729049,
     // Walks beside the middle of Pixar Pier's curved boardwalk, which one broad deck replaces
     174420557, 387948538, 591497224, 1476272892, 1476272893, 1476272894, 1452655387,
-    // The covered twin of a bridge in the Incredicoaster's queue
-    240754354,
 ]);
 
 // Bridges for cars at the edge of the resort, which are drawn as streets.
@@ -473,11 +495,6 @@ export const ROAD_BRIDGES: ReadonlySet<number> = new Set([
 // Hills and rockwork that are mapped as buildings. Heights are in map units.
 export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly height: number }> =
     new Map([
-        // The Cadillac Range around Radiator Springs Racers
-        [359510920, { kind: 'range', height: 2.8 }],
-        [753161663, { kind: 'range', height: 2.8 }],
-        // Radiator Cap
-        [193659656, { kind: 'cap', height: 1.7 }],
         // The hill under the salt dome of Tiana's Bayou Adventure
         [178238511, { kind: 'bayou', height: 1.05 }],
         // The rock field of Big Thunder Mountain
