@@ -22,7 +22,7 @@ const front = (name: string, change: Partial<Front> = {}): Front => ({
 });
 
 // The seaside fronts of Toy Story Midway Mania! and the games beside it, seen from the pier.
-const ROWS: readonly Row[] = [
+export const ROWS: readonly Row[] = [
     {
         from: [-31.55, 47.18],
         to: [-29.08, 48.56],
@@ -170,6 +170,8 @@ const square = (x: number, z: number, wide: number, deep: number, turn = 0): Fla
 
 export const midwayFootprints = (): readonly Flat[] => [
     ...ROWS.map(rowFootprint),
+    // The awnings and steps in front of them
+    ...ROWS.map((row) => rowFootprint({ ...row, side: 'left', depth: 0.08 })),
     circle(CAROUSEL.x, CAROUSEL.z, CAROUSEL.radius + 0.06),
     circle(WHIRLWIND.x, WHIRLWIND.z, WHIRLWIND.radius + 0.07),
     square(POULTRY.x, POULTRY.z, 0.62, 0.6),

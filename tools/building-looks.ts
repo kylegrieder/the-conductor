@@ -211,14 +211,13 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     // The fountain kiosks in Paradise Bay, and its square viewing platforms
     107897079, 107897088, 107897105, 107897107, 107897109, 107897121, 304759996, 304759997,
     304760000, 304760057, 304760058, 362895637, 362895638,
-    // Jessie's Critter Carousel, Inside Out, Poultry Palace, the wheel's station, a turret and
-    // the roofs of the Incredicoaster's station
     // Two sheds that the Incredicoaster's track runs through
     336943395, 583079124,
-    // The banks where Mountain Road crosses Grizzly River Run, drawn in grizzly-river.ts
-    121865045, 183946306, 332481161, 332534369, 332534371, 120639750, 122098718, 107918245,
-    99409018, 150725489, 121870860, 339628293, 174425337, 122630262, 194882113, 194882116,
-    580260275, 597967676,
+    // The banks beside Mountain Road, Jessie's Critter Carousel and a canopy inside it, Inside Out,
+    // Poultry Palace, the wheel's station and the roofs of the Incredicoaster's station
+    122098726, 121865045, 183946306, 332481161, 332534369, 332534371, 120639750, 122098718,
+    107918245, 99409018, 150725489, 121870860, 339628293, 174425337, 122630262, 194882113,
+    194882116, 580260275, 597967676,
     // The Little Mermaid's front, its rotunda, and the rides of Paradise Gardens
     337747257, 337422997, 337425009, 337426360, 337438794, 337663892, 49824831, 130351586,
     342771467, 109197839, 109197841, 108865231,
@@ -241,6 +240,40 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
 export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
     // The workshop inside the loop of Chip 'n' Dale's coaster, clear of its track
     [112306054, [[-3.3, -65.6, -3.3, -65.78, -2.45, -65.78, -2.6, -65.3]]],
+    // Toy Story Midway Mania! and the arcade beside it, set back behind their seaside fronts
+    [
+        113878103,
+        [
+            [
+                -25.69, 49.46, -23.12, 49.96, -23, 49.7, -22.4, 50, -22.2, 50.7, -21.8, 50.9, -22.5,
+                52, -22.4, 52.6, -21.7, 53, -22, 53.6, -22.8, 53.8, -23.8, 53.3, -24.2, 52, -24,
+                51.6, -25.5, 50.8, -26, 51.7, -28.4, 50.4, -28.4, 50.2, -29.3, 49.8, -29.7, 49.1,
+                -29.4, 48.7, -29.14, 48.83, -27.29, 49.88, -26.7, 50, -26.5, 49.8, -26, 50.1,
+            ],
+        ],
+    ],
+    [
+        122098731,
+        [
+            [
+                -25.6, 49.5, -25.6, 49.7, -25.2, 49.9, -25, 49.7, -24.9, 49.66, -23.7, 50.2, -23.4,
+                50.9, -23.6, 51.2, -24, 51, -23.9, 50.9, -24.2, 50.8, -24.3, 51.1, -23.3, 51.6,
+                -23.1, 51.1, -22.7, 51.1, -22.4, 50.6, -22.5, 50.1, -23, 49.8, -23.1, 49.98, -24.9,
+                49.64,
+            ],
+        ],
+    ],
+    [
+        118424339,
+        [
+            [
+                -29.3, 48.8, -29.7, 49.1, -30.2, 49, -30.4, 48.7, -31.8, 48.2, -32.1, 48.4, -33.1,
+                47.9, -33.5, 47.5, -34.3, 46.3, -34.2, 46.3, -34.4, 45.9, -34.4, 45.4, -34.2, 45.2,
+                -33.3, 45, -33.3, 45.1, -33.1, 45.1, -32.6, 45.8, -32.5, 46.2, -32.6, 46.4, -32.5,
+                46.5, -32.3, 46.3, -31.6, 47, -31.75, 47.42,
+            ],
+        ],
+    ],
     // The shed beside the coaster, clear of its station
     [
         107280567,

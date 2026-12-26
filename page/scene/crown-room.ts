@@ -7,17 +7,19 @@ import { pierCoasters } from './pier-coaster';
 import { railroadCurve } from './railroad-line';
 import { raisedFootprints } from './raised-ways';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
+import { WATERFRONT } from './waterfront-ways';
 
 // How far a crown spreads for a tree of size one, by its shape.
 const SPREAD: Readonly<Partial<Record<Plant['kind'], number>>> = { round: 0.62, conifer: 0.32 };
 const NORTH = { west: -43, east: 18, north: -90, south: -50.5 } as const;
-const WATERFRONT = { west: -39, east: -4.5, north: 5.5, south: 58 } as const;
 const [TRAIN, CAR] = [0.17, 0.08];
 // Trains above this height pass over the trees.
 const TREETOPS = 1.7;
 // Roofs and rocks spread a little beyond their footprints.
 const EAVES = 0.15;
 const SMALLEST = 0.3;
+// Palms keep their size, so one whose fronds would meet something does not grow.
+const PALM = { spread: 0.44, trunk: 0.04, low: 0.75, high: 2 } as const;
 
 interface Land {
     readonly west: number;
@@ -42,7 +44,13 @@ function solidsOf(map: ResortMap) {
     });
 }
 
-function trainsOf(map: ResortMap) {
+interface Train {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly half: number;
+}
+function trainsOf(map: ResortMap): readonly Train[] {
     const { pier, sky } = pierCoasters(map);
     return [
         { curve: railroadCurve(map.railroad), half: TRAIN, land: NORTH },
@@ -54,29 +62,51 @@ function trainsOf(map: ResortMap) {
     ].flatMap(({ curve, half, land }) =>
         curve
             .getSpacedPoints(Math.ceil(curve.getLength() / 0.1))
-            .filter(({ x, y, z }) => y < TREETOPS && within(land, x, z))
-            .map(({ x, z }) => ({ x, z, half })),
+            .filter(({ x, y, z }) => y < PALM.high && within(land, x, z))
+            .map(({ x, y, z }) => ({ x, y, z, half })),
+    );
+}
+
+type Solid = ReturnType<typeof solidsOf>[number];
+const nearTo =
+    (x: number, z: number, reach: number) =>
+    ({ box: { x0, x1, z0, z1 } }: Solid) =>
+        x > x0 - reach && x < x1 + reach && z > z0 - reach && z < z1 + reach;
+
+const aside = (at: Train, x: number, z: number) => Math.hypot(at.x - x, at.z - z) - at.half;
+
+function palmFits(
+    { x, z, size }: Plant,
+    solids: readonly Solid[],
+    trains: readonly Train[],
+): boolean {
+    const spread = PALM.spread * size;
+    return (
+        !trains.some((at) => aside(at, x, z) < (at.y > PALM.low ? spread : PALM.trunk)) &&
+        !solids
+            .filter(nearTo(x, z, spread))
+            .some(({ corners }) => edgeDistance(corners, x, z) < spread)
     );
 }
 
 // Shrinks the trees of some lands until their crowns clear the trains and the models.
 export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     const [solids, trains] = [solidsOf(map), trainsOf(map)];
+    const low = trains.filter(({ y }) => y < TREETOPS);
     return (plant) => {
-        const { x, z, size } = plant;
-        const spread = SPREAD[plant.kind];
+        const { x, z, size, kind } = plant;
+        if (kind === 'palm') {
+            return !within(WATERFRONT, x, z) || palmFits(plant, solids, trains) ? plant : null;
+        }
+        const spread = SPREAD[kind];
         if (!spread || ![NORTH, WATERFRONT].some((land) => within(land, x, z))) return plant;
         const reach = spread * size;
-        const near = reach + EAVES;
         const toModels = solids
-            .filter(
-                ({ box: { x0, x1, z0, z1 } }) =>
-                    x > x0 - near && x < x1 + near && z > z0 - near && z < z1 + near,
-            )
+            .filter(nearTo(x, z, reach + EAVES))
             .map(({ corners }) =>
                 contains(corners, x, z) ? 0 : edgeDistance(corners, x, z) - EAVES,
             );
-        const toTrains = trains.map((at) => Math.hypot(at.x - x, at.z - z) - at.half);
+        const toTrains = low.map((at) => aside(at, x, z));
         const room = [...toModels, ...toTrains].reduce((a, b) => Math.min(a, b), reach);
         if (room >= reach) return plant;
         return room / spread < SMALLEST ? null : { ...plant, size: room / spread };

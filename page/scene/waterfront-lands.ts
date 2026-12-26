@@ -5,7 +5,7 @@ import { addAirfield, airfieldFootprints } from './airfield';
 import { addGrizzlyRiver, riverRideFootprints, riverRideRoofs } from './grizzly-river';
 import { addIncredicoaster, coasterFootprints } from './incredicoaster';
 import type { Uniforms } from './materials';
-import { addParadiseGardens, gardensFootprints } from './paradise-gardens';
+import { addParadiseGardens, gardensFootprints, gardensRoofs } from './paradise-gardens';
 import { addPierDecks, pierDeckFootprints } from './pier-decks';
 import { addPierGateway, gatewayFootprints, gatewayRoofs } from './pier-gateway';
 import { addPierMidway, midwayFootprints } from './pier-midway';
@@ -44,6 +44,7 @@ export const waterfrontFootprints = (map: ResortMap): readonly Flat[] => [
 // Roofs and bridges that guests walk under but nothing grows through.
 export const waterfrontRoofs = (): readonly Flat[] => [
     ...gatewayRoofs(),
+    ...gardensRoofs(),
     ...riverRideRoofs(),
     ...redwoodRoofs(),
 ];

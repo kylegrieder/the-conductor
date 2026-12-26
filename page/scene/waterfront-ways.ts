@@ -188,6 +188,11 @@ export const WATERFRONT_WAYS: readonly RaisedWay[] = [
     ...ROPE_BRIDGES,
 ];
 
+// Where these lands lie.
+export const WATERFRONT = { west: -39, east: -4.5, north: 5.5, south: 58 } as const;
+export const onWaterfront = (x: number, z: number): boolean =>
+    x > WATERFRONT.west && x < WATERFRONT.east && z > WATERFRONT.north && z < WATERFRONT.south;
+
 const WIDEST_WALK = 0.74;
 
 // Walks that the map draws in pieces or beside their decks, and the boardwalk, which is busy.
@@ -196,6 +201,7 @@ const WALKED = [
     STATION_BRIDGE,
     LAGOON_WALK,
     TORII_BRIDGE,
+    WHARF,
     VIEWPOINT,
     RIVER_EXIT,
     ...ROPE_BRIDGES,

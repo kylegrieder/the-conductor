@@ -35,6 +35,8 @@ export const MOUND = { west: -8.2, east: -4 } as const;
 export const SPAN = { west: 5.92, east: 7.32 } as const;
 // Where the western ramp has climbed as high as the terrace.
 const TERRACE = 1.65;
+// Where that ramp begins to run beside the track.
+const RAMP = 0.85;
 const PARTS = [
     { kind: 'bank', west: -2.9, east: TERRACE },
     { kind: 'terrace', west: TERRACE, east: SPAN.west },
@@ -356,13 +358,15 @@ export function toonRailwayFootprints(map: RailroadMap): readonly Flat[] {
     const bridge = between(line, SPAN.west, SPAN.east);
     const [first, last] = [bridge[0], bridge.at(-1)];
     const piers = [first, last].flatMap((end) => (end ? piersAt(bridge, end) : []));
-    const solid = PARTS.filter(({ kind }) => kind !== 'bridge').map(({ kind, west, east }) =>
-        strip(
-            between(line, west, east),
-            kind === 'bank' ? 0.32 : 0.26,
-            kind === 'bank' ? -0.32 : -0.18,
-        ),
-    );
+    const solid = PARTS.filter(({ kind }) => kind !== 'bridge').flatMap(({ kind, west, east }) => {
+        if (kind !== 'bank') return [strip(between(line, west, east), 0.26, -0.18)];
+        // The platform's ramp is laid over the foot of the western bank.
+        const open = Math.min(east, Math.max(west, RAMP));
+        return [
+            strip(between(line, west, east), 0.32, -0.18),
+            strip(between(line, west, open === west ? east : open), 0.32, -0.32),
+        ];
+    });
     const { x, z } = DEPOT;
     return [
         ...solid,

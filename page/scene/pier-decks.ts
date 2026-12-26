@@ -1,7 +1,7 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
-import { circle } from './outline';
+import { circle, placed } from './outline';
 import { type Pieces, type Put } from './pieces';
 import { addDeck, addPiles, addStrip, deckLine, evenly, pairsAcross } from './raised-deck';
 import { prism, slopes } from './shapes';
@@ -175,12 +175,21 @@ function addLantern(pieces: Pieces, [x, z]: (typeof LANTERNS)[number]): void {
 }
 
 // The platform where guests board the wheel, under yellow sails.
+const WHEEL_PLATFORM = { x: -29.35, z: 44.05, turn: -0.7 } as const;
+const SAIL_POSTS = [
+    [-0.62, 0.42],
+    [0.62, 0.42],
+    [-0.62, 0.78],
+    [0.62, 0.78],
+] as const;
+
 function addWheelPlatform(pieces: Pieces): void {
-    const put = pieces.group(-29.35, 44.05, 1, { turn: -0.7 });
+    const { x: middle, z, turn } = WHEEL_PLATFORM;
+    const put = pieces.group(middle, z, 1, { turn });
     put(new BoxGeometry(1.5, 0.05, 0.42), '#c4beb2', [0, 0.06, 0]);
-    for (const x of [-0.62, 0.62]) {
-        put(new BoxGeometry(0.02, 0.42, 0.02), '#f2efe6', [x, 0.26, 0.42]);
-        put(new BoxGeometry(0.02, 0.36, 0.02), '#f2efe6', [x, 0.23, 0.78]);
+    for (const [x, out] of SAIL_POSTS) {
+        const tall = out < 0.6 ? 0.42 : 0.36;
+        put(new BoxGeometry(0.02, tall, 0.02), '#f2efe6', [x, 0.05 + tall / 2, out]);
     }
     const tilted = (sail: { rotation: { x: number } }) => {
         sail.rotation.x = 0.16;
@@ -206,6 +215,16 @@ export function addPierDecks(pieces: Pieces): void {
 
 export const pierDeckFootprints = (): readonly Flat[] => [
     ...LANTERNS.map(([x, z]) => circle(x, z, 0.31)),
+    placed(WHEEL_PLATFORM, [
+        [-0.76, -0.22],
+        [0.76, -0.22],
+        [0.76, 0.22],
+        [-0.76, 0.22],
+    ]),
+    ...SAIL_POSTS.map(([x, out]) => {
+        const [px = 0, pz = 0] = placed(WHEEL_PLATFORM, [[x, out]]);
+        return circle(px, pz, 0.04);
+    }),
     ...spaced(WEST_BRIDGE, 0.8).map(([x, , z]) => circle(x, z, 0.14)),
     ...pairsAcross(STATION_BRIDGE, [0.24, 0.76], -0.02).map(([x, z]) => circle(x, z, 0.03)),
 ];

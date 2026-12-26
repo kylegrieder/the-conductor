@@ -26,16 +26,25 @@ function insideLandmark(map: ResortMap, { x, y }: Vector2): boolean {
     );
 }
 
-function addPosts(list: TriangleList, corners: Ring, height: number, colour: Color): void {
+export const POST = 0.025;
+
+// Where the posts of a canopy stand.
+export function postSpots(corners: Ring): readonly Vector2[] {
     const pieces = triangles(corners);
     const every = Math.ceil(corners.length / 8);
-    for (const corner of corners.filter((_, i) => i % every === 0)) {
-        const piece = pieces.find((triangle) => triangle.includes(corner));
-        if (!piece) continue;
-        // The middle of a triangle is always under the roof, even where the outline bends inwards.
-        const { x, y } = corner.clone().lerp(ringCentre(piece), 0.15);
+    return corners
+        .filter((_, i) => i % every === 0)
+        .flatMap((corner) => {
+            const piece = pieces.find((triangle) => triangle.includes(corner));
+            // The middle of a triangle is always under the roof, even where the outline bends inwards.
+            return piece ? [corner.clone().lerp(ringCentre(piece), 0.15)] : [];
+        });
+}
+
+function addPosts(list: TriangleList, corners: Ring, height: number, colour: Color): void {
+    for (const { x, y } of postSpots(corners)) {
         const post = ring(
-            [-1, -1, 1, -1, 1, 1, -1, 1].map((side, i) => (i % 2 ? y : x) + side * 0.025),
+            [-1, -1, 1, -1, 1, 1, -1, 1].map((side, i) => (i % 2 ? y : x) + side * POST),
         );
         addWalls(list, post, { height, colour, seed: 0, pattern: WALL.bare });
     }

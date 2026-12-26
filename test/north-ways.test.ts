@@ -12,7 +12,7 @@ import { blackSpireRockFootprints, FALCON_CLIFF } from '../page/scene/black-spir
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { RING } from '../page/scene/columns';
-import { walkers } from '../page/scene/crowd';
+import { clearWalks, walkers } from '../page/scene/crowd';
 import { GALLERY } from '../page/scene/falcon-berth';
 import { dockFootprints } from '../page/scene/docking-bay';
 import { footings } from '../page/scene/footings';
@@ -170,6 +170,26 @@ describe('the raised walks of Toontown', () => {
 });
 
 describe('guests on the raised walks of Toontown', () => {
+    it.each([
+        ["the depot's platform", DEPOT_PLATFORM],
+        ["the footbridge in Goofy's yard", YARD_BRIDGE],
+        ['the footbridge by the park', PARK_BRIDGE],
+    ] as const)('may walk side by side all along %s', (_, { line, width }) => {
+        const clear = clearWalks(RESORT);
+        const lanes = line.slice(1).map((to, i) => {
+            const from = line[i] ?? to;
+            const ahead = new Vector3(to[0] - from[0], 0, to[1] - from[1]);
+            const side = new Vector3(ahead.z, 0, -ahead.x).normalize();
+            return Array.from({ length: 21 }, (__, k) => (k / 20 - 0.5) * (width - 0.12)).filter(
+                (out) => {
+                    const [x, z] = [side.x * out, side.z * out];
+                    return clear([from[0] + x, from[1] + z], [to[0] + x, to[1] + z]);
+                },
+            ).length;
+        });
+        expect(Math.min(...lanes)).toBeGreaterThan(14);
+    });
+
     const body = new Vector3(0.03, 0.22, 0.03);
     it.each([
         ["the depot's platform", DEPOT_PLATFORM],

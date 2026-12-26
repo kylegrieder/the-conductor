@@ -5,11 +5,11 @@ import { createBridges } from '../page/scene/bridges';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { walkers } from '../page/scene/crowd';
 import { dryLand } from '../page/scene/dry-land';
-import { LIFT } from '../page/scene/grizzly-river';
-import { TUBES, tubeSpan } from '../page/scene/incredicoaster';
+import { LIFT, ROOF_POSTS } from '../page/scene/grizzly-river';
+import { heldAt, TUBES, tubeSpan } from '../page/scene/incredicoaster';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring, segments } from '../page/scene/outline';
-import { LOOP, pierCoasters, upright } from '../page/scene/pier-coaster';
+import { inLoop, LOOP, pierCoasters, upright } from '../page/scene/pier-coaster';
 import { createProps } from '../page/scene/props';
 import { raisedAt, type RaisedWay } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
@@ -27,6 +27,7 @@ import {
     VIEWPOINT,
     WHARF,
 } from '../page/scene/waterfront-ways';
+import { pairsAcross } from '../page/scene/raised-deck';
 import { createWaterfront } from '../page/scene/waterfront-lands';
 import { RESORT } from './map-fixture';
 import { covers, firstHit, sceneryOf, strikes } from './sweep';
@@ -176,6 +177,8 @@ describe('the walkers on the waterfront', () => {
         ['the curved boardwalk', -14.6, 45.6, 1.9],
         ['the bridge to Pixar Pier', -16.87, 38.5, 1.2],
         ['the bridge to San Fransokyo Square', -14.1, 35.65, 0.9],
+        ["San Fransokyo's wharf", -13.6, 37.75, 1.3],
+        ['the way to the far side of the station', -13.9, 51.55, 0.8],
         ['the planked walk round the bay', -25.4, 37.1, 1.6],
         ['Mountain Road', -14.4, 17, 1.2],
     ] as const)('cross %s at the height of its deck', (_, x, z, radius) => {
@@ -247,13 +250,19 @@ describe('the coasters of Paradise Bay', () => {
         let span = 0;
         let longest = { span: 0, at: '' };
         for (const { at } of raised) {
-            span =
-                at.y < 0.2 || down(at) || Math.hypot(at.x - LOOP.x, at.z - LOOP.z) < 1.3
-                    ? 0
-                    : span + 0.1;
+            span = at.y < 0.2 || down(at) || (curve === pier && inLoop(at)) ? 0 : span + 0.1;
             if (span > longest.span) longest = { span, at: round(at) };
         }
         expect([longest.span < 2.3, longest.at]).toEqual([true, longest.at]);
+    });
+
+    it.each(cars)('stands a frame of its own under %s, beside the loop too', (_, curve) => {
+        const frames = heldAt(RESORT);
+        const far = ride(curve, 0.1)
+            .filter(({ at }) => at.y > 0.2 && !(curve === pier && inLoop(at)))
+            .map(({ at }) => ({ at, gap: Math.min(...frames.map((held) => held.distanceTo(at))) }))
+            .filter(({ gap }) => gap > 1.3);
+        expect(far.map(({ at, gap }) => [round(at), +gap.toFixed(1)])).toEqual([]);
     });
 
     it('turns the train over once, in the loop', () => {
@@ -307,6 +316,21 @@ describe('what guests pass under on the waterfront', () => {
                 .filter(({ at, ahead }) => strikes(scenery, at, ahead, guest))
                 .map(({ at }) => round(at)),
         ).toEqual([]);
+    });
+
+    it('stands every post of the covered bridge under its roof', () => {
+        const posts = pairsAcross(RIVER_EXIT, ROOF_POSTS, 0.03);
+        expect(posts.length).toBe(4);
+        const bare = posts.filter(([x, z]) => !covers(models, new Vector3(x, 0.665, z), 'up', 0.3));
+        expect(bare).toEqual([]);
+    });
+
+    it('dips the foot of the lift of Grizzly River Run into the river', () => {
+        const [foot] = LIFT;
+        if (!foot) throw new Error('No lift');
+        const dry = dryLand({ ...RESORT, bridges: [] });
+        expect(dry(foot[0], foot[2])).toBe(false);
+        expect(foot[1]).toBeLessThan(0.035);
     });
 
     it('holds up the lift of Grizzly River Run', () => {

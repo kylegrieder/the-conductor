@@ -80,7 +80,7 @@ const BANKS = [
     [-14.65, 18.25, 0.2],
 ] as const;
 
-const ROOF_POSTS = [0.36, 0.7] as const;
+export const ROOF_POSTS = [0.2, 0.56] as const;
 
 // A shingled roof over the middle of the bridge out of the ride.
 function addCoveredBridge(put: Put): void {
@@ -94,7 +94,8 @@ function addCoveredBridge(put: Put): void {
 
 // The conveyor that lifts the rafts up to the mountain, on timber bents.
 export const LIFT: Line = [
-    [-18.9, 0.16, 24.53],
+    // Its foot is under the river's water, where the rafts float on to it
+    [-19.5, -0.01, 24.44],
     [-17.26, 0.3, 24.62],
     [-10.35, 1.42, 25.03],
 ];
@@ -220,6 +221,10 @@ function addPaddleWheel(put: Put, rust: string): void {
 }
 
 export const TURNTABLE = { x: -15.2, z: 21.2, radius: 0.5 } as const;
+// Rafts wait all round but on the side where guests come over the bridge.
+const RAFTS = [0.9, 2.4, 5.2].map(
+    (angle) => [Math.sin(angle) * 0.66, 0.02, Math.cos(angle) * 0.66] as const,
+);
 
 function addTurntable(pieces: Pieces): void {
     const put = pieces.group(TURNTABLE.x, TURNTABLE.z);
@@ -229,17 +234,14 @@ function addTurntable(pieces: Pieces): void {
         put(
             new BoxGeometry(0.02, 0.012, radius * 0.9),
             '#5a4230',
-            [Math.sin(angle) * radius * 0.5, 0.058, Math.cos(angle) * radius * 0.5],
+            [Math.sin(angle) * radius * 0.5, 0.052, Math.cos(angle) * radius * 0.5],
             (seam) => {
                 seam.rotation.y = angle;
             },
         );
     });
     put(new CylinderGeometry(0.1, 0.12, 0.12, 8), LOG, [0, 0.1, 0]);
-    for (const angle of [0.9, 2.4, 3.9]) {
-        const at = [Math.sin(angle) * 0.66, 0.02, Math.cos(angle) * 0.66] as const;
-        addRaft(put, at);
-    }
+    for (const at of RAFTS) addRaft(put, at);
 }
 
 // The platform of logs and stones at the head of the Scenic Route.
@@ -278,6 +280,8 @@ export const riverRideFootprints = (map: ResortMap): readonly Flat[] => {
         circle(-12.5, 17.3, 0.45),
         circle(-12.35, 14.72, 0.48),
         circle(HEAD.x, HEAD.z, 0.3),
+        circle(TURNTABLE.x, TURNTABLE.z, 0.13),
+        ...RAFTS.map(([x, , z]) => circle(TURNTABLE.x + x, TURNTABLE.z + z, 0.18)),
         // The end of the viewpoint, past which the map's path runs on
         circle(-14.34, 14.94, 0.17),
         ...BANKS.map(([x, z, size]) => circle(x, z, size)),

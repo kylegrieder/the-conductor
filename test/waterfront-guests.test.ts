@@ -1,4 +1,4 @@
-import { DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { Flat } from '../page/map/types';
@@ -11,9 +11,9 @@ import { landFootprints } from '../page/scene/land-footprints';
 import { coasterFootprints } from '../page/scene/incredicoaster';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, points, segments } from '../page/scene/outline';
-import { pierCoasters } from '../page/scene/pier-coaster';
-import { midwayFootprints } from '../page/scene/pier-midway';
-import { plants } from '../page/scene/plants';
+import { swingsRing } from '../page/scene/paradise-gardens';
+import { pierCoasters, upright } from '../page/scene/pier-coaster';
+import { midwayFootprints, ROWS } from '../page/scene/pier-midway';
 import { createProps } from '../page/scene/props';
 import {
     LONGEST_QUEUE,
@@ -24,10 +24,13 @@ import {
 } from '../page/scene/queue-spots';
 import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
+import { createTracks } from '../page/scene/tracks';
+import { rowFootprint } from '../page/scene/storefronts';
 import { toGeometry } from '../page/scene/triangle-list';
 import { createWaterfront, waterfrontFootprints } from '../page/scene/waterfront-lands';
 import { RESORT } from './map-fixture';
-import { covers, insideAny, sceneryOf, strikes } from './sweep';
+import { plantedOnPage } from './page-planting';
+import { covers, firstHit, insideAny, sceneryOf, strikes } from './sweep';
 
 const uniforms = createUniforms();
 const land = createWaterfront(RESORT, uniforms);
@@ -37,15 +40,19 @@ const mapped = new Mesh(
 );
 const props = createProps(RESORT, uniforms);
 const models = sceneryOf(land, props);
-const scenery = sceneryOf(land, props, mapped, createBridges(RESORT, uniforms));
+const drawn = [land, props, mapped, createBridges(RESORT, uniforms)];
+const solid = sceneryOf(...drawn);
+const scenery = sceneryOf(...drawn, createTracks(RESORT, uniforms).object);
 const round = ({ x, y, z }: Vector3) => [x, y, z].map((n) => +n.toFixed(2)).join();
 const here = (x: number, z: number) => x > -38 && x < -5.2 && z > 5.6 && z < 58;
 
 describe('guests on the waterfront', () => {
-    const people = walkers(RESORT, createRandom(17), 6000).filter(({ from }) => here(...from));
-
-    it('walk through nothing that is drawn, from their feet to their heads', () => {
-        expect(people.length).toBeGreaterThan(500);
+    // The page's own crowd grows from the first of these
+    it.each([13, 1, 2, 3, 4, 17])('walk through nothing that is drawn, in crowd %i', (seed) => {
+        const people = walkers(RESORT, createRandom(seed), 3500).filter(({ from }) =>
+            here(...from),
+        );
+        expect(people.length).toBeGreaterThan(400);
         const body = new Vector3(0.03, 0.2, 0.03);
         const caught = people.flatMap(({ from, to }) => {
             const ahead = new Vector3(to[0] - from[0], 0, to[1] - from[1]);
@@ -55,7 +62,7 @@ describe('guests on the waterfront', () => {
                 const at = new Vector3(from[0], 0, from[1]).addScaledVector(ahead, share);
                 // A deck's edge crosses the path of someone who steps on to it
                 at.y = raisedAt(at.x, at.z) + 0.06 + body.y / 2;
-                return strikes(models, at, ahead, body) ? [round(at)] : [];
+                return strikes(scenery, at, ahead, body) ? [round(at)] : [];
             });
         });
         expect([...new Set(caught)]).toEqual([]);
@@ -102,41 +109,48 @@ describe('guests on the waterfront', () => {
     });
 });
 
-describe('plants on the waterfront', () => {
-    const grown = plants(RESORT, createRandom(5)).filter(({ x, z }) => here(x, z));
-    const crowns = grown
-        .filter(({ kind }) => kind === 'round' || kind === 'conifer')
-        .map(({ kind, x, z, size }) => {
-            const [wide, middle] = kind === 'round' ? [0.55, 0.775] : [0.2, 0.7];
-            return { reach: wide * size, at: new Vector3(x, middle * size, z) };
-        });
+describe.each([
+    ['a large screen', false],
+    ['a phone', true],
+] as const)('plants on the waterfront, on %s', (_, phone) => {
+    const grown = plantedOnPage(RESORT, phone, here);
+    // Shrubs are wider than they are tall, and may lean on what they grow beside
+    const trees = grown.filter(({ scale, name }) => name === 'palm' || scale.y > scale.x);
+    const shapes = trees.map((plant) => {
+        plant.geometry.computeBoundingBox();
+        const box = (plant.geometry.boundingBox ?? new Box3()).clone();
+        const palm = plant.name === 'palm';
+        // Only the fronds of a palm spread, and the middle of any other crown
+        if (palm) box.min.y = 1.05;
+        const size = box.getSize(new Vector3()).multiply(plant.scale);
+        const at = box.getCenter(new Vector3()).multiply(plant.scale).add(plant.position);
+        return { palm, at, size: size.multiplyScalar(palm ? 0.8 : 0.6) };
+    });
 
     it('grow nowhere inside a model', () => {
         const inside = insideAny(landFootprints(RESORT));
         expect(grown.length).toBeGreaterThan(200);
-        expect(grown.filter(({ x, z }) => inside(x, z))).toEqual([]);
+        expect(grown.filter(({ position: { x, z } }) => inside(x, z))).toEqual([]);
     });
 
     it('keep their crowns off the trains', () => {
+        const leaves = sceneryOf(...grown);
         const { pier, sky } = pierCoasters(RESORT);
-        const trains = [pier, sky].flatMap((curve) =>
-            curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.1)),
-        );
-        const brushed = crowns.filter(({ at, reach }) =>
-            trains.some(({ x, y, z }) => {
-                const aside = Math.max(0, Math.hypot(at.x - x, at.z - z) - 0.12);
-                const above = Math.max(0, Math.abs(at.y - y - 0.1) - 0.1);
-                return Math.hypot(aside, above) < reach;
-            }),
-        );
+        const brushed = [pier, sky].flatMap((curve) => {
+            const count = Math.ceil(curve.getLength() / 0.1);
+            return Array.from({ length: count }, (__, i) => {
+                const [at, ahead] = [curve.getPointAt(i / count), curve.getTangentAt(i / count)];
+                return { at: at.addScaledVector(upright(at, ahead), 0.1), ahead };
+            }).filter(({ at, ahead }) => strikes(leaves, at, ahead, new Vector3(0.14, 0.14, 0.28)));
+        });
         expect(brushed.map(({ at }) => round(at))).toEqual([]);
     });
 
     it('keep their crowns out of the models', () => {
-        const inModels = crowns.filter(({ at, reach }) => {
-            const body = new Vector3(1.3, 1.3, 1.3).multiplyScalar(reach);
-            return strikes(models, at, new Vector3(0, 0, 1), body);
-        });
+        expect(shapes.filter(({ palm }) => palm).length).toBeGreaterThan(40);
+        const inModels = shapes.filter(({ at, size }) =>
+            strikes(models, at, new Vector3(0, 0, 1), size),
+        );
         expect(inModels.map(({ at }) => round(at))).toEqual([]);
     });
 });
@@ -149,6 +163,8 @@ describe('the markers of the rides on the waterfront', () => {
         expect(rides.length).toBeGreaterThan(8);
         const wrong = rides.flatMap(({ id, x, z }) => {
             const foot = feet.get(id) ?? 0;
+            // What stands right under the marker holds it up, but nothing else lifts it far
+            const own = firstHit(solid, new Vector3(x, 20, z), new Vector3(0, -1, 0), 20)?.y ?? 0;
             const hidden = Array.from({ length: 32 }, (_, i) => (i / 32) * Math.PI * 2).filter(
                 (angle) =>
                     covers(
@@ -162,8 +178,8 @@ describe('the markers of the rides on the waterfront', () => {
                         5,
                     ),
             );
-            return foot > 3.4 || hidden.length > 8
-                ? [[+x.toFixed(1), +z.toFixed(1), +foot.toFixed(2), hidden.length]]
+            return foot > Math.max(own + 0.1, 1.5) || hidden.length > 8
+                ? [[+x.toFixed(1), +z.toFixed(1), +foot.toFixed(2), +own.toFixed(2), hidden.length]]
                 : [];
         });
         expect(wrong).toEqual([]);
@@ -188,9 +204,9 @@ describe('the models of the waterfront', () => {
                 z0 + ((z1 - z0) * (Math.floor(i / 8) + 0.5)) / 8,
             ]).filter(([x, z]) => contains(points(outline), x, z));
         };
-        // The coaster's frame crosses its show buildings, and shopfronts are set into theirs
+        // The coaster's frame crosses its show buildings, and the swings' rail runs under an awning
         const rooted = new Set(
-            [...coasterFootprints(RESORT), ...midwayFootprints()].map((outline) => outline.join()),
+            [...coasterFootprints(RESORT), ...swingsRing()].map((outline) => outline.join()),
         );
         const alone = waterfrontFootprints(RESORT).filter((outline) => !rooted.has(outline.join()));
         const sunk = alone.flatMap((outline) => {
@@ -201,5 +217,25 @@ describe('the models of the waterfront', () => {
             return share > 0.35 ? [[x0, z0, x1, z1, share].map((n) => +n.toFixed(2))] : [];
         });
         expect(sunk).toEqual([]);
+    });
+
+    it('have no plain building poking through them', () => {
+        const inside = insideAny(
+            ROWS.map((row) => rowFootprint({ ...row, side: 'left', depth: 0.12 })),
+        );
+        const poking = RESORT.buildings.flatMap(({ outline }) =>
+            segments([...outline, ...outline.slice(0, 2)]).flatMap(([a, b]) =>
+                Array.from({ length: 12 }, (_, i) => a.clone().lerp(b, i / 12))
+                    .filter(({ x, y }) => inside(x, y))
+                    .map(({ x, y }) => [+x.toFixed(2), +y.toFixed(2)]),
+            ),
+        );
+        expect(poking).toEqual([]);
+        const swallowed = RESORT.buildings.filter(({ outline }) =>
+            midwayFootprints().some((model) =>
+                points(outline).every(({ x, y }) => contains(points(model), x, y)),
+            ),
+        );
+        expect(swallowed).toEqual([]);
     });
 });

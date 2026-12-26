@@ -16,6 +16,7 @@ import { dryWalks } from './dry-land';
 import type { Uniforms } from './materials';
 import { landFootprints } from './land-footprints';
 import { contains, extent, points, ring, segments, triangles, type Ring } from './outline';
+import { missesWalls } from './plain-walls';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
 import { EXTRA_WALKS, OVAL_WALK, RAISED_AT, bridgeWidth, keepsToEnds } from './raised-ways';
 import { between, pick, type Random } from './random';
@@ -96,7 +97,9 @@ function placeAt(island: Ring, x: number, z: number): Place {
 function busyness(zones: Zones, x: number, z: number): number {
     if (inDowntown(x, z)) return DOWNTOWN_SHARE;
     if (/^(street|buena)$/.test(zones.zoneAt(x, z))) return ENTRANCE_SHARE;
-    const busy = inEsplanade(x, z) || zones.nearest(x, z).distance < NEAR_RIDE;
+    // San Fransokyo Square is all restaurants and shops, with no ride to draw its guests.
+    const square = zones.zoneAt(x, z) === 'fransokyo';
+    const busy = square || inEsplanade(x, z) || zones.nearest(x, z).distance < NEAR_RIDE;
     return busy ? 1 : QUIET;
 }
 
@@ -211,14 +214,20 @@ function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
     };
 }
 
+// Tells whether a straight walk stays dry, on its deck, and out of everything solid.
+export function clearWalks(map: ResortMap): (from: Spot, to: Spot) => boolean {
+    const staysDry = dryWalks(map);
+    const staysOutside = outsideHouses(map);
+    const misses = missesWalls(map);
+    return (from, to) =>
+        staysDry(from, to) && keepsToEnds(from, to) && staysOutside(from, to) && misses(from, to);
+}
+
 export function walkers(map: ResortMap, random: Random, count: number): readonly Walker[] {
     const places = stretches(map);
     let total = 0;
     const ends = places.map(({ weight }) => (total += weight));
-    const staysDry = dryWalks(map);
-    const staysOutside = outsideHouses(map);
-    const sensible = ({ from, to }: Walker) =>
-        staysDry(from, to) && keepsToEnds(from, to) && staysOutside(from, to);
+    const clear = clearWalks(map);
     const walker = (): Walker => {
         const stretch = places[firstAbove(ends, random() * total)] ?? places[0];
         if (!stretch) throw new Error('The map has nowhere to walk');
@@ -227,7 +236,8 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
     };
     return Array.from({ length: count }, () => {
         let next = walker();
-        for (let tries = 0; tries < MOST_TRIES && !sensible(next); tries++) next = walker();
+        for (let tries = 0; tries < MOST_TRIES && !clear(next.from, next.to); tries++)
+            next = walker();
         return next;
     });
 }

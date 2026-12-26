@@ -14,6 +14,7 @@ const [COPPER, GLASS] = ['#b07a4a', '#4f8f98'];
 
 const FRONT = { x: -23.15, z: 33.02 } as const;
 const FRONT_WIDE = 4.9;
+const DOME = { x: -2.9, z: -0.55 } as const;
 
 // Half a drum on its edge, facing south, for arches and barrel roofs.
 const arch = (radius: number, thick: number) =>
@@ -52,8 +53,8 @@ function addMermaid(pieces: Pieces): void {
     // A shell on the keystone
     put(new SphereGeometry(0.13, 8, 5).scale(1.2, 1, 0.5), COPPER, [0, 1.9, 0.14]);
     const dome = new SphereGeometry(0.5, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-    put(new CylinderGeometry(0.5, 0.5, 0.3, 14), TRIM, [-2.9, 1.27, -0.55]);
-    put(dome, BLUE, [-2.9, 1.42, -0.55]);
+    put(new CylinderGeometry(0.5, 0.5, 0.3, 14), TRIM, [DOME.x, 1.27, DOME.z]);
+    put(dome, BLUE, [DOME.x, 1.42, DOME.z]);
 }
 
 export const JELLY_TOWERS = [
@@ -173,22 +174,27 @@ function addLagoonWalk(put: Put): void {
 // Stone posts and a rail round the water's side of the Silly Symphony Swings.
 const SWINGS = { x: -33.95, z: 38.2, radius: 1.42 } as const;
 
-function addSwingsRing(put: Put): void {
-    const at = (i: number) => {
+// Its posts, or places a little inside or outside them.
+const swingsPosts = (out = 0) =>
+    Array.from({ length: 10 }, (_, i) => {
         const angle = -0.55 + (i / 9) * 2.5;
         const { x, z, radius } = SWINGS;
-        return [x + Math.sin(angle) * radius, 0, z + Math.cos(angle) * radius] as const;
-    };
-    for (let i = 0; i <= 9; i++) {
-        const [x, , z] = at(i);
+        const far = radius + out;
+        return [x + Math.sin(angle) * far, 0, z + Math.cos(angle) * far] as const;
+    });
+
+function addSwingsRing(put: Put): void {
+    for (const [x, , z] of swingsPosts()) {
         put(new CylinderGeometry(0.05, 0.06, 0.2, 6), '#cdbfa4', [x, 0.1, z]);
         put(new SphereGeometry(0.05, 6, 4), '#cdbfa4', [x, 0.22, z]);
     }
-    addFence(
-        put,
-        Array.from({ length: 10 }, (_, i) => at(i)),
-        { colour: '#26292a', height: 0.13, bars: 2, gap: 0.5, thick: 0.009 },
-    );
+    addFence(put, swingsPosts(), {
+        colour: '#26292a',
+        height: 0.13,
+        bars: 2,
+        gap: 0.5,
+        thick: 0.009,
+    });
 }
 
 export function addParadiseGardens(pieces: Pieces): void {
@@ -209,13 +215,24 @@ const square = ({ x, z }: { x: number; z: number }, wide: number, deep: number):
         [-wide / 2, deep / 2],
     ]);
 
+export const swingsRing = (): readonly Flat[] => [
+    [...swingsPosts(0.06), ...swingsPosts(-0.06).toReversed()].flatMap(([x, , z]) => [x, z]),
+    ...swingsPosts().map(([x, , z]) => circle(x, z, 0.07)),
+];
+
 export const gardensFootprints = (): readonly Flat[] => [
     // The rotunda, Golden Zephyr and the Silly Symphony Swings, which are props
     circle(-19.1, 31.9, 0.76),
     circle(-30.2, 34.8, 0.84),
     circle(-33.9, 38.2, 0.54),
+    ...swingsRing(),
     square({ x: FRONT.x, z: FRONT.z + 0.04 }, FRONT_WIDE + 0.08, 0.32),
     ...JELLY_TOWERS.map(([x, z]) => circle(x, z, 0.42)),
     square({ x: BARN.x, z: BARN.z + 0.05 }, 1.2, 1.56),
     ...VIEWPOINTS.map(([x, z]) => square({ x, z }, 0.42, 0.42)),
+];
+// The dome of the aquarium palace and the tower beside Corn Dog Castle, on roofs of their own.
+export const gardensRoofs = (): readonly Flat[] => [
+    circle(FRONT.x + DOME.x, FRONT.z + DOME.z, 0.5),
+    square(CASTLE_TOWER, 0.44, 0.44),
 ];

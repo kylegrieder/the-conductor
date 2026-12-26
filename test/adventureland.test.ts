@@ -165,9 +165,8 @@ describe('what stands around the new models', () => {
     const solids = coveredGround(RESORT).map(points);
 
     it('is no tree inside them', () => {
-        const growing = plants(RESORT, createRandom(7)).filter(({ x, z }) =>
-            solids.some((solid) => contains(solid, x, z)),
-        );
+        const inside = insideAny(coveredGround(RESORT));
+        const growing = plants(RESORT, createRandom(7)).filter(({ x, z }) => inside(x, z));
         expect(growing).toEqual([]);
     });
 

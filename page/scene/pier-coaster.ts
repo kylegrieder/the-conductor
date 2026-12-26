@@ -180,14 +180,21 @@ export function pierCoasters({ coasters }: ResortMap) {
     return { pier: pierCoasterCurve(pier), sky: skySchoolCurve(sky) };
 }
 
+const toMiddleOfLoop = (at: Vector3) =>
+    new Vector3(LOOP.x, LOOP.foot + LOOP.radius, LOOP.z).sub(at);
+
+// Whether a place on the track is part of the loop itself, and not of the track that passes it.
+export function inLoop(at: Vector3): boolean {
+    const toMiddle = toMiddleOfLoop(at);
+    const far = Math.hypot(toMiddle.y, toMiddle.dot(AHEAD));
+    return Math.abs(toMiddle.dot(ASIDE)) < LOOP.drift && Math.abs(far - LOOP.radius) < 0.06;
+}
+
 // Which way is up for a train, which hangs upside down at the top of the loop.
 export function upright(at: Vector3, ahead: Vector3): Vector3 {
-    const middle = new Vector3(LOOP.x, LOOP.foot + LOOP.radius, LOOP.z);
-    const toMiddle = middle.clone().sub(at);
-    const along = Math.abs(toMiddle.dot(ASIDE));
-    const inLoop =
-        along < LOOP.drift &&
-        Math.abs(Math.hypot(toMiddle.y, toMiddle.dot(AHEAD)) - LOOP.radius) < 0.06;
-    const up = inLoop ? toMiddle.addScaledVector(ASIDE, -toMiddle.dot(ASIDE)) : new Vector3(0, 1);
+    const toMiddle = toMiddleOfLoop(at);
+    const up = inLoop(at)
+        ? toMiddle.addScaledVector(ASIDE, -toMiddle.dot(ASIDE))
+        : new Vector3(0, 1);
     return up.addScaledVector(ahead, -up.dot(ahead)).normalize();
 }

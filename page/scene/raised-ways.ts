@@ -296,6 +296,8 @@ const STEP = 0.03;
 const LEVEL = 0.025;
 // The room that a walker needs between their middle and a rail.
 const ELBOW = 0.045;
+// The same for somebody on the ground outside, where the rail's posts stand out.
+const BESIDE = 0.08;
 const REACH = 1;
 const BOXES = [
     ...raisedFootprints().map((outline) => {
@@ -342,7 +344,7 @@ function hugsRail(x: number, z: number): boolean {
         const { aside } = place(stretch, x, z);
         const half = stretch.way.width / 2;
         if (aside <= half - ELBOW) return 'clear';
-        return beside && Math.abs(dx * az - dz * ax) < half + ELBOW ? 'rail' : 'away';
+        return beside && Math.abs(dx * az - dz * ax) < half + BESIDE ? 'rail' : 'away';
     });
     return sides.includes('rail') && !sides.includes('clear');
 }
@@ -350,6 +352,7 @@ function hugsRail(x: number, z: number): boolean {
 // Whether a straight walk joins and leaves the raised ways only at their ends.
 export function keepsToEnds([x0, z0]: Spot, [x1, z1]: Spot): boolean {
     if (!nearAny(x0, z0) && !nearAny(x1, z1)) return true;
+    if (hugsRail(x0, z0)) return false;
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / STEP));
     let before: Spot = [x0, z0];
     for (let i = 1; i <= steps; i++) {

@@ -11,7 +11,7 @@ import {
 import type { Flat, ResortMap } from '../map/types';
 import { addLattice, latticeBents, lowBraces, type Lattice } from './coaster-lattice';
 import { circle } from './outline';
-import { LOOP, pierCoasters } from './pier-coaster';
+import { inLoop, LOOP, pierCoasters } from './pier-coaster';
 import { around, type Pieces, type Put } from './pieces';
 import { slopes } from './shapes';
 import { addFence, addTimber, spaced, type Line } from './timber';
@@ -37,8 +37,6 @@ const SKY_FRAME: Lattice = {
     splay: 0,
 };
 
-const besideLoop = ({ x, z }: Vector3) => Math.hypot(x - LOOP.x, z - LOOP.z) < 1.35;
-
 const frames = new WeakMap<
     ResortMap,
     readonly (readonly [ReturnType<typeof latticeBents>, Lattice])[]
@@ -50,12 +48,7 @@ function framesOf(map: ResortMap) {
     const steady = ({ y }: Vector3, ahead: Vector3) => y > 0.17 && Math.abs(ahead.y) < 0.9;
     const made = [
         [
-            latticeBents(
-                map,
-                pier,
-                PIER_FRAME,
-                (at, ahead) => steady(at, ahead) && !(besideLoop(at) && at.y < 3.2),
-            ),
+            latticeBents(map, pier, PIER_FRAME, (at, ahead) => steady(at, ahead) && !inLoop(at)),
             PIER_FRAME,
         ],
         [latticeBents(map, sky, SKY_FRAME, steady), SKY_FRAME],
@@ -63,6 +56,12 @@ function framesOf(map: ResortMap) {
     frames.set(map, made);
     return made;
 }
+
+// Where a frame with at least one leg holds up either coaster's track.
+export const heldAt = (map: ResortMap): readonly Vector3[] =>
+    framesOf(map).flatMap(([{ bents }]) =>
+        bents.filter(({ legs }) => legs.some(Boolean)).map(({ at }) => at),
+    );
 
 interface Tube {
     readonly name: string;

@@ -92,7 +92,8 @@ describe('walkers', () => {
 });
 
 describe('createCrowd', () => {
-    const crowd = createCrowd(RESORT, createUniforms(), createRandom(5), 2000);
+    // About 80 of these are on the island, the emptiest place, and chance moves that by 9 or so
+    const crowd = createCrowd(RESORT, createUniforms(), createRandom(3), 5000);
     const empty = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0 };
 
     it('starts empty', () => {
@@ -129,6 +130,6 @@ describe('createCrowd', () => {
         crowd.setAmount({ dl: 1, dca: 1, gates: 1, downtown: 1, island: 1 });
         const { dl, dca, gates, downtown, island } = crowd.showing();
         expect(Math.min(dl, dca, gates, downtown, island)).toBeGreaterThan(30);
-        expect(dl + dca + gates + downtown + island).toBe(2000);
+        expect(dl + dca + gates + downtown + island).toBe(5000);
     });
 });

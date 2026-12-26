@@ -5,9 +5,9 @@ import type { ResortMap } from '../map/types';
 const ABOVE_EVERYTHING = 50;
 const STRAIGHT_DOWN = new Vector3(0, -1, 0);
 
-// Rides with a coaster's open track overhead, which would hide a column that began below it.
+// Rides whose ring needs lifting over the roofs or the coaster's track around it.
 const LIFTED: ReadonlyMap<string, number> = new Map([
-    ['86ab3069-110d-49c5-a7e7-29ddf28695a6', 3.2],
+    ['86ab3069-110d-49c5-a7e7-29ddf28695a6', 0.85],
     ['f44a5072-3cda-4c7c-8574-33ad09d16cca', 1.4],
 ]);
 
