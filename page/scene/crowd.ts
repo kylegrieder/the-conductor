@@ -13,6 +13,7 @@ import {
 import type { RideLook } from '../../shared/park-now';
 import type { Flat, ResortMap } from '../map/types';
 import { dryWalks } from './dry-land';
+import { filedBoxes } from './filed-boxes';
 import { keepsOffRails } from './keep-off-rails';
 import type { Uniforms } from './materials';
 import { landFootprints } from './land-footprints';
@@ -28,6 +29,7 @@ import {
     raisedAt,
 } from './raised-ways';
 import { between, pick, type Random } from './random';
+import { trunkFootprints } from './street-trees';
 import { createZones, type Zones } from './zones';
 
 type Spot = readonly [x: number, z: number];
@@ -178,11 +180,11 @@ function stretches(map: ResortMap): readonly Stretch[] {
     const oval = OVAL_WALK.map(([from, to]) =>
         pathStretch(new Vector2(...from), new Vector2(...to), lands, OVAL_LINE),
     );
-    const extra = EXTRA_WALKS.flatMap(({ line, width, under }) =>
-        segments(line.flat()).map(([from, to]) => ({
-            ...pathStretch(from, to, lands, width),
-            ...(under && { under }),
-        })),
+    const extra = EXTRA_WALKS.flatMap(({ line, width, under, weight = 1 }) =>
+        segments(line.flat()).map(([from, to]) => {
+            const stretch = pathStretch(from, to, lands, width);
+            return { ...stretch, weight: stretch.weight * weight, ...(under && { under }) };
+        }),
     );
     const plazas = map.plazas
         .flatMap((outline) => triangles(ring(outline)))
@@ -208,14 +210,16 @@ const SHOULDER = 0.035;
 const TOES = 0.02;
 
 function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
-    const houses = landFootprints(map).map((outline) => ({
-        corners: points(outline),
-        box: extent(points(outline)),
-    }));
+    const houses = filedBoxes(
+        [...landFootprints(map), ...trunkFootprints()].map((outline) => ({
+            corners: points(outline),
+            box: extent(points(outline)),
+        })),
+    );
     return ([x0, z0], [x1, z1]) => {
         const [west, east] = [Math.min(x0, x1) - SHOULDER, Math.max(x0, x1) + SHOULDER];
         const [north, south] = [Math.min(z0, z1) - SHOULDER, Math.max(z0, z1) + SHOULDER];
-        const near = houses.filter(
+        const near = houses(west, east, north, south).filter(
             ({ box }) => box.x1 > west && box.x0 < east && box.z1 > north && box.z0 < south,
         );
         if (near.length === 0) return true;
@@ -243,10 +247,10 @@ export function clearWalks(map: ResortMap): (from: Spot, to: Spot, under?: true)
     const misses = missesWalls(map);
     return (from, to, under) =>
         staysDry(from, to) &&
-        (under || keepsToEnds(from, to)) &&
         staysOutside(from, to) &&
         keepsOffRails(from, to) &&
-        misses(from, to);
+        misses(from, to) &&
+        (under || keepsToEnds(from, to));
 }
 
 export function walkers(map: ResortMap, random: Random, count: number): readonly Walker[] {

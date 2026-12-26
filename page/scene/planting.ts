@@ -69,7 +69,7 @@ function palmGeometry(): BufferGeometry {
     return toGeometry(list.build());
 }
 
-function instanceOf({ kind, x, z, size }: Plant, random: Random): Instance {
+function instanceOf({ kind, x, z, size, up }: Plant, random: Random): Instance {
     const turn = between(random, 0, 6);
     if (kind === 'palm') {
         return { at: [x, 0, z], size: [size, between(random, 1, 1.5), 1], turn };
@@ -83,7 +83,7 @@ function instanceOf({ kind, x, z, size }: Plant, random: Random): Instance {
         if (random() < 0.25) colour.lerp(new Color(pick(random, FLOWERS)), 0.6);
         return { at: [x, size * 0.35, z], size: [size, size * 0.8, size], turn, colour };
     }
-    const height = size * 0.62 * HEIGHT_SCALE;
+    const height = up ?? size * 0.62 * HEIGHT_SCALE;
     return { at: [x, height, z], size: [size, size * 1.1, size], turn, colour };
 }
 

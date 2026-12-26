@@ -13,6 +13,7 @@ import { addHyperionBridge, hyperionFootprints, hyperionRoofs } from './hyperion
 import type { Uniforms } from './materials';
 import { addOswalds, oswaldsFootprints, oswaldsRoofs } from './oswalds';
 import { createPieces, type Pieces } from './pieces';
+import { addTrunks } from './street-trees';
 import { addTrolleyRails, trolleyFootprints } from './trolley-rails';
 
 export function addBuenaVista(pieces: Pieces): void {
@@ -27,6 +28,7 @@ export function addBuenaVista(pieces: Pieces): void {
     addTrolleyRails(pieces.group(0, 0));
     addBuenaFurniture(pieces);
     addEsplanade(pieces);
+    addTrunks(pieces);
 }
 
 // The Esplanade, the park's entrance and Buena Vista Street, as one mesh.

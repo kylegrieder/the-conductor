@@ -241,11 +241,16 @@ export function addEsplanade(pieces: Pieces): void {
 }
 
 const { west, east, north, south } = WORKS;
+// The boards stand a little outside the line that they follow.
+const EDGE = 0.045;
 export const esplanadeFootprints = (): readonly Flat[] => [
     ...[...BOOTHS, INFORMATION].map(({ outline }) => flatOf(outline)),
     circle(KIOSK.x, KIOSK.z, KIOSK.radius + 0.03),
     ...COVER_POSTS.map(([x, z]) => circle(x, z, 0.025)),
-    [west, north, east, north, east, south, west, south],
+    [
+        ...[west - EDGE, north - EDGE, east + EDGE, north - EDGE],
+        ...[east + EDGE, south + EDGE, west - EDGE, south + EDGE],
+    ],
     ...SITE_WALL.slice(1).map((to, i): Flat => {
         const from = SITE_WALL[i] ?? to;
         const [dx, dz] = [to[0] - from[0], to[1] - from[1]];

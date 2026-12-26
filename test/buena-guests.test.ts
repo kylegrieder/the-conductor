@@ -5,19 +5,32 @@ import { createBridges } from '../page/scene/bridges';
 import { onBuenaVista } from '../page/scene/buena-ground';
 import { buenaFootprints, createBuenaVista } from '../page/scene/buena-vista';
 import { buildingMesh } from '../page/scene/building-mesh';
-import { standsAt, walkers, type Walker } from '../page/scene/crowd';
+import { POOL } from '../page/scene/circle-fountain';
+import { clearWalks, standsAt, walkers, type Walker } from '../page/scene/crowd';
 import { GATE_LANES } from '../page/scene/entrance-gate';
 import { keepsOffRails } from '../page/scene/keep-off-rails';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createMonorail } from '../page/scene/monorail';
-import { amongGuests, monorailPosts } from '../page/scene/monorail-line';
+import {
+    amongGuests,
+    BEAM_HEIGHT,
+    monorailCurve,
+    monorailPosts,
+} from '../page/scene/monorail-line';
 import { points, segments } from '../page/scene/outline';
 import { toEdge } from '../page/scene/plain-walls';
 import { createProps } from '../page/scene/props';
 import { createRandom } from '../page/scene/random';
+import { STREET_TREES } from '../page/scene/street-trees';
 import { toGeometry } from '../page/scene/triangle-list';
-import { TROLLEY, TROLLEY_CURVE } from '../page/scene/trolley-line';
+import {
+    TROLLEY,
+    TROLLEY_CURVE,
+    TROLLEY_LENGTH,
+    trolleyAt,
+    WIRE_HEIGHT,
+} from '../page/scene/trolley-line';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
 import { insideAny, sceneryOf, strikes } from './sweep';
@@ -40,6 +53,9 @@ const scenery = sceneryOf(
 const solid = insideAny(buenaFootprints());
 const round = ({ x, y, z }: Vector3) => [x, y, z].map((n) => +n.toFixed(2)).join();
 const FORWARD = new Vector3(0, 0, 1);
+// The Esplanade and the park, with the ground on both sides of the beam where it reaches them
+const nearBeam = (x: number, z: number) =>
+    x > -14.5 && x < 16.5 && ((z > -7 && z < 0) || (z > 8.2 && z < 11.2));
 // The page's own crowd grows from the first of these
 const SEEDS = [13, 1, 2, 3, 4, 17];
 
@@ -57,19 +73,24 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         );
         expect(people.length).toBeGreaterThan(300);
         const body = new Vector3(0.03, 0.2, 0.03);
-        const caught = people.flatMap((walker) => {
-            const { from, to } = walker;
+        const caught = people.flatMap(({ from, to }) => {
             const ahead = new Vector3(to[0] - from[0], 0, to[1] - from[1]);
             if (ahead.length() < 0.01) return [];
             const count = Math.ceil(ahead.length() / 0.1);
-            return Array.from({ length: count + 1 }, (_, i) => i / count).flatMap((share) => {
-                const at = new Vector3(from[0], 0, from[1]).addScaledVector(ahead, share);
-                if (!onBuenaVista(at.x, at.z)) return [];
-                at.y = standsAt(walker, at.x, at.z) + 0.06 + body.y / 2;
-                // Deep inside a block there is no wall to strike
-                const buried = solid(at.x, at.z);
-                return buried || strikes(scenery, at, ahead, body) ? [round(at)] : [];
-            });
+            const steps = Array.from({ length: count + 1 }, (_, i) =>
+                new Vector3(from[0], 0, from[1]).addScaledVector(ahead, i / count),
+            ).filter(({ x, z }) => onBuenaVista(x, z));
+            const [first, last] = [steps[0], steps.at(-1)];
+            if (!first || !last) return [];
+            // The ground is level here, so one long box holds all of a guest's steps
+            const middle = first
+                .clone()
+                .lerp(last, 0.5)
+                .setY(0.06 + body.y / 2);
+            const room = new Vector3(body.x, body.y, first.distanceTo(last) + body.z);
+            // Deep inside a block there is no wall to strike
+            const buried = steps.some(({ x, z }) => solid(x, z));
+            return buried || strikes(scenery, middle, ahead, room) ? [round(middle)] : [];
         });
         expect([...new Set(caught)]).toEqual([]);
     });
@@ -112,6 +133,25 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         expect(people.length).toBeGreaterThanOrEqual(least);
     });
 
+    it('keep clear of the corners of the works', () => {
+        const clear = clearWalks(RESORT);
+        const grazing = [
+            [4.45, -2.95, -1, -1],
+            [5.85, -2.95, 1, -1],
+            [5.85, 3.05, 1, 1],
+            [4.45, 3.05, -1, 1],
+        ].flatMap(([x = 0, z = 0, dx = 0, dz = 0]) => {
+            // A slanting walk whose shoulder would touch the outside of the boards
+            const [cx, cz] = [x + dx * 0.035, z + dz * 0.035];
+            const [from, to] = [
+                [cx - dz * 0.4, cz + dx * 0.4],
+                [cx + dz * 0.4, cz - dx * 0.4],
+            ] as const;
+            return clear(from, to) ? [[x, z]] : [];
+        });
+        expect(grazing).toEqual([]);
+    });
+
     it('pass through the lanes of the gates', () => {
         const passing = SEEDS.flatMap(crowdOf).filter(({ from, to }) => {
             const [north, south] = [Math.min(from[1], to[1]), Math.max(from[1], to[1])];
@@ -119,6 +159,24 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
             return between && north < 3.7 && south > 4.4;
         });
         expect(passing.length).toBeGreaterThan(40);
+    });
+
+    it('keep off the places where the cars of the trolley wait', () => {
+        const waits = ([0, 1] as const).flatMap((car) =>
+            [0, 0.5].map((share) => trolleyAt(share, car)),
+        );
+        const cars = waits.flatMap((middle) =>
+            Array.from({ length: 13 }, (_, i) =>
+                TROLLEY_CURVE.getPointAt(
+                    (middle + (i / 12 - 0.5) * TROLLEY.length) / TROLLEY_LENGTH,
+                ),
+            ),
+        );
+        const run = SEEDS.flatMap(crowdOf).filter(({ from, to }) => {
+            const walk = [new Vector2(...from), new Vector2(...to)] as const;
+            return cars.some(({ x, z }) => toEdge(x, z, walk) < TROLLEY.width / 2 + 0.03);
+        });
+        expect(run.map(({ from, to }) => [...from, ...to])).toEqual([]);
     });
 
     it('cross the rails of the trolley but never walk along them', () => {
@@ -198,11 +256,48 @@ describe.each([
         expect(struck.map(({ at }) => round(at))).toEqual([]);
     });
 
+    it('hold the crowns of the street trees over the guests and round the fountain', () => {
+        const street = grown.filter(({ name, position }) =>
+            STREET_TREES.some(
+                ({ kind, x, z }) =>
+                    name !== 'palm' &&
+                    kind === 'round' &&
+                    Math.hypot(x - position.x, z - position.z) < 0.01,
+            ),
+        );
+        expect(street.length).toBe(13);
+        const low = street.filter((tree) => new Box3().setFromObject(tree).min.y < 0.3);
+        expect(low.map(({ position }) => round(position))).toEqual([]);
+        const pylon = new Vector3(POOL.x, 0.6, POOL.z);
+        expect(strikes(sceneryOf(...grown), pylon, FORWARD, new Vector3(0.2, 1.2, 0.2))).toBe(
+            false,
+        );
+    });
+
+    it('leave the trains of the monorail room to pass', () => {
+        const leaves = sceneryOf(...plantedOnPage(RESORT, phone, nearBeam));
+        const curve = monorailCurve(RESORT);
+        curve.arcLengthDivisions = 4000;
+        const [low, high] = [BEAM_HEIGHT - 0.08, BEAM_HEIGHT + 0.34];
+        const size = new Vector3(0.34, high - low, 0.1);
+        const stops = Array.from({ length: 3800 }, (__, i) => i / 3800).filter((share) => {
+            const { x, z } = curve.getPointAt(share);
+            return nearBeam(x, z);
+        });
+        const brushed = stops.filter((share) => {
+            const at = curve.getPointAt(share).setY((low + high) / 2);
+            return strikes(leaves, at, curve.getTangentAt(share), size);
+        });
+        expect(stops.length).toBeGreaterThan(400);
+        expect(brushed.map((share) => round(curve.getPointAt(share)))).toEqual([]);
+    });
+
     it('leave the trolley room to pass', () => {
-        const leaves = sceneryOf(...trees);
-        const size = new Vector3(TROLLEY.width, TROLLEY.height, 0.1);
+        const leaves = sceneryOf(...grown);
+        const high = WIRE_HEIGHT + 0.03;
+        const size = new Vector3(TROLLEY.width, high, 0.1);
         const brushed = Array.from({ length: 200 }, (__, i) => i / 199).filter((share) => {
-            const at = TROLLEY_CURVE.getPointAt(share).setY(TROLLEY.height / 2 + 0.02);
+            const at = TROLLEY_CURVE.getPointAt(share).setY(high / 2 + 0.02);
             return strikes(leaves, at, TROLLEY_CURVE.getTangentAt(share), size);
         });
         expect(brushed.map((share) => round(TROLLEY_CURVE.getPointAt(share)))).toEqual([]);

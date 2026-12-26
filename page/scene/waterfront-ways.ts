@@ -271,6 +271,8 @@ interface Walk {
     readonly width: number;
     // On the ground below a raised deck.
     readonly under?: true;
+    // How many times busier it is than other walks of its length.
+    readonly weight?: number;
 }
 export const WATERFRONT_WALKS: readonly Walk[] = [
     ...WALKED.map(({ line, width }) => ({ line, width: Math.min(width - 0.12, WIDEST_WALK) })),
@@ -285,26 +287,27 @@ export const WATERFRONT_WALKS: readonly Walk[] = [
             [-15.1, 49.02, -14.9, 49.12],
             [-14.9, 49.12, -14.52, 49.16],
         ] as const
-    ).flatMap(([x0, z0, x1, z1]): readonly Walk[] => {
-        const lane: Walk = {
+    ).map(([x0, z0, x1, z1]): Walk => {
+        // People stand closer together in a queue than on a walk
+        return {
             line: [
                 [x0, z0],
                 [x1, z1],
             ],
             width: 0.12,
+            weight: 2,
         };
-        // Twice, because people stand closer together in a queue than on a walk
-        return [lane, lane];
     }),
-    // The path below the log deck, between its posts, which is so short that one walk stays empty
-    ...Array.from({ length: 4 }, (): Walk => ({
+    // The path below the log deck, between its posts, which is too short to fill by its length
+    {
         line: [
             [-23.8, 24.5],
             [-23, 25.64],
         ],
         width: 0.14,
         under: true,
-    })),
+        weight: 4,
+    },
     // Over the way to the far side of the station
     {
         line: [

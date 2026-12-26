@@ -70,6 +70,11 @@ export function trolleyAt(share: number, car: 0 | 1): number {
     return BUFFER + reach * ease(under) + car * APART;
 }
 
+// Where along the track the middle of a car stands while it waits at either end.
+export const TROLLEY_WAITS: readonly number[] = [0, 0.5].flatMap((share) =>
+    ([0, 1] as const).map((car) => trolleyAt(share, car)),
+);
+
 export interface Way {
     getPointAt(share: number, target?: Vector3): Vector3;
     getTangentAt(share: number, target?: Vector3): Vector3;
@@ -80,6 +85,13 @@ const wayOf = (car: 0 | 1): Way => ({
         TROLLEY_CURVE.getPointAt(trolleyAt(share, car) / TROLLEY_LENGTH, target),
     getTangentAt: (share, target) =>
         TROLLEY_CURVE.getTangentAt(trolleyAt(share, car) / TROLLEY_LENGTH, target),
+});
+
+// The pole's own way, which turns round while the car waits so that it always trails behind.
+const trailing = (way: Way): Way => ({
+    getPointAt: (share, target) => way.getPointAt(share, target),
+    getTangentAt: (share, target) =>
+        way.getTangentAt(share, target).multiplyScalar(share < 0.5 ? 1 : -1),
 });
 
 export interface TrolleyBox {
@@ -128,5 +140,5 @@ const PARTS: readonly Part[] = [
 export const trolleyBoxes = (): readonly TrolleyBox[] =>
     ([0, 1] as const).flatMap((car) => {
         const way = wayOf(car);
-        return PARTS.map((part) => ({ ...part, way }));
+        return PARTS.map((part) => ({ ...part, way: part.lean ? trailing(way) : way }));
     });

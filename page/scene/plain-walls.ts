@@ -5,6 +5,7 @@ import { onBuenaVista } from './buena-ground';
 import { railsOf, waysOf } from './bridges';
 import { POST, postSpots } from './building-mesh';
 import { onCarsLand } from './cars-ground';
+import { filedBoxes } from './filed-boxes';
 import { contains, extent, points, ring, segments, type Ring } from './outline';
 import { isPierSiding } from './pier-coaster';
 import { raisedAt } from './raised-ways';
@@ -85,17 +86,20 @@ const apart = (a: Edge, b: Edge): number =>
 
 // Tells whether a straight walk keeps clear of every wall, post and rail that the map draws.
 export function missesWalls(map: ResortMap): (from: Spot, to: Spot) => boolean {
-    const walls = wallsOf(map).map((wall) => ({
-        ...wall,
-        box: extent(wall.edges.flat()),
-        room: SHOULDER + wall.half,
-    }));
+    const walls = filedBoxes(
+        wallsOf(map).map((wall) => ({
+            ...wall,
+            box: extent(wall.edges.flat()),
+            room: SHOULDER + wall.half,
+        })),
+        ({ room }) => room,
+    );
     return ([x0, z0], [x1, z1]) => {
         if (!onCheckedGround(x0, z0) && !onCheckedGround(x1, z1)) return true;
         const walk: Edge = [new Vector2(x0, z0), new Vector2(x1, z1)];
         const [west, east] = [Math.min(x0, x1), Math.max(x0, x1)];
         const [north, south] = [Math.min(z0, z1), Math.max(z0, z1)];
-        return !walls.some(
+        return !walls(west, east, north, south).some(
             ({ box, room, edges, solid, low }) =>
                 box.x1 > west - room &&
                 box.x0 < east + room &&

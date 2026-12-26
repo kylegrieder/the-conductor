@@ -167,6 +167,10 @@ export function climb({ rise, ramp, indoors }: RaisedWay, along: number, total: 
     return rise * clamp((indoors ? along : Math.min(along, total - along)) / ramp);
 }
 
+// Most stretches are nowhere near, and everybody's walk asks about all of them.
+const farFrom = ({ from, length, way }: Stretch, x: number, z: number): boolean =>
+    Math.abs(x - from[0]) + Math.abs(z - from[1]) > (length + way.width + 0.15) * 1.5;
+
 function place({ from, ahead, length, way }: Stretch, x: number, z: number) {
     const [dx, dz] = [x - from[0], z - from[1]];
     const share = (dx * ahead[0] + dz * ahead[1]) / length;
@@ -196,7 +200,7 @@ function onOval(x: number, z: number): boolean {
 }
 
 const onWay = (way: readonly Stretch[], x: number, z: number) =>
-    way.some((stretch) => place(stretch, x, z).on);
+    way.some((stretch) => !farFrom(stretch, x, z) && place(stretch, x, z).on);
 
 // How wide the footbridge under somebody is, if they are on one.
 export const bridgeWidth = (x: number, z: number): number | undefined =>
@@ -207,9 +211,8 @@ export function raisedAt(x: number, z: number): number {
     if (onOval(x, z)) return ovalRise(x - OVAL.x, northOfOval(z));
     let highest = 0;
     for (const stretch of STRETCHES) {
-        const { from, length, way, before, total } = stretch;
-        // Most stretches are nowhere near, and everybody's walk asks about all of them
-        if (Math.abs(x - from[0]) + Math.abs(z - from[1]) > (length + way.width) * 1.5) continue;
+        const { way, before, total } = stretch;
+        if (farFrom(stretch, x, z)) continue;
         const { on, along } = place(stretch, x, z);
         if (on) highest = Math.max(highest, climb(way, before + along, total));
     }
@@ -230,6 +233,8 @@ interface Walk {
     readonly line: readonly Spot[];
     readonly width: number;
     readonly under?: true;
+    // How many times busier it is than other walks of its length.
+    readonly weight?: number;
 }
 export const EXTRA_WALKS: readonly Walk[] = [
     ...CARS_WALKS,
@@ -346,6 +351,7 @@ function throughRail(before: Spot, after: Spot): boolean {
 function hugsRail(x: number, z: number): boolean {
     if (onOval(x, z)) return false;
     const sides = STRETCHES.map((stretch) => {
+        if (farFrom(stretch, x, z)) return 'away';
         const [dx, dz] = [x - stretch.from[0], z - stretch.from[1]];
         const [ax, az] = stretch.ahead;
         const along = dx * ax + dz * az;

@@ -1,5 +1,5 @@
 import type { ResortMap } from '../map/types';
-import { onBuenaVista } from './buena-ground';
+import { nearBeam, onBuenaVista } from './buena-ground';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { CARS_LAND } from './cars-ground';
 import { carsFootprints, carsRoofs } from './cars-land';
@@ -24,6 +24,8 @@ const TREETOPS = 1.7;
 // Roofs and rocks spread a little beyond their footprints.
 const EAVES = 0.15;
 const SMALLEST = 0.3;
+// How far a shrub spreads, which matters only to the trolley.
+const SHRUB = 0.66;
 // Palms keep their size, so one whose fronds would meet something does not grow.
 const PALM = { spread: 0.44, trunk: 0.04, low: 0.75, high: 2 } as const;
 
@@ -38,7 +40,7 @@ const within = ({ west, east, north, south }: Land, x: number, z: number) =>
 
 // Palms are checked here as well as trees.
 const onModelled = (x: number, z: number) =>
-    within(WATERFRONT, x, z) || within(CARS_LAND, x, z) || onBuenaVista(x, z);
+    within(WATERFRONT, x, z) || within(CARS_LAND, x, z) || onBuenaVista(x, z) || nearBeam(x, z);
 const inside = (land: Land) => (x: number, z: number) => within(land, x, z);
 
 function solidsOf(map: ResortMap) {
@@ -74,7 +76,7 @@ function trainsOf(map: ResortMap): readonly Train[] {
             .map((line) => ({ curve: gadgetCurve(line), half: CAR, here: inside(NORTH) })),
         { curve: pier, half: TRAIN, here: inside(WATERFRONT) },
         { curve: sky, half: CAR, here: inside(WATERFRONT) },
-        { curve: monorailCurve(map), half: TRAIN, here: onBuenaVista },
+        { curve: monorailCurve(map), half: TRAIN, here: nearBeam },
         { curve: TROLLEY_CURVE, half: TRAIN, here: onBuenaVista },
     ].flatMap(({ curve, half, here }) =>
         curve
@@ -97,7 +99,8 @@ function palmFits(
     solids: readonly Solid[],
     trains: readonly Train[],
 ): boolean {
-    const spread = PALM.spread * size;
+    // The fronds of a small palm are only shortened to its sides, and it may be turned any way
+    const spread = PALM.spread * Math.max(size, 1);
     return (
         !trains.some((at) => aside(at, x, z) < (at.y > PALM.low ? spread : PALM.trunk)) &&
         !solids
@@ -110,10 +113,14 @@ function palmFits(
 export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     const [solids, trains] = [solidsOf(map), trainsOf(map)];
     const low = trains.filter(({ y }) => y < TREETOPS);
+    const onGround = trains.filter(({ y, x, z }) => y < 0.1 && onBuenaVista(x, z));
     return (plant) => {
         const { x, z, size, kind } = plant;
         if (kind === 'palm') {
             return !onModelled(x, z) || palmFits(plant, solids, trains) ? plant : null;
+        }
+        if (kind === 'shrub') {
+            return onGround.some((at) => aside(at, x, z) < SHRUB * size) ? null : plant;
         }
         const spread = SPREAD[kind];
         if (!spread || (!within(NORTH, x, z) && !onModelled(x, z))) return plant;

@@ -8,17 +8,19 @@ const [BROWN, PINK, BAND, SOIL] = ['#9c8478', '#c3a09c', '#cfc1b4', '#a08a6c'];
 const [ROAD, WALK, BRICK] = ['#9c948c', '#c4b8a6', '#94695a'];
 
 const EAST_FLANK: Spots = [
-    [2.9, -4.6],
-    [7.6, -4],
-    [8.7, -3.6],
+    [2.6, -5.2],
+    [4.3, -6.4],
+    [7, -6.5],
+    [8.7, -5.3],
     [8.7, 2.9],
     [6, 3.3],
-    [3.2, 3.2],
+    [2.6, 3.2],
 ];
 const WEST_FLANK: Spots = [
-    [-2.4, -4.6],
-    [-9, -4],
-    [-12.6, -2.9],
+    [-1.9, -5.2],
+    [-4.3, -6.4],
+    [-10.9, -6.6],
+    [-12.6, -5.4],
     [-12.6, 1.6],
     [-9, 0.8],
     [-4.8, 0.3],
@@ -26,8 +28,8 @@ const WEST_FLANK: Spots = [
     [-2.5, 3],
 ];
 const SQUARE: Spots = [
-    [-3, -4.5],
-    [4, -4.5],
+    [-3.3, -5.3],
+    [3.9, -5.3],
     [3.2, -2.4],
     [2.6, 0],
     [2.8, 1.8],
@@ -92,8 +94,8 @@ function paintDiamonds(brush: Brush): void {
     brush.clip();
     brush.beginPath();
     for (let x = -12; x < 14; x += 0.62) {
-        for (const lean of [-5, 5]) {
-            brush.moveTo(x, -5);
+        for (const lean of [-5.2, 5.2]) {
+            brush.moveTo(x, -5.34);
             brush.lineTo(x + lean, 3.5);
         }
     }

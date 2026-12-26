@@ -13,6 +13,7 @@ import {
 
 import type { Flat, ResortMap } from '../map/types';
 import { thunderCurve } from './big-thunder-track';
+import { evenPace } from './even-pace';
 import {
     GADGET_RED,
     GADGET_TRAIN,
@@ -209,8 +210,9 @@ interface Car {
     readonly lean?: Quaternion;
 }
 
-function carsOf({ curve, train }: Pick<Track, 'curve' | 'train'>): Car[] {
+function carsOf({ curve: line, train }: Pick<Track, 'curve' | 'train'>): Car[] {
     if (!train) return [];
+    const curve = evenPace(line);
     const { speed, colours, cars, size, lift = 0.2, upright: loops = false } = train;
     const length = curve.getLength();
     return Array.from({ length: cars }, (_, i) => ({

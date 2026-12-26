@@ -4,6 +4,7 @@ import { onBank } from './embankment';
 import { coveredGround } from './land-footprints';
 import { contains, extent, points } from './outline';
 import { between, type Random } from './random';
+import { STREET_TREES, takenByStreetTree } from './street-trees';
 import { createZones, type Zone } from './zones';
 
 export interface Plant {
@@ -11,6 +12,8 @@ export interface Plant {
     readonly x: number;
     readonly z: number;
     readonly size: number;
+    // How high the middle of a round crown is held, where a trunk is drawn for it.
+    readonly up?: number;
 }
 
 // Plants per square map unit.
@@ -239,9 +242,10 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         );
     const clear = ({ x, z }: Plant) =>
         !onBank(x, z) &&
+        !takenByStreetTree(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
         !inside(x, z);
     const fitted = crownRoom(map);
     const growing = [...mapped, ...scattered].filter(clear).flatMap((plant) => fitted(plant) ?? []);
-    return shuffled(growing, random);
+    return shuffled([...growing, ...STREET_TREES], random);
 }

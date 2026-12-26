@@ -1,0 +1,72 @@
+import { CylinderGeometry } from 'three';
+
+import type { Flat } from '../map/types';
+import { POOL } from './circle-fountain';
+import { circle } from './outline';
+import type { Pieces } from './pieces';
+
+interface StreetTree {
+    readonly kind: 'round' | 'palm';
+    readonly x: number;
+    readonly z: number;
+    readonly size: number;
+    // How high the middle of its crown is held, for people to walk below.
+    readonly up?: number;
+}
+
+// Large trees that all but hide the island of the fountain from above.
+const ISLAND: readonly StreetTree[] = [
+    [0.35, 0.6],
+    [1.2, 0.54],
+    [2.05, 0.62],
+    [2.95, 0.56],
+    [3.8, 0.62],
+    [4.7, 0.55],
+    [5.5, 0.6],
+].map(([angle = 0, size = 0]) => ({
+    kind: 'round',
+    x: POOL.x + Math.sin(angle) * 0.7,
+    z: POOL.z + Math.cos(angle) * 0.7,
+    size,
+    up: 0.78,
+}));
+
+// Pairs of small trees on both pavements, before and behind the bridge.
+const PAIRS: readonly StreetTree[] = [9.02, 10.28, 11.7].flatMap((z) =>
+    [-0.29, 0.92].map((x) => ({ kind: 'round', x, z, size: 0.36, up: 0.62 }) as const),
+);
+
+const PALMS: readonly StreetTree[] = [
+    [-2.72, 14.05],
+    [-2.15, 13.98],
+    [-4.35, 15.3],
+    [-1.92, 18.55],
+    [-1.92, 19.2],
+    [-1.92, 19.85],
+    [-3.05, 18.75],
+    [-2.95, 19.6],
+    [0.75, 15.62],
+    [2.25, 15.58],
+    [3.75, 15.6],
+].map(([x = 0, z = 0]) => ({ kind: 'palm', x, z, size: 0.8 }));
+
+// Trees that photographs show but the map leaves out.
+export const STREET_TREES: readonly StreetTree[] = [...ISLAND, ...PAIRS, ...PALMS];
+
+// Whether one of them already grows where the map has a tree.
+export const takenByStreetTree = (x: number, z: number): boolean =>
+    Math.hypot(x - POOL.x, z - POOL.z) < 1.15 ||
+    STREET_TREES.some((tree) => Math.hypot(x - tree.x, z - tree.z) < 0.5);
+
+export function addTrunks(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
+    for (const { x, z, size, up } of STREET_TREES) {
+        if (up === undefined) continue;
+        const tall = up - size * 0.45;
+        put(new CylinderGeometry(0.014, 0.022, tall, 5, 1, true), '#6b5236', [x, tall / 2, z]);
+    }
+}
+
+// The trunks alone, which people walk round while other things may stand below the crowns.
+export const trunkFootprints = (): readonly Flat[] =>
+    STREET_TREES.map(({ x, z }) => circle(x, z, 0.035));

@@ -15,6 +15,7 @@ import {
 } from 'three';
 
 import type { ResortMap } from '../map/types';
+import { evenPace } from './even-pace';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { monorailCurve, monorailPosts, POST_TOP } from './monorail-line';
@@ -76,7 +77,7 @@ function createBeam(curve: CatmullRomCurve3, map: ResortMap, uniforms: Uniforms)
     const posts = instanced(
         new CylinderGeometry(0.1, 0.055, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0),
         litMaterial(uniforms, { surface: 'plain', colour: '#c6cfcb' }),
-        monorailPosts(map, curve).map(([x, z]) => ({ at: [x, 0, z], size: [1, POST_TOP, 1] })),
+        monorailPosts(map).map(([x, z]) => ({ at: [x, 0, z], size: [1, POST_TOP, 1] })),
     );
     return new Group().add(beam, posts);
 }
@@ -87,7 +88,7 @@ export interface Monorail {
 }
 
 export function createMonorail(map: ResortMap, uniforms: Uniforms): Monorail {
-    const curve = monorailCurve(map);
+    const curve = evenPace(monorailCurve(map));
     const length = curve.getLength();
     const cars = TRAINS.length * CARS;
     const bodies = fleet(bodyParts(uniforms), cars, 'bodies');

@@ -7,6 +7,7 @@ import { buenaFootprints, createBuenaVista } from '../page/scene/buena-vista';
 import { addBuenaWest } from '../page/scene/buena-west';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { addHyperionBridge, HYPERION } from '../page/scene/hyperion-bridge';
+import { addEsplanade } from '../page/scene/esplanade';
 import { createUniforms } from '../page/scene/materials';
 import { BEAM_HEIGHT, monorailCurve, monorailPosts, POST_TOP } from '../page/scene/monorail-line';
 import { points, segments } from '../page/scene/outline';
@@ -144,6 +145,27 @@ describe('the trolley, as drawn', () => {
         expect(wide).toEqual([]);
     });
 
+    it('trails its poles behind it, both ways, from the roof to the wire', () => {
+        const poles = trolleyBoxes().flatMap(({ lean }, i) => (lean === undefined ? [] : [i]));
+        expect(poles.length).toBe(2);
+        for (const share of [0.12, 0.3, 0.44, 0.56, 0.7, 0.88]) {
+            const [now, next] = [share, share + 0.002].map((at) => boxesAt(at * ROUND_TRIP));
+            for (const i of poles) {
+                const matrix = now?.[i] ?? new Matrix4();
+                const ends = [-0.5, 0.5]
+                    .map((end) => new Vector3(0, 0, end).applyMatrix4(matrix))
+                    .sort((a, b) => b.y - a.y);
+                const [tip = new Vector3(), foot = new Vector3()] = ends;
+                const way = new Vector3()
+                    .setFromMatrixPosition(next?.[i] ?? matrix)
+                    .sub(new Vector3().setFromMatrixPosition(matrix));
+                expect(tip.y).toBeCloseTo(WIRE_HEIGHT, 1);
+                expect(foot.y).toBeLessThan(TROLLEY.height);
+                expect(tip.clone().sub(foot).setY(0).dot(way)).toBeLessThan(0);
+            }
+        }
+    });
+
     it('moves', () => {
         const at = (seconds: number) =>
             boxesAt(seconds).map((matrix) => new Vector3().setFromMatrixPosition(matrix));
@@ -223,6 +245,21 @@ describe('the Glendale-Hyperion Bridge', () => {
             return Math.abs(at.z - middle) > 0.08 || BEAM_HEIGHT - deck > 0.15 || deck > 1.08;
         });
         expect(off.map(round)).toEqual([]);
+    });
+
+    it('lets people see the trains over its parapets', () => {
+        const windows = BEAM_HEIGHT + 0.19;
+        const hidden = across(opening[0] + 0.03, opening[1] - 0.03, 20).flatMap((x) =>
+            [-1, 1].filter((side) =>
+                firstHit(
+                    bridge,
+                    new Vector3(x, windows, middle + side),
+                    new Vector3(0, 0, -side),
+                    0.95,
+                ),
+            ),
+        );
+        expect(hidden).toEqual([]);
         expect(top).toBeGreaterThan(BEAM_HEIGHT);
     });
 
@@ -312,5 +349,27 @@ describe('roofs under the monorail', () => {
                 spots.some(({ x, z }) => insideAny([outline])(x, z)),
         );
         expect(high).toEqual([]);
+    });
+});
+
+describe('the boards round the works', () => {
+    it('stand on the ground on all four sides', () => {
+        const boards = alone(addEsplanade);
+        const [west, east, north, south] = [4.45, 5.85, -2.95, 3.05];
+        const sides = Array.from({ length: 24 }, (_, i) => (i + 0.5) / 24).flatMap((share) => {
+            const [x, z] = [west + (east - west) * share, north + (south - north) * share];
+            return [
+                [x, north - 0.1, 0, 1],
+                [x, south + 0.1, 0, -1],
+                [west - 0.1, z, 1, 0],
+                [east + 0.1, z, -1, 0],
+            ] as const;
+        });
+        const open = sides.filter(([x, z, dx, dz]) =>
+            [0.01, 0.15, 0.3].some(
+                (y) => !firstHit(boards, new Vector3(x, y, z), new Vector3(dx, 0, dz), 0.2),
+            ),
+        );
+        expect(open).toEqual([]);
     });
 });
