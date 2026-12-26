@@ -7,6 +7,7 @@ import { carthay } from './carthay-tower';
 import type { Uniforms } from './materials';
 import * as disneyland from './disneyland-models';
 import { createPieces, type Put } from './pieces';
+import { smallworld } from './small-world';
 import * as starships from './starships';
 import * as tomorrowland from './tomorrowland-models';
 import { boat } from './toontown-boat';
@@ -33,6 +34,7 @@ const MODELS: Readonly<Record<PropKind, (put: Put) => void>> = {
     ...california,
     carthay,
     ...disneyland,
+    smallworld,
     ...tomorrowland,
 };
 

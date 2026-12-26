@@ -13,6 +13,7 @@ import type { Plant } from './plants';
 import { pierCoasters } from './pier-coaster';
 import { railroadCurve } from './railroad-line';
 import { raisedFootprints } from './raised-ways';
+import { smallWorldFootprints } from './small-world-grounds';
 import { TROLLEY_CURVE } from './trolley-line';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 import { WATERFRONT } from './waterfront-ways';
@@ -52,6 +53,7 @@ function solidsOf(map: ResortMap) {
     return [
         ...northFootprints(map),
         ...northRoofs(map),
+        ...smallWorldFootprints(),
         ...waterfrontFootprints(map),
         ...waterfrontRoofs(),
         ...carsFootprints(map),

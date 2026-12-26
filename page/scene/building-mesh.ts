@@ -6,6 +6,7 @@ import { mesaTriangles, type Hill } from './mesa-mesh';
 import { edgeDistance, ring, ringArea, ringCentre, triangles, type Ring } from './outline';
 import { between, createRandom, pick, type Random } from './random';
 import { addLid, addRoof, addSlope, hasSlopedRoof, shade } from './roofs';
+import { drawnAsShop } from './small-world-grounds';
 import { SHOP_DEPTH } from './storefronts';
 import { createTriangleList, type Mesh3, type TriangleList } from './triangle-list';
 import { addFronts, addWalls } from './walls';
@@ -143,6 +144,7 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
     const list = createTriangleList();
     const { zoneAt } = createZones(map);
     for (const building of map.buildings) {
+        if (drawnAsShop(building.outline)) continue;
         const centre = ringCentre(ring(building.outline));
         if (insideLandmark(map, centre) && building.style !== 'spaceport') continue;
         const kit = kitFor(building.style, zoneAt(centre.x, centre.y));

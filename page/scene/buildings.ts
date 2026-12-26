@@ -36,7 +36,7 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         units,
         createMainStreet(uniforms),
         createCastle(uniforms),
-        createFantasyland(uniforms),
+        createFantasyland(map, uniforms),
         createTomorrowland(map, uniforms),
         createNewOrleans(uniforms),
         createAdventureland(uniforms),

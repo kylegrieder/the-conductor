@@ -10,7 +10,7 @@ import { firstHit, sceneryOf } from './sweep';
 
 const castle = createCastle(createUniforms());
 castle.updateMatrixWorld(true);
-const village = createFantasyland(createUniforms());
+const village = createFantasyland(RESORT, createUniforms());
 village.updateMatrixWorld(true);
 
 const hits = (at: Vector3, towards: Vector3, reach: number, model = castle) =>

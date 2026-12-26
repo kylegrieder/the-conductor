@@ -7,11 +7,12 @@ import {
     type Object3D,
 } from 'three';
 
-import type { Flat } from '../map/types';
+import type { Flat, ResortMap } from '../map/types';
 import { WALL } from './architecture';
 import type { Uniforms } from './materials';
 import { circle } from './outline';
 import { around, createPieces, type Put } from './pieces';
+import { addSmallWorldGrounds } from './small-world-grounds';
 import { addRow, rowFootprint, slopes, type Row } from './storefronts';
 
 const TIMBER = '#4e3b2e';
@@ -505,7 +506,7 @@ export function villageFootprints(): readonly Flat[] {
     return [...rows, ...towers, circle(...DUMBO, 0.95), circle(...TEA_CUPS, 1.05)];
 }
 
-export function createFantasyland(uniforms: Uniforms): Mesh {
+export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
     const pieces = createPieces({ windowed: true });
     const group = (x: number, z: number, turn = 0) => pieces.group(x, z, 1, { turn });
     VILLAGE.forEach((houses) => addRow(pieces, houses));
@@ -524,5 +525,6 @@ export function createFantasyland(uniforms: Uniforms): Mesh {
     addDumbo(group(...DUMBO));
     addTeaCups(group(...TEA_CUPS));
     addWishingWell(group(2.9, -40.8));
+    addSmallWorldGrounds(pieces, map);
     return pieces.build(uniforms);
 }
