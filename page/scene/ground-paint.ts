@@ -47,7 +47,8 @@ function paint(scale: number, background: string, draw: (brush: Brush) => void):
     const canvas = document.createElement('canvas');
     canvas.width = PAINTED.width * scale;
     canvas.height = PAINTED.depth * scale;
-    const brush = canvas.getContext('2d');
+    // Chrome empties a canvas that is kept on the graphics chip when that chip's process restarts
+    const brush = canvas.getContext('2d', { willReadFrequently: true });
     if (!brush) throw new Error('This browser cannot paint the ground');
     brush.fillStyle = background;
     brush.fillRect(0, 0, canvas.width, canvas.height);

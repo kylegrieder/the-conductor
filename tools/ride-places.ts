@@ -53,7 +53,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Tiana's Bayou Adventure
     'a9076acd-7630-4bad-a8da-e6bd689ddcac': { way: 361504826 },
     // Millennium Falcon
-    'b2c2549c-e9da-4fdd-98ea-1dcff596fed7': { way: 515673763 },
+    'b2c2549c-e9da-4fdd-98ea-1dcff596fed7': { at: [-20.5, -63.15] },
     // Peter Pan's Flight
     'c23af6ba-8515-406a-8a48-d0818ba0bfc9': { at: [1.3, -44] },
     // Storybook Land Canal Boats
@@ -63,7 +63,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Dumbo the Flying Elephant
     'cc980e8e-192f-48b6-848c-27784084e54b': { at: [0.85, -50.7] },
     // Runaway Railway
-    'cd670bff-81d1-4f34-8676-7bafdf49220a': { at: [4.3, -72] },
+    'cd670bff-81d1-4f34-8676-7bafdf49220a': { at: [5.9, -72.3] },
     // Mad Tea Party
     'e0cfed11-96d7-40f3-907f-5cfed172592a': { way: 109506979 },
     // Adventureland Treehouse

@@ -1,15 +1,26 @@
 import { DoubleSide, Mesh, MeshBasicMaterial, Vector3, type CatmullRomCurve3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { ARCHED_WALK, COVERED_LINK } from '../page/scene/black-spire-outpost';
-import { buildingMesh } from '../page/scene/building-mesh';
+import type { Flat } from '../page/map/types';
+import {
+    ARCHED_WALK,
+    COVERED_LINK,
+    DRUMS,
+    longRoofOutline,
+} from '../page/scene/black-spire-outpost';
+import { blackSpireRockFootprints, FALCON_CLIFF } from '../page/scene/black-spire-rocks';
+import { createBridges } from '../page/scene/bridges';
+import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
+import { RING } from '../page/scene/columns';
 import { walkers } from '../page/scene/crowd';
 import { GALLERY } from '../page/scene/falcon-berth';
+import { dockFootprints } from '../page/scene/docking-bay';
+import { footings } from '../page/scene/footings';
 import { gadgetCurve, isGadgetLoop } from '../page/scene/gadget-coaster';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createNorthLands, northFootprints } from '../page/scene/north-lands';
-import { contains, extent, points, ring, segments } from '../page/scene/outline';
+import { circle, contains, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
 import {
@@ -28,11 +39,12 @@ import {
 } from '../page/scene/queue-spots';
 import { createRandom } from '../page/scene/random';
 import { railroadCurve } from '../page/scene/railroad-line';
+import { coasterPosts } from '../page/scene/tracks';
 import { MOUND, SPAN } from '../page/scene/toontown-railway';
 import { toGeometry } from '../page/scene/triangle-list';
 import { GATE } from '../page/scene/village-gate';
 import { RESORT } from './map-fixture';
-import { covers, sceneryOf, strikes } from './sweep';
+import { covers, firstHit, sceneryOf, strikes } from './sweep';
 
 const land = createNorthLands(RESORT, createUniforms());
 const props = createProps(RESORT, createUniforms());
@@ -41,7 +53,7 @@ const mapped = new Mesh(
     new MeshBasicMaterial({ side: DoubleSide }),
 );
 const models = sceneryOf(land);
-const scenery = sceneryOf(land, props, mapped);
+const scenery = sceneryOf(land, props, mapped, createBridges(RESORT, createUniforms()));
 const round = ({ x, z }: Vector3) => [+x.toFixed(2), +z.toFixed(2)];
 
 const stopsAlong = (curve: CatmullRomCurve3, gap: number) => {
@@ -157,16 +169,52 @@ describe('the raised walks of Toontown', () => {
     });
 });
 
+describe('guests on the raised walks of Toontown', () => {
+    const body = new Vector3(0.03, 0.22, 0.03);
+    it.each([
+        ["the depot's platform", DEPOT_PLATFORM],
+        ["the footbridge in Goofy's yard", YARD_BRIDGE],
+        ['the footbridge by the park', PARK_BRIDGE],
+    ] as const)('have nothing between feet and head on %s', (_, { line, width }) => {
+        const caught = line.slice(1).flatMap((to, i) => {
+            const from = line[i] ?? to;
+            const ahead = new Vector3(to[0] - from[0], 0, to[1] - from[1]);
+            const side = new Vector3(ahead.z, 0, -ahead.x).normalize();
+            const count = Math.ceil(ahead.length() / 0.05);
+            return Array.from({ length: count + 1 }, (__, k) => k / count).flatMap((share) =>
+                [-1, 0, 1].flatMap((step) => {
+                    const at = new Vector3(from[0], 0, from[1])
+                        .addScaledVector(ahead, share)
+                        .addScaledVector(side, (step * (width - 0.12)) / 2);
+                    at.y = raisedAt(at.x, at.z) + 0.05 + body.y / 2;
+                    return strikes(scenery, at, ahead, body) ? [round(at)] : [];
+                }),
+            );
+        });
+        expect(caught).toEqual([]);
+    });
+});
+
 describe('the raised walks of Black Spire Outpost', () => {
+    // Inside a drum or a rock, measured against the walls and not the walk's own planks
+    const within = ({ x, y, z }: Vector3) =>
+        DRUMS.some(({ at, radius, tall }) => {
+            const wall = radius * (1 - (0.06 * y) / tall);
+            return y < tall && Math.hypot(x - at[0], z - at[1]) < wall * Math.cos(Math.PI / 20);
+        }) ||
+        FALCON_CLIFF.some(({ at, size, top }) => {
+            const reach = Math.hypot((x - at[0]) / size[0], (z - at[1]) / size[1]);
+            return y < top * 0.6 && reach < 0.4;
+        });
     const guest = new Vector3(0.08, 0.24, 0.08);
     it.each([
         ['the covered link between two domes', COVERED_LINK, 0.5],
         ['the arched walk by the dark dome', ARCHED_WALK, 0.5],
         ['the gallery beside the Falcon', GALLERY, 0],
-    ] as const)('hold up %s, with room beneath', (_, { line, deck }, wide) => {
+    ] as const)('hold up %s, with room beneath', (_, { line, deck, width }, wide) => {
         const [from, to] = [line[0], line.at(-1) ?? line[0]];
         // A little off the middle, where the gallery has a leg
-        const at = (axis: 0 | 1) => from[axis] * 0.65 + to[axis] * 0.35;
+        const at = (axis: 0 | 1) => from[axis] * 0.35 + to[axis] * 0.65;
         const middle = new Vector3(at(0), 0.15, at(1));
         const across = new Vector3(to[1] - from[1], 0, from[0] - to[0]).normalize();
         expect(covers(models, middle.clone().setY(deck + 0.05), 'down', 0.15)).toBe(true);
@@ -174,10 +222,14 @@ describe('the raised walks of Black Spire Outpost', () => {
             middle.clone().addScaledVector(across, step * wide),
         );
         expect(under.filter((at) => strikes(scenery, at, across, guest)).map(round)).toEqual([]);
-        const landed = [from, to].map(([x, z]) =>
-            strikes(scenery, new Vector3(x, 0.3, z), across, new Vector3(0.7, 0.4, 0.7)),
+        // Each corner of the deck is inside what it leads to, so no gap shows
+        const loose = [from, to].flatMap(([x, z]) =>
+            [-1, 1].flatMap((side) => {
+                const corner = new Vector3(x, deck, z).addScaledVector(across, (side * width) / 2);
+                return within(corner) ? [] : [round(corner)];
+            }),
         );
-        expect(landed).toEqual([true, true]);
+        expect(loose).toEqual([]);
     });
 });
 
@@ -208,6 +260,60 @@ describe('the gadget coaster', () => {
             strikes(scenery, at.clone().add(new Vector3(0, 0.09, 0)), ahead, size),
         );
         expect(struck.map(({ at }) => round(at))).toEqual([]);
+    });
+});
+
+describe('what holds up the gadget coaster', () => {
+    const line = RESORT.coasters.find(isGadgetLoop);
+    if (!line) throw new Error('Not on the map');
+    const ride = stopsAlong(gadgetCurve(line), 0.04);
+    const posts = coasterPosts(RESORT).filter(([x, z]) => x > -7 && x < -0.5 && z > -71 && z < -65);
+
+    it('has a post every so often', () => {
+        expect(posts.length).toBeGreaterThan(10);
+    });
+
+    it('never stands in the way of its train', () => {
+        const hit = posts.filter(([x, z, top]) =>
+            ride.some(
+                ({ at, ahead }) =>
+                    at.y < top - 0.1 &&
+                    Math.abs((x - at.x) * ahead.z - (z - at.z) * ahead.x) < 0.08 &&
+                    Math.hypot(x - at.x, z - at.z) < 0.14,
+            ),
+        );
+        expect(hit).toEqual([]);
+    });
+});
+
+describe('the markers of the rides in the northern lands', () => {
+    const feet = footings(RESORT, [land, props, mapped]);
+    const rides = RESORT.rides.filter(({ x, z }) => (x < -15 ? z < -51 : z < -60 && x < 11));
+
+    it('stand low enough to belong to their rides', () => {
+        expect(rides.length).toBe(5);
+        const high = rides
+            .map(({ id }) => [id, feet.get(id) ?? 0])
+            .filter(([, y]) => Number(y) > 1.6);
+        expect(high).toEqual([]);
+    });
+
+    it('have nothing rising through their rings', () => {
+        const buried = rides.flatMap(({ id, x, z }) => {
+            const foot = (feet.get(id) ?? 0) + 0.12;
+            const hidden = Array.from({ length: 32 }, (_, i) => (i / 32) * Math.PI * 2).filter(
+                (angle) => {
+                    const at = new Vector3(
+                        x + Math.cos(angle) * RING,
+                        foot,
+                        z + Math.sin(angle) * RING,
+                    );
+                    return covers(scenery, at, 'up', 5);
+                },
+            );
+            return hidden.length > 8 ? [[id, hidden.length]] : [];
+        });
+        expect(buried).toEqual([]);
     });
 });
 
@@ -270,6 +376,39 @@ describe('guests and plants in the northern lands', () => {
         expect(grown.filter(({ x, z }) => inside(x, z))).toEqual([]);
     });
 
+    const crowns = plants(RESORT, createRandom(5))
+        .filter(({ x, z, kind }) => here(x, z) && (kind === 'round' || kind === 'conifer'))
+        .map(({ kind, x, z, size }) => {
+            const [wide, middle] = kind === 'round' ? [0.55, 0.775] : [0.2, 0.7];
+            return { reach: wide * size, at: new Vector3(x, middle * size, z) };
+        });
+
+    it('keep the crowns of trees off the trains', () => {
+        const gadget = RESORT.coasters.filter(isGadgetLoop).map(gadgetCurve);
+        const trains = [
+            ...railroad.filter(({ at }) => !inMound(at)).map(({ at }) => ({ at, half: 0.15 })),
+            ...gadget.flatMap((curve) =>
+                stopsAlong(curve, 0.1).map(({ at }) => ({ at, half: 0.06 })),
+            ),
+        ];
+        const brushed = crowns.filter(({ at, reach }) =>
+            trains.some(({ at: { x, y, z }, half }) => {
+                const aside = Math.max(0, Math.hypot(at.x - x, at.z - z) - half);
+                const above = Math.max(0, Math.abs(at.y - y - 0.15) - 0.1);
+                return Math.hypot(aside, above) < reach;
+            }),
+        );
+        expect(brushed.map(({ at }) => round(at))).toEqual([]);
+    });
+
+    it('keep the crowns of trees out of the models', () => {
+        const inModels = crowns.filter(({ at, reach }) => {
+            const body = new Vector3(1.3, 1.3, 1.3).multiplyScalar(reach);
+            return strikes(models, at, new Vector3(0, 0, 1), body);
+        });
+        expect(inModels.map(({ at }) => round(at))).toEqual([]);
+    });
+
     // Paths that lead indoors, into Donald's boat and the dark dome of Black Spire Outpost
     const DOORS = [
         [-0.9, -67.5, 0.5],
@@ -302,21 +441,68 @@ describe('the models of the northern lands', () => {
         expect(Array.isArray(land.material)).toBe(false);
     });
 
-    it('in Toontown stand clear of the plain buildings that are still there', () => {
-        const blocks = RESORT.buildings.map(({ outline }) => ring(outline));
-        const buried = northFootprints(RESORT).flatMap((outline) => {
-            const { x0, x1, z0, z1 } = extent(points(outline));
-            if (z1 > -60 || x0 < -9) return [];
-            const spots = Array.from({ length: 400 }, (_, i) => [
-                x0 + ((x1 - x0) * ((i % 20) + 0.5)) / 20,
-                z0 + ((z1 - z0) * (Math.floor(i / 20) + 0.5)) / 20,
-            ]).filter(([x = 0, z = 0]) => contains(points(outline), x, z));
-            const inside = spots.filter(([x = 0, z = 0]) =>
-                blocks.some((block) => contains(block, x, z)),
+    const blocks = RESORT.buildings.map(({ outline, holes = [], height }) => ({
+        walls: ring(outline),
+        courts: holes.map(ring),
+        box: extent(ring(outline)),
+        top: height * HEIGHT_SCALE,
+    }));
+    const roofAt = (x: number, z: number) =>
+        blocks
+            .filter(
+                ({ walls, courts, box: { x0, x1, z0, z1 } }) =>
+                    x > x0 &&
+                    x < x1 &&
+                    z > z0 &&
+                    z < z1 &&
+                    contains(walls, x, z) &&
+                    !courts.some((court) => contains(court, x, z)),
+            )
+            .reduce((highest, { top }) => Math.max(highest, top), 0);
+    const samples = (outline: Flat) => {
+        const { x0, x1, z0, z1 } = extent(points(outline));
+        return Array.from({ length: 144 }, (_, i): [number, number] => [
+            x0 + ((x1 - x0) * ((i % 12) + 0.5)) / 12,
+            z0 + ((z1 - z0) * (Math.floor(i / 12) + 0.5)) / 12,
+        ]).filter(([x, z]) => contains(points(outline), x, z));
+    };
+    // The crags, domes and docking bay grow out of the blocks they stand in
+    const grown = [
+        ...blackSpireRockFootprints(),
+        ...DRUMS.map(({ at: [x, z] }) => circle(x, z, 0.1)),
+        ...dockFootprints(),
+        longRoofOutline().flat(),
+    ];
+
+    it('are not sunk into the plain buildings beside them', () => {
+        const rooted = new Set(grown.map((outline) => outline.join()));
+        const isDrum = (outline: Flat) =>
+            DRUMS.some(({ at: [x, z] }) => {
+                const { x0, x1, z0, z1 } = extent(points(outline));
+                return Math.hypot((x0 + x1) / 2 - x, (z0 + z1) / 2 - z) < 0.01;
+            });
+        const sunk = northFootprints(RESORT)
+            .filter((outline) => !rooted.has(outline.join()) && !isDrum(outline))
+            .flatMap((outline) => {
+                const spots = samples(outline);
+                const share =
+                    spots.filter(([x, z]) => roofAt(x, z) > 0).length / Math.max(1, spots.length);
+                const { x0, x1, z0, z1 } = extent(points(outline));
+                return share > 0.08 ? [[x0, z0, x1, z1, share].map((n) => +n.toFixed(2))] : [];
+            });
+        expect(sunk).toEqual([]);
+    });
+
+    it('rise above the roofs that they grow out of', () => {
+        const down = new Vector3(0, -1, 0);
+        const lost = grown.filter((outline) => {
+            const spots = samples(outline);
+            const roof = Math.max(...spots.map(([x, z]) => roofAt(x, z)));
+            const tops = spots.map(
+                ([x, z]) => firstHit(models, new Vector3(x, 6, z), down, 6)?.y ?? 0,
             );
-            const share = inside.length / Math.max(1, spots.length);
-            return share > 0.85 ? [[x0, z0, x1, z1, share].map((n) => +n.toFixed(2))] : [];
+            return roof > 0 && Math.max(...tops) < roof + 0.1;
         });
-        expect(buried).toEqual([]);
+        expect(lost).toEqual([]);
     });
 });

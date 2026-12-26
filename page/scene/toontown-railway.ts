@@ -13,6 +13,7 @@ import {
     addTimber,
     alongLine,
     beside,
+    mitred,
     raise,
     spaced,
     type Line,
@@ -32,9 +33,11 @@ const WIDE = 0.42;
 // Where the line runs: a covered cutting, a bank, the bridge over the way in, and a viaduct.
 export const MOUND = { west: -8.2, east: -4 } as const;
 export const SPAN = { west: 5.92, east: 7.32 } as const;
+// Where the western ramp has climbed as high as the terrace.
+const TERRACE = 1.65;
 const PARTS = [
-    { kind: 'bank', west: -2.9, east: 1.2 },
-    { kind: 'terrace', west: 1.2, east: SPAN.west },
+    { kind: 'bank', west: -2.9, east: TERRACE },
+    { kind: 'terrace', west: TERRACE, east: SPAN.west },
     { kind: 'bridge', west: SPAN.west, east: SPAN.east },
     { kind: 'viaduct', west: SPAN.east, east: 11.5 },
     { kind: 'bank', west: 11.5, east: 14.9 },
@@ -147,6 +150,8 @@ function addAwning(put: Put, line: Line): void {
         }
     });
     spaced(beside(line, -0.44), 0.62).forEach(([x, y, z]) => {
+        // Guests turn down to the street here
+        if (x > 5.3 && x < 5.7) return;
         put(new BoxGeometry(0.018, 0.44, 0.018), RED, [x, y + 0.22, z]);
     });
 }
@@ -218,14 +223,13 @@ function addPlatformRamps(put: Put): void {
         climb(DEPOT_PLATFORM, lengths[i] ?? 0, along),
         z,
     ]);
-    const [left, right] = [beside(deck, width / 2), beside(deck, -width / 2)];
+    const [left, right] = [mitred(deck, width / 2), mitred(deck, -width / 2)];
     put(band(right, left), '#c4bda4', [0, 0.012, 0]);
     addFace(put, STONE, left, ground(left));
     addFace(put, STONE, right, ground(right));
-    const slopes = [deck.slice(0, 8), deck.slice(-9)];
-    for (const slope of slopes) {
-        for (const side of [-1, 1]) {
-            const rail = raise(beside(slope, side * (width / 2 - 0.01)), 0.11);
+    for (const side of [-1, 1]) {
+        const edge = raise(mitred(deck, side * (width / 2 - 0.01)), 0.11);
+        for (const rail of [edge.slice(0, 8), edge.slice(-9)]) {
             alongLine(rail, (from, to) => addTimber(put, RED, from, to, 0.013));
         }
     }

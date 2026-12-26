@@ -23,6 +23,10 @@ import type { RideLook } from '../../shared/park-now';
 import type { Uniforms } from './materials';
 import { landColour } from './zones';
 
+const RING_SHARE = 1.65;
+// The middle of the band that lies round the foot of a column.
+export const RING = 0.62 * RING_SHARE * 0.9;
+
 export interface ColumnShape {
     readonly height: number;
     readonly radius: number;
@@ -195,7 +199,7 @@ export function createColumns(
         const inner = shape?.hollow ? 0 : down ? 0.3 * pulse : 0.27;
         put(outer, radius, tall);
         put(core, radius * inner, tall);
-        put(ring, radius * (down ? 2.6 * pulse : 1.65), 1);
+        put(ring, radius * (down ? 2.6 * pulse : RING_SHARE), 1);
     }
 
     columns.forEach((_, i) => [outer, core, ring].forEach((mesh) => mesh.setColorAt(i, colour)));

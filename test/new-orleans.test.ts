@@ -127,6 +127,19 @@ describe('Pirates of the Caribbean', () => {
         }
     });
 
+    it('carries guests on its deck from one edge to the other', () => {
+        const adrift = Array.from({ length: 180 }, (_, i): [number, number] => {
+            const angle = 0.15 + ((Math.floor(i / 5) + 0.43) / 36) * (Math.PI - 0.3);
+            const share = 0.1 + (i % 5) * 0.17;
+            const [[x0, z0], [x1, z1]] = [
+                ovalPoint(angle, 'inner')[0],
+                ovalPoint(angle, 'outer')[0],
+            ];
+            return [x0 + (x1 - x0) * share, z0 + (z1 - z0) * share];
+        }).filter(([x, z]) => Math.abs(raisedAt(x, z) + 0.02 - topAt(x, z)) > 0.03);
+        expect(adrift).toEqual([]);
+    });
+
     it('lets the deck down to the ground at both ends', () => {
         for (const side of [-1.62, 1.62]) {
             expect(raisedAt(OVAL.x + side, OVAL.z - 0.02)).toBeLessThan(0.02);

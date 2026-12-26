@@ -158,7 +158,9 @@ export function hungryBearDeck(): Line {
 function addEntryBridge(put: Put): void {
     const deck = hungryBearDeck();
     const { width } = HUNGRY_BEAR_BRIDGE;
-    addPlanks(put, PLANK, deck, width, 0.035);
+    // The lodge's deck meets the bridge at a slant, which would leave a gap in one corner
+    const [x, y, z] = deck.at(-1) ?? [0, 0, 0];
+    addPlanks(put, PLANK, [...deck, [x - 0.015, y, z - 0.17]], width, 0.035);
     addBents(put, deck, { colour: POST, width: width * 0.86, gap: 0.4, thick: 0.03 });
     for (const side of [-1, 1]) {
         const edge = beside(deck, (side * width) / 2);

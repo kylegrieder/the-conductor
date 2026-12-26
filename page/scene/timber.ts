@@ -48,6 +48,25 @@ export function beside(line: Line, offset: number): Line {
     });
 }
 
+// Like `beside`, but keeping its full distance from both sides of a sharp corner.
+export function mitred(line: Line, offset: number): Line {
+    return line.map(([x, y, z], i) => {
+        const side = (from: Point | undefined, to: Point | undefined): [number, number] | null => {
+            if (!from || !to) return null;
+            const [dx, dz] = [to[0] - from[0], to[2] - from[2]];
+            const length = Math.hypot(dx, dz);
+            return length ? [dz / length, -dx / length] : null;
+        };
+        const here: Point = [x, y, z];
+        const before = side(line[i - 1], here) ?? side(here, line[i + 1]);
+        const after = side(here, line[i + 1]) ?? before;
+        if (!before || !after) return here;
+        const [sx, sz] = [before[0] + after[0], before[1] + after[1]];
+        const share = (2 * offset) / Math.max(sx * sx + sz * sz, 1);
+        return [x + sx * share, y, z + sz * share];
+    });
+}
+
 export const raise = (line: Line, up: number): Line => line.map(([x, y, z]) => [x, y + up, z]);
 
 // Points at an even spacing along a line, with both its ends.

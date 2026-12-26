@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Flat } from '../page/map/types';
 import { createCrowd, inDowntown, islandOutline, islandShare, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
-import { contains, edgeDistance, extent, ring, segments } from '../page/scene/outline';
+import { contains, extent, ring, segments } from '../page/scene/outline';
 import { EXTRA_WALKS } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { createZones } from '../page/scene/zones';
@@ -25,11 +25,8 @@ function offPath(x: number, z: number): number {
         }),
     );
 }
-// One triangle of the plaza at the gates reaches just past its outline
-const PLAZA_EDGE = 0.05;
 const walkable = (x: number, z: number) =>
-    offPath(x, z) < 0.4 ||
-    plazas.some((plaza) => contains(plaza, x, z) || edgeDistance(plaza, x, z) < PLAZA_EDGE);
+    offPath(x, z) < 0.4 || plazas.some((plaza) => contains(plaza, x, z));
 
 interface Shape {
     readonly outline: Flat;

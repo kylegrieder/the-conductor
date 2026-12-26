@@ -14,6 +14,7 @@ import {
 import {
     area,
     bounds,
+    crossesItself,
     flat,
     lineLength,
     project,
@@ -81,6 +82,18 @@ function closedOutline(
 ): Flat | null {
     const corners = simplify(outline.slice(0, -1), tolerance);
     return corners.length > 2 && area(corners) > smallest ? flat(corners) : null;
+}
+
+// An outline drawn coarsely if that keeps its sides apart, and as finely as it takes otherwise.
+function plainOutline({ points: line }: Way, tolerance: number, smallest: number): Flat | null {
+    const coarse = closedOutline(line, tolerance, smallest);
+    if (!coarse || !crossesItself(coarse)) return coarse;
+    const fine = [tolerance, tolerance / 3, tolerance / 9].map((within) =>
+        simplify(line.slice(0, -1), within)
+            .flat()
+            .map((value) => Math.round(value * 100) / 100),
+    );
+    return fine.find((outline) => !crossesItself(outline)) ?? coarse;
 }
 
 function outlineOf(way: Way, tolerance: number, smallest: number): Flat | null {
@@ -443,7 +456,7 @@ export function buildMap(
     const areas = (wanted: (tags: Way['tags']) => boolean, tolerance: number, smallest: number) =>
         ways
             .filter((way) => way.closed && !isBuilding(way) && wanted(way.tags))
-            .map((way) => outlineOf(way, tolerance, smallest))
+            .map((way) => plainOutline(way, tolerance, smallest))
             .filter(isFlat);
     const trees = elements.flatMap(({ type, lon, lat }): Point[] =>
         type === 'node' && lon !== undefined && lat !== undefined ? [project({ lon, lat })] : [],

@@ -27,12 +27,19 @@ import { createMonorail } from './monorail';
 import { createPieces } from './pieces';
 import { curveOf, railroadCurve, type Profile } from './railroad-line';
 
+interface Posts {
+    readonly gap: number;
+    readonly width: number;
+    readonly colour?: string;
+    // How far from the middle of a lower piece of the same track they have to stand.
+    readonly clear?: number;
+}
 interface Track {
     readonly curve: CatmullRomCurve3;
     readonly closed: boolean;
     readonly radius: number;
     readonly colour: string;
-    readonly posts?: { readonly gap: number; readonly width: number; readonly colour?: string };
+    readonly posts?: Posts;
     readonly train?: Train;
 }
 interface Train {
@@ -70,7 +77,7 @@ function gadgetCoaster(line: Flat): Track {
         closed: true,
         radius: 0.026,
         colour: GADGET_RED,
-        posts: { gap: 0.62, width: 0.045, colour: '#e0522e' },
+        posts: { gap: 0.62, width: 0.045, colour: '#e0522e', clear: 0.13 },
         train: { speed: 0.8, colours: GADGET_TRAIN, cars: 6, size: 0.22, lift: 0.075 },
     };
 }
@@ -104,16 +111,41 @@ function layTracks({ railroad, coasters }: ResortMap): readonly Track[] {
     return [park, ...rides];
 }
 
-function supports({ curve, posts }: Track): Instance[] {
+// Where posts stand and how tall they are, moved a little along the track if a train passes below.
+function postSpots({ curve, posts }: Track): Vector3[] {
     if (!posts) return [];
-    const count = Math.floor(curve.getLength() / posts.gap);
-    return Array.from({ length: count }, (_, i) => curve.getPointAt(i / count))
-        .filter(({ y }) => y > 0.3)
-        .map(({ x, y, z }) => ({
-            at: [x, 0, z],
-            size: [posts.width, y, posts.width],
-            colour: new Color(posts.colour ?? '#e3e0d6'),
-        }));
+    const { gap, clear } = posts;
+    const length = curve.getLength();
+    const count = Math.floor(length / gap);
+    if (clear === undefined) {
+        return Array.from({ length: count }, (_, i) => curve.getPointAt(i / count));
+    }
+    const lower = curve.getSpacedPoints(Math.ceil(length / 0.04));
+    const free = ({ x, y, z }: Vector3) =>
+        !lower.some((at) => at.y < y - 0.1 && Math.hypot(at.x - x, at.z - z) < clear);
+    return Array.from({ length: count }, (_, i) => i / count).flatMap((share) => {
+        const near = [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3].map((step) =>
+            curve.getPointAt((share + step / length + 1) % 1),
+        );
+        return near.find(free) ?? [];
+    });
+}
+
+const supportSpots = (track: Track) => postSpots(track).filter(({ y }) => y > 0.3);
+
+export const coasterPosts = (map: ResortMap): (readonly [x: number, z: number, top: number])[] =>
+    layTracks(map)
+        .flatMap(supportSpots)
+        .map(({ x, y, z }) => [x, z, y]);
+
+function supports(track: Track): Instance[] {
+    const { posts } = track;
+    if (!posts) return [];
+    return supportSpots(track).map(({ x, y, z }) => ({
+        at: [x, 0, z],
+        size: [posts.width, y, posts.width],
+        colour: new Color(posts.colour ?? '#e3e0d6'),
+    }));
 }
 
 interface Car {

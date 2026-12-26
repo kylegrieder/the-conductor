@@ -8,11 +8,12 @@ import { slopes } from './shapes';
 export const GADGET_RED = '#d8382a';
 export const GADGET_TRAIN = ['#e8d070', '#4fb05a'] as const;
 
-// How high the track stands at each point the map gives, so that it clears itself where it crosses.
+// How high the track stands at each point, in the order of its layers on OpenStreetMap, which
+// carry it over the guests' path and the bridge at Donald's pond.
 const HEIGHTS = [
-    0.8, 0.8, 0.79, 0.78, 0.76, 0.75, 0.72, 0.64, 0.6, 0.52, 0.46, 0.44, 0.44, 0.4, 0.37, 0.3, 0.15,
-    0.13, 0.14, 0.2, 0.32, 0.41, 0.45, 0.46, 0.46, 0.46, 0.45, 0.43, 0.36, 0.26, 0.19, 0.16, 0.14,
-    0.12, 0.12, 0.13, 0.15, 0.2, 0.78, 0.8,
+    0.88, 0.85, 0.8, 0.71, 0.6, 0.35, 0.19, 0.34, 0.39, 0.44, 0.47, 0.54, 0.54, 0.5, 0.47, 0.44,
+    0.41, 0.42, 0.44, 0.45, 0.46, 0.46, 0.46, 0.45, 0.42, 0.3, 0.19, 0.17, 0.17, 0.16, 0.15, 0.15,
+    0.14, 0.12, 0.12, 0.13, 0.16, 0.42, 0.88, 0.88,
 ];
 
 const inToontown = (line: Flat): boolean => {

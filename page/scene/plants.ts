@@ -1,4 +1,5 @@
 import type { GreenKind, ResortMap } from '../map/types';
+import { crownRoom } from './crown-room';
 import { onBank } from './embankment';
 import { coveredGround } from './land-footprints';
 import { contains, extent, points } from './outline';
@@ -45,6 +46,7 @@ const TRIMMED: readonly Trim[] = [
     { west: 4.8, east: 8.6, north: -65, south: -60.6, share: 0.42, woods: 0.42 },
     { west: -6.4, east: 10.6, north: -73.6, south: -65.6, share: 0.52, woods: 0.55, round: true },
     { west: -3, east: 10.6, north: -65.6, south: -62, share: 0.6, woods: 0.6 },
+    { west: -8.8, east: -3, north: -65.6, south: -60.2, share: 0.5, woods: 0.5, round: true },
     { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
     { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
     // The banks of the castle's moat
@@ -114,6 +116,12 @@ const VIEWS = [
     [6, -60.7, 0.7],
     // The footbridge in Goofy's yard
     [2.95, -65.8, 0.95],
+    // The mouths of the railroad's hill, seen from the street, and the shuttle from the village
+    [-8.6, -63.3, 0.9],
+    [-6.1, -62.9, 1.2],
+    [-3.6, -63.6, 0.9],
+    [-13.6, -58.9, 0.8],
+    [-12.5, -57.6, 0.7],
     // The court of Pirates of the Caribbean, the Haunted Mansion's porch, Adventureland's arch
     [-17.05, -24.8, 0.75],
     [-28.1, -29.8, 0.6],
@@ -181,5 +189,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         !onBank(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
         ![...mesas, ...houses].some((solid) => contains(solid, x, z));
-    return shuffled([...mapped, ...scattered].filter(clear), random);
+    const fitted = crownRoom(map);
+    const growing = [...mapped, ...scattered].filter(clear).flatMap((plant) => fitted(plant) ?? []);
+    return shuffled(growing, random);
 }

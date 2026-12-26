@@ -16,6 +16,7 @@ import {
     addTimber,
     alongLine,
     beside,
+    mitred,
     spaced,
     type Line,
     type Point,
@@ -141,7 +142,7 @@ function addFootbridge(put: Put, way: RaisedWay, deck: string, rail: string): vo
     });
     addPlanks(put, deck, line, way.width, 0.03);
     for (const side of [-1, 1]) {
-        const edge = beside(line, side * (way.width / 2 - 0.01));
+        const edge = mitred(line, side * (way.width / 2 - 0.01));
         alongLine(edge, ([ax, ay, az], [bx, by, bz]) =>
             addTimber(put, '#8a6a48', [ax, ay - 0.03, az], [bx, by - 0.03, bz], 0.025, 0.05),
         );

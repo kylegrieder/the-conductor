@@ -46,7 +46,7 @@ export const PINNACLES: readonly Pinnacle[] = [
     { at: [-17, -67.35], radius: 0.34, top: 2.55 },
 ];
 // The cliff that wraps the ship's berth, on the edge of the ride building behind it.
-const FALCON_CLIFF: readonly Rock[] = [
+export const FALCON_CLIFF: readonly Rock[] = [
     { at: [-23.6, -65.75], size: [1.1, 1.2], top: 1.35 },
     { at: [-23.6, -66.75], size: [1.6, 1.6], top: 1.6 },
     { at: [-24.3, -67.45], size: [1.4, 1.3], top: 1.3, plain: true },
@@ -120,7 +120,7 @@ const RISE_ROCKS: readonly Rock[] = [
     { at: [-33.15, -56.65], size: [0.9, 0.9], top: 1.05 },
     { at: [-32.95, -56.25], size: [1, 0.62], top: 0.85 },
     { at: [-32.1, -56.75], size: [1.1, 0.62], top: 1.1 },
-    { at: [-31.2, -57.25], size: [1, 0.62], top: 0.9 },
+    { at: [-31.2, -57.25], size: [1, 0.62], top: 1.05 },
     { at: [-30.45, -57.75], size: [0.8, 0.62], top: 1 },
 ];
 // The mouth of the cave that the queue walks into, under a fall of water.
@@ -221,7 +221,6 @@ export function addBlackSpireRocks(pieces: Pieces): void {
 }
 
 const BOULDERS = [
-    [-18.75, -66.0, 0.2],
     [-40.05, -52.75, 0.22],
     [-34.55, -56.9, 0.26],
     [-29.9, -57.55, 0.18],

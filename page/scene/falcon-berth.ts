@@ -40,9 +40,9 @@ const RAIL: readonly Spot[] = [
 // The gallery beside the ship: it leaves the rock and ends on the big brown drum.
 export const GALLERY = {
     line: [
-        [-18.62, -66.25],
+        [-18.68, -66.5],
         [-18.42, -65.45],
-        [-18.05, -64.6],
+        [-18.0, -64.42],
     ],
     width: 0.26,
     deck: 0.72,
@@ -132,7 +132,7 @@ function addGallery(put: Put): void {
     for (const side of [-1, 1]) {
         const edge = beside(line, side * (GALLERY.width / 2 - 0.01));
         addFence(put, edge, { colour: STEEL, height: 0.13, gap: 0.26, thick: 0.013 });
-        for (const [x, y, z] of beside(line, side * 0.1)) {
+        for (const [x, y, z] of beside(line, side * 0.1).slice(1, -1)) {
             put(new BoxGeometry(0.045, y, 0.045), STEEL, [x, y / 2, z]);
         }
     }
@@ -172,7 +172,7 @@ export const falconFootprints = (): readonly Flat[] => [
     [...beside(at(RAIL, 0), 0.05), ...beside(at(RAIL, 0), -0.05).toReversed()].flatMap(
         ([x, , z]) => [x, z],
     ),
-    ...GALLERY.line.map(([x, z]) => circle(x, z, 0.13)),
+    ...GALLERY.line.slice(1, -1).map(([x, z]) => circle(x, z, 0.13)),
 ];
 export const falconRoofs = (): readonly Flat[] => {
     const line = at(GALLERY.line, 0);

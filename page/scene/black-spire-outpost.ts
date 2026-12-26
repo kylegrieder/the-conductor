@@ -4,7 +4,7 @@ import type { Flat, ResortMap } from '../map/types';
 import { WALL } from './architecture';
 import { HEIGHT_SCALE } from './building-mesh';
 import { addDockingBay, dockFootprints } from './docking-bay';
-import { circle, contains, edgeDistance, extent, ring } from './outline';
+import { circle, contains, edgeDistance, extent, placed, ring } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { createRandom } from './random';
 import { band, prism } from './shapes';
@@ -108,8 +108,8 @@ interface Link {
 // The white covered way between the silver dome and the big brown one.
 export const COVERED_LINK: Link = {
     line: [
-        [-19.93, -61.75],
-        [-18.62, -62.85],
+        [-20.0, -61.72],
+        [-18.54, -62.93],
     ],
     width: 0.4,
     deck: 0.62,
@@ -118,8 +118,8 @@ export const COVERED_LINK: Link = {
 // The arched walk that springs from the dark dome's drum over the way into the village.
 export const ARCHED_WALK: Link = {
     line: [
-        [-23.55, -57.86],
-        [-23.35, -56.1],
+        [-23.47, -58.02],
+        [-23.2, -55.95],
     ],
     width: 0.3,
     deck: 0.62,
@@ -231,7 +231,7 @@ function addMarket(put: Put): void {
 // The long white roof with a round end, west of the ship's court.
 const LONG_ROOF = { from: [-24.72, -60.92], to: [-23.1, -61.86], radius: 0.8 } as const;
 
-function longRoofOutline(): readonly Spot[] {
+export function longRoofOutline(): readonly Spot[] {
     const { from, to, radius } = LONG_ROOF;
     const ahead = Math.atan2(to[0] - from[0], to[1] - from[1]);
     const edge = (angle: number, [x, z]: Spot): Spot => [
@@ -309,8 +309,8 @@ function addRoofThing(put: Put, [x, y, z]: readonly [number, number, number], ki
 }
 
 const TANKS = [
-    [-12.98, -58.32, 0.13, 0.5, '#c9bfa8'],
-    [-12.68, -58.22, 0.13, 0.5, '#c9bfa8'],
+    [-13.04, -58.47, 0.13, 0.5, '#c9bfa8'],
+    [-12.7, -58.36, 0.13, 0.5, '#c9bfa8'],
     [-12.4, -58.1, 0.12, 0.44, '#b8a27c'],
     [-21.72, -57.12, 0.13, 0.72, '#a9a294'],
     [-21.42, -57.02, 0.13, 0.72, '#a9a294'],
@@ -322,7 +322,7 @@ const UMBRELLAS = [
     [-13.85, -58.75],
 ] as const;
 // The canopy of the stall that sells milk.
-const STALL = [-15.72, -59.05] as const;
+const STALL = [-15.64, -59.02] as const;
 
 function addCourtThings(pieces: Pieces): void {
     const put = pieces.group(0, 0);
@@ -354,9 +354,10 @@ function addCourtThings(pieces: Pieces): void {
     addTimber(stall, CANVAS, [0, 0.47, -0.27], [0, 0.42, 0.29], 0.58, 0.025);
 }
 
+const BANNERS = { x: -12.79, z: -60.04, turn: -0.72 } as const;
 // The First Order's banners on the wall beside its shuttle.
 function addBanners(pieces: Pieces): void {
-    const put = pieces.group(-12.75, -60.08, 1, { turn: -0.72 });
+    const put = pieces.group(BANNERS.x, BANNERS.z, 1, { turn: BANNERS.turn });
     for (const x of [-0.42, 0, 0.42]) {
         put(new BoxGeometry(0.2, 0.46, 0.02), '#8e1f1f', [x, 0.34, 0.03]);
         put(new CylinderGeometry(0.06, 0.06, 0.012, 6), '#1c1c1e', [x, 0.42, 0.045], (mark) => {
@@ -391,6 +392,12 @@ export const outpostFootprints = (): readonly Flat[] => [
     ...TANKS.map(([x, z, radius]) => circle(x, z, radius)),
     ...MARKET.map(([, [x, z]]) => circle(x, z, 0.04)),
     circle(-12.5, -58.9, 0.85),
+    placed(BANNERS, [
+        [-0.54, -0.05],
+        [0.54, -0.05],
+        [0.54, 0.07],
+        [-0.54, 0.07],
+    ]),
     circle(...STALL, 0.2),
     ...dockFootprints(),
     ...gateFootprints(),

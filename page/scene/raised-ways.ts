@@ -75,9 +75,9 @@ export const DEPOT_PLATFORM: RaisedWay = {
         [1.45, -64.04],
         [2.4, -63.82],
         [4.35, -63.38],
-        [5.6, -63.08],
-        [5.05, -62.88],
-        [4.5, -62.8],
+        [5.5, -63.1],
+        [5.5, -62.74],
+        [4.5, -62.76],
     ],
     width: 0.24,
     rise: 0.5,
@@ -178,10 +178,7 @@ function ovalRise(across: number, north: number): number {
 export function ovalPoint(angle: number, edge: 'outer' | 'inner'): readonly [Spot, number] {
     const [a, b] = OVAL[edge];
     const [across, north] = [Math.cos(angle) * a, Math.sin(angle) * b];
-    return [
-        [OVAL.x + across, OVAL.z - north],
-        ovalRise(Math.cos(angle) * MID_X, Math.sin(angle) * MID_Z),
-    ];
+    return [[OVAL.x + across, OVAL.z - north], ovalRise(across, north)];
 }
 
 const northOfOval = (z: number) => OVAL.z - z;
