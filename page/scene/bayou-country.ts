@@ -170,6 +170,13 @@ function addEntryBridge(put: Put): void {
     // The lodge's deck meets the bridge at a slant, which would leave a gap in one corner
     const [x, y, z] = deck.at(-1) ?? [0, 0, 0];
     addPlanks(put, PLANK, [...deck, [x - 0.015, y, z - 0.17]], width, 0.035);
+    // Straight planks leave a wedge open round the outside of its sharp elbow
+    const [elbowX, elbowZ] = HUNGRY_BEAR_BRIDGE.line[2] ?? [0, 0];
+    const elbow = deck.find(([px, , pz]) => Math.hypot(px - elbowX, pz - elbowZ) < 0.08);
+    if (elbow) {
+        const landing = new CylinderGeometry(width / 2, width / 2, 0.035, 12);
+        put(landing, PLANK, [elbow[0], elbow[1] - 0.019, elbow[2]]);
+    }
     addBents(put, deck, { colour: POST, width: width * 0.86, gap: 0.4, thick: 0.03 });
     for (const side of [-1, 1]) {
         // Inside a sharp elbow the rail would otherwise fold back across the deck

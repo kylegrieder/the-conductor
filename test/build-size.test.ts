@@ -4,7 +4,8 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 const ASSETS = 'dist/assets';
-const LIMIT = 450_000;
+// Hotels, streets and the town around the parks took this up from 450,000.
+const LIMIT = 540_000;
 
 // Needs a fresh build, which the ordinary test run does not make.
 describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {

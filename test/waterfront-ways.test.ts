@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh } from '../page/scene/building-mesh';
-import { walkers } from '../page/scene/crowd';
 import { dryLand } from '../page/scene/dry-land';
 import { LIFT, ROOF_POSTS } from '../page/scene/grizzly-river';
 import { heldAt, TUBES, tubeSpan } from '../page/scene/incredicoaster';
@@ -34,6 +33,7 @@ import {
 import { pairsAcross } from '../page/scene/raised-deck';
 import { createWaterfront } from '../page/scene/waterfront-lands';
 import { RESORT } from './map-fixture';
+import { bigCrowd } from './big-crowd';
 import { covers, firstHit, sceneryOf, strikes } from './sweep';
 
 const land = createWaterfront(RESORT, createUniforms());
@@ -180,8 +180,7 @@ describe('the raised walks of the waterfront', () => {
 });
 
 describe('the walkers on the waterfront', () => {
-    // Two crowds, because only a few guests in either one take the quietest of these ways
-    const people = [21, 22].flatMap((seed) => walkers(RESORT, createRandom(seed), 9000));
+    // So many guests, because only a few in a thousand take the quietest of these ways
     it.each([
         ['the curved boardwalk', -14.6, 45.6, 1.9],
         ['the bridge to Pixar Pier', -16.87, 38.5, 1.2],
@@ -191,7 +190,7 @@ describe('the walkers on the waterfront', () => {
         ['the planked walk round the bay', -25.4, 37.1, 1.6],
         ['Mountain Road', -14.4, 17, 1.2],
     ] as const)('cross %s at the height of its deck', (_, x, z, radius) => {
-        const crossing = people.filter(({ from, to }) => {
+        const crossing = bigCrowd.filter(({ from, to }) => {
             const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const;
             return Math.hypot(middle[0] - x, middle[1] - z) < radius && raisedAt(...middle) > 0.08;
         });

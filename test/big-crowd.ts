@@ -4,7 +4,8 @@ import { RESORT } from './map-fixture';
 
 // Guests share their trips, so only a crowd this large shows how busy a small place usually is.
 const DRAWN = 28_000;
-const middles = walkers(RESORT, createRandom(3), DRAWN).map(
+export const bigCrowd = walkers(RESORT, createRandom(3), DRAWN);
+const middles = bigCrowd.map(
     ({ from, to }) => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const,
 );
 
