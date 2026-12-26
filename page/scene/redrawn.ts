@@ -1,12 +1,35 @@
 import type { Flat } from '../map/types';
 import { contains, ring } from './outline';
 
-// Inside each mapped block that a model replaces: two round shops, then Autopia's two canopies.
+// Inside each mapped block that a model replaces: two round shops, Autopia's two canopies, then
+// the shops of Downtown Disney from west to east.
 const REDRAWN = [
     [8.55, -59.5],
     [8.1, -56.9],
     [24.6, -39],
     [22.8, -37.5],
+    [-60.5, -1.5],
+    [-63.7, -1.7],
+    [-50, -1.2],
+    [-49.6, 2.4],
+    [-44, 2],
+    [-43.3, 1.3],
+    [-43, 0.7],
+    [-41.75, 3.5],
+    [-41.2, 1],
+    [-41, -6.2],
+    [-38.4, -2.4],
+    [-39, -5],
+    [-38.6, 0.6],
+    [-37.6, -1.75],
+    [-34.55, -0.3],
+    [-36, -2.4],
+    [-36.4, 0.4],
+    [-38, 3],
+    [-35.1, 1.9],
+    [-30, 1.2],
+    [-28.7, 2.6],
+    [-28.1, 2.9],
 ] as const;
 
 export const isRedrawn = (outline: Flat): boolean => {

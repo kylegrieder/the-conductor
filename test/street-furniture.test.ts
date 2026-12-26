@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { addShopsWest, SHOPS } from '../page/scene/shops-west';
+import { addEasternGateway } from '../page/scene/eastern-gateway';
 import { signalPosts, streetLamps } from '../page/scene/street-furniture';
 import { points, segments } from '../page/scene/outline';
 import { LANE } from '../page/scene/streets';
@@ -38,20 +38,10 @@ describe('the streets round the resort', () => {
     });
 });
 
-describe('the western shops and the gateway', () => {
-    const parts = partsOf(addShopsWest);
-
-    it('hold together and share no plane between two colours', () => {
+describe('the gateway from Harbor Boulevard', () => {
+    it('holds together and shares no plane between two colours', () => {
+        const parts = partsOf(addEasternGateway);
         expect(floating(parts)).toEqual([]);
         expect(flickering(parts, 0.02)).toEqual([]);
-    });
-
-    it('stand apart from each other', () => {
-        const overlaps = SHOPS.flatMap((a, i) =>
-            SHOPS.slice(i + 1).filter(
-                (b) => a.x[0] < b.x[1] && b.x[0] < a.x[1] && a.z[0] < b.z[1] && b.z[0] < a.z[1],
-            ),
-        );
-        expect(overlaps).toEqual([]);
     });
 });

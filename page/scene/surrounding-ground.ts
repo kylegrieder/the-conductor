@@ -5,6 +5,7 @@ import { litMaterial, type Uniforms } from './materials';
 import { points, triangles } from './outline';
 import { beside, bridges, LANE } from './streets';
 import { FULLY_PAINTED } from './surrounding-spots';
+import { outsideUnderpass } from './underpass';
 
 const REACH = { x0: -104, x1: 60, z0: -101, z1: 83 } as const;
 const SKIRT = { x0: -150, x1: 106, z0: -147, z1: 129 } as const;
@@ -173,9 +174,11 @@ export function createSurroundingGround(map: ResortMap, uniforms: Uniforms): Mes
     pools.forEach((outline) => sheet.area(outline, POOL));
     for (const { kind, lanes, oneWay, line } of map.streets) {
         if (kind === 'freeway') continue;
-        const [middle, half] = [points(line), (lanes * LANE) / 2];
-        sheet.strip(middle, half, half + PAVEMENT_WIDTH, PAVEMENT);
-        if (!oneWay) sheet.strip(middle, -half - PAVEMENT_WIDTH, -half, PAVEMENT);
+        const half = (lanes * LANE) / 2;
+        for (const middle of outsideUnderpass(points(line))) {
+            sheet.strip(middle, half, half + PAVEMENT_WIDTH, PAVEMENT);
+            if (!oneWay) sheet.strip(middle, -half - PAVEMENT_WIDTH, -half, PAVEMENT);
+        }
     }
     return sheet.build(uniforms, 1);
 }

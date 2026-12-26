@@ -135,6 +135,7 @@ describe('the parking trams', () => {
 
     it('meet no guest', () => {
         const road = every(0.15).map(({ at }) => at);
+        const room = (TRAM.width / 2 + 0.03) ** 2;
         const people = [13, 1, 2]
             .flatMap((seed) => walkers(RESORT, createRandom(seed), 3500))
             .filter(({ from }) => from[0] < -10);
@@ -142,7 +143,7 @@ describe('the parking trams', () => {
             [0, 0.25, 0.5, 0.75, 1].some((share) => {
                 const x = from[0] + (to[0] - from[0]) * share;
                 const z = from[1] + (to[1] - from[1]) * share;
-                return road.some((at) => Math.hypot(at.x - x, at.z - z) < TRAM.width / 2 + 0.03);
+                return road.some((at) => (at.x - x) ** 2 + (at.z - z) ** 2 < room);
             }),
         );
         expect(hit).toEqual([]);
