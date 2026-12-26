@@ -66,6 +66,24 @@ export interface Street {
     readonly line: Flat;
 }
 
+// What lies round the resort, kept apart so that it never changes how the parks are drawn.
+export interface Surroundings {
+    readonly buildings: ResortMap['buildings'];
+    // The north-west and south-east corners of each house in turn.
+    readonly houses: Flat;
+    readonly roads: readonly Flat[];
+    readonly paths: readonly Flat[];
+    readonly plazas: readonly Flat[];
+    readonly parking: readonly Flat[];
+    readonly green: ResortMap['green'];
+    readonly pools: readonly Flat[];
+    readonly crossings: readonly Flat[];
+    readonly signals: Flat;
+    readonly trees: Flat;
+    // The parking trams' closed loop, in the way they run.
+    readonly tramway: Flat;
+}
+
 // Every length is in units of 10 m, with x east and z south, and outlines are x, z, x, z.
 export interface ResortMap {
     readonly version: 1;
@@ -102,4 +120,5 @@ export interface ResortMap {
         Record<Landmark, readonly [x: number, z: number, halfWidth: number, halfDepth: number]>
     >;
     readonly rides: readonly { readonly id: string; readonly x: number; readonly z: number }[];
+    readonly surroundings: Surroundings;
 }

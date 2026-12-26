@@ -66,7 +66,7 @@ describe('buildStreets', () => {
         ]);
         expect(streets).toHaveLength(1);
         const xs = points(streets[0]?.line ?? []).map(({ x }) => x);
-        expect(Math.min(...xs)).toBeGreaterThan(-90);
+        expect(Math.min(...xs)).toBeGreaterThan(-110);
         expect(Math.max(...xs)).toBeLessThan(90);
     });
 });

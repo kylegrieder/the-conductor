@@ -34,6 +34,7 @@ import { createRenderer } from './renderer';
 import { createRoute } from './route';
 import { createStreets } from './streets';
 import { createStillness } from './stillness';
+import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
@@ -69,6 +70,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const ground = createGround(map, uniforms, random, small);
     const cars = createCars(map, uniforms, createRandom(23));
     const planting = createPlanting(map, uniforms, random);
+    const surroundings = createSurroundings(map, uniforms);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
     const lighting = createLighting(scene, uniforms);
@@ -76,6 +78,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         ground,
         createStreets(map, uniforms),
         createBridges(map, uniforms),
+        surroundings.object,
         createEmbankment(uniforms),
         cars.object,
         buildings,
@@ -100,6 +103,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         setDetail({ shadowSize, plantShare, people, cars: most }: LevelSettings) {
             lighting.setShadowSize(shadowSize);
             planting.setShare(plantShare);
+            surroundings.setShare(plantShare);
             crowd.setLimit(people);
             cars.setLimit(most);
         },

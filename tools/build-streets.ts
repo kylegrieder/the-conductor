@@ -12,7 +12,7 @@ const KINDS: Readonly<Record<string, StreetKind>> = {
 const USUAL_LANES: Readonly<Record<StreetKind, number>> = { freeway: 5, avenue: 3, street: 2 };
 // These lead to back streets that are left out, so they would stop in the middle of nowhere.
 const LOOSE_ENDS = /Manchester|Clementine/;
-const SCENE = { x0: -88, x1: 88, z0: -98, z1: 88 } as const;
+const SCENE = { x0: -108, x1: 88, z0: -112, z1: 88 } as const;
 const TOLERANCE = 0.06;
 const SHORTEST = 4;
 const LANE_WIDTH = 0.35;
