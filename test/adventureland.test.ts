@@ -13,6 +13,7 @@ import { queueSpots, standingRoom } from '../page/scene/queue-spots';
 import { QUEUE_BRIDGE, raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
+import { insideAny } from './sweep';
 
 const uniforms = createUniforms();
 // Four fifths of the leaves that grew here before the land was modelled.
@@ -94,15 +95,14 @@ describe('the smaller models of Adventureland', () => {
     const alone = adventurelandFootprints().slice(SHOPS.length).map(points);
 
     it('are kept out of the buildings beside them', () => {
+        const built = insideAny(RESORT.buildings.map(({ outline }) => outline));
         for (const outline of alone) {
             const { x0, x1, z0, z1 } = extent(outline);
             const spots = Array.from({ length: 400 }, (_, i) => [
                 x0 + ((x1 - x0) * ((i % 20) + 0.5)) / 20,
                 z0 + ((z1 - z0) * (Math.floor(i / 20) + 0.5)) / 20,
             ]).filter(([x = 0, z = 0]) => contains(outline, x, z));
-            const buried = spots.filter(([x = 0, z = 0]) =>
-                RESORT.buildings.some((block) => contains(ring(block.outline), x, z)),
-            );
+            const buried = spots.filter(([x = 0, z = 0]) => built(x, z));
             expect([x0, z0, buried.length / spots.length < 0.06]).toEqual([x0, z0, true]);
         }
     });
