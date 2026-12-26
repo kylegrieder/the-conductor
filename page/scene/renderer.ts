@@ -120,6 +120,14 @@ const HALF_FLOATS = { type: HalfFloatType, format: RGBAFormat } as const;
 // Half the size, which spares slow memory, but slower when each pixel holds several samples.
 const PACKED = { type: UnsignedInt101111Type, format: RGBFormat } as const;
 
+type Attachments = Readonly<Record<'COLOR_ATTACHMENT0' | 'DEPTH_ATTACHMENT', number>>;
+
+// Where samples go straight into the picture's texture, their colour is the picture itself.
+export function spentBuffers(names: Attachments, samples: number, direct: boolean): number[] {
+    const { COLOR_ATTACHMENT0, DEPTH_ATTACHMENT } = names;
+    return samples > 0 && !direct ? [DEPTH_ATTACHMENT, COLOR_ATTACHMENT0] : [DEPTH_ATTACHMENT];
+}
+
 export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     // Only the last pass is drawn on the canvas itself, and it is flat.
     const gl = new WebGLRenderer({ canvas, powerPreference: 'high-performance', depth: false });
@@ -163,9 +171,8 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     function drawScene(scene: Scene, camera: Camera, target: WebGLRenderTarget): void {
         gl.setRenderTarget(target);
         gl.render(scene, camera);
-        const { COLOR_ATTACHMENT0, DEPTH_ATTACHMENT } = context;
-        if (target.samples > 0) forget(COLOR_ATTACHMENT0, DEPTH_ATTACHMENT);
-        else forget(DEPTH_ATTACHMENT);
+        const direct = gl.extensions.has('WEBGL_multisampled_render_to_texture');
+        forget(...spentBuffers(context, target.samples, direct));
     }
 
     // Paints over every pixel, so wiping them first would only waste time.
