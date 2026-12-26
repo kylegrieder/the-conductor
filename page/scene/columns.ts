@@ -94,7 +94,7 @@ void main() {
     // Dark ripples go below nothing, so packed floats take that light from what is behind instead.
     float below = coarse * max(-min(min(glass.r, glass.g), glass.b), 0.);
     glass += below;
-    solid += below / .15;
+    solid += below / .3;
     float edges = max(max(smoothstep(.84, .9, y), 1. - smoothstep(.1, .16, y)), smoothstep(.75, .95, rim));
     float stripes = max(smoothstep(.5, .58, fract(vTall * 1.6)), smoothstep(.94, .97, y));
     float shown = vHollow > 1.5 ? stripes : mix(1., edges, vHollow);
