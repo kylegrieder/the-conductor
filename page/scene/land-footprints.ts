@@ -12,6 +12,7 @@ import { circle } from './outline';
 import { raisedFootprints } from './raised-ways';
 import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
 import { smallWorldFootprints } from './small-world-grounds';
+import { storybookFootprints } from './storybook';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 
 // The posts of the monorail's beam where guests walk among them.
@@ -30,6 +31,7 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...northFootprints(map),
         ...smallWorldFootprints(),
         ...autopiaFootprints(),
+        ...storybookFootprints(),
         ...waterfrontFootprints(map),
         ...carsFootprints(map),
         ...buenaFootprints(),

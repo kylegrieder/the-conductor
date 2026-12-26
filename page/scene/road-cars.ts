@@ -2,6 +2,7 @@ import type { Vector3Tuple } from 'three';
 
 import { AUTOPIA_CARS, AUTOPIA_SPEED, type AutopiaCar } from './autopia-road';
 import { RACE, RACE_SPEED, ROAD_CARS, SCENIC_SPEED, type Road, type RoadCar } from './racers-road';
+import { littleTrainBoxes } from './storybook';
 
 // One box of a car, placed from the middle of its road.
 export interface CarBox {
@@ -54,4 +55,5 @@ const smallBoxes = ({ road, offset, aside, colour }: AutopiaCar): readonly CarBo
 export const roadCarBoxes = (): readonly CarBox[] => [
     ...ROAD_CARS.flatMap(boxesOf),
     ...AUTOPIA_CARS.flatMap(smallBoxes),
+    ...littleTrainBoxes(),
 ];

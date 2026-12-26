@@ -15,6 +15,7 @@ import { pierCoasters } from './pier-coaster';
 import { railroadCurve } from './railroad-line';
 import { raisedFootprints } from './raised-ways';
 import { smallWorldFootprints } from './small-world-grounds';
+import { storybookFootprints } from './storybook';
 import { TROLLEY_CURVE } from './trolley-line';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 import { WATERFRONT } from './waterfront-ways';
@@ -57,6 +58,7 @@ function solidsOf(map: ResortMap) {
         ...northRoofs(map),
         ...smallWorldFootprints(),
         ...autopiaFootprints(),
+        ...storybookFootprints(),
         ...waterfrontFootprints(map),
         ...waterfrontRoofs(),
         ...carsFootprints(map),

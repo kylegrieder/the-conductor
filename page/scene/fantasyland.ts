@@ -13,6 +13,7 @@ import type { Uniforms } from './materials';
 import { circle } from './outline';
 import { around, createPieces, type Put } from './pieces';
 import { addSmallWorldGrounds } from './small-world-grounds';
+import { addStorybook } from './storybook';
 import { addRow, rowFootprint, slopes, type Row } from './storefronts';
 
 const TIMBER = '#4e3b2e';
@@ -526,5 +527,6 @@ export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
     addTeaCups(group(...TEA_CUPS));
     addWishingWell(group(2.9, -40.8));
     addSmallWorldGrounds(pieces, map);
+    addStorybook(pieces);
     return pieces.build(uniforms);
 }

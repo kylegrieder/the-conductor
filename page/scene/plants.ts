@@ -58,6 +58,8 @@ const TRIMMED: readonly Trim[] = [
     { west: -4.5, east: 3.4, north: -50, south: -42.5, share: 0.5 },
     // The way in to Tomorrowland
     { west: 5, east: 19.5, north: -37.6, south: -28.6, share: 0.5 },
+    // The storybook canal's islands, and the little train beside it
+    { west: -4.6, east: 7.4, north: -56, south: -50.4, share: 0.42, woods: 0.45, round: true },
     // The canal and the mall in front of the boat ride, and the bank beside its wall
     { west: 7.2, east: 16.4, north: -62.4, south: -57.2, share: 0.34, woods: 0.4, round: true },
     // Autopia, whose roads run between the trees
