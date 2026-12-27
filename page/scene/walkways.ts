@@ -2,6 +2,7 @@ import { Vector2 } from 'three';
 
 import type { ResortMap } from '../map/types';
 import { contains, extent, points, ring } from './outline';
+import { hotelPaths, hotelPlazas, onHotelGrounds } from './resort-grounds';
 import { bridgeWidth, EXTRA_WALKS, OVAL_WALK } from './raised-ways';
 
 export interface Link {
@@ -18,6 +19,8 @@ export interface Walkways {
 }
 
 export const PATH_WIDTH = 0.7;
+// The hotels' paths are drawn no wider than this.
+export const HOTEL_PATH = 0.3;
 // How wide a line guests keep to on the oval, and how far from a bridge's rails they stay.
 const OVAL_LINE = 0.32;
 const FROM_RAILS = 0.06;
@@ -68,6 +71,7 @@ export function nearby(): {
 function waysOf(map: ResortMap): readonly Way[] {
     return [
         ...map.paths.map((path) => ({ line: points(path) })),
+        ...hotelPaths(map).map((path) => ({ line: points(path), width: HOTEL_PATH })),
         ...OVAL_WALK.map(([from, to]) => ({
             line: [new Vector2(...from), new Vector2(...to)],
             width: OVAL_LINE,
@@ -165,11 +169,48 @@ function joinEnds(network: Network, ends: readonly number[], paths: number, busy
     }
 }
 
+// Numbers every place by the network that it can be reached in.
+function networksOf({ at, links }: Network): number[] {
+    const networks = at.map(() => -1);
+    at.forEach((_, first) => {
+        const waiting = networks[first] === -1 ? [first] : [];
+        for (let here = waiting.pop(); here !== undefined; here = waiting.pop()) {
+            if (networks[here] !== -1) continue;
+            networks[here] = first;
+            waiting.push(...(links[here] ?? []).map(({ to }) => to));
+        }
+    });
+    return networks;
+}
+
+// Joins the hotels' paths to what they nearly meet, where the closest place to a path's end was on its own path.
+function joinNetworks(network: Network, ends: readonly number[], busy: Busyness): void {
+    const { at, places, join } = network;
+    const networks = networksOf(network);
+    const hotels = new Set(networks.filter((_, i) => onHotelGrounds(at[i]?.x ?? 0, at[i]?.y ?? 0)));
+    for (const end of ends) {
+        const spot = at[end];
+        if (!spot) continue;
+        const [closest] = places
+            .near(spot, NEARLY_MEETS)
+            .filter((other) => networks[other] !== networks[end])
+            .filter((other) => [end, other].some((i) => hotels.has(networks[i] ?? -1)))
+            .sort((a, b) => spot.distanceTo(at[a] ?? spot) - spot.distanceTo(at[b] ?? spot));
+        if (closest === undefined) continue;
+        join(end, closest, { pull: PATH_WIDTH * busy(spot.x, spot.y), width: 0.3 });
+        const [kept, gone] = [networks[end] ?? 0, networks[closest]];
+        networks.forEach((id, i) => {
+            if (id === gone) networks[i] = kept;
+        });
+    }
+}
+
 export function createWalkways(map: ResortMap, busy: Busyness): Walkways {
     const network = createNetwork();
     const ends = addWays(network, map, busy);
     const paths = network.at.length;
-    for (const plaza of map.plazas) addPlaza(network, plaza, busy);
+    for (const plaza of [...map.plazas, ...hotelPlazas(map)]) addPlaza(network, plaza, busy);
     joinEnds(network, ends, paths, busy);
+    joinNetworks(network, ends, busy);
     return { at: network.at, links: network.links };
 }

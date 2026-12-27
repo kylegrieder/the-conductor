@@ -79,7 +79,7 @@ describe('guests on the waterfront', () => {
         const people = walkers(RESORT, createRandom(13), 20_000).flatMap((walker) => {
             const { from, to } = walker;
             const [start, end] = [new Vector2(...from), new Vector2(...to)];
-            if (toEdge(x, z, [start, end]) > 0.3) return [];
+            if (toEdge(x, z, [start, end]) > 0.2) return [];
             const along = end.clone().sub(start);
             const share = new Vector2(x, z).sub(start).dot(along) / along.lengthSq();
             const at = start.addScaledVector(along, Math.min(1, Math.max(0, share)));

@@ -25,6 +25,7 @@ import { missesWalls } from './plain-walls';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
 import { RAISED_AT, keepsToEnds, raisedAt } from './raised-ways';
 import { between, pick, type Random } from './random';
+import { onHotelGrounds } from './resort-grounds';
 import { trunkFootprints } from './street-trees';
 import { createTrips, legLength, STOPS, tripLength, type Leg, type Trip } from './trips';
 import { createWalkways } from './walkways';
@@ -68,7 +69,12 @@ const inBox =
         x >= x0 && x <= x1 && z >= z0 && z <= z1;
 
 // The shopping street runs from the hotels in the west to the plaza between the two park gates.
-export const inDowntown = inBox(-46, -14, -2.5, 5.5);
+const inShoppingStreet = inBox(-46, -14, -2.5, 5.5);
+export const inDowntown = (x: number, z: number): boolean =>
+    inShoppingStreet(x, z) || onHotelGrounds(x, z);
+// West of the monorail the map has every path between the shops, and the hotels' gardens.
+const inWestShops = inBox(-62, -46, -9, 12.5);
+const [WEST_SHARE, GARDEN_SHARE] = [1.5, 0.45];
 const inEsplanade = inBox(-14, 8, -6, 5);
 // Guests reach Tom Sawyer Island only by its raft, so it empties while the island is closed.
 const ISLAND_RIDE = '07952343-3498-404b-8337-734de9a185c1';
@@ -93,7 +99,8 @@ function placeAt(island: Ring, x: number, z: number): Place {
 }
 
 function busyness(zones: Zones, x: number, z: number): number {
-    if (inDowntown(x, z)) return DOWNTOWN_SHARE;
+    if (inShoppingStreet(x, z)) return DOWNTOWN_SHARE;
+    if (onHotelGrounds(x, z)) return inWestShops(x, z) ? WEST_SHARE : GARDEN_SHARE;
     if (/^(street|buena)$/.test(zones.zoneAt(x, z))) return ENTRANCE_SHARE;
     // San Fransokyo Square is all restaurants and shops, with no ride to draw its guests.
     const square = zones.zoneAt(x, z) === 'fransokyo';
