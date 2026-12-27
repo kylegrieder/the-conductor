@@ -3,10 +3,10 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBox } from './boxes';
-import { addFront, alongWall, GLASS, type Front, type Spot } from './downtown-fronts';
+import { addFront, alongWall, boxFootprint, GLASS, type Front, type Spot } from './downtown-fronts';
 import { addCourtyard } from './downtown-roofs';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
-import { circle, points } from './outline';
+import { circle, placed, points } from './outline';
 import { around, type Pieces } from './pieces';
 import { trellisCover } from './roof-units';
 import { band, slopes, wedge } from './shapes';
@@ -312,6 +312,8 @@ const ALLEY_SIDES: readonly (readonly [from: Spot, to: Spot, top: number])[] = [
     [[-39.4, -2.8], [-37.3, -3.39], 1.17],
 ];
 
+const ALLEY_TOWER = { x: -39.62, z: -3.5, turn: 0.25 } as const;
+
 function addBowlingFront(pieces: Pieces): void {
     ALLEY_SIDES.forEach(([from, to, top], side) => {
         const { put, half } = alongWall(pieces, from, to);
@@ -333,7 +335,7 @@ function addBowlingFront(pieces: Pieces): void {
         }
     });
     // The sandstone tower on the corner, with a tall plain sign on two sides
-    const put = pieces.group(-39.62, -3.5, 1, { turn: 0.25 });
+    const put = pieces.group(ALLEY_TOWER.x, ALLEY_TOWER.z, 1, { turn: ALLEY_TOWER.turn });
     addBox(put, '#c2a486', [-0.22, 0.22], [0, 1.52], [-0.2, 0.2]);
     for (const [low, high, colour] of [
         [0.7, 0.86, BLACK],
@@ -369,6 +371,27 @@ export const downtownEastFootprints = (): readonly Flat[] => [
     ...TOWERS.map(({ x, z, wide }) => circle(x, z, wide * 0.86)),
 ];
 
-// The awnings over the shops' windows.
-export const downtownEastCovers = (): readonly Flat[] =>
-    FRONTS.flatMap(({ from, to }) => trellisCover({ line: [from, to], reach: 0.24 }));
+// The buildings, and the awnings and eaves that reach beyond their walls.
+export const downtownEastCovers = (): readonly Flat[] => [
+    ...BLOCKS.map(({ outline }) => flatOf(outline)),
+    ...FRONTS.flatMap(({ from, to }) => trellisCover({ line: [from, to], reach: 0.24 })),
+    ...ALLEY_SIDES.flatMap(([from, to]) => trellisCover({ line: [from, to], reach: 0.17 })),
+    placed({ x: ALLEY_TOWER.x, z: ALLEY_TOWER.z, turn: ALLEY_TOWER.turn }, square(0.28, 0.25)),
+    placed(NAPLES, square(NAPLES.long / 2 + 0.05, NAPLES.deep / 2 + 0.2)),
+    placed(NAPLES, [
+        [0.9, 0],
+        [1.95, 0],
+        [1.95, NAPLES.deep / 2 + 0.85],
+        [0.9, NAPLES.deep / 2 + 0.85],
+    ]),
+    boxFootprint([JAZZ.west - 0.12, JAZZ.east + 0.12], [JAZZ.north - 0.42, JAZZ.south + 0.12]),
+    circle(RING_BAR.x, RING_BAR.z, RING_BAR.radius + 0.04),
+    circle(LANTERN.x, LANTERN.z, LANTERN.radius + 0.13),
+];
+
+const square = (x: number, z: number): readonly Spot[] => [
+    [-x, -z],
+    [x, -z],
+    [x, z],
+    [-x, z],
+];

@@ -1,8 +1,12 @@
 import type { Flat } from '../map/types';
 import { addDowntownEast, downtownEastCovers, downtownEastFootprints } from './downtown-east';
-import { addDowntownFurniture, downtownFurnitureFootprints } from './downtown-furniture';
+import {
+    addDowntownFurniture,
+    downtownFurnitureCovers,
+    downtownFurnitureFootprints,
+} from './downtown-furniture';
 import { addDowntownRoofs } from './downtown-roofs';
-import { addDisneyStore } from './downtown-store';
+import { addDisneyStore, disneyStoreCovers } from './downtown-store';
 import { addDowntownWest, downtownWestCovers, downtownWestFootprints } from './downtown-west';
 import { addDowntownYards, downtownYardCovers, downtownYardFootprints } from './downtown-yards';
 import type { Pieces } from './pieces';
@@ -28,5 +32,7 @@ export const downtownDisneyFootprints = (): readonly Flat[] => [
 export const downtownDisneyCovers = (): readonly Flat[] => [
     ...downtownEastCovers(),
     ...downtownWestCovers(),
+    ...downtownFurnitureCovers(),
+    ...disneyStoreCovers(),
     ...downtownYardCovers(),
 ];

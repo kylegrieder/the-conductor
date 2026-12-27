@@ -207,6 +207,13 @@ const REDWOODS: readonly Spot[] = [
     [-20.4, 15.9],
 ];
 
+// A rail round the end of the pools nearest the adventure trail.
+const POOL_RAIL = [
+    [-24.5, 0.12, 20.4],
+    [-25.5, 0.12, 21.6],
+    [-28.4, 0.12, 22],
+] as const;
+
 function addRedwoods(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     REDWOODS.forEach(([x, z], i) => {
@@ -215,19 +222,9 @@ function addRedwoods(pieces: Pieces): void {
         put(new ConeGeometry(0.34, tall, 7), PINE, [x, 0.3 + tall / 2, z]);
         put(new ConeGeometry(0.42, tall * 0.55, 7), LEAF, [x, 0.26 + tall * 0.275, z]);
     });
-    // A rail round the end of the pools nearest the adventure trail
-    for (const [from, to] of [
-        [
-            [-24.5, 0.12, 20.4],
-            [-25.5, 0.12, 21.6],
-        ],
-        [
-            [-25.5, 0.12, 21.6],
-            [-28.4, 0.12, 22],
-        ],
-    ] as const) {
-        addTimber(put, TIMBER, from, to, 0.03, 0.24);
-    }
+    POOL_RAIL.slice(1).forEach((to, i) => {
+        addTimber(put, TIMBER, POOL_RAIL[i] ?? to, to, 0.03, 0.24);
+    });
 }
 
 // Walks round the pools, to the gardens, and through the hotel's gate.
@@ -292,6 +289,10 @@ export const groundsCovers = (): readonly Flat[] => [
     [-20.1, 14.1, -19.3, 13.95, -19.3, 14.6, -20.1, 14.8],
     boxFootprint([-15.1, -13.05], [4.35, 9]),
     DECKING.flat(),
+    ...POOL_RAIL.slice(1).map((to, i) => {
+        const [x, , z] = POOL_RAIL[i] ?? to;
+        return [x, z, to[0], to[2], to[0], to[2] - 0.1, x, z - 0.1];
+    }),
     circle(-26.6, 21.4, 0.55),
     ...REDWOODS.map(([x, z]) => circle(x, z, 0.44)),
 ];

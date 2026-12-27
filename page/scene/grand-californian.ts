@@ -3,6 +3,7 @@ import { BoxGeometry, CylinderGeometry } from 'three';
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBox, type Span } from './boxes';
+import { boxFootprint } from './downtown-fronts';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
 import { addGrounds, groundsCovers, groundsFootprints } from './grand-californian-grounds';
 import { placed } from './outline';
@@ -311,6 +312,9 @@ export const grandCalifornianCovers = (): readonly Flat[] => [
             [-half, side],
         ]);
     }),
+    // The posts before the conference centre, and the eaves of the lobby's round bay
+    boxFootprint([-42.1, -41.5], [4.3, 9]),
+    boxFootprint([-27.95, -25.55], [13.3, 13.98]),
     ...groundsCovers(),
 ];
 
