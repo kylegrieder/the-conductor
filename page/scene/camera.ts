@@ -17,9 +17,10 @@ export type Move =
     | { readonly kind: 'home' };
 
 export const WHOLE_RESORT: Orbit = { x: -8, y: 0, z: -4, distance: 158, turn: 0.2, tilt: 0.66 };
+// Outside each park's gates, looking in.
 const PARK_VIEWS: Readonly<Record<Park, Orbit>> = {
-    dl: { x: -5, y: 1, z: -39, distance: 88, turn: 0.16, tilt: 0.58 },
-    dca: { x: -10, y: 1, z: 29, distance: 80, turn: 0.2, tilt: 0.6 },
+    dl: { x: 0.5, y: 1.4, z: -11, distance: 22, turn: 0.05, tilt: 0.34 },
+    dca: { x: 0, y: 1.2, z: 6, distance: 22, turn: 3.14, tilt: 0.34 },
 };
 export const viewOf = (park: Park | undefined): Orbit => (park ? PARK_VIEWS[park] : WHOLE_RESORT);
 export const FIELD_OF_VIEW = 38;

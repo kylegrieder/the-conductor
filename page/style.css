@@ -231,6 +231,102 @@ button:focus-visible {
     border-radius: 4px;
 }
 
+/* Each park's button, the arrow beside it, and the list of attractions that opens below. */
+#flights {
+    position: relative;
+}
+
+#controls .arrow {
+    flex: none;
+    width: 34px;
+    padding: 0;
+}
+
+#controls [aria-controls='dca-rides'] {
+    border-radius: 0 4px 4px 0;
+}
+
+.arrow::before {
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: -5px auto 0;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    content: '';
+}
+
+.arrow[aria-expanded='true']::before {
+    margin-top: 4px;
+    rotate: 225deg;
+}
+
+.rides {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(38rem, 100vw - 15rem);
+    max-height: calc(100dvh - 9rem);
+    padding: 12px 16px 14px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    columns: 3 10rem;
+    column-gap: 18px;
+    text-shadow: none;
+}
+
+.rides[hidden] {
+    display: none;
+}
+
+.rides section {
+    margin-bottom: 10px;
+}
+
+.rides h3 {
+    margin: 0 0 2px;
+    break-after: avoid;
+    color: var(--amber);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+#controls > #flights .rides button {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 26px;
+    margin: 0;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+    break-inside: avoid;
+}
+
+@media (pointer: coarse) {
+    #controls > #flights .rides button {
+        min-height: 40px;
+    }
+}
+
+#controls > #flights .rides button:hover {
+    background: var(--ink);
+    color: var(--panel);
+}
+
+.park-view header:has(.rides:not([hidden])) {
+    z-index: 11;
+}
+
 footer {
     --mickey: clamp(190px, min(40vh, 36vw), 420px);
 }
@@ -1651,6 +1747,25 @@ button[aria-disabled='true'] {
 
     #controls span {
         color: var(--dim);
+    }
+
+    /* The menu scrolls as a whole, with the list open inside it. */
+    #controls .arrow {
+        flex: 0 0 44px;
+    }
+
+    .rides {
+        position: static;
+        flex: 1 0 100%;
+        width: 0;
+        min-width: 100%;
+        max-height: none;
+        margin-top: 6px;
+        columns: 2 8rem;
+    }
+
+    #controls > #flights .rides button {
+        min-height: 40px;
     }
 }
 

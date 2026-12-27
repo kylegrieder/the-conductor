@@ -1,5 +1,6 @@
 import { createClipCard } from './clip-card';
 import { showControls } from './controls';
+import { showFlyMenu } from './fly-menu';
 import { startGreeting } from './greeting';
 import { showHood } from './hood-panel';
 import { unpackMap } from './map/packed-map';
@@ -76,6 +77,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     showSwitch('List view', '/?view=list');
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controls = showControls(store, calm);
+    const flyMenu = showFlyMenu(store);
     const stopSound = startSound(store);
     const hood = showHood(store, calm);
     const clips = createClipCard(calm);
@@ -97,6 +99,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         noteFocus();
         devTools?.stop();
         controls.stop();
+        flyMenu.stop();
         stopSound();
         timeline?.stop();
         guide?.stop();

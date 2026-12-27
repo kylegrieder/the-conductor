@@ -72,12 +72,28 @@
                 <button type="button" data-press="bare">Hide everything but the park</button>
             </div>
             <nav id="controls" aria-label="Controls" hidden>
-                <div role="group" aria-labelledby="fly-to">
+                <div role="group" id="flights" aria-labelledby="fly-to">
                     <span id="fly-to">Fly to</span>
                     <button type="button" data-press="dl" aria-pressed="false">Disneyland</button>
+                    <button
+                        type="button"
+                        class="arrow"
+                        aria-expanded="false"
+                        aria-controls="dl-rides"
+                        aria-label="Attractions in Disneyland"
+                    ></button>
+                    <div class="rides" id="dl-rides" hidden></div>
                     <button type="button" data-press="dca" aria-pressed="false">
                         California Adventure
                     </button>
+                    <button
+                        type="button"
+                        class="arrow"
+                        aria-expanded="false"
+                        aria-controls="dca-rides"
+                        aria-label="Attractions in California Adventure"
+                    ></button>
+                    <div class="rides" id="dca-rides" hidden></div>
                 </div>
                 <button
                     type="button"
