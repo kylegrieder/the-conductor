@@ -1,4 +1,5 @@
 import type { Clip } from './clips';
+import { createPlayer } from './video-player';
 
 const HOVER_MS = 220;
 const LEAVING_MS = 350;
@@ -36,32 +37,10 @@ export function cardPlace(
     };
 }
 
-export function playerUrl({ id, start }: Clip): string {
-    const wanted = new URLSearchParams({
-        autoplay: '1',
-        mute: '1',
-        controls: '0',
-        playsinline: '1',
-        rel: '0',
-        start: String(start),
-    });
-    return `https://www.youtube-nocookie.com/embed/${id}?${wanted}`;
-}
-
 function find<T extends HTMLElement>(id: string): T {
     const found = document.getElementById(id);
     if (!found) throw new Error(`Missing #${id} for the video windows`);
     return found as T;
-}
-
-function createPlayer(clip: Clip): HTMLIFrameElement {
-    const frame = document.createElement('iframe');
-    frame.src = playerUrl(clip);
-    frame.title = `Video of ${clip.area}`;
-    frame.allow = 'autoplay';
-    // YouTube refuses to play for a page that won't say which site it is.
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    return frame;
 }
 
 // Closes the open clip on Escape, or on a press anywhere but the clip and its window.
@@ -95,7 +74,9 @@ function fillCard(card: HTMLElement, clip: Clip, marker: HTMLElement): void {
     find('clip-title').textContent = clip.area;
     link.textContent = `${clip.channel} on YouTube`;
     link.href = `https://www.youtube.com/watch?v=${clip.id}&t=${clip.start}s`;
-    find('clip-screen').replaceChildren(createPlayer(clip));
+    find('clip-screen').replaceChildren(
+        createPlayer({ ...clip, title: `Video of ${clip.area}`, plays: true }),
+    );
     card.hidden = false;
     const { x, y } = cardPlace(marker.getBoundingClientRect(), card.getBoundingClientRect(), {
         width: window.innerWidth,

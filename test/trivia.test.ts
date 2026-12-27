@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTeller, FACTS } from '../page/trivia';
+import { createTeller, FACTS, readingTime } from '../page/trivia';
 
 describe('the facts', () => {
     it('are short enough for a speech bubble, and never repeat', () => {
@@ -21,5 +21,15 @@ describe('createTeller', () => {
         const tell = createTeller(() => 0.999);
         const told = Array.from({ length: FACTS.length * 3 }, () => tell().fact);
         expect(told.filter((fact, i) => fact === told[i - 1])).toEqual([]);
+    });
+});
+
+describe('a fact’s time on screen', () => {
+    it('is ten to fifteen seconds, and longer for longer facts', () => {
+        const times = FACTS.map(readingTime);
+        expect(Math.min(...times)).toBeGreaterThanOrEqual(10_000);
+        expect(Math.max(...times)).toBeLessThanOrEqual(15_000);
+        const long = { title: 'Long', fact: 'word '.repeat(60) };
+        expect(readingTime(long)).toBeGreaterThan(readingTime({ title: 'Short', fact: 'One.' }));
     });
 });

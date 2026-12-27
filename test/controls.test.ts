@@ -103,10 +103,33 @@ describe('the Under the hood button', () => {
     });
 });
 
+describe('the filters', () => {
+    it('open in place of the menu, and close again', () => {
+        expect(press({ ...state, menu: 'main' }, 'filters')).toEqual({ menu: 'filters' });
+        expect(press({ ...state, menu: 'filters' }, 'filters')).toEqual({ menu: undefined });
+    });
+
+    it('hide the names of the rides without touching their wait towers', () => {
+        expect(press(state, 'labels')).toEqual({ labels: false });
+        expect(press(state, 'towers')).toEqual({ towers: false });
+        expect(keepsMenu('labels')).toBe(true);
+    });
+
+    it('hide everything but the park, closing whatever is open', () => {
+        const busy = { ...state, panel: 'hood', telling: true, menu: 'filters' } as const;
+        const bare = { ...busy, ...press(busy, 'bare') };
+        expect(bare).toMatchObject({ bare: true, panel: undefined, telling: false });
+        // What was filtered before is still filtered when it all comes back
+        expect(bare).toMatchObject({ towers: true, labels: true, clips: true, mickey: true });
+        expect(press(bare, 'bare')).toMatchObject({ bare: false });
+        expect(keepsMenu('bare')).toBe(false);
+    });
+});
+
 describe('the menu', () => {
     it('opens, and closes when pressed again', () => {
-        expect(press(state, 'menu')).toEqual({ menu: true });
-        expect(press({ ...state, menu: true }, 'menu')).toEqual({ menu: false });
+        expect(press(state, 'menu')).toEqual({ menu: 'main' });
+        expect(press({ ...state, menu: 'main' }, 'menu')).toEqual({ menu: undefined });
     });
 
     it('stays open only for the switches a visitor may want to press together', () => {

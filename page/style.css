@@ -249,6 +249,11 @@ footer {
     }
 }
 
+#bubble.fading {
+    opacity: 0;
+    transition: opacity 0.6s;
+}
+
 #bubble p {
     margin: 2px 0 8px;
 }
@@ -440,6 +445,8 @@ button[aria-disabled='true'] {
 #hint,
 #brief,
 #menu,
+#filter-button,
+#filters,
 #credits .panel-top {
     display: none;
 }
@@ -597,7 +604,7 @@ button[aria-disabled='true'] {
     background: #000;
 }
 
-#clip iframe {
+:is(#clip, #ride-video) iframe {
     display: block;
     width: 100%;
     height: 100%;
@@ -1169,6 +1176,13 @@ button[aria-disabled='true'] {
     outline: none;
 }
 
+#ride-video {
+    flex: none;
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
+    background: #000;
+}
+
 #ride-note {
     color: var(--dim);
 }
@@ -1206,7 +1220,7 @@ button[aria-disabled='true'] {
 .park-view #menu {
     display: inline-flex;
     flex: none;
-    order: 2;
+    order: 3;
     align-self: flex-start;
     width: 44px;
     height: 44px;
@@ -1253,12 +1267,12 @@ button[aria-disabled='true'] {
 }
 
 /* Keeps the open menu above Mickey, the timeline and any open panel. */
-.park-view header:has(#menu[aria-expanded='true']) {
+.park-view header:has(> button[aria-expanded='true']) {
     z-index: 11;
 }
 
 /* Takes the tap that closes the menu, so it doesn't also choose a ride. */
-.park-view header:has(#menu[aria-expanded='true'])::after {
+.park-view header:has(> button[aria-expanded='true'])::after {
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -1266,8 +1280,100 @@ button[aria-disabled='true'] {
     content: '';
 }
 
-#menu:not([aria-expanded='true']) + #controls > #tray {
+#menu:not([aria-expanded='true']) ~ #controls > #tray {
     display: none;
+}
+
+/* The filters have a menu of their own, beside the main one. */
+.park-view #filter-button {
+    display: inline-flex;
+    flex: none;
+    order: 2;
+    align-self: flex-start;
+    gap: 8px;
+    height: 44px;
+    margin: calc(0.875rem * 1.45 + 2px) 0 0 -10px;
+    border-radius: 4px;
+    pointer-events: auto;
+}
+
+#filter-button b {
+    font-weight: inherit;
+}
+
+#filter-button svg {
+    width: 20px;
+    height: 20px;
+    margin-top: -4px;
+    fill: var(--panel);
+    stroke: currentColor;
+    stroke-width: 1.8;
+}
+
+.park-view #filter-button[aria-expanded='true'] {
+    border-color: var(--ink);
+}
+
+#filter-button[aria-expanded='true'] + #filters {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    display: grid;
+    gap: 10px;
+    width: min(20rem, 100%);
+    padding: 10px 14px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    text-shadow: none;
+    pointer-events: auto;
+}
+
+#filters [role='group'] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+#filters span {
+    grid-column: 1 / -1;
+    color: var(--dim);
+    font-size: 0.875rem;
+}
+
+#filters button {
+    padding-inline: 10px;
+    border-radius: 4px;
+}
+
+/* Nothing but the park, and one quiet way back. */
+.bare :is(header, main, footer, #labels, #windows, #clip) {
+    visibility: hidden;
+}
+
+.bare #mickey {
+    display: none;
+}
+
+#unbare {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    border-radius: 4px;
+    animation: settle 5s;
+    opacity: 0.45;
+}
+
+#unbare:is(:hover, :focus-visible) {
+    animation: none;
+    opacity: 1;
+}
+
+@keyframes settle {
+    0%,
+    70% {
+        opacity: 1;
+    }
 }
 
 #tray {
@@ -1379,11 +1485,25 @@ button[aria-disabled='true'] {
         display: none;
     }
 
-    .park-view #menu {
+    .park-view :is(#menu, #filter-button) {
         margin: 0;
     }
 
-    #menu:not([aria-expanded='true']) + #controls {
+    .park-view #filter-button {
+        width: 44px;
+        padding: 0;
+        margin-left: auto;
+    }
+
+    #filter-button b {
+        display: none;
+    }
+
+    #filter-button svg {
+        margin: 0;
+    }
+
+    #menu:not([aria-expanded='true']) ~ #controls {
         display: none;
     }
 

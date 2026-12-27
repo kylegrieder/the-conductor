@@ -46,6 +46,7 @@ function setParkVisible(visible: boolean): void {
     byId('labels', HTMLElement).hidden = !visible;
     byId('windows', HTMLElement).hidden = !visible;
     byId('controls', HTMLElement).hidden = !visible;
+    byId('filter-button', HTMLElement).hidden = !visible;
     byId('mickey', HTMLElement).hidden = !visible;
     byId('timeline', HTMLElement).hidden = !visible;
     byId('crowd-note', HTMLElement).hidden = !visible;
@@ -53,7 +54,7 @@ function setParkVisible(visible: boolean): void {
 }
 
 const PARK_PARTS =
-    '#park, #labels, #windows, #clip, #menu, #controls, #mickey, #bubble, #timeline, #credits';
+    '#park, #labels, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #mickey, #bubble, #timeline, #credits';
 const focusInPark = () => document.activeElement?.closest(PARK_PARTS) != null;
 
 function fallBack(wasFocused: boolean): void {
@@ -120,7 +121,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             timeline = showTimeline(store);
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
-            ride = showRide(store);
+            ride = showRide(store, calm);
             bubble = showBubble(store);
             greeting = startGreeting(store, () =>
                 byId('brief', HTMLElement).contains(document.activeElement),

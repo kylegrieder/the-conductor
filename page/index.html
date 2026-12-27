@@ -37,6 +37,37 @@
             >
                 <span></span>
             </button>
+            <button
+                type="button"
+                id="filter-button"
+                data-press="filters"
+                aria-label="Filters"
+                aria-expanded="false"
+                aria-controls="filters"
+                hidden
+            >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M2 5h16M2 10h16M2 15h16" />
+                    <circle cx="13" cy="5" r="2.4" />
+                    <circle cx="6" cy="10" r="2.4" />
+                    <circle cx="12" cy="15" r="2.4" />
+                </svg>
+                <b>Filters</b>
+            </button>
+            <div id="filters">
+                <div role="group" aria-labelledby="show">
+                    <span id="show">Show</span>
+                    <button type="button" data-press="towers" aria-pressed="true">
+                        Wait towers
+                    </button>
+                    <button type="button" data-press="labels" aria-pressed="true">
+                        Ride names
+                    </button>
+                    <button type="button" data-press="clips" aria-pressed="true">Videos</button>
+                    <button type="button" data-press="mickey" aria-pressed="true">Mickey</button>
+                </div>
+                <button type="button" data-press="bare">Hide everything but the park</button>
+            </div>
             <nav id="controls" aria-label="Controls" hidden>
                 <div role="group" aria-labelledby="fly-to">
                     <span id="fly-to">Fly to</span>
@@ -57,13 +88,6 @@
                 <div id="tray">
                     <div role="group" aria-labelledby="effects">
                         <span id="effects">Effects</span>
-                        <button type="button" data-press="towers" aria-pressed="true">
-                            Wait towers
-                        </button>
-                        <button type="button" data-press="clips" aria-pressed="true">Videos</button>
-                        <button type="button" data-press="mickey" aria-pressed="true">
-                            Mickey
-                        </button>
                         <button type="button" data-press="film" aria-pressed="false">1928</button>
                         <button type="button" data-press="sound" aria-pressed="false">Sound</button>
                         <button type="button" data-press="intro">Replay intro</button>
@@ -135,6 +159,7 @@
                     <h2 id="ride-title" tabindex="-1"></h2>
                     <button type="button" id="ride-close">Close</button>
                 </div>
+                <div id="ride-video" hidden></div>
                 <p id="ride-about"></p>
                 <dl id="ride-rows"></dl>
                 <p id="ride-note"></p>
@@ -301,6 +326,7 @@
             <p>The Conductor</p>
             <p>in which a mouse leads two parks<br />through a busy day</p>
         </div>
+        <button type="button" id="unbare" data-press="bare" hidden>Show controls</button>
         <button type="button" id="skip" data-press="skip" hidden>Skip intro</button>
     </body>
 </html>

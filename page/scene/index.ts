@@ -164,7 +164,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const mickey = createMickey();
     const film = createFilm(calm, options.cardShownFor);
     const choose = (ride: string) => {
-        if (store.get().intro === 'none') store.set(chooseRide(store.get(), ride));
+        const { intro, bare } = store.get();
+        if (intro === 'none' && !bare) store.set(chooseRide(store.get(), ride));
     };
     const labels = createLabels(options.labels, options.map, choose, toPark);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
@@ -202,7 +203,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
         onStage = box.width > 0;
         if (onStage) {
             renderer.setStage(box);
-            mickey.resize(box.width / box.height);
+            const ratio = Math.min(window.devicePixelRatio || 1, LEVELS[level].pixelRatio);
+            mickey.resize(box.width * ratio, box.height * ratio);
         }
         labels.measure();
         stillness.wake();
@@ -230,7 +232,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             raise,
             calm,
         };
-        mickey.move(step, direction, uniforms.night.value);
+        mickey.move(step, direction);
     }
 
     function govern(ms: number): void {
@@ -279,7 +281,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             night: xrayed ? 1 : night,
             time: uniforms.time.value,
             film: frame,
-            stage: onStage ? mickey : undefined,
+            stage: onStage ? mickey.picture : undefined,
         });
         if (frames++ % 2 === 0)
             markers.place(viewer.camera, labels.place(viewer.camera, columns.topOf));
@@ -296,8 +298,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             viewer.flyTo(goalFor(options.map, park.feet, state));
             watch();
         }
-        if (state.towers !== before.towers) showTowers(state);
-        if (state.clips !== before.clips) markers.setShown(state.clips);
+        showParts(state);
         if (state.facts !== before.facts) talking = TELLS_FACT;
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
@@ -310,7 +311,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const resized = state.panel !== before.panel || state.ride !== before.ride;
         const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
         const talked = state.telling !== before.telling;
-        const swapped = talked || state.mickey !== before.mickey || state.intro !== before.intro;
+        const hid = state.mickey !== before.mickey || state.bare !== before.bare;
+        const swapped = talked || hid || state.intro !== before.intro;
         if (resized || cleared || swapped) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
@@ -329,9 +331,10 @@ export function startPark(options: ParkOptions): { stop(): void } {
         stillness.wake();
     }
 
-    function showTowers({ towers }: AppState): void {
-        columns.setShown(towers);
-        labels.setShown(towers);
+    function showParts({ towers, labels: names, clips, bare }: AppState): void {
+        columns.setShown(towers && !bare);
+        labels.setShown(names && !bare);
+        markers.setShown(clips && !bare);
     }
 
     function showWaits({ snapshot, now, at }: AppState): void {
@@ -390,8 +393,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     // Text changes size when its font arrives, which moves the areas labels must avoid.
     void document.fonts.ready.then(() => signal.aborted || measure());
     showWaits(shown);
-    showTowers(shown);
-    markers.setShown(shown.clips);
+    showParts(shown);
     viewer.flyTo(viewOf(shown.park));
     run();
     return { stop };

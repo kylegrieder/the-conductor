@@ -10,8 +10,9 @@ export interface AppState {
     readonly park: Park | undefined;
     readonly film: boolean;
     readonly sound: boolean;
-    // Whether the columns and labels of the waits stand over the park.
+    // Whether the columns of the waits stand over the park, and the names of the rides.
     readonly towers: boolean;
+    readonly labels: boolean;
     // Whether the little windows onto videos of the park are showing.
     readonly clips: boolean;
     readonly mickey: boolean;
@@ -23,8 +24,10 @@ export interface AppState {
     readonly at: number | undefined;
     readonly playing: 'day' | 'rest' | undefined;
     readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | undefined;
-    // Whether the buttons are unfolded from the menu.
-    readonly menu: boolean;
+    // Which of the two menus is open.
+    readonly menu: 'main' | 'filters' | undefined;
+    // Whether everything but the park itself is hidden.
+    readonly bare: boolean;
     // Whether the opening tip and map credit have had their time.
     readonly greeted: boolean;
     // The ride the camera has flown to.
@@ -45,6 +48,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     film: false,
     sound: false,
     towers: true,
+    labels: true,
     clips: true,
     mickey: true,
     telling: false,
@@ -53,7 +57,8 @@ export const freshState = (now: number, status = ''): AppState => ({
     at: undefined,
     playing: undefined,
     panel: undefined,
-    menu: false,
+    menu: undefined,
+    bare: false,
     greeted: false,
     ride: undefined,
     route: NO_ROUTE,

@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { cardPlace, playerUrl } from '../page/clip-card';
+import { cardPlace } from '../page/clip-card';
 import { CLIPS } from '../page/clips';
 import { placeMarkers } from '../page/scene/clip-markers';
+import { playerUrl } from '../page/video-player';
 
 const SCREEN = { width: 390, height: 844 };
 const CARD = { width: 374, height: 300 };
@@ -18,7 +19,7 @@ describe('the clips', () => {
     it('play muted from where the video reaches the area, on the host the page may frame', () => {
         const [clip] = CLIPS;
         if (!clip) throw new Error('There are no clips');
-        const url = new URL(playerUrl(clip));
+        const url = new URL(playerUrl({ ...clip, plays: true }));
         expect(url.searchParams.get('mute')).toBe('1');
         expect(url.searchParams.get('start')).toBe(String(clip.start));
         expect(readFileSync('firebase.json', 'utf8')).toMatch(
