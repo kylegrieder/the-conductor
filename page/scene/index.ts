@@ -27,6 +27,7 @@ import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createMeter, type Figures } from './meter';
 import { createMickey } from './mickey';
+import { createAttention } from './mickey/attention';
 import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
@@ -63,9 +64,6 @@ export interface ParkOptions {
 const LONGEST_STEP = 0.05;
 // How far the wave of colour, which starts from Mickey, has gone once it has crossed him.
 const REACHES_MICKEY = 0.15;
-const TELLS_FACT = 4;
-// How long he dances when Ask Mickey opens, before anything has been asked.
-const GREETS = 2;
 const PLAYED_VOLLEY = 9;
 
 function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
@@ -201,8 +199,7 @@ export function startPark(options: ParkOptions): Stage {
     let current = parkNow(undefined, 0);
     let shown = store.get();
     let onStage = false;
-    let talking = 0;
-    let greeting = 0;
+    const attention = createAttention();
     let celebrated = false;
 
     function resize(): void {
@@ -237,15 +234,8 @@ export function startPark(options: ParkOptions): Stage {
     }
 
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
-        talking = shown.telling ? Math.max(talking - step, 0) : 0;
-        greeting = shown.panel === 'ask' ? Math.max(greeting - step, 0) : 0;
-        const conducting = shown.intro === 'opening' && raise > 0.5;
-        const direction = {
-            average: current.average,
-            talking: talking > 0,
-            performing: conducting || talking > 0 || greeting > 0 || shown.asking,
-            calm,
-        };
+        const { average } = current;
+        const direction = { ...attention.move(step, shown, raise), average, calm };
         mickey.move(step * (overrides.mickeyPace?.() ?? 1), direction, wave < REACHES_MICKEY);
     }
 
@@ -320,10 +310,9 @@ export function startPark(options: ParkOptions): Stage {
             viewer.flyTo(goalFor(options.map, park.feet, state));
         }
         showParts(state);
-        if (state.facts !== before.facts) talking = TELLS_FACT;
+        attention.notice(before, state);
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
-            greeting = GREETS;
             const lines = state.panel === 'hood';
             xray.set(lines);
             lighting.setShadows(!lines);

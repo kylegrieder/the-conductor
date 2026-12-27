@@ -241,7 +241,7 @@ export function createMonstroLife(uniforms: Uniforms): {
 
     function blow(seconds: number): void {
         for (let i = 0; i < PUFFS; i++) {
-            const age = (seconds % BLOWS_EVERY) - (i / PUFFS) * BLOWS_LASTS;
+            const age = Math.max((seconds % BLOWS_EVERY) - (i / PUFFS) * BLOWS_LASTS, 0);
             const out = age > 0 && age < PUFF_LASTS;
             const fading = Math.min(1, (PUFF_LASTS - age) / 0.9);
             at.set(

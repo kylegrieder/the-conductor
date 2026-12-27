@@ -25,7 +25,7 @@ const PLACED: readonly (readonly [x: number, z: number])[] = [
 ];
 
 // Even spacing would stand these where guests walk and buses drive, so they slide along the beam.
-const SLID: readonly (readonly [x: number, z: number, along: number])[] = [
+export const SLID: readonly (readonly [x: number, z: number, along: number])[] = [
     [18, 9.1, 0.45],
     [-33.49, -7.16, 0.45],
 ];

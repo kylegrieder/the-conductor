@@ -86,6 +86,15 @@ describe('Monstro', () => {
         expect(closed).toBeLessThan(0.35);
     });
 
+    it('keeps every puff of steam at a real place', () => {
+        const spout = part('spout');
+        const lost = Array.from({ length: 200 }, (_, i) => i / 10).filter((seconds) => {
+            life.move(seconds);
+            return !spout.instanceMatrix.array.every(Number.isFinite);
+        });
+        expect(lost).toEqual([]);
+    });
+
     it('blows steam from time to time, and not all the time', () => {
         const blowing = over('spout').filter((size) => size > 0.001).length / 600;
         expect(blowing).toBeGreaterThan(0.1);
