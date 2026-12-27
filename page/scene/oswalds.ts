@@ -33,7 +33,7 @@ function addCanopy(put: Put): void {
         '#fff0cf',
         [0, UNDER - 0.003, 0.09],
         undefined,
-        GLOW.glass,
+        GLOW.neon,
     );
     for (const [x, z] of POSTS) {
         put(new CylinderGeometry(0.018, 0.022, UNDER, 7), RED, [x, UNDER / 2, z]);
@@ -43,9 +43,9 @@ function addCanopy(put: Put): void {
     for (let i = 0; i < 7; i++) {
         const y = TOP + 0.055 + (i % 2) * 0.012 + (i === 0 ? 0.03 : 0);
         put(
-            new BoxGeometry(0.066, i ? 0.08 : 0.15, 0.02),
+            new BoxGeometry(0.066, i ? 0.08 : 0.15, 0.03),
             '#e0332c',
-            [(i - 3) * 0.086, y, 0.18],
+            [(i - 3) * 0.086, y, 0.182],
             (bit) => {
                 bit.rotation.z = -0.35;
             },
@@ -82,7 +82,7 @@ function addPumps(put: Put): void {
     }
 }
 
-// The little round tiled booth where the trolley starts.
+// The little round tiled booth where the trolley used to start.
 function addBooth(put: Put): void {
     const { x, z, radius } = BOOTH;
     put(new CylinderGeometry(radius, radius, 0.36, 10), CREAM, [x, 0.18, z]);

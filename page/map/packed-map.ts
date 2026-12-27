@@ -70,9 +70,10 @@ const isText = (value: Json): value is string =>
 
 export const packMap = (map: ResortMap): string =>
     JSON.stringify(
-        mapValues(JSON.parse(JSON.stringify(map)) as Json, (value) =>
-            Array.isArray(value) && isFlat(value) ? toText(value) : undefined,
-        ),
+        mapValues(JSON.parse(JSON.stringify(map)) as Json, (value) => {
+            if (isText(value)) throw new Error(`The map cannot hold a name like "${value}"`);
+            return Array.isArray(value) && isFlat(value) ? toText(value) : undefined;
+        }),
     );
 
 export const unpackMap = (packed: unknown): ResortMap =>

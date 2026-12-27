@@ -135,7 +135,11 @@ function addStreamlined(put: Put): void {
             ]);
     for (const dx of [-0.24, 0, 0.24])
         addBox(put, '#39474a', [x + dx - 0.08, x + dx + 0.08], [0.02, 0.26], [17, 17.12]);
-    // The little radio mast behind the blade
+    addRadioMast(put);
+}
+
+function addRadioMast(put: Put): void {
+    const { x } = THEATER;
     const legs = [
         [-1, -1],
         [1, -1],
@@ -210,9 +214,9 @@ function addAnimationDoor(pieces: Pieces): void {
     }
     addGlassBays(put);
     const { x, top } = FIN;
-    addBox(put, '#4d62a8', [x - 0.04, x + 0.04], [0.46, top], [17.08, 17.6]);
-    for (let y = 0.62; y < top - 0.05; y += 0.153)
-        addBox(put, TAN, [x - 0.055, x + 0.055], [y, y + 0.022], [17.06, 17.6]);
+    addBox(put, '#4d62a8', [x - 0.04, x + 0.04], [0.46, top], [17.08, 17.606]);
+    for (let y = 0.593; y < top - 0.05; y += 0.1525)
+        addBox(put, TAN, [x - 0.055, x + 0.055], [y, y + 0.022], [17.06, 17.612]);
     addBox(put, '#eef0ee', [x - 0.07, x + 0.07], [top, top + 0.05], [17.04, 17.6]);
     addTimber(put, '#eef0ee', [x, top, 17.3], [x, top + 0.34, 17.3], 0.02);
     for (const side of [-1, 1])

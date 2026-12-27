@@ -13,6 +13,12 @@ const file = readFileSync('page/map/resort.json');
 const { rides, buildings, plazas } = unpackMap(JSON.parse(file.toString()));
 
 describe('the resort map', () => {
+    it('refuses a name that would come back as numbers', () => {
+        const [first] = RESORT.rides;
+        const rides = first ? [{ ...first, id: '~hello' }] : [];
+        expect(() => packMap({ ...RESORT, rides })).toThrow('~hello');
+    });
+
     it('packs every outline into text, whole steps and fractions alike', () => {
         const trees = [-4.8, -7.3, 1, 0, 1.001, -120.55, 88.8, 0];
         const packed = packMap({ ...RESORT, trees });
