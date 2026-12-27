@@ -1,8 +1,10 @@
-import { Box3, Mesh, Object3D, Points, Texture, Vector2, Vector3 } from 'three';
+import { Mesh, Object3D, Points, Scene, Texture, Vector2, Vector3 } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { buildingParts } from '../page/scene/buildings';
+import { PLANTER } from '../page/scene/buena-furniture';
 import { dressForHalloween } from '../page/scene/decor/halloween';
+import { entranceHeads } from '../page/scene/decor/halloween-lands';
 import { BULBS_FOR, PICTURES_FOR, screenAt } from '../page/scene/decor/projections';
 import { dressSmallWorld } from '../page/scene/decor/small-world';
 import { createSnowfall } from '../page/scene/decor/snowfall';
@@ -14,10 +16,11 @@ import { createUniforms } from '../page/scene/materials';
 import { createRandom } from '../page/scene/random';
 import { buildFleet } from '../page/scene/street-fleet';
 import { createStreetVehicles } from '../page/scene/street-vehicles';
+import { createXray } from '../page/scene/xray';
 import { createZones } from '../page/scene/zones';
 import { walkers } from '../page/scene/crowd';
 import { RESORT } from './map-fixture';
-import { sceneryOf, strikes } from './sweep';
+import { firstHit, sceneryOf, strikes } from './sweep';
 
 const uniforms = createUniforms();
 
@@ -111,12 +114,26 @@ describe('trimmings on the Main Street vehicles', () => {
         wear('winter');
         expect(shown()).toBe(2);
     });
+
+    it('stay away if the season ends while the park is drawn as lines', async () => {
+        const fleet = buildFleet(uniforms);
+        const vehicles = createStreetVehicles(uniforms, undefined, async () => () => fleet);
+        vehicles.wear('winter');
+        vehicles.move(0, 1, true);
+        await new Promise((resolve) => setTimeout(resolve));
+        const xray = createXray(new Scene().add(vehicles.object));
+        xray.set(true);
+        vehicles.wear(undefined);
+        xray.set(false);
+        expect(fleet.trimmings.some(({ visible }) => visible)).toBe(false);
+    });
 });
 
 describe('what the seasons add to the lands', () => {
     const built = new Map<string, Object3D>();
+    let sources: Object3D[] = [];
     beforeAll(async () => {
-        const sources = [
+        sources = [
             ...buildingParts(RESORT, uniforms, createRandom(7)).map((build) => build()),
             createLandmarks(RESORT, uniforms).solid,
         ];
@@ -151,9 +168,24 @@ describe('what the seasons add to the lands', () => {
         }
     }, 30_000);
 
-    it('puts a pumpkin over each turnstile roof, and not in the air', () => {
-        const box = new Box3().setFromObject(built.get('halloween') ?? new Object3D());
-        expect(box.min.y).toBeGreaterThan(-0.05);
-        expect(box.max.y).toBeLessThan(4);
+    it('puts a pumpkin on each of the four turnstile roofs, and not in the air', () => {
+        const roofs = sceneryOf(...sources);
+        const heads = entranceHeads(sources);
+        expect(heads).toHaveLength(4);
+        for (const [x, y, z] of heads) {
+            const from = new Vector3(x, y + 0.1, z);
+            const roof = firstHit(roofs, from, new Vector3(0, -1, 0), 1);
+            expect(Math.abs((roof?.y ?? 9) - y)).toBeLessThan(0.05);
+            const others = heads.filter((head) => head[0] !== x);
+            for (const [ox, , oz] of others)
+                expect(Math.hypot(ox - x, oz - z)).toBeGreaterThan(1.5);
+        }
+    });
+
+    it("covers the storytellers' statue with the horseman's mound", () => {
+        const { x, z } = PLANTER;
+        const mound = sceneryOf(built.get('halloween') ?? new Object3D());
+        const from = new Vector3(x, 0.45, z);
+        expect(firstHit(mound, from, new Vector3(0, -1, 0), 0.07)).toBeDefined();
     });
 });

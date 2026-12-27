@@ -19,6 +19,7 @@ export function screenAt(seconds: number): number {
 
 const PICTURES = `
 varying vec3 vAt;
+varying float vFront;
 uniform float time, night, lamps, screen;
 void main() {
     float into = mod(time, ${(BULBS_FOR + PICTURES_FOR).toFixed(1)}) - ${BULBS_FOR.toFixed(1)};
@@ -29,7 +30,7 @@ void main() {
         // Red and gold ornaments that rise
         vec2 cell = vec2(at.x * 2.2, at.y * 2.2 - time * .25), f = fract(cell) - .5;
         float odd = mod(floor(cell.x) + floor(cell.y), 2.);
-        float ball = smoothstep(.36, .3, length(f)), ring = smoothstep(.05, .02, abs(length(f) - .42));
+        float ball = 1. - smoothstep(.3, .36, length(f)), ring = 1. - smoothstep(.02, .05, abs(length(f) - .42));
         colour = mix(vec3(.28, .05, .02), odd > .5 ? vec3(1., .16, .08) : vec3(1., .7, .18), ball) + ring * vec3(.8, .5, .1);
     } else if (show < 2.) {
         // Great swirls
@@ -42,10 +43,10 @@ void main() {
         float stripe = smoothstep(-.15, .15, sin((at.x + at.y) * 9. - time * 1.2));
         colour = mix(vec3(.85, .08, .1), vec3(.9), stripe);
         vec2 cell = vec2(at.x * 5., at.y * 5. + time * .8);
-        colour = mix(colour, vec3(.35, .7, 1.), smoothstep(.2, .1, length(fract(cell) - .5)));
+        colour = mix(colour, vec3(.35, .7, 1.), 1. - smoothstep(.1, .2, length(fract(cell) - .5)));
     }
     float change = abs(fract(into / 10.) - .5) * 2.;
-    gl_FragColor = vec4(colour * .9, screen * night * lamps * .84 * (1. - smoothstep(.9, 1., change)));
+    gl_FragColor = vec4(colour * .9, vFront * screen * night * lamps * .84 * (1. - smoothstep(.9, 1., change)));
 }`;
 
 // Light thrown on the front of the small world, which takes turns with its bulbs.
@@ -63,6 +64,7 @@ export function createProjections(
     const plain = pieces.build(uniforms);
     [plain.material].flat().forEach((material) => material.dispose());
     const material = new ShaderMaterial({
+        name: 'projection',
         transparent: true,
         depthWrite: false,
         // The same wall is already there, so its light is drawn a hair nearer
@@ -72,8 +74,10 @@ export function createProjections(
         uniforms: { time, night, lamps, screen: { value: 0 } },
         vertexShader: `
             varying vec3 vAt;
+            varying float vFront;
             void main() {
                 vAt = position;
+                vFront = smoothstep(0., .3, normal.z);
                 gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
             }`,
         fragmentShader: PICTURES,

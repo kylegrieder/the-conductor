@@ -52,7 +52,8 @@ export function buildFleet(uniforms: Uniforms): Fleet {
     const trimmings = STREET_VEHICLES.flatMap(({ name }, i) => {
         const draw = TRIMMINGS[name];
         if (!draw) return [];
-        const trimming = model(uniforms, draw);
+        // In a group, because the drawing as lines hides and shows the meshes themselves
+        const trimming = new Group().add(model(uniforms, draw));
         bodies[i]?.add(trimming);
         return [trimming];
     });

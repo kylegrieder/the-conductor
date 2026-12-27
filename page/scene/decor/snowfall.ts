@@ -35,7 +35,8 @@ export function createSnowfall({ time, night, lamps, pointSize }: Uniforms): Poi
                 at.y = mod(position.y - time * (.16 + .1 * seed), ${HIGH.toFixed(1)});
                 at.x += sin(time * .7 + seed * 40.) * .09;
                 at.z += cos(time * .5 + seed * 60.) * .09;
-                float dark = night * lamps;
+                // Where nothing may move, time never starts, and flakes that hang in the air look like dirt
+                float dark = night * lamps * step(.001, time);
                 vShown = dark * smoothstep(0., .25, at.y) * (1. - smoothstep(${(HIGH - 0.6).toFixed(1)}, ${HIGH.toFixed(1)}, at.y));
                 vec4 view = modelViewMatrix * vec4(at, 1.);
                 gl_Position = projectionMatrix * view;
@@ -45,7 +46,7 @@ export function createSnowfall({ time, night, lamps, pointSize }: Uniforms): Poi
             varying float vShown;
             void main() {
                 float r = length(gl_PointCoord - .5) * 2.;
-                gl_FragColor = vec4(vec3(.86, .92, 1.), vShown * .8 * smoothstep(1., .3, r));
+                gl_FragColor = vec4(vec3(.86, .92, 1.), vShown * .8 * (1. - smoothstep(.3, 1., r)));
             }`,
     });
     const flakes = new Points(geometry, material);
