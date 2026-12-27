@@ -161,14 +161,15 @@ function addTubes(put: Put, curve: CatmullRomCurve3): void {
 }
 
 const ACROSS = { x: 0.469, z: -0.883 } as const;
+// Between the loop, which crosses in front of the sign, and the tube of the highest hill.
 export const DISC = {
-    x: LOOP.x + ACROSS.x * 0.42,
-    z: LOOP.z + ACROSS.z * 0.42,
-    y: 2.2,
-    radius: 1.05,
+    x: LOOP.x - ACROSS.x * 0.312,
+    z: LOOP.z - ACROSS.z * 0.312,
+    y: 2.08,
+    radius: 1.16,
 } as const;
 const DISC_TURN = Math.atan2(ACROSS.x, ACROSS.z);
-const SIGN_FACE = 0.045;
+const SIGN_FACE = 0.022;
 const WORDS = [
     { word: 'PIXAR', height: 0.34, base: 0.26, arch: 0.12, step: 0.33 },
     { word: 'PIER', height: 0.36, base: -0.27, arch: 0, step: 0.33 },
@@ -180,9 +181,9 @@ function addSignWords(pieces: Pieces): void {
         for (const [i, letter] of [...word].entries()) {
             const along = i - (word.length - 1) / 2;
             const drop = arch * (along / ((word.length - 1) / 2)) ** 2;
-            const [x, z] = placed(place, [[along * step, SIGN_FACE + 0.02]]);
+            const [x, z] = placed(place, [[along * step, SIGN_FACE + 0.005]]);
             const put = pieces.group(x ?? 0, z ?? 0, 1, { turn: DISC_TURN, base: DISC.y });
-            addLetter(put, letter, base - drop, { colour: RED, height, thick: 0.06 });
+            addLetter(put, letter, base - drop, { colour: RED, height, thick: 0.075, deep: 0.03 });
         }
     }
 }
@@ -192,29 +193,29 @@ function addBall(put: Put): void {
     const [y, z] = [-0.58, SIGN_FACE];
     const disc = (radius: number, thick: number) =>
         new CylinderGeometry(radius, radius, thick, 20).rotateX(Math.PI / 2);
-    put(disc(0.25, 0.05), '#f2c51f', [0, y, z]);
-    put(new BoxGeometry(0.47, 0.17, 0.03), '#2456a6', [0, y, z + 0.02]);
+    put(disc(0.25, 0.02), '#f2c51f', [0, y, z]);
+    put(new BoxGeometry(0.47, 0.17, 0.01), '#2456a6', [0, y, z + 0.01]);
     around(5, (angle) => {
-        const ray = new CylinderGeometry(0, 0.075, 0.17, 3).scale(1, 1, 0.3);
-        const at = [Math.sin(angle) * 0.075, y + Math.cos(angle) * 0.075, z + 0.045] as const;
+        const ray = new CylinderGeometry(0, 0.075, 0.17, 3).scale(1, 1, 0.12);
+        const at = [Math.sin(angle) * 0.075, y + Math.cos(angle) * 0.075, z + 0.018] as const;
         put(ray, '#d8242c', at, (point) => {
             point.rotation.z = -angle;
         });
     });
 }
 
-// The great round sign that fills the loop, ringed with bulbs.
+// The great round sign behind the loop, ringed with bulbs.
 function addLoopSign(pieces: Pieces): void {
     const put = pieces.group(DISC.x, DISC.z, 1, { turn: DISC_TURN, base: DISC.y });
     const { radius, y } = DISC;
     const disc = (wide: number, thick: number) =>
         new CylinderGeometry(wide, wide, thick, 36).rotateX(Math.PI / 2);
-    put(disc(radius, 0.05), '#b9782a', [0, 0, 0]);
-    put(disc(radius - 0.12, 0.05), '#ecc98c', [0, 0, 0.02]);
+    put(disc(radius, 0.04), '#b9782a', [0, 0, 0]);
+    put(disc(radius - 0.12, 0.04), '#ecc98c', [0, 0, 0.004]);
     around(32, (angle) => {
         const reach = radius - 0.06;
-        const at = [Math.cos(angle) * reach, Math.sin(angle) * reach, 0.035] as const;
-        put(new BoxGeometry(0.05, 0.05, 0.03), '#fff2c4', at);
+        const at = [Math.cos(angle) * reach, Math.sin(angle) * reach, 0.016] as const;
+        put(new BoxGeometry(0.05, 0.05, 0.02), '#fff2c4', at);
     });
     addBall(put);
     addSignWords(pieces);

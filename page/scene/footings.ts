@@ -9,6 +9,7 @@ import {
 } from 'three';
 
 import type { ResortMap } from '../map/types';
+import { whirlTops } from './whirling-rides';
 
 // Rides whose ring needs lifting over the roofs or the coaster's track around it.
 const LIFTED: ReadonlyMap<string, number> = new Map([
@@ -115,7 +116,13 @@ function raiseOver(filed: Filed, mesh: Mesh): void {
 
 // The height of whatever stands at each ride, so a column can rise from its top and be seen whole.
 export function footings(map: ResortMap, solids: readonly Object3D[]): ReadonlyMap<string, number> {
-    const feet = map.rides.map(({ id, x, z }) => ({ id, x, z, top: LIFTED.get(id) ?? 0 }));
+    const whirling = whirlTops();
+    const feet = map.rides.map(({ id, x, z }) => ({
+        id,
+        x,
+        z,
+        top: LIFTED.get(id) ?? whirling.get(id) ?? 0,
+    }));
     const filed = fileFeet(feet);
     for (const solid of solids) {
         solid.updateMatrixWorld(true);

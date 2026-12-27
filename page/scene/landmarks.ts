@@ -13,6 +13,8 @@ import { createPalARound } from './pal-a-round';
 import { createPieces } from './pieces';
 import { createProps } from './props';
 import { addSpaceMountain } from './space-mountain';
+import { createWhirls } from './whirl';
+import { WHIRLS } from './whirling-rides';
 
 export function placeOf(map: ResortMap, name: string): { readonly x: number; readonly z: number } {
     const ride = RIDES.find((known) => known.name === name);
@@ -46,15 +48,27 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     rockets.object.position.set(orbitor.x, 0, orbitor.z);
     const guardians = createGuardiansRide(uniforms);
     const monstro = createMonstroLife(uniforms);
+    const whirls = createWhirls(WHIRLS, uniforms);
     return {
-        object: new Group().add(solid, pier, rockets.object, guardians.object, monstro.object),
+        object: new Group().add(
+            solid,
+            pier,
+            rockets.object,
+            guardians.object,
+            monstro.object,
+            whirls.object,
+        ),
         solid,
-        show: guardians.show,
+        show(looks) {
+            guardians.show(looks);
+            whirls.show(looks);
+        },
         move(seconds) {
             move(seconds);
             rockets.move(seconds);
             guardians.move(seconds);
             monstro.move(seconds);
+            whirls.move(seconds);
         },
     };
 }

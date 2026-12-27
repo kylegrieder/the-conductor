@@ -1,12 +1,12 @@
 import { press } from '../controls';
-import { EVERY } from '../scene/guardians-ride';
+import { EVERY, LANES } from '../scene/guardians-ride';
 import type { Stage } from '../scene/overrides';
 import { LEVELS } from '../scene/quality';
 import type { AppState, Store } from '../store';
 import { momentAt, wallClock, type Clock } from './dev-clock';
 import { button, element, labelled, section, type Choice, type Controls } from './panel';
 import type { Place } from './places';
-import { LAYERS, RATES, SWITCHES, type DevSettings, type Waits } from './settings';
+import { LAYERS, RATES, SEASONS, SWITCHES, type DevSettings, type Waits } from './settings';
 
 export interface Panel {
     readonly controls: Controls;
@@ -124,6 +124,22 @@ export function parkSection(panel: Panel, body: HTMLElement): void {
     numberSelect(panel, parent, 'Cloud cover (dims the sun)', 'cloud', percents('cloud'));
     numberSelect(panel, parent, 'Guests', 'guests', percents('of a full house'));
     numberSelect(panel, parent, 'Cars', 'cars', percents('of rush hour'));
+    const seasons: readonly Choice[] = [
+        ['', 'By the date'],
+        ['winter', 'Winter holidays'],
+        ['halloween', 'Halloween'],
+        ['none', 'None'],
+    ];
+    controls.select(
+        parent,
+        'Decorations',
+        seasons,
+        () => settings.season ?? '',
+        (value) => {
+            settings.season = SEASONS.find((season) => season === value);
+            apply();
+        },
+    );
     const lamps: readonly Choice[] = [
         ['', 'As the park has it'],
         ['on', 'On'],
@@ -255,7 +271,8 @@ export function actionSection(panel: Panel, body: HTMLElement): void {
     button(parent, 'Drop the Guardians tower now', () => {
         const { time } = stage.uniforms;
         // The lift runs off the shared clock, so this skips ahead to the start of its next show.
-        time.value = Math.ceil(time.value / EVERY) * EVERY + 0.5;
+        const turn = EVERY / LANES.length;
+        time.value = Math.ceil(time.value / turn) * turn + 0.5;
     });
     element('p', parent, 'The drop shows while the ride is running and the lamps are on.');
     numberSelect(panel, parent, 'Mickey’s speed', 'mickeyPace', speeds([0, 0.25, 0.5, 2, 4]));

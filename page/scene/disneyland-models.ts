@@ -1,11 +1,11 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry } from 'three';
 
-import { around, type Put } from './pieces';
+import { type Put } from './pieces';
 import { slopes } from './storefronts';
 
+export { carrousel } from './fantasyland-rides';
 export { mansion } from './haunted-mansion';
 
-const GOLD = '#d9a93f';
 const SIDES = [-1, 1] as const;
 
 export function station(put: Put): void {
@@ -49,21 +49,4 @@ export function station(put: Put): void {
             put(new CylinderGeometry(0.02, 0.02, 0.42, 5), cream, at);
         }
     }
-}
-
-export function carrousel(put: Put): void {
-    put(new CylinderGeometry(1.05, 1.05, 0.08, 28), '#d8b8a4', [0, 0.04, 0]);
-    put(new CylinderGeometry(0.28, 0.28, 0.75, 12), '#f0d9a8', [0, 0.42, 0]);
-    const stripes = 16;
-    around(stripes, (angle, i) => {
-        const slice = new CylinderGeometry(0.05, 1.12, 0.5, 2, 1, false, angle, 0.394);
-        put(slice, ['#7a62b0', '#f2edf2', '#e9a9c9', '#f2edf2'][i % 4] ?? GOLD, [0, 1.02, 0]);
-        const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        put(new CylinderGeometry(0.015, 0.015, 0.7, 5), GOLD, [x * 0.82, 0.42, z * 0.82]);
-        put(new BoxGeometry(0.07, 0.12, 0.2), '#ffffff', [x * 0.82, 0.32, z * 0.82], (horse) => {
-            horse.rotation.y = angle + Math.PI / 2;
-        });
-    });
-    put(new CylinderGeometry(1.14, 1.14, 0.1, 28, 1, true), '#66aad1', [0, 0.76, 0]);
-    put(new ConeGeometry(0.05, 0.3, 8), GOLD, [0, 1.4, 0]);
 }

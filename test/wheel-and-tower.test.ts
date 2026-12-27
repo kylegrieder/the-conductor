@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { addIncredicoaster, DISC } from '../page/scene/incredicoaster';
-import { EVERY, guardiansRuns, liftAt, OPENING } from '../page/scene/guardians-ride';
-import { LOOP } from '../page/scene/pier-coaster';
+import { EVERY, guardiansRuns, LANES, liftAt, OPENING } from '../page/scene/guardians-ride';
+import { SLOT } from '../page/scene/guardians-tower';
+import { inLoop, LOOP, pierCoasters } from '../page/scene/pier-coaster';
 import { addWheelFaces } from '../page/scene/wheel-faces';
 import { RIDES } from '../shared/rides';
 import { RESORT } from './map-fixture';
@@ -44,9 +45,21 @@ describe('the sign in the coaster’s loop', () => {
         expect(near.filter(({ colour }) => colour === 'd8242c')).toHaveLength(5);
     });
 
-    it('covers the loop without reaching the ground', () => {
-        expect(DISC.radius).toBeGreaterThanOrEqual(LOOP.radius);
+    it('is wider than the loop, without reaching the ground', () => {
+        expect(DISC.radius).toBeGreaterThan(LOOP.radius);
         expect(DISC.y - DISC.radius).toBeGreaterThan(0.9);
+    });
+
+    it('stands behind the loop as seen from the bay, clear of the train', () => {
+        const nearness = (x: number, z: number) => (x - LOOP.x) * 0.469 - (z - LOOP.z) * 0.883;
+        const letters = near.filter(({ colour }) => ['c4202e', 'f2c51f'].includes(colour));
+        const front = letters.flatMap(({ corners }) => corners.map(({ x, z }) => nearness(x, z)));
+        const { pier } = pierCoasters(RESORT);
+        const track = pier.getSpacedPoints(4000).filter(inLoop);
+        const [back, half] = [Math.min(...track.map(({ x, z }) => nearness(x, z))), 0.07];
+        const low = track.filter(({ y }) => y > 1.3).map(({ x, z }) => nearness(x, z));
+        expect(Math.max(...front)).toBeLessThan(Math.min(...low) - half);
+        expect(nearness(DISC.x, DISC.z)).toBeLessThan(back - half);
     });
 });
 
@@ -69,6 +82,19 @@ describe('the lift at the top of the Guardians tower', () => {
         const steps = moments.map((t) => liftAt(t + 1 / 30).height - liftAt(t).height);
         expect(-Math.min(...steps)).toBeGreaterThan(Math.max(...steps) * 1.4);
         expect(-Math.min(...steps)).toBeLessThan(0.15);
+    });
+
+    it('has two lanes left of the dark slot and one right of it, clear of each other', () => {
+        const [half, sides] = [OPENING.half, LANES.map(({ x }) => x)];
+        expect(sides).toHaveLength(3);
+        expect(sides.filter((x) => x + half < SLOT[0])).toHaveLength(2);
+        expect(sides.filter((x) => x - half > SLOT[1])).toHaveLength(1);
+    });
+
+    it('opens one lane at a time, and each of them in turn', () => {
+        const open = moments.map((t) => LANES.map((_, i) => liftAt(t, i).open > 0));
+        expect(open.every((lanes) => lanes.filter(Boolean).length <= 1)).toBe(true);
+        for (const [i] of LANES.entries()) expect(open.some((lanes) => lanes[i])).toBe(true);
     });
 
     it('runs only while the ride does', () => {

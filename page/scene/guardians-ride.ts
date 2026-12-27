@@ -1,6 +1,7 @@
 import {
     BoxGeometry,
     Color,
+    CylinderGeometry,
     Group,
     Mesh,
     MeshBasicMaterial,
@@ -15,16 +16,24 @@ import { SHAFT, TOWER } from './guardians-tower';
 import { litMaterial, type Uniforms } from './materials';
 import { createPieces } from './pieces';
 
-// Seconds between one showing at the top of the tower and the next.
-export const EVERY = 26;
-const [WEST, EAST] = [0.42, 0.84];
-export const OPENING = { low: 3.95, high: 4.75 } as const;
-const MIDDLE = (WEST + EAST) / 2;
+// Seconds between one showing in a lane and the next.
+export const EVERY = 42;
+// The three lift shafts, seen from the plaza, and how long each waits for its turn.
+export const LANES = [
+    { x: -0.9, wait: 0 },
+    { x: 0.08, wait: 28 },
+    { x: 1.12, wait: 14 },
+] as const;
+export const OPENING = { low: 2.55, high: 3.55, half: 0.19 } as const;
+// The beam between the two storeys of doors
+const BEAM = 3.05;
 const [ROOM, LIFT, COVER] = [SHAFT.front + 0.055, SHAFT.front + 0.065, SHAFT.front + 0.115];
 const LIFT_TALL = 0.4;
-const HIDDEN = 3.45;
-const TOP = 4.36;
-const [SHUTTER, FRAME, SEAT] = ['#2f2b2a', '#7d6a58', '#5a3a8a'];
+const HIDDEN = 2.25;
+const TOP = 3.28;
+const [SHUTTER, FRAME, SEAT, PIPE] = ['#3a2a28', '#8a5a46', '#5a3a8a', '#a3a5a6'];
+const lying = (thick: number, long: number) =>
+    new CylinderGeometry(thick, thick, long, 7).rotateZ(Math.PI / 2);
 const SHIRTS = ['#d8453a', '#f0ece2', '#2f9fb0', '#e0b23c'];
 
 type Moment = readonly [seconds: number, value: number];
@@ -35,12 +44,12 @@ const HEIGHTS: readonly Moment[] = [
     [3.4, TOP],
     [4, HIDDEN],
     [4.8, HIDDEN],
-    [5.6, TOP + 0.1],
-    [6.1, TOP + 0.1],
+    [5.6, TOP + 0.03],
+    [6.1, TOP + 0.03],
     [6.7, HIDDEN],
     [7.4, HIDDEN],
-    [8, TOP - 0.1],
-    [8.3, TOP - 0.1],
+    [8, TOP - 0.45],
+    [8.3, TOP - 0.45],
     [8.8, HIDDEN],
 ];
 const DOORS: readonly Moment[] = [
@@ -65,8 +74,8 @@ export interface LiftShow {
     readonly height: number;
 }
 
-export function liftAt(seconds: number): LiftShow {
-    const into = seconds % EVERY;
+export function liftAt(seconds: number, lane = 0): LiftShow {
+    const into = (seconds + EVERY - (LANES[lane]?.wait ?? 0)) % EVERY;
     return { open: valueAt(DOORS, into), height: valueAt(HEIGHTS, into) };
 }
 
@@ -77,17 +86,25 @@ export function guardiansRuns(looks: readonly RideLook[]): boolean {
     return looks.some(({ id, kind }) => id === ride?.id && RUNNING.has(kind));
 }
 
-// Panels above and below the opening, which the lift passes behind.
+// The frame round each lane's doors, whose lower part the lift drops behind.
 function createCover(uniforms: Uniforms): Object3D {
     const pieces = createPieces();
-    const put = pieces.group(0, 0);
-    const depth = [COVER, COVER + 0.015] as const;
-    addBox(put, SHUTTER, [WEST - 0.01, EAST + 0.01], [2.05, OPENING.low], depth);
-    addBox(put, SHUTTER, [WEST - 0.01, EAST + 0.01], [OPENING.high, SHAFT.high - 0.02], depth);
-    for (let y = 2.2; y < OPENING.low; y += 0.25)
-        addBox(put, FRAME, [WEST, EAST], [y, y + 0.03], [COVER, COVER + 0.03]);
-    for (const y of [OPENING.low, OPENING.high])
-        addBox(put, FRAME, [WEST - 0.02, EAST + 0.02], [y - 0.03, y + 0.03], [COVER, COVER + 0.04]);
+    const { low, high, half } = OPENING;
+    for (const { x } of LANES) {
+        const put = pieces.group(x, 0);
+        const [out, deep] = [half + 0.05, [SHAFT.front, COVER + 0.03] as const];
+        addBox(put, SHUTTER, [-out, out], [1.9, low], [SHAFT.front, COVER + 0.015]);
+        for (const side of [-1, 1])
+            addBox(put, FRAME, [side * out - 0.03, side * out + 0.03], [1.95, high + 0.08], deep);
+        for (const y of [low, BEAM, high]) {
+            addBox(put, SHUTTER, [-out, out], [y - 0.05, y + 0.02], [COVER, COVER + 0.05]);
+            put(lying(0.022, out * 2), PIPE, [0, y + 0.01, COVER + 0.06]);
+        }
+        // The cluster of lamps over the top door
+        put(lying(0.03, out * 2.1), PIPE, [0, high + 0.08, COVER + 0.05]);
+        for (let i = 0; i < 5; i++)
+            put(new SphereGeometry(0.032, 7, 5), PIPE, [i * 0.09 - 0.18, high + 0.03, COVER + 0.1]);
+    }
     return pieces.build(uniforms);
 }
 
@@ -110,17 +127,44 @@ function createLift(uniforms: Uniforms): Object3D {
     return pieces.build(uniforms);
 }
 
-function createDoor(uniforms: Uniforms): Mesh {
+function createDoor(uniforms: Uniforms, colour: string): Mesh {
     const tall = OPENING.high - OPENING.low;
     const door = new BoxGeometry(1, tall, 0.012).translate(
         0,
         OPENING.low + tall / 2,
         COVER + 0.006,
     );
-    return new Mesh(door, litMaterial(uniforms, { surface: 'plain', colour: '#4a4340' }));
+    return new Mesh(door, litMaterial(uniforms, { surface: 'plain', colour }));
 }
 
 const [WARM, VIOLET] = [new Color('#ff9a3c'), new Color('#8a4cff')];
+
+// One shaft: the lit room at the back of it, the lift, and the pair of doors in front.
+function createLane(uniforms: Uniforms, x: number) {
+    const { low, high, half } = OPENING;
+    const lift = createLift(uniforms);
+    const doors = ['#8f3a34', '#9a443a'].map((colour) => createDoor(uniforms, colour));
+    const light = new MeshBasicMaterial();
+    const room = new Mesh(new BoxGeometry(half * 2, high - low, 0.01), light);
+    room.position.set(0, (low + high) / 2, ROOM);
+    const object = new Group().add(room, lift, ...doors);
+    object.position.x = x;
+    return {
+        object,
+        pose({ open, height }: LiftShow, seconds: number): void {
+            const wide = half * Math.max(1 - open, 0.08);
+            doors.forEach((door, i) => {
+                door.scale.x = wide;
+                door.position.x = (i ? 1 : -1) * (half - wide / 2);
+            });
+            room.visible = lift.visible = open > 0;
+            lift.position.set(0, height, LIFT);
+            light.color.lerpColors(WARM, VIOLET, 0.5 + 0.5 * Math.sin(seconds * 5));
+            light.color.multiplyScalar(0.12 + 1.4 * uniforms.night.value);
+        },
+        showing: () => room.visible,
+    };
+}
 
 export interface GuardiansRide {
     readonly object: Object3D;
@@ -129,38 +173,22 @@ export interface GuardiansRide {
 }
 
 export function createGuardiansRide(uniforms: Uniforms): GuardiansRide {
-    const lift = createLift(uniforms);
-    const doors = [createDoor(uniforms), createDoor(uniforms)] as const;
-    const light = new MeshBasicMaterial();
-    const tall = OPENING.high - OPENING.low;
-    const room = new Mesh(new BoxGeometry(EAST - WEST, tall, 0.01), light);
-    room.position.set(MIDDLE, OPENING.low + tall / 2, ROOM);
-    const object = new Group().add(createCover(uniforms), room, lift, ...doors);
+    const lanes = LANES.map(({ x }) => createLane(uniforms, x));
+    const object = new Group().add(createCover(uniforms), ...lanes.map((lane) => lane.object));
     object.position.set(TOWER.x, 0, TOWER.z);
     object.rotation.y = TOWER.turn;
     let running = false;
-
-    function pose({ open, height }: LiftShow, seconds: number): void {
-        const wide = ((EAST - WEST) / 2) * Math.max(1 - open, 0.08);
-        doors.forEach((door, i) => {
-            door.scale.x = wide;
-            door.position.x = i ? EAST - wide / 2 : WEST + wide / 2;
-        });
-        room.visible = lift.visible = open > 0;
-        lift.position.set(MIDDLE, height, LIFT);
-        light.color.lerpColors(WARM, VIOLET, 0.5 + 0.5 * Math.sin(seconds * 5));
-        light.color.multiplyScalar(0.7 + 0.9 * uniforms.night.value);
-    }
-
-    pose(liftAt(0), 0);
+    lanes.forEach((lane, i) => lane.pose(liftAt(0, i), 0));
     return {
         object,
         show(looks) {
             running = guardiansRuns(looks);
         },
         move(seconds) {
-            // The doors finish closing after the ride stops.
-            if (running || room.visible) pose(liftAt(seconds), seconds);
+            // Doors that are open finish their showing after the ride stops.
+            lanes.forEach((lane, i) => {
+                if (running || lane.showing()) lane.pose(liftAt(seconds, i), seconds);
+            });
         },
     };
 }

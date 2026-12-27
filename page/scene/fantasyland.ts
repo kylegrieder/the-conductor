@@ -1,15 +1,11 @@
-import {
-    BoxGeometry,
-    ConeGeometry,
-    CylinderGeometry,
-    SphereGeometry,
-    type Mesh,
-    type Object3D,
-} from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, type Mesh } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
 import { WALL } from './architecture';
 import type { Uniforms } from './materials';
+import { addAlice, ALICE, aliceFootprints } from './alice';
+import { addCaseyStation, addDarkRides } from './dark-rides';
+import { addDumbo, addTeaParty, DUMBO, TEA_CUPS } from './fantasyland-rides';
 import { circle } from './outline';
 import { around, createPieces, type Put } from './pieces';
 import { addSmallWorldGrounds } from './small-world-grounds';
@@ -24,9 +20,6 @@ const PLASTER = '#e6d9a8';
 const STONE = '#a59a94';
 const BRICK = '#b5814f';
 const CREAM = '#efe6cf';
-const GOLD = '#d4af37';
-const DUMBO = [0.85, -50.7] as const;
-const TEA_CUPS = [6.7, -48.55] as const;
 const { halfTimber, brick, bare } = WALL;
 
 const cottage = { trim: TIMBER, pattern: halfTimber } as const;
@@ -207,6 +200,8 @@ export const VILLAGE: readonly Row[] = [
     },
 ];
 
+const CASEY_STATION = [-0.92, -51.4] as const;
+
 interface RoundTower {
     readonly x: number;
     readonly z: number;
@@ -218,22 +213,30 @@ interface RoundTower {
 }
 
 const TOWERS: readonly RoundTower[] = [
-    // The twin cones beside Pinocchio's Daring Journey
+    // The twin cones between Pinocchio's Daring Journey and the Red Rose Taverne
     {
-        x: -1.1,
-        z: -45.75,
+        x: -1.62,
+        z: -46.95,
         radius: 0.27,
         height: 0.95,
         spire: 0.85,
         wall: '#d8b784',
         roof: '#8fa5ae',
     },
-    { x: -1.2, z: -46.3, radius: 0.2, height: 0.9, spire: 0.75, wall: '#9a8e7d', roof: '#8fa5ae' },
+    {
+        x: -1.83,
+        z: -47.46,
+        radius: 0.2,
+        height: 0.9,
+        spire: 0.75,
+        wall: '#9a8e7d',
+        roof: '#8fa5ae',
+    },
     // Toad Hall
     { x: 2.95, z: -47.45, radius: 0.26, height: 1, spire: 0.6, wall: '#cdbf9f', roof: '#7e827e' },
     { x: 2.15, z: -46.2, radius: 0.15, height: 1.2, spire: 0.5, wall: BRICK, roof: '#7e827e' },
     // Beside Snow White's Enchanted Wish
-    { x: -1.45, z: -45.1, radius: 0.18, height: 0.9, spire: 0.5, wall: '#7f8ea8', roof: '#6f706c' },
+    { x: -1.45, z: -45.1, radius: 0.18, height: 0.9, spire: 0.5, wall: '#a08a7a', roof: '#6f706c' },
 ];
 
 const CHIMNEYS = [
@@ -298,14 +301,6 @@ function addClockTowers(group: (x: number, z: number, turn?: number) => Put): vo
         spire: 0.55,
         clock: true,
     });
-    addSquareTower(group(-0.95, -44.75, 0.7), {
-        width: 0.5,
-        height: 1.4,
-        walls: '#b3988e',
-        top: PLASTER,
-        roof: '#6f706c',
-        spire: 0.7,
-    });
     // Peter Pan's Flight, under a needle with a galleon on top
     const pan = group(0.95, -44.5, 0.3);
     addSquareTower(pan, {
@@ -364,27 +359,6 @@ function addThatch(put: Put): void {
     put(new BoxGeometry(0.12, 0.4, 0.12), '#a8694c', [0.3, 1, 0]);
 }
 
-// Alice's caterpillars ride down a deck of giant leaves on the outside of the building.
-function addAlice(put: Put): void {
-    const turn = (piece: Object3D) => {
-        piece.rotation.y = -0.73;
-    };
-    for (const [x, y, z, length] of [
-        [0, 0.55, 0, 1.7],
-        [0.12, 0.28, -0.35, 1.5],
-    ] as const) {
-        put(new BoxGeometry(length, 0.05, 0.3), '#2f5a48', [x, y, z], turn);
-        put(new BoxGeometry(length, 0.09, 0.03), '#8fc0a2', [x + 0.1, y + 0.05, z - 0.12], turn);
-    }
-    const leaves = ['#c23c86', '#8fa8d0', '#7e5aa0', '#c23c86', '#5f9a5a'];
-    leaves.forEach((colour, i) => {
-        const at = [-0.75 + i * 0.36, 0.18 + (i % 2) * 0.12, -1 + i * 0.32] as const;
-        put(new SphereGeometry(0.17, 8, 6), colour, at, (leaf) => {
-            leaf.scale.set(1.2, 0.35, 0.8);
-        });
-    });
-}
-
 // Battlements hide the edges of the ride buildings: tan at the back, grey beside the castle.
 function addBattlements(group: (x: number, z: number, turn?: number) => Put): void {
     const [tan, grey] = [
@@ -395,8 +369,9 @@ function addBattlements(group: (x: number, z: number, turn?: number) => Put): vo
         {
             colours: tan,
             corners: [
-                [5, -46.4],
-                [6.7, -45],
+                // Set back behind the doors of Alice's ride
+                [4.89, -46.2],
+                [6.67, -44.94],
                 [5.6, -43.4],
             ],
         },
@@ -453,45 +428,6 @@ function addRoyalTheatre(put: Put): void {
     put(new ConeGeometry(0.02, 0.25, 5), '#d4af37', [0, 1.44, 0]);
 }
 
-// Sixteen elephants fly around a brass hub with a balloon on top.
-function addDumbo(put: Put): void {
-    put(new CylinderGeometry(0.9, 0.92, 0.05, 24), '#7fb4d8', [0, 0.025, 0]);
-    put(new CylinderGeometry(0.24, 0.42, 0.34, 12), '#3b4ba0', [0, 0.2, 0]);
-    put(new CylinderGeometry(0.2, 0.26, 0.1, 12), '#c22f5a', [0, 0.42, 0]);
-    put(new CylinderGeometry(0.09, 0.16, 0.42, 10), '#b07a45', [0, 0.66, 0]);
-    put(new SphereGeometry(0.2, 12, 9), '#e2b64a', [0, 1.02, 0]);
-    put(new SphereGeometry(0.06, 8, 6), '#6e5a4a', [0, 1.26, 0]);
-    around(16, (angle, i) => {
-        const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        const y = 0.42 + 0.12 * Math.sin(angle * 2);
-        const turned = (piece: Object3D) => {
-            piece.rotation.y = angle + Math.PI / 2;
-        };
-        put(new BoxGeometry(0.6, 0.015, 0.02), '#b07a45', [x * 0.45, y - 0.04, z * 0.45], turned);
-        put(new SphereGeometry(0.075, 7, 5), '#7f8696', [x * 0.8, y, z * 0.8], (body) => {
-            turned(body);
-            body.scale.z = 1.3;
-        });
-        const hats = ['#c8372f', '#e2b64a', '#3f8f6a', '#7a62b0'];
-        put(new ConeGeometry(0.035, 0.07, 6), hats[i % 4] ?? GOLD, [x * 0.8, y + 0.1, z * 0.8]);
-    });
-}
-
-// Eighteen cups on three turntables.
-function addTeaCups(put: Put): void {
-    put(new CylinderGeometry(1.05, 1.05, 0.03, 28), '#b0305e', [0, 0.02, 0]);
-    const cups = ['#f3c6d4', '#bfe0d2', '#f4e3a6', '#c9bfe8', '#a9d3ec', '#f2b48c'];
-    around(3, (angle, table) => {
-        const [x, z] = [Math.sin(angle) * 0.54, Math.cos(angle) * 0.54];
-        put(new CylinderGeometry(0.44, 0.44, 0.03, 20), '#7e5aa0', [x, 0.04, z]);
-        around(6, (turn, i) => {
-            const at = [x + Math.sin(turn) * 0.3, 0.12, z + Math.cos(turn) * 0.3] as const;
-            put(new CylinderGeometry(0.1, 0.06, 0.12, 9), cups[(i + table) % 6] ?? CREAM, at);
-            put(new CylinderGeometry(0.03, 0.03, 0.02, 6), '#ffffff', [at[0], 0.19, at[2]]);
-        });
-    });
-}
-
 function addWishingWell(put: Put): void {
     put(new CylinderGeometry(0.1, 0.11, 0.09, 10), STONE, [0, 0.045, 0]);
     for (const x of [-0.09, 0.09]) {
@@ -504,7 +440,15 @@ function addWishingWell(put: Put): void {
 export function villageFootprints(): readonly Flat[] {
     const rows = VILLAGE.map(rowFootprint);
     const towers = TOWERS.map(({ x, z, radius }) => circle(x, z, radius));
-    return [...rows, ...towers, circle(...DUMBO, 0.95), circle(...TEA_CUPS, 1.05)];
+    return [
+        ...rows,
+        ...towers,
+        ...aliceFootprints(),
+        circle(-0.95, -44.75, 0.3),
+        circle(...CASEY_STATION, 0.24),
+        circle(...DUMBO, 1),
+        circle(...TEA_CUPS, 1.14),
+    ];
 }
 
 export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
@@ -520,11 +464,13 @@ export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
     addClockTowers(group);
     addTavern(group);
     addThatch(group(4.35, -48.1, -0.3));
-    addAlice(group(6, -45.95));
+    addAlice(group(...ALICE));
+    addDarkRides(pieces);
+    addCaseyStation(group(...CASEY_STATION, 0.3));
     addBattlements(group);
     addRoyalTheatre(group(-4, -37.1));
     addDumbo(group(...DUMBO));
-    addTeaCups(group(...TEA_CUPS));
+    addTeaParty(group(...TEA_CUPS));
     addWishingWell(group(2.9, -40.8));
     addSmallWorldGrounds(pieces, map);
     addStorybook(pieces);

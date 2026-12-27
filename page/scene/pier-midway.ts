@@ -73,7 +73,6 @@ function addCarousel(pieces: Pieces): void {
     const put = pieces.group(CAROUSEL.x, CAROUSEL.z);
     const { radius } = CAROUSEL;
     put(new CylinderGeometry(radius, radius, 0.07, 20), '#a8764a', [0, 0.035, 0]);
-    put(new CylinderGeometry(0.15, 0.15, 0.7, 10), '#f2f0ea', [0, 0.4, 0]);
     put(new CylinderGeometry(radius * 0.98, radius, 0.13, 20, 1, true), '#f2f0ea', [0, 0.66, 0]);
     put(new CylinderGeometry(radius, radius * 1.03, 0.05, 20, 1, true), YELLOW, [0, 0.575, 0]);
     put(new CylinderGeometry(radius * 0.88, radius * 0.99, 0.05, 20), '#2f6fae', [0, 0.75, 0]);
@@ -92,40 +91,18 @@ function addCarousel(pieces: Pieces): void {
             addTimber(put, RED, low, high, 0.035);
             addTimber(put, RED, high, [0, 1.42, 0], 0.03);
         }
-        put(
-            new BoxGeometry(0.06, 0.09, 0.15),
-            i % 2 ? '#8a5a34' : '#c9a070',
-            [x * 0.56, 0.24, z * 0.56],
-            (critter) => {
-                critter.rotation.y = angle + Math.PI / 2;
-            },
-        );
-        put(new CylinderGeometry(0.008, 0.008, 0.56, 4, 1, true), GOLD, [x * 0.56, 0.34, z * 0.56]);
     });
     put(new SphereGeometry(0.06, 8, 6), RED, [0, 1.45, 0]);
 }
 
 export const WHIRLWIND = { x: -35.9, z: 42.9, radius: 0.8 } as const;
 
-// Inside Out: Emotional Whirlwind, whose coloured balls hang round a purple mast.
+// The purple stage of Inside Out: Emotional Whirlwind.
 function addWhirlwind(pieces: Pieces): void {
     const put = pieces.group(WHIRLWIND.x, WHIRLWIND.z);
     put(new CylinderGeometry(0.8, 0.84, 0.08, 20), '#6a4a9c', [0, 0.04, 0]);
     put(new CylinderGeometry(0.8, 0.8, 0.09, 20, 1, true), '#d86aa8', [0, 0.13, 0]);
     put(new CylinderGeometry(0.5, 0.5, 0.02, 16), '#8a6abc', [0, 0.09, 0]);
-    put(new CylinderGeometry(0.06, 0.13, 0.9, 10), '#6a4a9c', [0, 0.5, 0]);
-    put(new SphereGeometry(0.12, 10, 7), '#e8c84a', [0, 1, 0]);
-    const balls = ['#f2cf3a', '#c8403a', '#8fc8e8', '#e88ab8'];
-    around(8, (angle, i) => {
-        const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        addTimber(put, '#8a6abc', [x * 0.05, 0.92, z * 0.05], [x * 0.56, 0.7, z * 0.56], 0.025);
-        put(new CylinderGeometry(0.05, 0.13, 0.06, 8), '#6a4a9c', [x * 0.56, 0.66, z * 0.56]);
-        put(new SphereGeometry(0.11, 8, 6), balls[i % balls.length] ?? '#f2cf3a', [
-            x * 0.56,
-            0.56,
-            z * 0.56,
-        ]);
-    });
 }
 
 const POULTRY = { x: -22.62, z: 48.05, turn: Math.PI } as const;

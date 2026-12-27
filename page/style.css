@@ -41,30 +41,42 @@ header p {
     color: var(--dim);
 }
 
-/* The room around the logo makes it easy to tap. */
+/* The logo sits in the very corner, and the room around it makes it easy to tap. */
 #home {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-left: -6px;
-    border-radius: 4px;
+    position: absolute;
+    top: env(safe-area-inset-top);
+    left: env(safe-area-inset-left);
+    z-index: 1;
+    width: 48px;
+    height: 24px;
+    padding: 6px 0 0 7px;
+    border-radius: 0 0 4px;
+}
+
+.park-view #home {
+    position: fixed;
 }
 
 #home img {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
+    display: block;
+    width: 27px;
+    height: 13px;
     opacity: 0.85;
+}
+
+/* Its outline would fall outside the window. */
+#home:focus-visible {
+    outline-offset: -3px;
+}
+
+@media (max-height: 480px) {
+    #home {
+        padding-top: 3px;
+    }
 }
 
 #home:is(:hover, :focus-visible) img {
     opacity: 1;
-}
-
-.park-view #home {
-    margin-right: -14px;
 }
 
 .park-view header > div:first-of-type {
@@ -217,6 +229,102 @@ button:focus-visible {
 #controls > button {
     margin-left: 0;
     border-radius: 4px;
+}
+
+/* Each park's button, the arrow beside it, and the list of attractions that opens below. */
+#flights {
+    position: relative;
+}
+
+#controls .arrow {
+    flex: none;
+    width: 34px;
+    padding: 0;
+}
+
+#controls [aria-controls='dca-rides'] {
+    border-radius: 0 4px 4px 0;
+}
+
+.arrow::before {
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: -5px auto 0;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    content: '';
+}
+
+.arrow[aria-expanded='true']::before {
+    margin-top: 4px;
+    rotate: 225deg;
+}
+
+.rides {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(38rem, 100vw - 15rem);
+    max-height: calc(100dvh - 9rem);
+    padding: 12px 16px 14px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    columns: 3 10rem;
+    column-gap: 18px;
+    text-shadow: none;
+}
+
+.rides[hidden] {
+    display: none;
+}
+
+.rides section {
+    margin-bottom: 10px;
+}
+
+.rides h3 {
+    margin: 0 0 2px;
+    break-after: avoid;
+    color: var(--amber);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+#controls > #flights .rides button {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 26px;
+    margin: 0;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+    break-inside: avoid;
+}
+
+@media (pointer: coarse) {
+    #controls > #flights .rides button {
+        min-height: 40px;
+    }
+}
+
+#controls > #flights .rides button:hover {
+    background: var(--ink);
+    color: var(--panel);
+}
+
+.park-view header:has(.rides:not([hidden])) {
+    z-index: 11;
 }
 
 footer {
@@ -769,6 +877,19 @@ button[aria-disabled='true'] {
         transparent 72%
     );
     content: '';
+}
+
+/* On a phone that would darken half of the map, so only the lines of text themselves are shaded. */
+@media (max-width: 640px) {
+    .park-view #labels::before {
+        width: 100%;
+        height: 11.5rem;
+        background: linear-gradient(rgb(7 13 36 / 62%) 55%, transparent);
+    }
+
+    .park-view header::before {
+        content: none;
+    }
 }
 
 .park-view footer::before {
@@ -1526,13 +1647,6 @@ button[aria-disabled='true'] {
     }
 }
 
-@media (min-width: 641px) and (max-width: 900px) and (min-height: 481px) {
-    .park-view #home {
-        align-self: start;
-        margin-top: -8px;
-    }
-}
-
 /* Tablets held upright have just enough room for one row of buttons. */
 @media (min-width: 731px) and (max-width: 900px) and (min-height: 481px) {
     .park-view h1 {
@@ -1546,10 +1660,6 @@ button[aria-disabled='true'] {
 
     .park-view header {
         gap: 12px;
-    }
-
-    .park-view #home {
-        margin-right: -6px;
     }
 
     .park-view header > #controls {
@@ -1651,6 +1761,25 @@ button[aria-disabled='true'] {
     #controls span {
         color: var(--dim);
     }
+
+    /* The menu scrolls as a whole, with the list open inside it. */
+    #controls .arrow {
+        flex: 0 0 44px;
+    }
+
+    .rides {
+        position: static;
+        flex: 1 0 100%;
+        width: 0;
+        min-width: 100%;
+        max-height: none;
+        margin-top: 6px;
+        columns: 2 8rem;
+    }
+
+    #controls > #flights .rides button {
+        min-height: 40px;
+    }
 }
 
 @media (max-height: 480px) and (min-width: 641px) {
@@ -1660,7 +1789,7 @@ button[aria-disabled='true'] {
     }
 }
 
-/* Makes room for the logo without pushing the buttons onto a second row. */
+/* Keeps the buttons on one row beside the title. */
 @media (min-width: 901px) and (max-width: 1080px) and (min-height: 481px) {
     .park-view h1 {
         font-size: 2rem;
@@ -1671,14 +1800,10 @@ button[aria-disabled='true'] {
     }
 }
 
-/* The logo, the title and both buttons share one line on a phone. */
+/* The title and both buttons share one line on a phone. */
 @media (max-width: 480px) {
     .park-view header {
         gap: 8px;
-    }
-
-    .park-view #home {
-        margin-right: 0;
     }
 
     .park-view h1 {

@@ -206,7 +206,7 @@ describe('rideView', () => {
         const view = rideView(map, 'a', 4);
         expect(view).toMatchObject({ x: 3, z: -20 });
         expect(view?.y).toBeGreaterThan(4);
-        expect(view?.distance).toBeLessThan(viewOf('dl').distance / 2);
+        expect(view?.distance).toBeLessThan(WHOLE_RESORT.distance / 4);
     });
 
     it('aims short of the ride when something covers the bottom of the screen', () => {
