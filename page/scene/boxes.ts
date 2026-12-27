@@ -1,6 +1,6 @@
 import { BoxGeometry, CylinderGeometry, Vector3, type ColorRepresentation } from 'three';
 
-import type { Put } from './pieces';
+import type { Put, Rooms } from './pieces';
 import type { Line } from './timber';
 
 export type Span = readonly [from: number, to: number];
@@ -12,7 +12,7 @@ export function addBox(
     [west, east]: Span,
     [low, high]: Span,
     [back, front]: Span,
-    windows = 0,
+    windows?: number | Rooms,
 ): void {
     put(
         new BoxGeometry(east - west, high - low, front - back),

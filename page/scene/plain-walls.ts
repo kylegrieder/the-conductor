@@ -5,11 +5,14 @@ import { onBuenaVista } from './buena-ground';
 import { railsOf, waysOf } from './bridges';
 import { POST, postSpots } from './building-mesh';
 import { onCarsLand } from './cars-ground';
+import { downtownDisneyFootprints } from './downtown-disney';
 import { filedBoxes } from './filed-boxes';
 import { onHollywood } from './hollywood-ground';
 import { contains, extent, points, ring, segments, type Ring } from './outline';
 import { isPierSiding } from './pier-coaster';
 import { raisedAt } from './raised-ways';
+import { isRedrawn } from './redrawn';
+import { hotelPools, onHotelGrounds } from './resort-grounds';
 import { onWaterfront } from './waterfront-ways';
 
 type Spot = readonly [x: number, z: number];
@@ -17,6 +20,7 @@ type Edge = readonly [from: Vector2, to: Vector2];
 const onDowntown = (x: number, z: number): boolean => x > -54 && x < -14 && z > -8 && z < 6;
 const onCheckedGround = (x: number, z: number): boolean =>
     onDowntown(x, z) ||
+    onHotelGrounds(x, z) ||
     onWaterfront(x, z) ||
     onCarsLand(x, z) ||
     onBuenaVista(x, z) ||
@@ -36,6 +40,20 @@ const SHOULDER = 0.035;
 const [RAIL, TRACK] = [0.022, 0.12];
 // Hills bulge a little beyond their outlines.
 const SPREAD = 0.1;
+// Pillars and signs stand out this far from the shops beside the hotels.
+const PILLARS = 0.38;
+const SHOP_FRONTS = 0.16;
+// Window frames stand out from the shops that models draw over the map's own.
+const SHUTTERS = 0.06;
+const shops = () =>
+    downtownDisneyFootprints()
+        .map(ring)
+        .filter((corners) => {
+            const { x0, x1, z0, z1 } = extent(corners);
+            return x1 - x0 > 1.5 && z1 - z0 > 1.5;
+        });
+const frontOf = ([corner]: Ring): number =>
+    corner && onHotelGrounds(corner.x, corner.y) ? PILLARS : SHOP_FRONTS;
 const OPEN: ReadonlySet<string> = new Set(['canopy', 'tent', 'star']);
 
 const around = (corners: Ring): Edge[] =>
@@ -44,9 +62,11 @@ const around = (corners: Ring): Edge[] =>
 // What the map itself draws in the lands that are checked; elsewhere its paths run on through arcades.
 function wallsOf(map: ResortMap): readonly Wall[] {
     const outlines = [
-        ...map.buildings.filter(({ style }) => !OPEN.has(style ?? '')),
-        ...map.rocks.map((outline) => ({ outline })),
-    ].map(({ outline }) => ring(outline));
+        ...[...map.buildings, ...map.surroundings.buildings].filter(
+            ({ style }) => !OPEN.has(style ?? ''),
+        ),
+        ...[...map.rocks, ...hotelPools(map)].map((outline) => ({ outline })),
+    ].map(({ outline }) => outline);
     const hills = map.mesas.map(({ outline }) => ring(outline));
     const posts = map.buildings
         .filter(({ style }) => style === 'canopy' || style === 'tent')
@@ -58,7 +78,12 @@ function wallsOf(map: ResortMap): readonly Wall[] {
         })
         .flatMap((bridge) => railsOf(bridge, ways));
     return [
-        ...outlines.map((solid) => ({ solid, edges: around(solid), half: 0 })),
+        ...outlines.map((outline) => {
+            const solid = ring(outline);
+            const front = isRedrawn(outline) && onDowntown(solid[0]?.x ?? 0, solid[0]?.y ?? 0);
+            return { solid, edges: around(solid), half: front ? SHUTTERS : 0 };
+        }),
+        ...shops().map((solid) => ({ solid, edges: around(solid), half: frontOf(solid) })),
         ...hills.map((solid) => ({ solid, edges: around(solid), half: SPREAD })),
         ...posts.map((at): Wall => ({ edges: [[at, at]], half: POST * Math.SQRT2 })),
         ...rails.map((edge): Wall => ({ edges: [edge], half: RAIL })),

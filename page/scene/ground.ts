@@ -14,9 +14,12 @@ import {
 import type { ResortMap } from '../map/types';
 import { createGlow } from './glow';
 import { paintGround, paintLamplight, paintShade } from './ground-paint';
-import { litMaterial, MAP_UV, type Uniforms } from './materials';
+import { planLamplight } from './lamplight';
+import { LAMP_UV, litMaterial, type Uniforms } from './materials';
 import { extent, points, segments } from './outline';
-import { between, type Random } from './random';
+import { between, createRandom, type Random } from './random';
+import { hotelPaths, hotelPlazas } from './resort-grounds';
+import { rideBulbs } from './ride-lights';
 import { createZones } from './zones';
 
 const LAMP_GAP = 1.6;
@@ -101,8 +104,8 @@ function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
                 vec3 colour = vTint * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
                 colour += mix(horizon, zenith, clamp(bounced.y * 1.3, 0., 1.)) * mirror;
                 colour += sunColour * pow(max(dot(bounced, sunDirection), 0.), 260.) * 3.;
-                vec2 mapUv = ${MAP_UV} + n.xz * .015;
-                colour += texture2D(lampMap, mapUv).rgb * night * (.1 + .9 * lamps) * .9;
+                vec2 lampUv = ${LAMP_UV} + n.xz * .012;
+                colour += texture2D(lampMap, lampUv).rgb * night * (.1 + .9 * lamps) * (.1 + vTint * 1.1);
                 gl_FragColor = vec4(colour, 1.);
             }`,
     });
@@ -120,14 +123,18 @@ export function createGround(
     const zones = createZones(map);
     uniforms.groundMap.value = paintGround(map, zones, random, small);
     uniforms.shadeMap.value = paintShade(map);
-    uniforms.lampMap.value = paintLamplight(map, zones);
+    uniforms.lampMap.value = paintLamplight(planLamplight(map, zones));
     const land = new Mesh(
         new CircleGeometry(520, 72).rotateX(-Math.PI / 2),
         litMaterial(uniforms, { surface: 'ground' }),
     );
     land.receiveShadow = true;
-    const posts = lampPosts(map, random);
+    const hotels = { ...map, paths: hotelPaths(map), plazas: hotelPlazas(map) };
+    // The hotels' lamps have dice of their own, or every tree planted afterwards would move.
+    const posts = [...lampPosts(map, random), ...lampPosts(hotels, createRandom(29))];
     const amber = posts.map((_, i) => [1, 0.6, 0.26][i % 3] ?? 0);
     const lamps = createGlow(posts, amber, { size: 0.42, strength: 0.62 }, uniforms);
-    return new Group().add(land, createWater(map, uniforms), lamps);
+    const { positions, colours } = rideBulbs(map);
+    const bulbs = createGlow(positions, colours, { size: 0.2, strength: 1.1 }, uniforms);
+    return new Group().add(land, createWater(map, uniforms), lamps, bulbs);
 }

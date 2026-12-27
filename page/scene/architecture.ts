@@ -19,7 +19,19 @@ export const WALL = {
     ribs: 11,
     logs: 12,
     brick: 13,
+    glass: 14,
+    rooms: 15,
 } as const;
+
+// Panes of these colours are shop windows, which every model draws and none has to light itself.
+export const LIT_GLASS: ReadonlySet<unknown> = new Set([
+    '#33505c',
+    '#39474a',
+    '#36454a',
+    '#3d4a4c',
+    '#1f4a70',
+    '#3e6e8a',
+]);
 
 export type Roof = 'flat' | 'hip' | 'gable' | 'pagoda';
 

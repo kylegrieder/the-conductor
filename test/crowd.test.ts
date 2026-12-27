@@ -5,16 +5,18 @@ import type { Flat } from '../page/map/types';
 import { createCrowd, inDowntown, islandOutline, islandShare, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, ring, segments } from '../page/scene/outline';
+import { hotelPaths, hotelPlazas, onHotelGrounds } from '../page/scene/resort-grounds';
 import { EXTRA_WALKS, raisedAt, raisedFootprints } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
-import { PATH_WIDTH } from '../page/scene/walkways';
+import { HOTEL_PATH, PATH_WIDTH } from '../page/scene/walkways';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
 
 const people = walkers(RESORT, createRandom(3), 2000);
-const plazas = RESORT.plazas.map(ring);
+const plazas = [...RESORT.plazas, ...hotelPlazas(RESORT)].map(ring);
 const paths = [
     ...RESORT.paths.map((path) => ({ path, width: PATH_WIDTH })),
+    ...hotelPaths(RESORT).map((path) => ({ path, width: HOTEL_PATH })),
     ...EXTRA_WALKS.map(({ line, width = PATH_WIDTH }) => ({ path: line.flat(), width })),
 ].flatMap(({ path, width }) => segments(path).map((ends) => ({ ends, width })));
 
@@ -88,6 +90,13 @@ describe('walkers', () => {
     it('fills Main Street and Town Square, which have no rides', () => {
         const strolling = people.filter(({ from: [x, z] }) => Math.abs(x) < 4 && z > -28 && z < -8);
         expect(strolling.length / people.length).toBeGreaterThan(0.03);
+    });
+
+    it('sends guests round the hotels and the west of Downtown Disney', () => {
+        const west = people.filter(({ from }) => onHotelGrounds(...from));
+        const gardens = west.filter(({ from: [x] }) => x < -62);
+        expect(west.length / people.length).toBeGreaterThan(0.06);
+        expect(gardens.length / people.length).toBeGreaterThan(0.015);
     });
 
     it('sends some people to Downtown Disney, and only there', () => {
