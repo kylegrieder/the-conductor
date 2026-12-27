@@ -1,5 +1,6 @@
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three';
 
+import { WALL } from './architecture';
 import type { Flat, ResortMap } from '../map/types';
 import { TOON_RISE } from './embankment';
 import { circle } from './outline';
@@ -180,6 +181,8 @@ function addSign(pieces: Pieces, line: Line): void {
     put(new BoxGeometry(0.28, 0.05, 0.03), RED, [0, -0.08, 0]);
     for (const side of [-1, 1]) {
         put(new SphereGeometry(0.05, 8, 6), '#c8403a', [side * 0.2, 0.25, 0]);
+        const lamp = new CylinderGeometry(0.03, 0.03, 0.012, 8).rotateX(Math.PI / 2);
+        put(lamp, '#ffd98a', [side * 0.2, 0.245, 0.048], undefined, WALL.neon);
         put(new CylinderGeometry(0.045, 0.045, 0.05, 10).rotateX(Math.PI / 2), CAP, [
             side * 0.33,
             0.14,

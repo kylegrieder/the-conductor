@@ -1,6 +1,14 @@
-import { BoxGeometry, CylinderGeometry, Shape, ExtrudeGeometry, SphereGeometry } from 'three';
+import {
+    BoxGeometry,
+    CylinderGeometry,
+    ExtrudeGeometry,
+    Shape,
+    SphereGeometry,
+    TorusGeometry,
+} from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { prism } from './shapes';
@@ -9,7 +17,7 @@ import { prism } from './shapes';
 export const THEATER = { x: 5.46, z: -70.56, turn: -0.524 } as const;
 
 const [CREAM, WHITE, TEAL, PALE] = ['#f0e2c4', '#f4f2ea', '#3f8f9a', '#7cc6c4'];
-const [YELLOW, RED, LETTERS, SHADE] = ['#f2c13c', '#c8403a', '#1f5f85', '#3b2f33'];
+const [YELLOW, RED, LETTERS] = ['#f2c13c', '#c8403a', '#1f5f85'];
 
 const HALF = 0.8;
 const REACH = 0.62;
@@ -35,9 +43,9 @@ function addMarquee(put: Put): void {
     // Plain blocks along the bow stand for its letters
     for (let i = 0; i < 13; i++) {
         const share = (i + 0.5) / 13;
-        const point = bow(HALF + 0.005, REACH - 0.02).getPointAt(0.24 + share * 0.52);
+        const point = bow(HALF - 0.012, REACH - 0.02).getPointAt(0.24 + share * 0.52);
         if (i === 0 || i === 7) continue;
-        const ahead = bow(HALF + 0.005, REACH - 0.02).getPointAt(0.24 + share * 0.52 + 0.01);
+        const ahead = bow(HALF - 0.012, REACH - 0.02).getPointAt(0.24 + share * 0.52 + 0.01);
         put(new BoxGeometry(0.06, 0.09, 0.02), LETTERS, [point.x, 0.555, point.y], (letter) => {
             letter.rotation.y = -Math.atan2(ahead.y - point.y, ahead.x - point.x);
         });
@@ -47,9 +55,28 @@ function addMarquee(put: Put): void {
         put(new CylinderGeometry(0.12, 0.08, 0.05, 12), TEAL, [x, 0.4, z]);
         put(new CylinderGeometry(0.115, 0.12, 0.04, 12), CREAM, [x, 0.02, z]);
     }
-    for (const x of [-0.3, 0.3]) put(new BoxGeometry(0.3, 0.32, 0.03), SHADE, [x, 0.17, 0.02]);
+    for (const x of [-0.3, 0.3]) {
+        put(new BoxGeometry(0.34, 0.34, 0.03), YELLOW, [x, 0.17, 0.02]);
+        for (const side of [-0.072, 0.072]) {
+            put(new BoxGeometry(0.13, 0.3, 0.03), '#d8261e', [x + side, 0.15, 0.027]);
+            put(new BoxGeometry(0.07, 0.11, 0.03), '#39474a', [x + side, 0.21, 0.033]);
+        }
+    }
+    addMarqueeBulbs(put);
     put(new CylinderGeometry(0.075, 0.075, 0.2, 10), YELLOW, [0, 0.1, 0.16]);
     put(new SphereGeometry(0.076, 10, 4, 0, 7, 0, Math.PI / 2), YELLOW, [0, 0.2, 0.16]);
+}
+// Bulbs along both edges of the marquee, and in rows under it.
+function addMarqueeBulbs(put: Put): void {
+    const bulb = (at: readonly [number, number, number]) =>
+        put(new BoxGeometry(0.024, 0.024, 0.024), '#ffd27a', at, undefined, WALL.neon);
+    const edge = bow(HALF, REACH);
+    for (let i = 0; i <= 20; i++) {
+        const { x, y } = edge.getPointAt(0.13 + (i / 20) * 0.74);
+        bulb([x, 0.662, y]);
+        bulb([x, 0.445, y]);
+        if (i % 2 === 0) bulb([x * 0.7, 0.415, y * 0.7]);
+    }
 }
 const COLUMNS = [
     [-0.6, 0.33],
@@ -94,18 +121,25 @@ function addBlade(put: Put): void {
         const y = high - 0.11 - i * 0.105;
         put(new BoxGeometry(0.066, 0.07, 0.02), WHITE, [0, y, 0.185]);
     }
+    // Neon that outlines the blade in teal and yellow
+    for (const side of [-1, 1]) {
+        const tube = new BoxGeometry(0.014, high - low, 0.014);
+        put(tube, '#28b8c4', [side * 0.101, middle, 0.158], undefined, WALL.neon);
+        const inner = new BoxGeometry(0.012, 0.8, 0.014);
+        put(inner, '#e0a818', [side * 0.147, low + 0.43, 0.156], undefined, WALL.neon);
+    }
     [0.25, 0.21, 0.17].forEach((wide, i) => {
-        put(new BoxGeometry(wide, 0.035, wide), PALE, [0, high + 0.08 + i * 0.07, 0.05]);
+        put(new BoxGeometry(wide, 0.035, wide), PALE, [0, high + 0.065 + i * 0.07, 0.05]);
         put(new BoxGeometry(wide * 0.8, 0.035, wide * 0.8), CREAM, [
             0,
-            high + 0.115 + i * 0.07,
+            high + 0.1 + i * 0.07,
             0.05,
         ]);
     });
 }
 
 // The green and yellow market at the end of the food hall, west of the fountain.
-const MARKET = { x: 2.1, z: -69.92, turn: -0.2 } as const;
+export const MARKET = { x: 2.1, z: -69.92, turn: -0.2 } as const;
 
 function addMarket(put: Put): void {
     const [green, lime] = ['#4e9e3e', '#e8c84a'];
@@ -116,11 +150,13 @@ function addMarket(put: Put): void {
         [0.8, 0.4],
     ] as const) {
         put(new CylinderGeometry(radius, radius, 0.06, 18), green, [0, y, 0]);
-        put(new CylinderGeometry(radius - 0.05, radius - 0.05, 0.12, 18), lime, [0, y + 0.08, 0]);
+        put(new CylinderGeometry(radius - 0.05, radius - 0.05, 0.14, 18), lime, [0, y + 0.09, 0]);
+        const tube = new TorusGeometry(radius + 0.004, 0.009, 4, 24).rotateX(Math.PI / 2);
+        put(tube, '#8fae1c', [0, y, 0], undefined, WALL.neon);
     }
     put(new BoxGeometry(0.18, 0.62, 0.34), lime, [-0.12, 1.06, -0.05]);
-    for (const y of [0.94, 1.04, 1.14])
-        put(new BoxGeometry(0.24, 0.04, 0.42), green, [-0.12, y, -0.03]);
+    for (const y of [0.95, 1.045, 1.14])
+        put(new BoxGeometry(0.24, 0.04, 0.42), '#2f9a3a', [-0.12, y, -0.03], undefined, WALL.neon);
     put(
         new CylinderGeometry(0.13, 0.13, 0.2, 10).rotateZ(Math.PI / 2),
         green,
@@ -135,18 +171,18 @@ function addMarket(put: Put): void {
     for (let i = 0; i < 6; i++) {
         const angle = (i - 2.5) * 0.26;
         const disc = new CylinderGeometry(0.05, 0.05, 0.03, 10).rotateX(Math.PI / 2);
-        const at = [Math.sin(angle) * 0.5, 0.56, Math.cos(angle) * 0.5] as const;
+        const at = [Math.sin(angle) * 0.46, 0.56, Math.cos(angle) * 0.46] as const;
         put(disc, '#26262a', at, (letter) => {
             letter.rotation.y = angle;
         });
     }
-    put(new BoxGeometry(0.44, 0.2, 0.05), SHADE, [0, 0.24, 0.42]);
+    put(new BoxGeometry(0.44, 0.2, 0.05), '#39474a', [0, 0.24, 0.42]);
 }
 
 // The outline of the food hall, clockwise from its north-east corner.
 const HALL = [
-    [4.9, -72.7],
-    [4.9, -72.3],
+    [4.93, -72.7],
+    [4.93, -72.3],
     [3.8, -72.15],
     [3.1, -72],
     [2.8, -71.7],
@@ -178,7 +214,7 @@ function addHall(put: Put): void {
         [3.45, -72.06, 0.2],
         [4.35, -72.21, 0.13],
     ] as const) {
-        put(new BoxGeometry(0.42, 0.2, 0.05), SHADE, [x, 0.2, z], (counter) => {
+        put(new BoxGeometry(0.42, 0.2, 0.05), '#39474a', [x, 0.2, z], (counter) => {
             counter.rotation.y = turn;
         });
     }
@@ -200,7 +236,7 @@ export function addToontownTheater(pieces: Pieces): void {
     const court = pieces.group(0, 0);
     addHall(court);
     for (const [x, z, colour] of UMBRELLAS) {
-        court(new CylinderGeometry(0.01, 0.012, 0.3, 4), WHITE, [x, 0.15, z]);
+        court(new CylinderGeometry(0.01, 0.012, 0.37, 4), WHITE, [x, 0.185, z]);
         around(4, (angle, i) => {
             const quarter = new CylinderGeometry(0.01, 0.2, 0.08, 2, 1, true, angle, Math.PI / 2);
             court(quarter, i % 2 ? WHITE : colour, [x, 0.33, z]);

@@ -15,6 +15,9 @@ import { THEATER } from './hollywood-signs';
 import { BREAD_TOWER, EMBLEM, GATE_HOUSE } from './fransokyo-street';
 import { FALLS } from './jungle-cruise';
 import type { Pool } from './lamplight';
+import { TURRET } from './toontown-downtown';
+import { FOUNTAIN } from './toontown-park';
+import { MARKET, THEATER as CAPITOON } from './toontown-theater';
 import { contains, extent, points, ring, ringCentre } from './outline';
 import { isPierCoaster, pierCoasterCurve } from './pier-coaster';
 import { PLACE_SLABS } from './pixar-place-hotel';
@@ -187,6 +190,20 @@ const flood = (
     high: number,
 ): Pool => ({ x, z, reach, colour, strength, high });
 
+// Toontown's hills in teal, blue and green, in front of which its shops keep to warmer colours.
+const HILL_LIGHTS = ['#20c4d8', '#2f72e8', '#25b8d0', '#3fc99a', '#2f86e0'] as const;
+const toontownFloods = (): readonly Pool[] => [
+    ...Array.from({ length: 8 }, (_, i) =>
+        flood(-5.6 + i * 2.25, -73.3, 2.1, pickOf(HILL_LIGHTS, i), 0.68, 1),
+    ),
+    flood(CAPITOON.x - 0.3, CAPITOON.z + 0.5, 1.5, '#ffe2b0', 0.5, 0.95),
+    flood(FOUNTAIN.x, FOUNTAIN.z, 0.75, '#c45cff', 1, 0.7),
+    flood(MARKET.x, MARKET.z, 1.1, '#c8f060', 0.6, 0.8),
+    flood(TURRET[0], TURRET[1], 1, '#58b8ff', 0.55, 0.9),
+    flood(8.5, -67.4, 1.4, '#ff7a4a', 0.6, 0.9),
+    flood(7.2, -69.8, 1.4, '#ffb458', 0.55, 0.8),
+];
+
 // Landmarks lit from the ground, each in the colours it is known for after dark.
 function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
     const { matterhorn, space, grizzly, castle } = landmarks;
@@ -243,6 +260,7 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         flood(LOOKOUT.x, LOOKOUT.z, 0.9, '#ffb890', 0.6, 1),
         flood(-10.9, 12.6, 1.1, '#ffe8b0', 0.5, 0.7),
         flood(-16.9, 20.6, 1.1, '#ffd890', 0.45, 0.5),
+        ...toontownFloods(),
         // Tiana's hill
         flood(-34.4, -32.6, 5, '#7d8cff', 0.5, 0.75),
     ];
