@@ -138,8 +138,9 @@ const inPalmRow = (x: number, z: number) =>
     PALM_ROWS.some(
         ({ west, east, north, south }) => x > west && x < east && z > north && z < south,
     );
-// The north and the middle of Tom Sawyer Island, which are one unbroken canopy.
+// The north and the middle of Tom Sawyer Island and the jungle, which are unbroken canopies.
 const THICK = [
+    { west: -13.1, east: -3.9, north: -31, south: -17, times: 1.4 },
     { west: -30.5, east: -25, north: -48.4, south: -41, times: 1.5 },
     { west: -23, east: -18, north: -38, south: -33.6, times: 1.4 },
 ] as const;

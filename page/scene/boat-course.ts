@@ -12,6 +12,8 @@ export interface Route {
     readonly pace: number;
     // How many seconds a boat takes to come round, most of what is left over going to its halts.
     readonly lap: number;
+    // Half the width that its boats need.
+    readonly beam: number;
     // Which places along the line it stops at, which is only its dock unless given.
     readonly halts?: readonly number[];
 }

@@ -376,11 +376,11 @@ const BAYOU = (
 ]);
 
 export const ROUTES = {
-    river: { line: RIVER, pace: 0.14, lap: 600 },
-    paddling: { line: PADDLING, pace: 0.13, lap: 600 },
-    toIsland: { line: TO_ISLAND, pace: 0.16, lap: 150, halts: [0, 2] },
-    jungle: { line: JUNGLE, pace: 0.16, lap: 350 },
-    story: { line: STORY, pace: 0.12, lap: 264 },
+    river: { line: RIVER, pace: 0.14, lap: 600, beam: 0.7 },
+    paddling: { line: PADDLING, pace: 0.13, lap: 600, beam: 0.12 },
+    toIsland: { line: TO_ISLAND, pace: 0.16, lap: 150, beam: 0.35, halts: [0, 2] },
+    jungle: { line: JUNGLE, pace: 0.16, lap: 350, beam: 0.22 },
+    story: { line: STORY, pace: 0.12, lap: 264, beam: 0.1 },
     canalNorth: {
         line: [
             [10.92, -60.48],
@@ -397,6 +397,7 @@ export const ROUTES = {
         ],
         pace: 0.1,
         lap: 135,
+        beam: 0.09,
     },
     canalSouth: {
         line: [
@@ -415,8 +416,9 @@ export const ROUTES = {
         ],
         pace: 0.1,
         lap: 135,
+        beam: 0.09,
     },
-    lagoon: { line: LAGOON, pace: 0.13, lap: 192 },
-    rapids: { line: RAPIDS, pace: 0.24, lap: 330, halts: [] },
-    bayou: { line: BAYOU, pace: 0.5, lap: 45, halts: [] },
+    lagoon: { line: LAGOON, pace: 0.13, lap: 192, beam: 0.3 },
+    rapids: { line: RAPIDS, pace: 0.24, lap: 330, beam: 0.16, halts: [] },
+    bayou: { line: BAYOU, pace: 0.5, lap: 45, beam: 0.12, halts: [] },
 } satisfies Readonly<Record<string, Route>>;

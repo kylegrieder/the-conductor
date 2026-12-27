@@ -5,6 +5,7 @@ import { WATER } from '../page/scene/boat-course';
 import { createBridges } from '../page/scene/bridges';
 import { createBuildings } from '../page/scene/buildings';
 import { createLandmarks } from '../page/scene/landmarks';
+import { plants } from '../page/scene/plants';
 import { createUniforms } from '../page/scene/materials';
 import { createRandom } from '../page/scene/random';
 import {
@@ -37,6 +38,9 @@ const SEAM = 0.025;
 const wet = (x: number, z: number) =>
     !onIsland(x, z) &&
     [-SEAM, 0, SEAM].some((dx) => [-SEAM, 0, SEAM].some((dz) => inWater(x + dx, z + dz)));
+
+const nearWater = (x: number, z: number) =>
+    [-0.6, 0, 0.6].some((dx) => [-0.6, 0, 0.6].some((dz) => inWater(x + dx, z + dz)));
 
 const meshes = model.object.children.filter((child) => child instanceof InstancedMesh);
 // The whole of a boat, and only its hull.
@@ -151,6 +155,27 @@ describe('the ride boats', () => {
         expect(Math.max(...steps)).toBeLessThan(0.16);
         const jumps = steps.map((step, i) => Math.abs(step - (steps[i - 1] ?? step)));
         expect(Math.max(...jumps)).toBeLessThan(0.012);
+    });
+
+    it('have no tree or shrub growing in their way', () => {
+        const afloat = LAPS.flatMap(({ low, lap }) =>
+            lap
+                .filter(({ at }) => at.y < WATER)
+                .flatMap((place) =>
+                    [-0.8, -0.4, 0, 0.4, 0.8].map((share) => {
+                        const middle = aheadOf(place).multiplyScalar(share * low.max.z);
+                        return { at: middle.add(place.at), half: low.max.x };
+                    }),
+                ),
+        );
+        const grown = plants(RESORT, createRandom(7)).filter(
+            ({ x, z }) => wet(x, z) || nearWater(x, z),
+        );
+        const struck = grown.filter(({ kind, x, z, size }) => {
+            const spread = kind === 'palm' ? 0.03 : (kind === 'conifer' ? 0.3 : 0.4) * size;
+            return afloat.some(({ at, half }) => Math.hypot(at.x - x, at.z - z) < half + spread);
+        });
+        expect(struck).toEqual([]);
     });
 
     it('stop at their docks, except the rafts and logs that load on the move', () => {
