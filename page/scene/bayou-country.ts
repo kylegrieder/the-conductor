@@ -170,10 +170,10 @@ function addEntryBridge(put: Put): void {
     // The lodge's deck meets the bridge at a slant, which would leave a gap in one corner
     const [x, y, z] = deck.at(-1) ?? [0, 0, 0];
     addPlanks(put, PLANK, [...deck, [x - 0.015, y, z - 0.17]], width, 0.035);
-    // Straight planks leave a wedge open round the outside of its sharp elbow
-    const [elbowX, elbowZ] = HUNGRY_BEAR_BRIDGE.line[2] ?? [0, 0];
-    const elbow = deck.find(([px, , pz]) => Math.hypot(px - elbowX, pz - elbowZ) < 0.08);
-    if (elbow) {
+    // Straight planks leave a wedge open round the outside of its elbows
+    for (const [elbowX, elbowZ] of HUNGRY_BEAR_BRIDGE.line.slice(1, 3)) {
+        const elbow = deck.find(([px, , pz]) => Math.hypot(px - elbowX, pz - elbowZ) < 0.08);
+        if (!elbow) continue;
         const landing = new CylinderGeometry(width / 2, width / 2, 0.035, 12);
         put(landing, PLANK, [elbow[0], elbow[1] - 0.019, elbow[2]]);
     }
