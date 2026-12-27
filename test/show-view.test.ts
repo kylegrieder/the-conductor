@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Show } from '../shared/contract';
-import { eyeOf, WHOLE_RESORT } from '../page/scene/camera';
+import { eyeOf, WHOLE_RESORT, type Move } from '../page/scene/camera';
 import { lastsMs, PROGRAMMES } from '../page/scene/parade-route';
-import { paradeSpot, showView } from '../page/scene/show-view';
+import { lifted, paradeSpot, showView } from '../page/scene/show-view';
 import { createViewer } from '../page/scene/viewer';
 import { MIDDLE } from '../page/scene/world-of-color-water';
 import { RESORT } from './map-fixture';
@@ -49,14 +49,23 @@ describe('where to watch a show from', () => {
     });
 });
 
+describe('on a small screen', () => {
+    it('draws the show higher up, clear of Mickey', () => {
+        const view = { ...WHOLE_RESORT, x: 0, z: 0, turn: 0 };
+        // Aiming nearer to the camera leaves the show above the middle of the picture.
+        expect(lifted(view).z).toBeGreaterThan(5);
+        expect(lifted(view)).toMatchObject({ distance: view.distance, tilt: view.tilt });
+    });
+});
+
 describe('following a parade', () => {
-    const setUp = (calm = false) => {
+    const setUp = (calm = false, onMove: (move: Move) => void = () => undefined) => {
         vi.stubGlobal('window', { innerWidth: 1400 });
         const canvas = Object.assign(new EventTarget(), { clientHeight: 800 });
         const viewer = createViewer(
             canvas as unknown as HTMLCanvasElement,
             calm,
-            () => undefined,
+            onMove,
             () => true,
         );
         viewer.resize(1.6);
@@ -83,12 +92,23 @@ describe('following a parade', () => {
         vi.unstubAllGlobals();
     });
 
-    it('lets go once the visitor goes back to the whole resort', () => {
-        const { viewer, press, settle } = setUp();
+    it('says when the visitor goes back to the whole resort, and stays there', () => {
+        const onMove = vi.fn();
+        const { viewer, press, settle } = setUp(false, onMove);
         press('Home');
-        viewer.follow({ x: 3, z: 4 });
+        expect(onMove).toHaveBeenCalledWith({ kind: 'home' });
+        viewer.follow(undefined);
         viewer.follow({ x: 6, z: 8 });
         expect(settle().x).toBeCloseTo(WHOLE_RESORT.x, 2);
+        vi.unstubAllGlobals();
+    });
+
+    it('starts afresh from each place it flies to', () => {
+        const { viewer, settle } = setUp();
+        viewer.flyTo({ ...WHOLE_RESORT, x: 20, z: 20 });
+        viewer.follow({ x: 20, z: 20 });
+        viewer.follow({ x: 21, z: 20 });
+        expect(settle().x).toBeCloseTo(21, 2);
         vi.unstubAllGlobals();
     });
 

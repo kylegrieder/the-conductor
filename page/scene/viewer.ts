@@ -8,6 +8,7 @@ import {
     FIELD_OF_VIEW,
     fitted,
     listenForMoves,
+    type Move,
     moved,
     type Orbit,
     pullBackFor,
@@ -42,7 +43,7 @@ export interface Viewer {
 export function createViewer(
     canvas: HTMLCanvasElement,
     calm: boolean,
-    onMove: () => void,
+    onMove: (move: Move) => void,
     held: () => boolean,
 ): Viewer {
     const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 1200);
@@ -52,12 +53,10 @@ export function createViewer(
     let shown = goal;
     let untouchedFor = 0;
     let followed: Spot | undefined;
-    let letGo = false;
     const stop = listenForMoves(canvas, (change) => {
         goal = moved(goal, change, pullBack());
-        if (change.kind === 'home') letGo = true;
         untouchedFor = 0;
-        onMove();
+        onMove(change);
     });
     return {
         camera,
@@ -68,11 +67,10 @@ export function createViewer(
             goal = view;
             untouchedFor = 0;
             followed = undefined;
-            letGo = false;
         },
         follow(spot) {
             const from = followed;
-            if (!spot || !from || letGo) {
+            if (!spot || !from) {
                 followed = spot;
                 return;
             }

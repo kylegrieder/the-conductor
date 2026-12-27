@@ -33,11 +33,15 @@ export const paceOf = (calm: boolean, hurried: boolean): Pace =>
 
 const [LEAP_SECONDS, STEADY_MS] = [5, 500];
 // Says whether the time shown is being dragged along, or was until a moment ago.
-function createLeaps(): (seconds: number) => boolean {
+function createLeaps(): (seconds: number, watched?: Show) => boolean {
     let offset: number | undefined;
     let steadyFrom = -Infinity;
-    return (seconds) => {
+    let known: Show | undefined;
+    return (seconds, watched) => {
         const now = performance.now();
+        // A show that has just been chosen starts afresh, rather than on the picture for dragging
+        if (watched && watched !== known) [offset, steadyFrom] = [undefined, -Infinity];
+        known = watched;
         // Measured against real time, because an idle page may go half a minute without a frame
         const ahead = seconds - now / 1000;
         const leapt = Math.abs(ahead - (offset ?? ahead)) > LEAP_SECONDS;
@@ -49,7 +53,7 @@ function createLeaps(): (seconds: number) => boolean {
 
 export interface WorldOfColor {
     readonly object: Group;
-    move(shows: readonly Show[], now: number, holidays: boolean, pace: Pace, quick?: boolean): void;
+    move(shows: readonly Show[], now: number, holidays: boolean, pace: Pace, watched?: Show): void;
     stop(): void;
 }
 
@@ -67,7 +71,7 @@ export function createWorldOfColor(
     let show: WaterShow | undefined;
     return {
         object,
-        move(shows, now, holidays, pace, quick = false) {
+        move(shows, now, holidays, pace, watched) {
             const seconds = showTime(shows, now);
             object.visible = seconds !== undefined;
             if (seconds === undefined) return;
@@ -77,9 +81,16 @@ export function createWorldOfColor(
                 object.add(show.object);
             }
             const share = Math.min(1 + seconds / GATHER_SECONDS, 1);
-            const steady = leaping(seconds) ? 'held' : pace;
+            const steady = leaping(seconds, watched) ? 'held' : pace;
             const time = uniforms.time.value;
-            show?.move({ seconds, gathered: share, holidays, pace: steady, quick, time });
+            show?.move({
+                seconds,
+                gathered: share,
+                holidays,
+                pace: steady,
+                quick: watched !== undefined,
+                time,
+            });
         },
         stop: later.stop,
     };

@@ -588,6 +588,21 @@ footer {
     visibility: hidden;
 }
 
+@media (pointer: coarse) {
+    .point {
+        width: 34px;
+        height: 34px;
+    }
+
+    .point::before {
+        inset: 10px;
+    }
+
+    .point:is(:hover, .chosen)::before {
+        inset: 7px;
+    }
+}
+
 .point:is(:hover, :focus-visible, .chosen) {
     z-index: 1;
 }
@@ -1011,12 +1026,20 @@ button[aria-disabled='true'] {
         font-size: 1.5rem;
     }
 
-    .park-view :is(header p, #help, #mickey, #bubble, #marks, #hours) {
+    .park-view :is(header p, #help, #mickey, #bubble, #hours, #ahead) {
         display: none;
     }
 
     .park-view :is(main, footer) p {
         margin: 4px 0;
+    }
+
+    #marks {
+        height: 34px;
+    }
+
+    .point span {
+        display: none;
     }
 
     #chart {
@@ -1090,26 +1113,8 @@ button[aria-disabled='true'] {
         height: 38px;
     }
 
-    .point {
-        width: 34px;
-        height: 34px;
-    }
-
-    .point::before {
-        inset: 10px;
-    }
-
-    .point:is(:hover, .chosen)::before {
-        inset: 7px;
-    }
-
     /* The line above already says which show is playing. */
     .point span {
-        display: none;
-    }
-
-    /* There is only room for three buttons side by side. */
-    #play:has([data-time='show']:not([hidden])) [data-time='rest'] {
         display: none;
     }
 

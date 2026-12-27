@@ -151,7 +151,8 @@ function showButtons(
     const { at, playing } = state;
     for (const button of buttons) {
         const name = button.dataset.time;
-        if (name === 'rest') button.hidden = to === now;
+        // The show's own button takes its place, so that the chart keeps its width
+        if (name === 'rest') button.hidden = to === now || isWatching(state);
         if (name === 'show') {
             showPause(button, state);
             continue;
@@ -162,7 +163,7 @@ function showButtons(
     }
 }
 
-export function showTimeline(store: Store<AppState>): { stop(): void } {
+export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): void } {
     const listeners = new AbortController();
     const { signal } = listeners;
     const slider = byId('time', HTMLInputElement);
@@ -170,7 +171,7 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
     const detail = byId('moment', HTMLElement);
     const traffic = byId('traffic-note', HTMLElement);
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-time]')];
-    const points = createShowPoints(byId('marks', HTMLElement), store);
+    const points = createShowPoints(byId('marks', HTMLElement), store, calm);
     let drawnFor: Pick<AppState, 'snapshot' | 'now'> | undefined;
     let range = rangeOf(undefined, store.get().now);
     let frame = 0;
@@ -221,7 +222,10 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
 
     slider.addEventListener(
         'input',
-        () => store.set(choose(range, range.from + Number(slider.value) * MINUTE)),
+        () =>
+            store.set(
+                choose(range, range.from + Number(slider.value) * MINUTE, store.get().watching),
+            ),
         { signal },
     );
     for (const button of buttons) {
@@ -235,11 +239,15 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
         points.draw(store.get().snapshot?.shows ?? [], range);
     };
     window.addEventListener('resize', resize, { signal });
+    // The buttons beside it come and go, which changes its width without a resize of the page.
+    const width = new ResizeObserver(resize);
+    width.observe(byId('marks', HTMLElement));
     const stopUpdates = store.subscribe(show);
     show(store.get());
     return {
         stop() {
             listeners.abort();
+            width.disconnect();
             cancelAnimationFrame(frame);
             stopUpdates();
         },

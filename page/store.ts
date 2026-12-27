@@ -29,6 +29,8 @@ export interface AppState {
     readonly playing: 'day' | 'rest' | 'show' | undefined;
     // The parade or show that the visitor chose to watch.
     readonly watching: Show | undefined;
+    // Whether the camera is still where it flew to for that show.
+    readonly seated: boolean;
     readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | undefined;
     // Which of the two menus is open.
     readonly menu: 'main' | 'filters' | undefined;
@@ -65,6 +67,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     at: undefined,
     playing: undefined,
     watching: undefined,
+    seated: false,
     panel: undefined,
     menu: undefined,
     bare: false,

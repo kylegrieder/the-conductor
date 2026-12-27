@@ -29,13 +29,18 @@ export function isWatching({ watching, at }: Pick<AppState, 'watching' | 'at'>):
     return at >= watching.at && at < watching.at + (showLasts(watching) ?? 0);
 }
 
+// Whether the camera is with the show too, rather than anywhere the visitor has gone since.
+export const isFollowing = (state: AppState): boolean =>
+    isWatching(state) && state.seated && !state.ride && !state.park;
+
 export function watch(state: AppState, show: Show): Partial<AppState> {
     const known = isWatching(state) && isSame(state.watching, show);
-    if (known && state.playing === 'show') return { playing: undefined };
+    if (known && isFollowing(state) && state.playing === 'show') return { playing: undefined };
     return {
         watching: show,
         at: known ? state.at : show.at,
         playing: 'show',
+        seated: true,
         ride: undefined,
         route: NO_ROUTE,
         park: undefined,

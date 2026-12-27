@@ -162,6 +162,15 @@ describe('the show as it is drawn', () => {
             expect(quick.get(name), name).toEqual(slow.get(name));
     });
 
+    it('shows each scene in full where nothing may move, even when played quickly', () => {
+        for (const holidays of [true, false])
+            for (const { from } of holidays ? SEASON_OF_LIGHT : ORIGINAL)
+                for (const pace of ['still', 'held'] as const)
+                    expect(drawn(from + 1, { holidays, pace, quick: true })).toEqual(
+                        drawn(from + 1, { holidays, pace }),
+                    );
+    });
+
     it('still melts from one scene to the next when played quickly', () => {
         // A frame at twelve times the real speed, on a slow device.
         const step = 0.4;
@@ -328,6 +337,32 @@ describe('fetching the show', () => {
         now.mockReturnValue(101_000);
         uniforms.time.value = 50;
         expect(mist(15)).toBeCloseTo(50);
+        uniforms.time.value = 0;
+        now.mockRestore();
+    });
+
+    it('starts at once when a show is chosen, however far the time has jumped', async () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(100_000);
+        const { object, move } = createWorldOfColor(
+            RESORT,
+            uniforms,
+            undefined,
+            async () => buildShow,
+        );
+        const [first, second] = tonight;
+        move(tonight, NINE + 20 * MINUTE, true, 'live');
+        await settle();
+        uniforms.time.value = 50;
+        const seconds = () => {
+            const drawn = object.getObjectByName('wheel lights') as Mesh<never, ShaderMaterial>;
+            return drawn.material.uniforms.seconds?.value as number;
+        };
+        move(tonight, NINE, true, 'live', first);
+        expect(seconds()).toBe(50);
+        move(tonight, HALF_PAST_TEN, true, 'live', second);
+        expect(seconds()).toBe(50);
+        move(tonight, HALF_PAST_TEN + 5 * MINUTE, true, 'live', second);
+        expect(seconds()).not.toBe(50);
         uniforms.time.value = 0;
         now.mockRestore();
     });

@@ -34,23 +34,12 @@ export const rankOf = ({ name, kind }: Show): number =>
 // How far a repeat of a show may be moved to fit it in, in points.
 const FARTHEST = 1.5;
 
-// A point for each show that can be watched, less the repeats that would crowd the rest.
-export function layPoints(
-    shows: readonly Show[],
-    { from, to }: Range,
-    width: number,
-    gap: number,
-): readonly Point[] {
-    const placeOf = ({ at }: Show) => ((at - from) / (to - from)) * width;
-    const lay = (some: readonly Show[]) => {
-        const inOrder = some.toSorted((a, b) => a.at - b.at || rankOf(a) - rankOf(b));
-        const places = spread(inOrder.map(placeOf), gap, width);
-        return inOrder.map((show, i) => ({ show, x: places[i] ?? 0 }));
-    };
+// Lists the showings in the order they get a place: every show once a day, then each one's repeats.
+function inTurn(shows: readonly Show[], now: number): readonly { show: Show; nth: number }[] {
+    const isOver = (show: Show) => show.at + (showLasts(show) ?? 0) <= now;
     const seen = new Map<string, number>();
-    const waiting = shows
-        .filter((show) => showLasts(show) !== undefined && show.at > from && show.at < to)
-        .toSorted((a, b) => a.at - b.at)
+    return shows
+        .toSorted((a, b) => Number(isOver(a)) - Number(isOver(b)) || a.at - b.at)
         .map((show) => {
             const key = `${calendarDay(show.at)} ${show.name}`;
             const nth = seen.get(key) ?? 0;
@@ -58,14 +47,42 @@ export function layPoints(
             return { show, nth };
         })
         .toSorted((a, b) => a.nth - b.nth || rankOf(a.show) - rankOf(b.show));
-    let kept: Show[] = [];
-    for (const { show, nth } of waiting) {
+}
+
+// A point for each show that can be watched, less the repeats that would crowd the rest.
+export function layPoints(
+    shows: readonly Show[],
+    { from, now, to }: Range,
+    width: number,
+    gap: number,
+    // Fireworks are nothing but motion, so there are none to see where motion is reduced.
+    calm = false,
+): readonly Point[] {
+    const placeOf = ({ at }: Show) => ((at - from) / (to - from)) * width;
+    const lay = (some: readonly Show[]) => {
+        const inOrder = some.toSorted((a, b) => a.at - b.at || rankOf(a) - rankOf(b));
+        const places = spread(inOrder.map(placeOf), gap, width);
+        return inOrder.map((show, i) => ({ show, x: places[i] ?? 0 }));
+    };
+    const offOf = (points: readonly Point[]) =>
+        new Map(points.map(({ show, x }) => [show, Math.abs(x - placeOf(show))]));
+    const drawn = shows.filter(
+        (show) =>
+            showLasts(show) !== undefined &&
+            show.at > from &&
+            show.at < to &&
+            !(calm && show.kind === 'fireworks'),
+    );
+    let kept: readonly Show[] = [];
+    for (const { show, nth } of inTurn(drawn, now)) {
         const tried = [...kept, show];
         if (tried.length * gap > width) break;
-        const near = lay(tried).every(
-            (point) => Math.abs(point.x - placeOf(point.show)) <= gap * FARTHEST,
+        const before = offOf(lay(kept));
+        // Those that already stand too far off should not keep out one that leaves them alone
+        const fits = [...offOf(lay(tried))].every(
+            ([each, off]) => off <= Math.max(gap * FARTHEST, before.get(each) ?? 0) + 0.01,
         );
-        if (nth === 0 || near) kept = tried;
+        if (nth === 0 || fits) kept = tried;
     }
     return lay(kept);
 }

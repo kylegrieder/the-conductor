@@ -55,7 +55,11 @@ function writeNames(points: readonly Placed[], room: number, chosen: string | un
 }
 
 // The buttons that take the visitor to each parade and show.
-export function createShowPoints(row: HTMLElement, store: Store<AppState>): ShowPoints {
+export function createShowPoints(
+    row: HTMLElement,
+    store: Store<AppState>,
+    calm: boolean,
+): ShowPoints {
     let placed: readonly Placed[] = [];
     let named: string | undefined;
 
@@ -78,7 +82,7 @@ export function createShowPoints(row: HTMLElement, store: Store<AppState>): Show
         draw(shows, range) {
             const gap = matchMedia('(pointer: coarse)').matches ? COARSE_GAP : FINE_GAP;
             const width = row.clientWidth;
-            const points = width ? layPoints(shows, range, width, gap) : [];
+            const points = width ? layPoints(shows, range, width, gap, calm) : [];
             const before = new Map(placed.map(({ show, node }) => [keyOf(show), node]));
             placed = points.map(({ show, x }) => {
                 const key = keyOf(show);

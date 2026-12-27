@@ -124,7 +124,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             setParkVisible(true);
         },
         async start([{ startPark }, { showTimeline }, { showGuide }, map]) {
-            timeline = showTimeline(store);
+            timeline = showTimeline(store, calm);
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
             ride = showLater(store, RIDE_DETAILS, showNote);

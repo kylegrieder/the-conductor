@@ -282,7 +282,11 @@ export function buildShow(map: ResortMap, uniforms: Uniforms): WaterShow {
             const left = Math.max((seconds - over) / (LASTS_SECONDS - over), 0);
             watchers.show(left * 2 - 1, gathered * 1.5 - 0.5);
             const at = heldAt(scenes, seconds, pace);
-            const moment = momentOf(scenes, at, quick ? QUICK_CHANGE : undefined);
+            const moment = momentOf(
+                scenes,
+                at,
+                quick && pace === 'live' ? QUICK_CHANGE : undefined,
+            );
             playing.visible = moment !== undefined;
             if (!moment) return;
             const look = lookAt(moment);

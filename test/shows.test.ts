@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { Show } from '../shared/contract';
 import { lastsMs, PROGRAMMES } from '../page/scene/parade-route';
-import { isWatching, showLasts, watch } from '../page/shows';
+import { press } from '../page/controls';
+import { isFollowing, isWatching, showLasts, watch } from '../page/shows';
 import { freshState, type AppState } from '../page/store';
 import { advance, choose, describeTime, pressTimeline, rangeOf } from '../page/timeline';
 import { layPoints, spread } from '../page/timeline-points';
@@ -106,6 +107,38 @@ describe('watching a show', () => {
         expect(isWatching(after(begun, pressTimeline(begun, 'day')))).toBe(false);
     });
 
+    it('goes back to a show that is still playing after the visitor has flown away', () => {
+        const begun = after(state(), watch(state(), water));
+        expect(isFollowing(begun)).toBe(true);
+        for (const away of [{ park: 'dl' }, { ride: 'x' }, { seated: false }] as const) {
+            const gone = after(begun, away);
+            expect(isFollowing(gone)).toBe(false);
+            const back = after(gone, watch(gone, water));
+            expect(isFollowing(back)).toBe(true);
+            expect(back).toMatchObject({ playing: 'show', at: begun.at, flights: 2 });
+        }
+    });
+
+    it('is forgotten once it ends or is left, so that coming back in time does not reopen it', () => {
+        const begun = after(state(), watch(state(), water));
+        const end = after(begun, { at: water.at + (showLasts(water) ?? 0) - 1 });
+        expect(after(end, advance(end, 0.05)).watching).toBeUndefined();
+        const range = rangeOf(begun.snapshot, NOW);
+        const within = choose(range, water.at + 5 * MINUTE, begun.watching);
+        expect(after(begun, within).watching).toBe(water);
+        expect(after(begun, choose(range, NOW - HOUR, begun.watching)).watching).toBeUndefined();
+        // Mickey's answers about a time are about the waits, not the show.
+        expect(after(begun, choose(range, water.at + 5 * MINUTE)).watching).toBeUndefined();
+        expect(after(begun, press(begun, 'intro')).watching).toBeUndefined();
+    });
+
+    it('stays within the timeline when it has already begun', () => {
+        const on = listed('World of Color', NOW - 5 * MINUTE);
+        expect(rangeOf(makeSnapshot({ shows: [on] }), NOW).to).toBe(on.at + (showLasts(on) ?? 0));
+        const now = after(state(), { ...watch(state(), on), at: NOW + MINUTE });
+        expect(describeTime(now).detail).toBe('World of Color, earlier today');
+    });
+
     it('says which show it is', () => {
         const past = after(state(), watch(state(), water));
         expect(describeTime(past).detail).toBe('World of Color, yesterday');
@@ -157,6 +190,30 @@ describe('the points on the timeline', () => {
         const names = layPoints(shows, range, 1600, 26).map(({ show }) => show.name);
         expect(names).toHaveLength(20);
         expect(names).not.toContain('Fantasmic!');
+    });
+
+    it('put the next showing first when there is not room for both', () => {
+        const late = NOW + 8 * HOUR;
+        const points = layPoints(shows, { ...range, now: late }, 300, 34);
+        const water = points.filter(({ show }) => show.name === 'World of Color' && show.at > NOW);
+        expect(water.map(({ show }) => show.at)).toContain(NOW + 8.5 * HOUR);
+    });
+
+    it('never move a repeat far from its time to fit it in', () => {
+        const [width, gap] = [700, 26];
+        const seen = new Set<string>();
+        for (const { show, x } of layPoints(shows, range, width, gap)) {
+            const place = ((show.at - range.from) / (range.to - range.from)) * width;
+            const first = !seen.has(`${show.name} ${show.at > NOW}`);
+            seen.add(`${show.name} ${show.at > NOW}`);
+            if (!first) expect(Math.abs(x - place)).toBeLessThan(gap * 2);
+        }
+    });
+
+    it('leave out the fireworks where nothing may move', () => {
+        const calm = layPoints(shows, range, 1600, 26, true).map(({ show }) => show.kind);
+        expect(calm).not.toContain('fireworks');
+        expect(calm).toHaveLength(18);
     });
 
     it('are left where they belong when nothing is in the way', () => {
