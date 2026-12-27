@@ -20,6 +20,7 @@ import type { Uniforms } from './materials';
 import { BEAM_HEIGHT } from './monorail-line';
 import { points } from './outline';
 import { createPieces, type Pieces, type Put } from './pieces';
+import { addButte, addCaveMouth, type RockPaint } from './rock-shapes';
 import { sweep } from './sweep';
 
 type Spot = readonly [x: number, z: number];
@@ -362,27 +363,22 @@ function addMonorailStation(put: Put): void {
     put(new BoxGeometry(0.17, 0.09, 0.01), '#58c0e8', [-1.2, 1.28, -1.3]);
 }
 
-const SUBMARINES: readonly (readonly [x: number, z: number, turn: number])[] = [
-    [20.1, -41.95, STATION.turn],
-    [21.75, -42.7, STATION.turn],
-    [16.3, -41.5, -0.35],
-    [15.6, -43.2, 0.7],
-    [19, -42.55, 0.15],
-];
-
-function addSubmarine(put: Put): void {
-    const yellow = '#f2c414';
-    const hull = new SphereGeometry(1, 14, 8).scale(0.68, 0.09, 0.13);
-    put(hull, yellow, [0, 0.07, 0]);
-    put(new BoxGeometry(1, 0.025, 0.12), yellow, [0, 0.15, 0]);
-    put(new SphereGeometry(1, 14, 6).scale(0.69, 0.03, 0.135), '#2c5fb0', [0, 0.045, 0]);
-    put(new BoxGeometry(0.24, 0.12, 0.09), yellow, [0.08, 0.2, 0]);
-    put(new BoxGeometry(0.1, 0.04, 0.1), '#2c5fb0', [0.14, 0.22, 0]);
-    put(new BoxGeometry(0.1, 0.12, 0.015), yellow, [-0.56, 0.15, 0]);
-}
-
+const REEF: RockPaint = { side: '#a08c74', ledge: '#b9a68c', shade: '#6f6150' };
 function addLagoon(pieces: Pieces): void {
-    for (const [x, z, turn] of SUBMARINES) addSubmarine(pieces.group(x, z, 1, { turn }));
+    // Submarines dive into the hill through a waterfall, and come up again at its other end
+    const rock = pieces.group(0, 0);
+    for (const [x, z, wide, deep, high] of [
+        [19.05, -44.25, 1.35, 1.1, 0.66],
+        [22.95, -44.85, 1.4, 1, 0.62],
+    ] as const) {
+        addButte(rock, [x, z], [wide, deep], [0, high], REEF);
+    }
+    const west = pieces.group(18.42, -44.08, 1, { turn: -1.32 });
+    addCaveMouth(west, [0.46, 0.36], REEF);
+    for (const x of [-0.17, -0.09, 0.1, 0.18]) {
+        west(new BoxGeometry(0.05, 0.36, 0.02), '#dbe8ea', [x, 0.2, 0.04]);
+    }
+    addCaveMouth(pieces.group(23.52, -44.5, 1, { turn: 1.2 }), [0.46, 0.36], REEF);
     // The gulls sit on a red buoy and shout "Mine!"
     const buoy = pieces.group(14.9, -42.2);
     buoy(new CylinderGeometry(0.1, 0.13, 0.06, 10), '#b5342c', [0, 0.05, 0]);

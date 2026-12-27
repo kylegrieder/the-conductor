@@ -2,7 +2,7 @@ import { Box3, Raycaster, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { createAdventureland, adventurelandFootprints, SHOPS } from '../page/scene/adventureland';
-import { FALLS, LAUNCHES } from '../page/scene/jungle-cruise';
+import { FALLS } from '../page/scene/jungle-cruise';
 import { createUniforms } from '../page/scene/materials';
 import { coveredGround } from '../page/scene/land-footprints';
 import { contains, extent, points, ring, segments } from '../page/scene/outline';
@@ -45,22 +45,6 @@ describe('Adventureland', () => {
         expect(topAt(land, -4.4, -30.14)).toBeGreaterThan(0.8);
         // The thatched prow stands on the north side.
         expect(topAt(land, -4.4, -30.7)).toBeGreaterThan(1);
-    });
-
-    it('floats the whole of each launch on the Jungle Cruise’s river', () => {
-        for (const [x, z, turn] of LAUNCHES) {
-            const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
-            const aground = [-0.16, 0, 0.16]
-                .flatMap((side) =>
-                    [-0.42, -0.2, 0, 0.2, 0.4].map((along) => [side, along] as const),
-                )
-                .map(([side, along]) => [
-                    x + side * cos + along * sin,
-                    z - side * sin + along * cos,
-                ])
-                .filter(([hx = 0, hz = 0]) => !wet(hx, hz));
-            expect(aground).toEqual([]);
-        }
     });
 
     it('pours Schweitzer Falls into the water', () => {

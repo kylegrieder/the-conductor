@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
 
 import type { Put } from './pieces';
 
@@ -214,4 +214,30 @@ export function addBoulder(put: Put, [x, z]: Spot, size: number, paint = BOULDER
     ];
     const seed = x * 3.7 + z * 11.9;
     put(rockStack(layers, { sides: 6, seed, rough: 0.35, paint }), 'painted', [x, 0, z]);
+}
+
+// A dark opening in a rock, facing forward, with a boulder on either side and a slab across them.
+export function addCaveMouth(
+    put: Put,
+    [wide, high]: readonly [wide: number, high: number],
+    paint: RockPaint,
+): void {
+    put(new BoxGeometry(wide, high, 0.1), '#120d0a', [0, high / 2, -0.05]);
+    const size = high * 0.42;
+    for (const side of [-1, 1]) {
+        const jamb = [
+            { y: 0, radius: size },
+            { y: high * 0.6, radius: size * 0.9 },
+            { y: high * 1.15, radius: size * 0.7 },
+        ];
+        const stone = rockStack(jamb, { sides: 6, seed: wide + side, rough: 0.25, paint });
+        put(stone, 'painted', [side * (wide / 2 + size * 0.72), 0, -0.04]);
+    }
+    const slab = [
+        { y: high, radius: 0.9 },
+        { y: high * 1.2, radius: 1 },
+        { y: high * 1.45, radius: 0.7 },
+    ];
+    const lintel = rockStack(slab, { sides: 8, seed: high, rough: 0.2, paint });
+    put(lintel.scale(wide * 0.95, 1, high * 0.5), 'painted', [0, 0, -0.06]);
 }

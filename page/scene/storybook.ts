@@ -12,21 +12,11 @@ import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
 import { roadPoints, type Road } from './racers-road';
 import type { CarBox } from './road-cars';
+import { addButte, addCaveMouth, type RockPaint } from './rock-shapes';
 import { wedge } from './shapes';
 import { sweep } from './sweep';
 
 const [CREAM, STONE, BRASS, DARK] = ['#f1eadb', '#a79c90', '#c99a3a', '#3c4146'];
-
-// Where the boats float on the winding canal, and which way they point.
-export const STORY_BOATS: readonly (readonly [x: number, z: number, turn: number])[] = [
-    [4.12, -52.6, 0.1],
-    [2.4, -53.55, 1.75],
-    [-1.2, -52.6, 0.9],
-    [-3.2, -51.55, 1.6],
-    [6.9, -51.75, 0.5],
-    [5.5, -53.1, 1.4],
-];
-const HULLS = ['#4f8f86', '#b5574a', '#d2a144'] as const;
 
 // A village in miniature on the two larger islands: x, z, how it is turned, its size and roof.
 export const COTTAGES: readonly (readonly [
@@ -117,19 +107,30 @@ function addLine(put: Put): void {
     }
 }
 
-function addBoat(put: Put, hull: string): void {
-    put(new BoxGeometry(0.17, 0.07, 0.42), hull, [0, 0.055, 0]);
-    put(new ConeGeometry(0.085, 0.13, 4).rotateX(Math.PI / 2), hull, [0, 0.06, 0.265]);
-    for (const z of [-0.12, 0, 0.12]) {
-        put(new BoxGeometry(0.13, 0.04, 0.04), CREAM, [0, 0.105, z]);
-    }
-}
-
 function addCottage(put: Put, roof: string): void {
     put(new BoxGeometry(0.17, 0.12, 0.13), CREAM, [0, 0.06, 0]);
     put(wedge(0.21, 0.12, 0.17), roof, [0, 0.092, 0]);
     put(new BoxGeometry(0.03, 0.09, 0.03), STONE, [0.055, 0.19, 0]);
     put(new BoxGeometry(0.035, 0.07, 0.01), DARK, [0, 0.036, 0.066]);
+}
+
+const SAND: RockPaint = { side: '#c79a62', ledge: '#dbb57e', shade: '#8f6a40' };
+const SLATE: RockPaint = { side: '#6f7680', ledge: '#8b929a', shade: '#4c525b' };
+// The two rock tunnels that the canal boats pass through, by the landing and in the far west.
+function addTunnels(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
+    addButte(put, [3.98, -50.95], [0.9, 0.85], [0, 0.62], SLATE);
+    addButte(put, [4.05, -51.4], [0.8, 0.8], [0, 0.54], SLATE);
+    addButte(put, [-4.2, -52.25], [0.95, 0.8], [0, 0.66], SAND);
+    addButte(put, [-4.32, -52.75], [0.9, 0.8], [0, 0.56], SAND);
+    for (const [x, z, turn, paint] of [
+        [4.36, -50.5, 0.95, SLATE],
+        [4.1, -51.88, 3.0, SLATE],
+        [-3.97, -51.83, 0.75, SAND],
+        [-4.24, -53.08, 2.6, SAND],
+    ] as const) {
+        addCaveMouth(pieces.group(x, z, 1, { turn }), [0.3, 0.27], paint);
+    }
 }
 
 // The booth beside the landing is a small banded beacon.
@@ -167,13 +168,11 @@ function addTentPeaks(put: Put): void {
 export function addStorybook(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addLine(put);
-    STORY_BOATS.forEach(([x, z, turn], i) => {
-        addBoat(pieces.group(x, z, 1, { turn }), HULLS[i % HULLS.length] ?? HULLS[0]);
-    });
     for (const [x, z, turn, size, roof] of COTTAGES) {
         addCottage(pieces.group(x, z, size, { turn }), roof);
     }
     addBeacon(pieces.group(BEACON.x, BEACON.z));
+    addTunnels(pieces);
     addTentPeaks(put);
 }
 

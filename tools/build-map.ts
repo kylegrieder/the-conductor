@@ -3,10 +3,12 @@ import { contains, points, ringArea } from '../page/scene/outline';
 import {
     BACKSTAGE_WAYS,
     BUILDING_STYLES,
+    CUT_BRIDGES,
     CUT_OUTLINES,
     CUT_PONDS,
     HIDDEN_WAYS,
     MESA_WAYS,
+    NARROW_CANALS,
     PLANK_BRIDGES,
     RAISED_BRIDGES,
     ROAD_BRIDGES,
@@ -16,6 +18,7 @@ import {
     area,
     bounds,
     crossesItself,
+    fine,
     flat,
     lineLength,
     project,
@@ -301,12 +304,14 @@ function withoutOverlaps(pieces: readonly Building[], groups: readonly Building[
 }
 
 function findWater(elements: readonly OsmElement[], ways: readonly Way[]): ResortMap['water'] {
-    const lakes = elements.flatMap(({ type, tags, members }) => {
+    const lakes = elements.flatMap(({ type, id, tags, members }) => {
         if (type !== 'relation' || tags?.natural !== 'water') return [];
-        const holes = rings(members, 'inner').map((ring) => flat(simplify(ring, 0.12)));
+        const drawn = (ring: readonly Point[]) =>
+            NARROW_CANALS.has(id) ? fine(simplify(ring, 0.03)) : flat(simplify(ring, 0.12));
+        const holes = rings(members, 'inner').map(drawn);
         return rings(members, 'outer')
             .filter(inResort)
-            .map((ring) => ({ outline: flat(simplify(ring, 0.12)), holes }));
+            .map((ring) => ({ outline: drawn(ring), holes }));
     });
     const ponds = ways
         .filter(({ tags, closed }) => tags.natural === 'water' && closed)
@@ -389,7 +394,8 @@ function findLineBridges(
         if (!water.some(({ outline }) => crosses(way, outline))) return [];
         if (decks.some((deck) => crosses(way, deck))) return [];
         const kind = TIMBER_BRIDGES.has(id) ? ('timber' as const) : ('wood' as const);
-        return [{ kind, outline: deckAlong(simplify(way.points, 0.05)) }];
+        const outline = CUT_BRIDGES.get(id) ?? deckAlong(simplify(way.points, 0.05));
+        return [{ kind, outline }];
     });
 }
 

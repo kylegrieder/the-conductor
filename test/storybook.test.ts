@@ -7,7 +7,6 @@ import {
     COTTAGES,
     LITTLE_LINE,
     LITTLE_TRAIN,
-    STORY_BOATS,
     TENT_PEAKS,
     addStorybook,
     littleTrainBoxes,
@@ -24,8 +23,7 @@ const wet = (x: number, z: number) =>
     );
 
 describe('the storybook canal', () => {
-    it('floats its boats on the water, and stands its cottages on dry land', () => {
-        expect(STORY_BOATS.filter(([x, z]) => !wet(x, z))).toEqual([]);
+    it('stands its cottages on dry land', () => {
         expect(COTTAGES.filter(([x, z]) => wet(x, z))).toEqual([]);
     });
 
