@@ -6,7 +6,6 @@ import {
     IcosahedronGeometry,
     InstancedMesh,
     Matrix4,
-    MeshBasicMaterial,
     Quaternion,
     SphereGeometry,
     Vector3,
@@ -21,6 +20,7 @@ import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
 import { CAR_PITCH, CARS, FIRST_CAR, railroadStops, timetable } from './railroad-timetable';
 import { inTunnel } from './railroad-tunnel';
+import { createSteam } from './steam';
 
 const SIDES = [-1, 1] as const;
 const [BRASS, IRON, RED, GLASS] = ['#d9a83c', '#1d1f21', '#a81e2a', '#2b3338'];
@@ -224,25 +224,10 @@ function createCars(uniforms: Uniforms): readonly InstancedMesh[] {
 const PUFFS = 8;
 const LASTS = 3.6;
 
-function createSteam(): InstancedMesh {
-    const material = new MeshBasicMaterial({
-        color: '#e9ebee',
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false,
-    });
-    const mesh = new InstancedMesh(new IcosahedronGeometry(1, 1), material, ENGINES.length * PUFFS);
-    mesh.name = 'steam';
-    mesh.frustumCulled = false;
-    return mesh;
-}
-
 export interface RailroadTrains {
     readonly object: Object3D;
     move(seconds: number): void;
 }
-
-const STEAM = new Color('#eef0f2');
 
 export function createRailroadTrains(line: CatmullRomCurve3, uniforms: Uniforms): RailroadTrains {
     const curve = evenPace(line);
@@ -250,7 +235,8 @@ export function createRailroadTrains(line: CatmullRomCurve3, uniforms: Uniforms)
     const frontOf = timetable(railroadStops(line), length);
     const engines = ENGINES.map((engine) => createEngine(engine, uniforms));
     const cars = createCars(uniforms);
-    const steam = createSteam();
+    const { mesh: steam, tint } = createSteam(ENGINES.length * PUFFS, uniforms);
+    steam.name = 'steam';
     ENGINES.forEach(({ stripes }, train) => {
         for (let car = 0; car < CARS; car++)
             cars[0]?.setColorAt(train * CARS + car, new Color(stripes));
@@ -290,9 +276,7 @@ export function createRailroadTrains(line: CatmullRomCurve3, uniforms: Uniforms)
             for (let i = 0; i < PUFFS; i++) puff(train, i, seconds);
         });
         for (const mesh of [...cars, steam]) mesh.instanceMatrix.needsUpdate = true;
-        const { material } = steam;
-        if (material instanceof MeshBasicMaterial)
-            material.color.copy(STEAM).multiplyScalar(1 - 0.72 * uniforms.night.value);
+        tint();
     }
 
     move(0);

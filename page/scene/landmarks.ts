@@ -8,6 +8,7 @@ import { addGrizzlyPeak, FACING } from './grizzly-peak';
 import { createGuardiansRide } from './guardians-ride';
 import type { Uniforms } from './materials';
 import { matterhornGeometry } from './matterhorn';
+import { createMonstroLife } from './monstro';
 import { createPalARound } from './pal-a-round';
 import { createPieces } from './pieces';
 import { createProps } from './props';
@@ -44,14 +45,16 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     const orbitor = placeOf(map, 'Astro Orbitor');
     rockets.object.position.set(orbitor.x, 0, orbitor.z);
     const guardians = createGuardiansRide(uniforms);
+    const monstro = createMonstroLife(uniforms);
     return {
-        object: new Group().add(solid, pier, rockets.object, guardians.object),
+        object: new Group().add(solid, pier, rockets.object, guardians.object, monstro.object),
         solid,
         show: guardians.show,
         move(seconds) {
             move(seconds);
             rockets.move(seconds);
             guardians.move(seconds);
+            monstro.move(seconds);
         },
     };
 }

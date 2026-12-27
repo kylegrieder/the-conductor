@@ -8,6 +8,7 @@ import {
 } from 'three';
 
 import type { Flat } from '../map/types';
+import { addMonstro, MONSTRO_FOOTPRINT } from './monstro';
 import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
 import { roadPoints, type Road } from './racers-road';
@@ -115,17 +116,16 @@ function addCottage(put: Put, roof: string): void {
 }
 
 const SAND: RockPaint = { side: '#c79a62', ledge: '#dbb57e', shade: '#8f6a40' };
-const SLATE: RockPaint = { side: '#6f7680', ledge: '#8b929a', shade: '#4c525b' };
-// The two rock tunnels that the canal boats pass through, by the landing and in the far west.
+const TAN: RockPaint = { side: '#a78d7c', ledge: '#bda795', shade: '#7b6457' };
+// The rocks behind Monstro, which the canal boats leave by, and the tunnel in the far west.
 function addTunnels(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    addButte(put, [3.98, -50.95], [0.9, 0.85], [0, 0.62], SLATE);
-    addButte(put, [4.05, -51.4], [0.8, 0.8], [0, 0.54], SLATE);
+    addButte(put, [3.86, -51.18], [0.85, 0.6], [0, 0.44], TAN);
+    addButte(put, [4.1, -51.46], [0.82, 0.74], [0, 0.52], TAN);
     addButte(put, [-4.2, -52.25], [0.95, 0.8], [0, 0.66], SAND);
     addButte(put, [-4.32, -52.75], [0.9, 0.8], [0, 0.56], SAND);
     for (const [x, z, turn, paint] of [
-        [4.36, -50.5, 0.95, SLATE],
-        [4.1, -51.88, 3.0, SLATE],
+        [4.1, -51.88, 3.0, TAN],
         [-3.97, -51.83, 0.75, SAND],
         [-4.24, -53.08, 2.6, SAND],
     ] as const) {
@@ -140,7 +140,7 @@ function addBeacon(put: Put): void {
     for (let i = 0; i < bands; i++) {
         const wide = (level: number) => BEACON.radius * (1 - (level / bands) * 0.38);
         const band = new CylinderGeometry(wide(i + 1), wide(i), 0.11, 12);
-        put(band, i % 2 ? CREAM : '#2f6f78', [0, 0.055 + i * 0.11, 0]);
+        put(band, i % 2 ? CREAM : '#9c2434', [0, 0.055 + i * 0.11, 0]);
     }
     put(new CylinderGeometry(0.11, 0.11, 0.02, 12), DARK, [0, 0.56, 0]);
     put(new CylinderGeometry(0.055, 0.055, 0.09, 8), '#f3dd92', [0, 0.612, 0]);
@@ -173,11 +173,12 @@ export function addStorybook(pieces: Pieces): void {
     }
     addBeacon(pieces.group(BEACON.x, BEACON.z));
     addTunnels(pieces);
+    addMonstro(pieces);
     addTentPeaks(put);
 }
 
 export function storybookFootprints(): readonly Flat[] {
     const line = roadPoints(LITTLE_LINE, 0.25).map(({ at }) => circle(at.x, at.z, 0.16));
     const homes = COTTAGES.map(([x, z, , size]) => circle(x, z, 0.14 * size));
-    return [...line, ...homes, circle(BEACON.x, BEACON.z, BEACON.radius)];
+    return [...line, ...homes, circle(BEACON.x, BEACON.z, BEACON.radius), MONSTRO_FOOTPRINT];
 }
