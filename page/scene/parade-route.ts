@@ -1,0 +1,153 @@
+import { CatmullRomCurve3, Vector3 } from 'three';
+
+import type { Show } from '../../shared/contract';
+import { calendarDay } from '../../shared/ride-rows';
+
+type Spot = readonly [x: number, z: number];
+export type ParadeName = 'christmas' | 'navidad';
+
+const MINUTE_MS = 60_000;
+
+const curveOf = (spots: readonly Spot[]) => {
+    const curve = new CatmullRomCurve3(
+        spots.map(([x, z]) => new Vector3(x, 0, z)),
+        false,
+        'centripetal',
+    );
+    curve.arcLengthDivisions = 1200;
+    return curve;
+};
+
+// From the gate beside the small world, past Alice and the Matterhorn, to the one by the Opera House.
+const DOWN_THE_PARK = curveOf([
+    [15.4, -58.1],
+    [13.5, -58],
+    [11, -57.9],
+    [9.4, -57.2],
+    [8.5, -55.7],
+    [8.5, -54],
+    [9.1, -52.2],
+    [9.1, -50.4],
+    [8.65, -48.9],
+    [8.05, -47.5],
+    [7.58, -46.4],
+    [7.62, -45.4],
+    [7.2, -44.5],
+    [6.7, -43.5],
+    [6.55, -42],
+    [6.55, -40.6],
+    [6.3, -39.4],
+    [5.6, -38.6],
+    [4.75, -38.22],
+    [4.1, -37.94],
+    [3.4, -37.62],
+    [2.8, -37.1],
+    [2.35, -36.2],
+    [2.3, -35.2],
+    [2.6, -34.2],
+    [2.6, -33.1],
+    [2.15, -31.9],
+    [1.1, -30.95],
+    [0.5, -29.9],
+    [0.39, -28.6],
+    ...[-27, -25, -23, -21, -19, -17.4].map((z): Spot => [0.39, z]),
+    [0.5, -16.4],
+    [1, -15.5],
+    [1.8, -14.85],
+    [2.7, -14.6],
+    [3.4, -15.05],
+    [3.6, -15.55],
+]);
+// The terrace in front of Paradise Gardens.
+const TERRACE = curveOf([
+    [-16.2, 35.05],
+    [-18.5, 35.1],
+    [-21, 35.1],
+    [-24.6, 35.1],
+]);
+
+export interface Programme {
+    readonly name: ParadeName;
+    // What the park's own list of shows calls it.
+    readonly listed: string;
+    readonly curve: CatmullRomCurve3;
+    // How long the first of it takes to reach the far end, and how far it is from first to last.
+    readonly crossesMs: number;
+    readonly long: number;
+    // How long it stops to perform half-way.
+    readonly staysMs: number;
+    // Whether every other one that day goes the other way.
+    readonly alternates: boolean;
+}
+
+export const PROGRAMMES: readonly Programme[] = [
+    {
+        name: 'christmas',
+        listed: 'A Christmas Fantasy Parade',
+        curve: DOWN_THE_PARK,
+        crossesMs: 30 * MINUTE_MS,
+        long: 25,
+        staysMs: 0,
+        alternates: true,
+    },
+    {
+        name: 'navidad',
+        listed: '¡Viva Navidad!',
+        curve: TERRACE,
+        crossesMs: 3 * MINUTE_MS,
+        long: 3.4,
+        staysMs: 7 * MINUTE_MS,
+        alternates: false,
+    },
+];
+
+export interface Running {
+    readonly programme: Programme;
+    // How far along its way the first of it has come, which runs on past the end for the rest.
+    readonly head: number;
+    readonly back: boolean;
+}
+
+const pace = ({ curve, crossesMs }: Programme) => curve.getLength() / crossesMs;
+export const lastsMs = (programme: Programme): number =>
+    (programme.curve.getLength() + programme.long) / pace(programme) + programme.staysMs;
+
+function headAt(programme: Programme, sinceMs: number): number {
+    const speed = pace(programme);
+    // It stops once its middle is half-way along.
+    const stopsMs = (programme.curve.getLength() + programme.long) / 2 / speed;
+    const moving = sinceMs - Math.min(Math.max(sinceMs - stopsMs, 0), programme.staysMs);
+    return moving * speed;
+}
+
+// Where the parades are is worked out from the clock alone, so any moment of the day can be shown.
+export function paradesAt(shows: readonly Show[], now: number): readonly Running[] {
+    return PROGRAMMES.flatMap((programme) => {
+        const all = shows.filter(({ name }) => name === programme.listed);
+        const show = all.find(({ at }) => now >= at && now < at + lastsMs(programme));
+        if (!show) return [];
+        const today = all.filter(({ at }) => calendarDay(at) === calendarDay(show.at));
+        const nth = new Set(today.map(({ at }) => at).filter((at) => at < show.at)).size;
+        const back = programme.alternates && nth % 2 === 1;
+        return [{ programme, head: headAt(programme, now - show.at), back }];
+    });
+}
+
+const CLEARS_MS = 20 * MINUTE_MS;
+// Main Street is cleared of its vehicles a while before a parade comes down it.
+export const streetIsClosed = (shows: readonly Show[], now: number): boolean =>
+    PROGRAMMES.some(
+        (programme) =>
+            programme.curve === DOWN_THE_PARK &&
+            shows.some(
+                ({ name, at }) =>
+                    name === programme.listed &&
+                    now > at - CLEARS_MS &&
+                    now < at + lastsMs(programme),
+            ),
+    );
+
+// Points all along both ways, for the trees to keep off.
+export const PARADE_WAY: readonly Spot[] = PROGRAMMES.flatMap(({ curve }) =>
+    curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.3)).map(({ x, z }): Spot => [x, z]),
+);

@@ -82,7 +82,7 @@ export function marksFor(
     { from, now, to }: Range,
 ): readonly { readonly at: number; readonly text: string }[] {
     return shows
-        .filter(({ at, kind }) => at > from && at < to && (kind === 'fireworks' || at > now))
+        .filter(({ at, kind }) => at > from && at < to && (kind !== 'show' || at > now))
         .map(({ at, kind, name }) => ({ at, text: kind === 'fireworks' ? 'Fireworks' : name }));
 }
 

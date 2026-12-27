@@ -85,7 +85,7 @@ export const placeIn =
     ];
 
 // Gathers decorations into one mesh and one cloud of lights, measured from any frame.
-export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
+export function createDecor({ uniforms }: Pick<Site, 'uniforms'>, seed: number, frame = WORLD) {
     const pieces = createPieces();
     const put: Put = pieces.group(frame.x, frame.z, 1, { turn: frame.turn });
     const [sin, cos] = [Math.sin(frame.turn), Math.cos(frame.turn)];
