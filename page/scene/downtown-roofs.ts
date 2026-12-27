@@ -2,6 +2,7 @@ import { CylinderGeometry, RingGeometry } from 'three';
 
 import { addBox, type Span } from './boxes';
 import type { Pieces, Put } from './pieces';
+import { addParasol } from './pool-deck';
 import { addKerb, addRoofPlan, type RoofPlan } from './roof-units';
 import { band, slopes } from './shapes';
 
@@ -229,16 +230,35 @@ function addPromenade(put: Put): void {
     put(band(at(outer, 1.3), at(outer, 1.2)), '#a5927a', [0, 0, 0]);
 }
 
-// Cream diamonds over the sweet shop at the shops' eastern end.
-function addLattice(pieces: Pieces): void {
-    const put = pieces.group(-33.2, -0.85, 1, { turn: 1.1 });
-    addBox(put, CREAM, [-0.92, 0.92], [1.28, 1.33], [-0.36, 0.42]);
-    for (let i = 0; i < 6; i++) {
-        for (let j = 0; j < 2; j++) {
-            const at = [-0.76 + i * 0.3, 1.355, -0.16 + j * 0.38] as const;
-            put(slopes(0.29, 0.05, 0.36, 0), i % 2 ? CREAM : '#e6d8bb', at);
+// The beer garden above the shops' eastern end: maroon parasols below timbers hung with white cloths.
+function addBeerGarden(pieces: Pieces): void {
+    const put = pieces.group(-33.2, -0.9, 1, { turn: 1.087 });
+    const timber = '#8a5236';
+    for (const z of [-0.42, 0.42]) {
+        for (const x of [-0.96, -0.32, 0.32, 0.96]) {
+            addBox(put, timber, [x - 0.022, x + 0.022], [0.63, 1.2], [z - 0.022, z + 0.022]);
+        }
+        addBox(put, timber, [-1.12, 1.12], [1.2, 1.245], [z - 0.025, z + 0.025]);
+    }
+    for (let i = 0; i < 7; i++) {
+        const x = -0.96 + i * 0.32;
+        addBox(put, timber, [x - 0.018, x + 0.018], [1.24, 1.275], [-0.56, 0.56]);
+        if (i === 6) continue;
+        for (const z of [-0.21, 0.21]) {
+            const cloth = band(
+                [
+                    [x + 0.02, 1.25, z - 0.19],
+                    [x + 0.3, 1.25, z - 0.19],
+                ],
+                [
+                    [x + 0.02, 1.25, z + 0.19],
+                    [x + 0.03, 1.25, z + 0.19],
+                ],
+            );
+            put(cloth, i % 2 ? WHITE : CREAM, [0, 0, 0]);
         }
     }
+    for (const x of [-0.64, 0, 0.64]) addParasol(put, x, 0.02, '#7e2a34', 0.63);
 }
 
 const HALL_ROOF = 1.12;
@@ -353,7 +373,7 @@ export function addDowntownRoofs(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     PLANS.forEach((plan) => addRoofPlan(put, plan));
     addPromenade(put);
-    addLattice(pieces);
+    addBeerGarden(pieces);
     addCourt(put);
     addTempleRoof(put);
 }

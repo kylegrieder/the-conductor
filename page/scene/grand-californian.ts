@@ -272,7 +272,7 @@ const OFFICES: readonly Block[] = [
 function addOffices(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     OFFICES.forEach((block) => addBlockHouse(put, block));
-    put(wedge(3.1, 0.13, 5.52), ROOF, [-39, 1.49, 6.6]);
+    put(wedge(3.1, 0.07, 5.52), ROOF, [-39, 1.49, 6.6]);
     for (let i = 0; i < 6; i++) {
         const z = 4.4 + i * 0.9;
         const [west, tall] = [z > 5.4 && z < 7.7 ? -41.65 : -41.98, 1.42];

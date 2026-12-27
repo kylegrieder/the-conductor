@@ -98,7 +98,11 @@ describe('guests around the hotel', () => {
     });
 
     it("reach the hotel's own gate from the trail at Grizzly Peak", () => {
-        const near = people.filter(({ from, to }) =>
+        // Few guests take this quiet way, so three crowds are too few to rely on
+        const many = Array.from({ length: 10 }, (_, seed) =>
+            walkers(RESORT, createRandom(seed + 1), 3500),
+        ).flat();
+        const near = many.filter(({ from, to }) =>
             [from, to].some(([x, z]) => x > -21.1 && x < -19.6 && z > 13.6 && z < 15),
         );
         expect(near.length).toBeGreaterThan(0);

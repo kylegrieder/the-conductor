@@ -2,7 +2,8 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry } from
 
 import type { Flat } from '../map/types';
 import { addBox } from './boxes';
-import { addOval, alongWall, type Spot } from './downtown-fronts';
+import { addFront, addOval, alongWall, type Spot } from './downtown-fronts';
+import { addBlockHouse } from './flat-roofs';
 import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addTrellis, trellisCover, type Trellis } from './roof-units';
@@ -43,37 +44,75 @@ const GROUND_BOXES: readonly GroundBox[] = [
     [-51.38, 10.45, 0.26, 0.66, 0.26, TEAL],
 ];
 
-// The clay terrace before the hotel's northern wing, the store's arch and the restaurant's front.
+// The shops at the foot of the hotel's northern wing, whose roof is a terrace of clay.
+const TERRACE: readonly Spot[] = [
+    [-31.82, 4.56],
+    [-31, 4.82],
+    [-28.6, 5.02],
+    [-28.6, 5.18],
+    [-31.98, 5.18],
+];
+const TERRACE_HIGH = 0.6;
+
 const TRELLISES: readonly Trellis[] = [
+    // Over that terrace, over the store's arch, and over the sweet shop's front
     {
         line: [
-            [-28.7, 4.98],
-            [-30.2, 4.82],
-            [-31.7, 4.78],
+            [-28.7, 5.14],
+            [-30.95, 5.14],
         ],
-        reach: 0.3,
-        high: 0.42,
-        colour: TIMBER,
+        ...{ reach: 0.16, base: TERRACE_HIGH - 0.02, high: 0.9, colour: TIMBER },
+    },
+    {
+        line: [
+            [-30.95, 5.14],
+            [-31.8, 5.12],
+        ],
+        ...{ reach: 0.34, base: TERRACE_HIGH - 0.02, high: 0.93, colour: TIMBER },
     },
     {
         line: [
             [-19.3, 4.46],
             [-20.55, 4.62],
         ],
-        reach: 0.42,
-        high: 0.68,
-        colour: '#7a4350',
+        ...{ reach: 0.42, high: 0.68, colour: '#7a4350' },
     },
     {
         line: [
             [-33.05, 3.94],
             [-34.35, 2.82],
         ],
-        reach: 0.34,
-        high: 0.44,
-        colour: TIMBER,
+        ...{ reach: 0.34, high: 0.52, colour: TIMBER },
+    },
+    // The gateway to the passage between the two, on posts of its own
+    {
+        line: [
+            [-31.86, 4.4],
+            [-32.72, 4.02],
+        ],
+        ...{ reach: 0.3, high: 0.56, colour: TIMBER, gap: 0.11, free: true },
     },
 ];
+
+function addHotelShops(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
+    const [high, rail] = [TERRACE_HIGH, '#e3d9a8'];
+    addBlockHouse(put, { outline: TERRACE, high, wall: '#7b5a44', roof: '#b97f5e', rim: rail });
+    for (const [from, to] of [
+        [TERRACE[1], TERRACE[0]],
+        [TERRACE[2], TERRACE[1]],
+    ]) {
+        if (!from || !to) continue;
+        addFront(pieces, {
+            from: to,
+            to: from,
+            posts: '#4a3c44',
+            sign: '#efe9dc',
+            shade: TIMBER,
+            high: 0.38,
+        });
+    }
+}
 
 // Square cloths over the tables at the restaurants' terraces.
 const SAILS: readonly (readonly [x: number, z: number, colour: string])[] = [
@@ -170,6 +209,7 @@ export function addDowntownYards(pieces: Pieces): void {
         addBox(put, colour, [x - wide / 2, x + wide / 2], [0, high], [z - deep / 2, z + deep / 2]);
     }
     TRELLISES.forEach((trellis) => addTrellis(pieces, trellis));
+    addHotelShops(pieces);
     addSails(put);
     addAwning(put);
     addTradingPostYard(pieces);
@@ -193,17 +233,20 @@ const boxAround = (x: number, z: number, wide: number, deep: number): Flat => [
 export const downtownYardFootprints = (): readonly Flat[] => [
     ...GROUND_BOXES.map(([x, z, wide, deep]) => boxAround(x, z, wide + 0.04, deep + 0.04)),
     ...[...SAILS, ...AWNING, ...MAROON_POSTS].map(([x, z]) => circle(x, z, 0.04)),
-    ...TRELLISES.flatMap(({ line, reach }) => trellisPosts(line, reach)),
+    TERRACE.flat(),
+    ...TRELLISES.filter(({ base }) => !base).flatMap(trellisPosts),
     ...[POND, LEAF_BED].map(ovalFootprint),
     boxAround(-54.6, -1.45, 0.78, 0.2),
     boxAround(-53.36, -1.45, 0.78, 0.2),
 ];
 
-const trellisPosts = (line: Trellis['line'], reach: number): readonly Flat[] =>
-    trellisCover({ line, reach }).flatMap(([, , , , bx = 0, bz = 0, ax = 0, az = 0]) => [
-        circle(ax, az, 0.05),
-        circle(bx, bz, 0.05),
-    ]);
+const trellisPosts = (trellis: Trellis): readonly Flat[] =>
+    trellisCover(trellis).flatMap(
+        ([cx = 0, cz = 0, dx = 0, dz = 0, bx = 0, bz = 0, ax = 0, az = 0]) => {
+            const outer = [circle(ax, az, 0.05), circle(bx, bz, 0.05)];
+            return trellis.free ? [...outer, circle(cx, cz, 0.05), circle(dx, dz, 0.05)] : outer;
+        },
+    );
 
 // What the cloths and beams cover, where guests can walk but nothing should grow.
 export const downtownYardCovers = (): readonly Flat[] => [

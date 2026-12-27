@@ -92,7 +92,7 @@ export const DOWNTOWN_GROUNDS: readonly (readonly [colour: string, corners: Flat
     [CONCRETE, [-51, 3, -48.9, 3, -49, 4.9, -50.3, 4.9]],
     // The restaurants' terraces beside the hotel
     ['#9b8b7c', [-28, 1.3, -26.6, 1.4, -26, 3.2, -27.4, 4.3, -28.4, 3.4]],
-    ['#b98c6c', [-31.9, 4.6, -30.2, 4.62, -28.5, 4.78, -28.4, 5.25, -32.1, 5.25]],
+    [PLUM, [-33, 4, -32.6, 3.6, -31.7, 4.2, -28.4, 4.8, -28.4, 5.25, -32.9, 5.25]],
     // The dark turf where people sit under red parasols
     ['#43603a', [-41.5, -6.3, -40.35, -6.3, -39.95, -3.7, -40.5, -2.75, -41.9, -2.7, -41.05, -4.4]],
 ];

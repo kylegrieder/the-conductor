@@ -1,4 +1,4 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
@@ -18,10 +18,12 @@ const [BLACK, TIMBER, BRONZE, WHITE] = ['#2b2c2f', '#a8713f', '#6b5436', '#ece9e
 const spots = (outline: Flat) => points(outline).map(({ x, y }): Spot => [x, y]);
 
 const CRESCENT = spots([
-    -36.5, -1.7, -35.9, -1.6, -35.3, -1.1, -34.8, -0.4, -34.3, -0.6, -34.2, -0.2, -33.2, 0.3, -32.2,
-    -1.6, -34.1, -2.6, -34.2, -2.3, -36.4, -3.3, -38, -2.9, -37.7, -2, -37.5, -2.1, -37.3, -1.6,
-    -36.9, -1.7,
+    -36.5, -1.7, -35.9, -1.6, -35.3, -1.1, -34.8, -0.4, -34.3, -0.6, -34.2, -0.2, -33.22, -2.12,
+    -34.1, -2.6, -34.2, -2.3, -36.4, -3.3, -38, -2.9, -37.7, -2, -37.5, -2.1, -37.3, -1.6, -36.9,
+    -1.7,
 ]);
+// The shops' lower eastern end, with a terrace for a roof.
+const TERRACE = spots([-34.2, -0.2, -33.2, 0.3, -32.2, -1.6, -33.22, -2.12]);
 const PASEO = spots([
     -38.9, 0.4, -40.4, 0.5, -40.3, 3.6, -36, 3.5, -36, 4, -34.6, 4, -34.7, 2.3, -35.4, 2.2, -36,
     2.3, -37.2, 2.2, -38, 1.5, -38.3, 0.8, -38.3, 0.4,
@@ -48,12 +50,13 @@ const PATIO: readonly Spot[] = [
 
 const BLOCKS: readonly Block[] = [
     { outline: CRESCENT, high: 1.3, wall: STUCCO, roof: TAN, windows: WALL.deco, rim: FLUTE },
+    { outline: TERRACE, high: 0.64, wall: STUCCO, roof: '#8d8478', rim: BLACK },
     { outline: PASEO, high: 1.22, wall: STUCCO, roof: '#d8d4c9', windows: WALL.deco, rim: FLUTE },
     { outline: SPLITSVILLE, high: 1.6, wall: '#d6d2c6', roof: WHITE, rim: '#bdb8aa' },
-    { outline: PASEO_EAST, high: 1.08, wall: STUCCO, roof: WHITE, windows: WALL.deco, rim: FLUTE },
+    { outline: PASEO_EAST, high: 1.08, wall: '#dcc583', roof: WHITE, rim: TIMBER },
     { outline: PASEO_SHED, high: 0.92, wall: STUCCO, roof: '#a7a294', rim: FLUTE },
     ...LANES.map(([high, outline], i) => ({
-        ...{ outline, high, wall: '#cfcabd', roof: i < 3 ? WHITE : '#d9d3c4', rim: '#b9b5a8' },
+        ...{ outline, high, wall: '#d5d1c8', roof: i < 3 ? WHITE : '#d9d3c4', rim: '#f3f1ec' },
     })),
     { outline: PATIO, from: 0.52, high: 0.57, wall: BLACK, roof: '#4b4d50' },
 ];
@@ -76,12 +79,14 @@ const FRONTS: readonly Front[] = [
             ],
         ] as const
     ).map(([to, from]): Front => ({ from, to, posts: FLUTE, shade: BLACK, upper: [0.68, 1.05] })),
-    // The sweet shop on the corner
+    // The pretzel shop on the corner, below the terrace
+    { from: [-34.2, -0.2], to: [-33.2, 0.3], posts: WHITE, sign: '#7fb6d8', shade: '#bcd3d6' },
+    { from: [-33.2, 0.3], to: [-32.7, -0.65], posts: WHITE, sign: '#7fb6d8', shade: '#bcd3d6' },
+    // The sweet shop between them and the hotel
     {
-        ...{ from: [-34.2, -0.2], to: [-33.2, 0.3], posts: '#d95fa5', sign: '#f4f0ea' },
-        ...{ shade: '#4b3a34', upper: [0.68, 1.02] },
+        ...{ from: [-33, 4], to: [-34.4, 2.8], posts: '#d95fa5', sign: '#f4f0ea' },
+        ...{ shade: TIMBER, upper: [0.66, 0.98] },
     },
-    { from: [-33.2, 0.3], to: [-32.2, -1.6], posts: '#c9a441', shade: '#4b3a34' },
     // The curved front south of the ring
     ...(
         [
@@ -97,14 +102,8 @@ const FRONTS: readonly Front[] = [
                 [-37.2, 2.2],
                 [-36, 2.3],
             ],
-            [
-                [-34.4, 2.8],
-                [-33, 4],
-            ],
         ] as const
     ).map(([to, from]): Front => ({ from, to, posts: BRONZE, shade: TIMBER, upper: [0.66, 1] })),
-    // Splitsville's glass front
-    { from: [-39.4, -2.8], to: [-36.9, -3.5], posts: RUST, shade: RUST, sign: RUST, high: 0.42 },
 ];
 
 // Fluted towers with stepped corners and dark glass, like cinemas of the 1930s.
@@ -305,11 +304,46 @@ function addSite(pieces: Pieces): void {
     addBox(put, BLACK, [-44.52, -42.4], [0, 0.55], [-5.93, -5.88]);
 }
 
-function addSplitsvilleSigns(pieces: Pieces): void {
+// The bowling alley's street sides: a wall of glass between white slabs, over a dark red ground floor.
+const ALLEY_SIDES: readonly (readonly [from: Spot, to: Spot, top: number])[] = [
+    [[-40.3, -6.4], [-40.2, -5.6], 1.08],
+    [[-40.2, -5.6], [-39.9, -4.2], 1.25],
+    [[-39.9, -4.2], [-39.4, -2.8], 1.17],
+    [[-39.4, -2.8], [-37.3, -3.39], 1.17],
+];
+
+function addBowlingFront(pieces: Pieces): void {
+    ALLEY_SIDES.forEach(([from, to, top], side) => {
+        const { put, half } = alongWall(pieces, from, to);
+        addBox(put, '#7d2529', [-half, half], [0, 0.5], [-0.02, 0.03]);
+        addBox(put, '#f3f1ec', [-half - 0.04, half + 0.04], [0.5, 0.56], [-0.03, 0.16]);
+        addBox(
+            put,
+            '#f3f1ec',
+            [-half - 0.04, half + 0.04],
+            [top - 0.04, top + 0.045],
+            [-0.03, 0.12],
+        );
+        const inner = [-half + 0.06, half - 0.06] as const;
+        addBox(put, side ? GLASS : '#a4a6a6', inner, [0.58, top - 0.05], [-0.02, 0.03]);
+        const bays = Math.round((half * 2) / 0.35);
+        for (let i = 1; i < bays && side; i++) {
+            const x = -half + (i * half * 2) / bays;
+            addBox(put, '#e9e7e0', [x - 0.012, x + 0.012], [0.57, top - 0.05], [0, 0.045]);
+        }
+    });
+    // The sandstone tower on the corner, with a tall plain sign on two sides
     const put = pieces.group(-39.62, -3.5, 1, { turn: 0.25 });
-    addBox(put, BLACK, [-0.2, 0.2], [0, 1.5], [-0.2, 0.2]);
-    addBox(put, RUST, [-0.24, 0.24], [0.95, 1.35], [-0.24, 0.24]);
-    put(new SphereGeometry(0.13, 10, 6), '#e9e4d6', [0, 1.58, 0]);
+    addBox(put, '#c2a486', [-0.22, 0.22], [0, 1.52], [-0.2, 0.2]);
+    for (const [low, high, colour] of [
+        [0.7, 0.86, BLACK],
+        [0.88, 1.04, WHITE],
+        [1.06, 1.16, RUST],
+        [1.18, 1.32, WHITE],
+    ] as const) {
+        addBox(put, colour, [-0.27, 0.13], [low, high], [0.1, 0.24]);
+    }
+    addBox(put, RUST, [-0.24, -0.18], [0.58, 1.38], [0.16, 0.22]);
 }
 
 export function addDowntownEast(pieces: Pieces): void {
@@ -325,7 +359,7 @@ export function addDowntownEast(pieces: Pieces): void {
     addNaples(pieces);
     addJazzKitchen(pieces);
     addSite(pieces);
-    addSplitsvilleSigns(pieces);
+    addBowlingFront(pieces);
 }
 
 export const downtownEastFootprints = (): readonly Flat[] => [

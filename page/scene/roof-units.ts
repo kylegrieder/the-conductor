@@ -73,25 +73,26 @@ export interface Trellis {
     readonly colour: string;
     // The gap between two slats.
     readonly gap?: number;
+    // The height of the terrace that it stands on.
+    readonly base?: number;
+    // Whether it needs posts of its own along the line too, having no wall there.
+    readonly free?: boolean;
 }
 
 export function addTrellis(pieces: Pieces, trellis: Trellis): void {
-    const { line, reach, high, colour, gap = 0.16 } = trellis;
+    const { line, reach, high, colour, gap = 0.16, base = 0, free = false } = trellis;
     line.slice(1).forEach((to, i) => {
         const [x, z] = line[i] ?? to;
         const [dx, dz] = [to[0] - x, to[1] - z];
         const half = Math.hypot(dx, dz) / 2;
         const put = pieces.group(x + dx / 2, z + dz / 2, 1, { turn: Math.atan2(-dz, dx) });
-        for (const at of [-half + 0.03, half - 0.03]) {
-            addBox(put, colour, [at - 0.022, at + 0.022], [0, high], [reach - 0.04, reach]);
+        for (const out of free ? [reach, 0.04] : [reach]) {
+            for (const at of [-half + 0.03, half - 0.03]) {
+                addBox(put, colour, [at - 0.022, at + 0.022], [base, high], [out - 0.04, out]);
+            }
+            const beam: Span = [-half - 0.03, half + 0.03];
+            addBox(put, colour, beam, [high, high + 0.03], [out - 0.05, out]);
         }
-        addBox(
-            put,
-            colour,
-            [-half - 0.03, half + 0.03],
-            [high, high + 0.03],
-            [reach - 0.05, reach],
-        );
         const slats = Math.max(2, Math.round((half * 2) / gap));
         for (let slat = 0; slat < slats; slat++) {
             const at = -half + ((slat + 0.5) * half * 2) / slats;
