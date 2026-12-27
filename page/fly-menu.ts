@@ -1,6 +1,7 @@
 import type { Park } from '../shared/contract';
 import { RIDES, type Ride } from '../shared/rides';
 import { chooseRide } from './controls';
+import { createOpener, type Opener } from './fly-opener';
 import type { AppState, Store } from './store';
 
 interface Land {
@@ -26,8 +27,6 @@ export const flyToRide = (state: AppState, ride: string): Partial<AppState> => (
     menu: undefined,
 });
 
-// Long enough to cross from the button to its list without the list closing.
-const LINGER_MS = 260;
 const PARKS = ['dl', 'dca'] as const;
 
 function find(selector: string): HTMLElement {
@@ -54,76 +53,107 @@ function fill(list: HTMLElement, park: Park, choose: (ride: string) => void): vo
     list.replaceChildren(...lands);
 }
 
+interface Menu {
+    readonly park: Park;
+    readonly button: HTMLElement;
+    readonly arrow: HTMLElement;
+    readonly list: HTMLElement;
+}
+
+function listenTo({ park, button, arrow, list }: Menu, opener: Opener, signal: AbortSignal): void {
+    for (const node of [button, arrow, list]) {
+        const enter = ({ pointerType }: PointerEvent) => {
+            if (pointerType === 'mouse') opener.enter(park);
+        };
+        const leave = ({ pointerType }: PointerEvent) => {
+            if (pointerType === 'mouse') opener.leave();
+        };
+        node.addEventListener('pointerenter', enter, { signal });
+        node.addEventListener('pointerleave', leave, { signal });
+    }
+    button.addEventListener('click', () => opener.set(undefined), { signal });
+    // Remembered from the press, because not every browser says what made a click.
+    let mouse = false;
+    const press = ({ pointerType }: PointerEvent) => void (mouse = pointerType === 'mouse');
+    const toggle = () => {
+        opener.press(park, mouse);
+        mouse = false;
+    };
+    arrow.addEventListener('pointerdown', press, { signal });
+    arrow.addEventListener('keydown', () => void (mouse = false), { signal });
+    arrow.addEventListener('click', toggle, { signal });
+}
+
+// Closes the lists for whatever happens elsewhere on the page.
+function listenOutside(
+    menus: readonly Menu[],
+    opener: Opener,
+    isFolded: () => boolean,
+    signal: AbortSignal,
+): void {
+    // Closing a list in the folded menu would move the button that is being pressed.
+    const isInside = (target: EventTarget | null) =>
+        target instanceof Element && target.closest(isFolded() ? '#controls' : '#flights') !== null;
+    const pressOutside = ({ target }: PointerEvent) => {
+        if (!isInside(target)) opener.set(undefined);
+    };
+    const tabOutside = ({ relatedTarget }: FocusEvent) => {
+        if (relatedTarget && !isInside(relatedTarget)) opener.set(undefined);
+    };
+    // Heard before the page's own Escape, which would close something else as well.
+    const escape = (event: KeyboardEvent) => {
+        const opened = menus.find(({ park }) => park === opener.current());
+        if (event.key !== 'Escape' || !opened) return;
+        event.stopPropagation();
+        const inside = opened.list.contains(document.activeElement);
+        opener.set(undefined);
+        if (inside) opened.arrow.focus();
+    };
+    document.addEventListener('pointerdown', pressOutside, { signal, capture: true });
+    document.addEventListener('keydown', escape, { signal, capture: true });
+    find('#flights').addEventListener('focusout', tabOutside, { signal });
+}
+
 // Lists each park's attractions under its button, on hover or from the arrow beside it.
 export function showFlyMenu(store: Store<AppState>): { stop(): void } {
     const listeners = new AbortController();
     const { signal } = listeners;
-    let closing: ReturnType<typeof setTimeout> | undefined;
-    const menus = PARKS.map((park) => ({
+    const menus: readonly Menu[] = PARKS.map((park) => ({
         park,
         button: find(`[data-press=${park}]`),
         arrow: find(`[aria-controls=${park}-rides]`),
         list: find(`#${park}-rides`),
     }));
-    const isOpen = () => menus.find(({ list }) => !list.hidden);
-
-    function open(wanted: Park | undefined): void {
-        clearTimeout(closing);
-        for (const { park, arrow, list } of menus) {
-            list.hidden = park !== wanted;
-            arrow.ariaExpanded = String(park === wanted);
-        }
-    }
+    const isFolded = () => menus.some(({ list }) => getComputedStyle(list).position === 'static');
+    const opener = createOpener({
+        show(wanted) {
+            for (const { park, arrow, list } of menus) {
+                list.hidden = park !== wanted;
+                arrow.ariaExpanded = String(park === wanted);
+            }
+        },
+        isFolded,
+        isHeld: () => menus.some(({ list }) => list.contains(document.activeElement)),
+    });
     const choose = (ride: string) => {
-        open(undefined);
+        opener.set(undefined);
         store.set(flyToRide(store.get(), ride));
     };
-
-    for (const { park, button, arrow, list } of menus) {
-        fill(list, park, choose);
-        for (const node of [button, arrow, list]) {
-            const enter = ({ pointerType }: PointerEvent) => {
-                if (pointerType === 'mouse') open(park);
-            };
-            const leave = ({ pointerType }: PointerEvent) => {
-                clearTimeout(closing);
-                if (pointerType === 'mouse') closing = setTimeout(open, LINGER_MS, undefined);
-            };
-            node.addEventListener('pointerenter', enter, { signal });
-            node.addEventListener('pointerleave', leave, { signal });
-        }
-        button.addEventListener('click', () => open(undefined), { signal });
-        // A mouse has already opened the list by the time it presses the arrow.
-        const toggle = (event: MouseEvent) => {
-            const hovered = event instanceof PointerEvent && event.pointerType === 'mouse';
-            open(list.hidden || hovered ? park : undefined);
-        };
-        arrow.addEventListener('click', toggle, { signal });
+    for (const menu of menus) {
+        fill(menu.list, menu.park, choose);
+        listenTo(menu, opener, signal);
     }
-
-    const pressOutside = ({ target }: PointerEvent) => {
-        const inside = target instanceof Element && target.closest('#flights');
-        if (!inside) open(undefined);
-    };
-    // Heard before the page's own Escape, which would close something else as well.
-    const escape = (event: KeyboardEvent) => {
-        const opened = isOpen();
-        if (event.key !== 'Escape' || !opened) return;
-        event.stopPropagation();
-        const inside = opened.list.contains(document.activeElement);
-        open(undefined);
-        if (inside) opened.arrow.focus();
-    };
-    const tabOutside = ({ relatedTarget }: FocusEvent) => {
-        if (relatedTarget instanceof Element && !relatedTarget.closest('#flights')) open(undefined);
-    };
-    document.addEventListener('pointerdown', pressOutside, { signal, capture: true });
-    document.addEventListener('keydown', escape, { signal, capture: true });
-    find('#flights').addEventListener('focusout', tabOutside, { signal });
+    listenOutside(menus, opener, isFolded, signal);
+    let { menu } = store.get();
+    const stopUpdates = store.subscribe((state) => {
+        if (menu && !state.menu) opener.set(undefined);
+        ({ menu } = state);
+    });
 
     return {
         stop() {
-            open(undefined);
+            opener.set(undefined);
+            stopUpdates();
             listeners.abort();
         },
     };
