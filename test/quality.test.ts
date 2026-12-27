@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
     createGovernor,
+    createSavingGovernor,
     governorFor,
+    isEarly,
     LEVELS,
+    renderRatio,
+    savingLevel,
     type Governor,
     type Level,
 } from '../page/scene/quality';
@@ -128,6 +132,67 @@ describe('LEVELS', () => {
         ] as const) {
             expect(high[key]).toBeGreaterThanOrEqual(medium[key]);
             expect(medium[key]).toBeGreaterThanOrEqual(low[key]);
+        }
+    });
+});
+
+describe('renderRatio', () => {
+    const [WIDE, HUGE] = [
+        { width: 1920, height: 1080 },
+        { width: 3840, height: 2160 },
+    ];
+
+    it('leaves screens up to Full HD as sharp as their level allows', () => {
+        for (const level of ['high', 'medium', 'low', 'lowest'] as const)
+            expect(renderRatio(WIDE, 3, LEVELS[level])).toBe(LEVELS[level].pixelRatio);
+    });
+
+    it('never draws more than the screen can show', () => {
+        expect(renderRatio(WIDE, 1, LEVELS.high)).toBe(1);
+    });
+
+    it('caps the pixels of a very large screen', () => {
+        const ratio = renderRatio(HUGE, 2, LEVELS.high);
+        expect(ratio).toBeLessThan(1.75);
+        expect(ratio ** 2 * HUGE.width * HUGE.height).toBeCloseTo(LEVELS.high.pixels, -2);
+    });
+});
+
+describe('the battery saver', () => {
+    // How many frames a second are drawn on a screen that refreshes this often.
+    const drawn = (refresh: number) => {
+        let [before, count] = [0, 0];
+        for (let i = 1; i <= refresh; i++) {
+            const at = (i * 1000) / refresh;
+            if (isEarly(at - before, true)) continue;
+            before = at;
+            count++;
+        }
+        return count;
+    };
+
+    it('draws about half as often on an ordinary screen, however fast the screen is', () => {
+        for (const refresh of [50, 60, 72, 75, 90, 120, 144, 165]) {
+            expect(drawn(refresh)).toBeGreaterThanOrEqual(25);
+            expect(drawn(refresh)).toBeLessThanOrEqual(38);
+        }
+    });
+
+    it('skips nothing while it is off', () => {
+        expect(isEarly(4, false)).toBe(false);
+    });
+
+    it('lowers the detail, but never raises it', () => {
+        expect(savingLevel('high', 'low')).toBe('low');
+        expect(savingLevel('lowest', 'low')).toBe('lowest');
+        expect(savingLevel('high', 'lowest')).toBe('lowest');
+    });
+
+    it('still helps a device that cannot keep even that pace', () => {
+        for (const phone of [true, false]) {
+            expect(run(createSavingGovernor(phone), 20, 60)).toBe('lowest');
+            expect(run(createSavingGovernor(phone), 60, 1000 / 30)).toBe('low');
+            expect(run(createSavingGovernor(phone), 60, 40)).toBe('low');
         }
     });
 });

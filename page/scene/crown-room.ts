@@ -9,6 +9,7 @@ import { ROUTES } from './boat-routes';
 import { BUS_SIZE, busRoads } from './bus-line';
 import { CARS_LAND } from './cars-ground';
 import { carsFootprints, carsRoofs } from './cars-land';
+import { filedBoxes } from './filed-boxes';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
 import { onHollywood } from './hollywood-ground';
 import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
@@ -163,13 +164,23 @@ function palmFits(
 // Shrinks the trees of some lands until their crowns clear the trains and the models.
 export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     const [solids, trains] = [solidsOf(map), trainsOf(map)];
-    const low = trains.filter(({ y }) => y < TREETOPS);
+    const solidsNear = filedBoxes(solids);
+    const trainsNear = filedBoxes(
+        trains.map((train) => ({
+            ...train,
+            box: { x0: train.x, x1: train.x, z0: train.z, z1: train.z },
+        })),
+        ({ half }) => half,
+    );
     const traffic = trafficNear(map);
     const onGround = trains.filter(({ y, x, z }) => y < 0.1 && onLine(x, z));
     return (plant) => {
         const { x, z, size, kind } = plant;
         if (kind === 'palm') {
-            return !onModelled(x, z) || palmFits(plant, solids, trains) ? plant : null;
+            if (!onModelled(x, z)) return plant;
+            const r = PALM.spread * Math.max(size, 1);
+            const around = [x - r, x + r, z - r, z + r] as const;
+            return palmFits(plant, solidsNear(...around), trainsNear(...around)) ? plant : null;
         }
         if (kind === 'shrub') {
             const near = [...onGround, ...traffic(x, z)];
@@ -179,12 +190,15 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
         if (!spread) return plant;
         const reach = spread * size;
         const crowded = onModelled(x, z) || [NORTH, AUTOPIA].some((land) => within(land, x, z));
-        const toModels = (crowded ? solids : [])
+        const r = reach + EAVES;
+        const around = [x - r, x + r, z - r, z + r] as const;
+        const toModels = (crowded ? solidsNear(...around) : [])
             .filter(nearTo(x, z, reach + EAVES))
             .map(({ corners }) =>
                 contains(corners, x, z) ? 0 : edgeDistance(corners, x, z) - EAVES,
             );
-        const passing = [...(crowded ? low : []), ...traffic(x, z)];
+        const low = crowded ? trainsNear(...around).filter(({ y }) => y < TREETOPS) : [];
+        const passing = [...low, ...traffic(x, z)];
         const toTrains = passing.map((at) => aside(at, x, z));
         const room = [...toModels, ...toTrains].reduce((a, b) => Math.min(a, b), reach);
         if (room >= reach) return plant;

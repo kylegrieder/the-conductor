@@ -1,11 +1,11 @@
 import {
+    BufferAttribute,
+    BufferGeometry,
     Color,
-    Float32BufferAttribute,
     Matrix4,
     Mesh,
     Object3D,
     Vector3,
-    type BufferGeometry,
     type ColorRepresentation,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -32,14 +32,22 @@ export type Put = (
 ) => void;
 
 // Sharing corners saves the GPU work, and a copy lets one shape be put in several places.
-const indexed = (geometry: BufferGeometry): BufferGeometry =>
-    geometry.index ? geometry.clone() : shareCorners(geometry);
+function indexed(geometry: BufferGeometry): BufferGeometry {
+    if (!geometry.index) return shareCorners(geometry);
+    // A box's own clone builds a whole new box first, only to throw it away.
+    const copy = new BufferGeometry().setIndex(geometry.index);
+    for (const [name, attribute] of Object.entries(geometry.attributes)) {
+        if (name !== 'uv') copy.setAttribute(name, attribute.clone());
+    }
+    return copy;
+}
 
 function coloured(geometry: BufferGeometry, colour: ColorRepresentation): BufferGeometry {
     const { r, g, b } = new Color(colour);
     const { count } = geometry.getAttribute('position');
-    const colours = Array.from({ length: count }, () => [r, g, b]).flat();
-    return geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
+    const colours = new Float32Array(count * 3);
+    for (let i = 0; i < colours.length; i += 3) colours.set([r, g, b], i);
+    return geometry.setAttribute('color', new BufferAttribute(colours, 3));
 }
 
 export const around = (count: number, draw: (angle: number, i: number) => void): void => {
@@ -55,14 +63,15 @@ function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: num
     geometry.computeBoundingBox();
     const { x: west = 0, z: north = 0 } = geometry.boundingBox?.min ?? {};
     const bay = rooms?.bay ?? 1;
-    const walls = Array.from({ length: position.count }, (_, i) => {
+    const walls = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++) {
         const upright = Math.abs(normal.getY(i)) < 0.5;
         const across = Math.abs(normal.getX(i)) > Math.abs(normal.getZ(i));
         const along = across ? position.getZ(i) : position.getX(i);
         const place = rooms ? (along - (across ? north : west)) / bay : along;
-        return [place, upright ? pattern : 0, seed + (rooms?.storey ?? 0)];
-    }).flat();
-    geometry.setAttribute('wall', new Float32BufferAttribute(walls, 3));
+        walls.set([place, upright ? pattern : 0, seed + (rooms?.storey ?? 0)], i * 3);
+    }
+    geometry.setAttribute('wall', new BufferAttribute(walls, 3));
 }
 
 export type Pieces = ReturnType<typeof createPieces>;

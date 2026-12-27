@@ -29,6 +29,14 @@ describe('the buttons', () => {
         expect(keepsMenu('towers')).toBe(true);
     });
 
+    it('switch the battery saver without folding the menu, and leave it on for the intro', () => {
+        const saving = { ...state, ...press(state, 'saver') };
+        expect(saving).toEqual({ ...state, saver: true });
+        expect(press(saving, 'saver')).toEqual({ saver: false });
+        expect({ ...saving, ...press(saving, 'intro') }).toMatchObject({ saver: true });
+        expect(keepsMenu('saver')).toBe(true);
+    });
+
     it('hide the video windows and bring them back, without folding the menu', () => {
         expect(press(state, 'clips')).toEqual({ clips: false });
         expect(press({ ...state, clips: false }, 'clips')).toEqual({ clips: true });

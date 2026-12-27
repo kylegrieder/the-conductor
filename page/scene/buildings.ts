@@ -20,7 +20,7 @@ import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
 import { createWaterfront } from './waterfront-lands';
 
-export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
+function createPlainBuildings(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
     const walls = new Mesh(
         toGeometry(buildingMesh(map, random)),
         litMaterial(uniforms, { surface: 'wall', vertexColors: true }),
@@ -32,21 +32,30 @@ export function createBuildings(map: ResortMap, uniforms: Uniforms, random: Rand
         litMaterial(uniforms, { surface: 'plain', colour: '#c9ccca' }),
         roofUnits(map, random),
     );
-    return new Group().add(
-        walls,
-        units,
-        createMainStreet(uniforms),
-        createCastle(uniforms),
-        createFantasyland(map, uniforms),
-        createTomorrowland(map, uniforms),
-        createNewOrleans(uniforms),
-        createAdventureland(uniforms),
-        createRiverLands(map, uniforms),
-        createNorthLands(map, uniforms),
-        createWaterfront(map, uniforms),
-        createCarsLand(uniforms),
-        createBuenaVista(uniforms),
-        createHollywood(uniforms),
-        createResortWest(uniforms),
-    );
+    return new Group().add(walls, units);
 }
+
+// Each land in turn, so that whoever is building can stop for breath in between.
+export const buildingParts = (
+    map: ResortMap,
+    uniforms: Uniforms,
+    random: Random,
+): readonly (() => Object3D)[] => [
+    () => createPlainBuildings(map, uniforms, random),
+    () => createMainStreet(uniforms),
+    () => createCastle(uniforms),
+    () => createFantasyland(map, uniforms),
+    () => createTomorrowland(map, uniforms),
+    () => createNewOrleans(uniforms),
+    () => createAdventureland(uniforms),
+    () => createRiverLands(map, uniforms),
+    () => createNorthLands(map, uniforms),
+    () => createWaterfront(map, uniforms),
+    () => createCarsLand(uniforms),
+    () => createBuenaVista(uniforms),
+    () => createHollywood(uniforms),
+    () => createResortWest(uniforms),
+];
+
+export const createBuildings = (map: ResortMap, uniforms: Uniforms, random: Random): Object3D =>
+    new Group().add(...buildingParts(map, uniforms, random).map((build) => build()));

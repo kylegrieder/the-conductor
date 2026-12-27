@@ -8,6 +8,7 @@ export type Button =
     | 'towers'
     | 'labels'
     | 'clips'
+    | 'saver'
     | 'mickey'
     | 'fact'
     | 'hush'
@@ -24,6 +25,7 @@ export type Button =
 // The page moves focus here, not the visitor, so no ring should appear until they press a key.
 const QUIETLY = { preventScroll: true, focusVisible: false };
 const SEEN = 'conductor:intro-seen';
+const SAVER = 'conductor:battery-saver';
 const UNFLOWN = { ride: undefined, route: NO_ROUTE };
 
 export function press(state: AppState, button: Button): Partial<AppState> {
@@ -45,6 +47,8 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return { labels: !state.labels };
         case 'clips':
             return { clips: !state.clips };
+        case 'saver':
+            return { saver: !state.saver };
         case 'mickey':
             return { mickey: !state.mickey, telling: false };
         case 'fact':
@@ -103,7 +107,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
 }
 
 export const keepsMenu = (button: Button): boolean =>
-    ['film', 'sound', 'towers', 'labels', 'clips', 'mickey'].includes(button);
+    ['film', 'sound', 'towers', 'labels', 'clips', 'mickey', 'saver'].includes(button);
 
 export function chooseRide(state: AppState, ride: string): Partial<AppState> {
     if (state.panel === 'ride' && state.ride === ride) return press(state, 'ride');
@@ -130,6 +134,24 @@ function seenBefore(): boolean {
     }
 }
 
+// Browsers that block storage throw here, and simply forget the choice.
+function rememberedSaver(): boolean {
+    try {
+        return localStorage.getItem(SAVER) !== null;
+    } catch {
+        return false;
+    }
+}
+
+function rememberSaver(saver: boolean): void {
+    try {
+        if (saver) localStorage.setItem(SAVER, 'yes');
+        else localStorage.removeItem(SAVER);
+    } catch {
+        /* The choice still holds for this visit. */
+    }
+}
+
 const isOn = (state: AppState, button: Button): boolean =>
     button === state.park ||
     button === state.panel ||
@@ -138,6 +160,7 @@ const isOn = (state: AppState, button: Button): boolean =>
     (button === 'towers' && state.towers) ||
     (button === 'labels' && state.labels) ||
     (button === 'clips' && state.clips) ||
+    (button === 'saver' && state.saver) ||
     (button === 'mickey' && state.mickey);
 
 // Falls back to the menu's button, since a folded menu hides the one that was asked for.
@@ -233,6 +256,8 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     if (replay) replay.hidden = calm;
 
     let wasPlaying = false;
+    let wasSaving = rememberedSaver();
+    store.set({ saver: wasSaving });
     let lastPanel: AppState['panel'];
 
     function show(state: AppState): void {
@@ -257,6 +282,8 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         document.body.classList.toggle('greeted', state.greeted);
         document.body.classList.toggle('intro', playing);
         document.body.classList.toggle('no-mickey', !state.mickey);
+        if (state.saver !== wasSaving) rememberSaver(state.saver);
+        wasSaving = state.saver;
         showBare(state.bare);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;

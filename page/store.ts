@@ -15,6 +15,8 @@ export interface AppState {
     readonly labels: boolean;
     // Whether the little windows onto videos of the park are showing.
     readonly clips: boolean;
+    // Whether the park is drawn more plainly and less often, to spare the battery.
+    readonly saver: boolean;
     readonly mickey: boolean;
     // Whether his speech bubble is open, and how many facts he has been asked for.
     readonly telling: boolean;
@@ -50,6 +52,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     towers: true,
     labels: true,
     clips: true,
+    saver: false,
     mickey: true,
     telling: false,
     facts: 0,
