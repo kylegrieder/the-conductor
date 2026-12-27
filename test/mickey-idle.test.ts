@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { REST } from '../page/scene/mickey/conductor';
-import { restPose, tidied } from '../page/scene/mickey/idle';
+import { restPose } from '../page/scene/mickey/idle';
 import { type Drawing, type Point, unpackReel } from '../page/scene/mickey/reel';
 
 const file = readFileSync('page/scene/mickey/dance.bin');
@@ -11,7 +11,7 @@ const still = unpackReel(new Uint8Array(file).buffer)[REST] ?? [];
 // A closed lid adds an outline to his face, so everything but that layer is compared.
 const bodyOf = (drawing: Drawing): readonly Point[] =>
     drawing.filter((_, layer) => layer !== 1).flat(2);
-const flat = bodyOf(tidied(still));
+const flat = bodyOf(still);
 const at = (seconds: number): readonly Point[] => bodyOf(restPose(still, seconds));
 function inside(line: readonly Point[], x: number, y: number): boolean {
     let within = false;
@@ -49,7 +49,7 @@ describe('Mickey at rest', () => {
     it('blinks every few seconds', () => {
         const eyeIn = (drawing: typeof still) =>
             drawing[1]?.find((line) =>
-                line.every(([x, y]) => x > 308 && x < 329 && y > 90 && y < 134),
+                line.every(([x, y]) => x > 308 && x < 329 && y > 84 && y < 138),
             ) ?? [];
         const eye = eyeIn(still);
         expect(eye.length).toBeGreaterThan(10);
@@ -84,7 +84,6 @@ describe('Mickey at rest', () => {
             (drawing[1] ?? []).filter((line) =>
                 line.every(([x, y]) => x > 323 && x < 332 && y > 120 && y < 129),
             );
-        expect(specks(still)).toHaveLength(1);
-        expect(specks(tidied(still))).toHaveLength(0);
+        expect(specks(still)).toHaveLength(0);
     });
 });

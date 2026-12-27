@@ -10,6 +10,7 @@ import { traceFrame } from './figure';
 import { decodeClip } from './frames';
 import { REEL } from './hints';
 import { tableTop } from './ink';
+import { mendAll } from './mend';
 import { backgroundPlate, upscale } from './plate';
 
 type Job = Readonly<{ clip: SharedArrayBuffer; plate: SharedArrayBuffer; frames: number[] }>;
@@ -72,7 +73,7 @@ async function main(): Promise<void> {
         if (!drawing) throw new Error(`Frame ${frame} was not traced`);
         return drawing;
     });
-    const packed = packReel(reel);
+    const packed = packReel(mendAll(reel));
     await writeFile(values.out, packed);
     const zipped = gzipSync(packed).length;
     process.stdout.write(

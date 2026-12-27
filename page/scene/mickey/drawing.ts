@@ -72,13 +72,17 @@ export function drawMickey(ctx: CanvasRenderingContext2D, picture: readonly Path
     ctx.translate(RIGHT_EDGE, 0);
     ctx.scale(-1, 1);
     const [ink] = picture;
-    if (ink) {
-        ctx.strokeStyle = EDGE;
-        ctx.lineWidth = 3;
-        ctx.stroke(ink);
-    }
-    picture.forEach((layer, i) => {
-        ctx.fillStyle = COLOURS[i] ?? INK;
+    const behind = picture[COLOURS.length];
+    ctx.strokeStyle = EDGE;
+    ctx.lineWidth = 3;
+    for (const layer of [behind, ink]) if (layer) ctx.stroke(layer);
+    ctx.fillStyle = INK;
+    // The two ears cross in some drawings, and must not cancel out there.
+    if (behind) ctx.fill(behind, 'nonzero');
+    COLOURS.forEach((colour, i) => {
+        const layer = picture[i];
+        if (!layer) return;
+        ctx.fillStyle = colour;
         ctx.fill(layer, 'evenodd');
     });
     ctx.restore();

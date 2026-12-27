@@ -2,7 +2,7 @@
 export type Point = readonly [x: number, y: number];
 export type Drawing = readonly (readonly (readonly Point[])[])[];
 
-export const LAYERS = 7;
+export const LAYERS = 8;
 // Points are kept to a quarter of a unit, which is finer than the film's own grain.
 const FINE = 4;
 const FAR = -128;

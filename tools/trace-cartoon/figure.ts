@@ -59,7 +59,7 @@ function closeBody(body: Uint8Array): void {
     for (let k = 0; k < body.length; k++) if (pinholes[k]) body[k] = 1;
 }
 
-function outlinesOf(mask: Mask, sigma: number, smallest: number) {
+export function outlinesOf(mask: Mask, sigma: number, smallest: number) {
     return contours(blur(mask, GRID, sigma), GRID, 0.5)
         .filter((line) => Math.abs(signedArea(line)) > smallest)
         .map((line) =>
