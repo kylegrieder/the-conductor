@@ -32,8 +32,10 @@ describe('the watch over the labels', () => {
 
     it('notices the focus moving, and being told that something else changed', () => {
         const { camera, watch } = setup();
-        expect(watch.moved(camera, [1, 2], {})).toBe(true);
+        const button = {};
+        expect(watch.moved(camera, [1, 2], button)).toBe(true);
+        expect(watch.moved(camera, [1, 2], button)).toBe(false);
         watch.reset();
-        expect(watch.moved(camera, [1, 2], {})).toBe(true);
+        expect(watch.moved(camera, [1, 2], button)).toBe(true);
     });
 });

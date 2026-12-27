@@ -32,6 +32,7 @@ import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
 import {
+    createSavingGovernor,
     governorFor,
     isEarly,
     LEVELS,
@@ -186,6 +187,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const small = window.innerWidth <= SMALL_SCREEN;
     let overrides: Overrides = {};
     const governor = governorFor(window.location.search, small);
+    const thrifty = createSavingGovernor(small);
     let level = governor.level();
     // Visitors can press things while the park is being built, and it catches up at the end.
     const early = store.get();
@@ -210,7 +212,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const rideAt = (point: Point) =>
         labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
     const stopTaps = listenForTaps(canvas, (point) => {
-        const ride = rideAt(point);
+        // Until the first picture the camera is nowhere, and any ride could seem to be hit.
+        const ride = frames > 0 && rideAt(point);
         if (ride) choose(ride);
     });
     const listeners = new AbortController();
@@ -270,13 +273,17 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const locked = overrides.level?.();
         const timing = governor.timing();
         const saving = shown.saver && !timing;
-        // Frames that are held back on purpose say nothing about how fast the device is.
-        const telling = timing || (locked === undefined && !saving);
-        const judged = telling ? governor.frame(ms) : governor.level();
-        const next = locked ?? (saving ? savingLevel(judged) : judged);
+        if (locked === undefined || timing) (saving ? thrifty : governor).frame(ms);
+        const usual = governor.level();
+        const next = locked ?? (saving ? savingLevel(usual, thrifty.level()) : usual);
         if (next === level) return;
         level = next;
         resize();
+    }
+
+    function restart(): void {
+        governor.restart();
+        thrifty.restart();
     }
 
     function report(ms: number): void {
@@ -349,9 +356,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             xray.set(lines);
             lighting.setShadows(!lines);
             governor.pause(lines);
+            thrifty.pause(lines);
             meter.reset();
         }
-        if (state.saver !== before.saver) governor.restart();
+        if (state.saver !== before.saver) restart();
         const resized = state.panel !== before.panel || state.ride !== before.ride;
         const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
         const talked = state.telling !== before.telling;
@@ -406,7 +414,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     }
 
     function refresh(): void {
-        governor.restart();
+        restart();
         resize();
         showWaits(shown);
     }
@@ -420,11 +428,11 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const loop = createLoop(draw, fail);
     const run = () => {
         meter.reset();
-        governor.restart();
+        restart();
         loop.run(!document.hidden);
     };
     const reshape = () => {
-        governor.restart();
+        restart();
         resize();
     };
     const stopUpdates = store.subscribe(update);
@@ -446,7 +454,13 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     showParts(shown);
     viewer.flyTo(viewOf(shown.park));
     update(store.get());
-    void renderer.prepare(scene, viewer.camera).then(() => signal.aborted || run(), fail);
+    void renderer.prepare(scene, viewer.camera).then(
+        () => signal.aborted || run(),
+        (error: unknown) => {
+            if (!signal.aborted) fail();
+            throw new Error('The 3D park could not get ready', { cause: error });
+        },
+    );
     return {
         scene,
         uniforms,

@@ -1,4 +1,5 @@
 import {
+    BackSide,
     DoubleSide,
     InstancedMesh,
     Matrix4,
@@ -57,7 +58,7 @@ function raise(
     filed: Filed,
     corners: Float64Array,
     order: ArrayLike<number> | undefined,
-    both: boolean,
+    facing: number,
 ) {
     const count = order?.length ?? corners.length / 3;
     const at = (i: number) => (order?.[i] ?? i) * 3;
@@ -67,7 +68,7 @@ function raise(
         const [bx = 0, bz = 0] = [corners[b], corners[b + 2]];
         const [cx = 0, cz = 0] = [corners[c], corners[c + 2]];
         const area = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
-        if (area === 0 || (!both && area < 0)) continue;
+        if (area === 0 || area * facing < 0) continue;
         const [west, east] = [Math.min(ax, bx, cx), Math.max(ax, bx, cx)];
         const [north, south] = [Math.min(az, bz, cz), Math.max(az, bz, cz)];
         for (let x = Math.floor(west / CELL); x <= Math.floor(east / CELL); x++) {
@@ -89,11 +90,21 @@ function raise(
     }
 }
 
+// Which way round the triangles that can be seen from above run, or 0 when either way will do.
+function facingOf({ material }: Mesh): number {
+    const sides = [material].flat().map(({ side }) => side);
+    if (sides.includes(DoubleSide)) return 0;
+    return sides.includes(BackSide) ? -1 : 1;
+}
+
 function raiseOver(filed: Filed, mesh: Mesh): void {
     const { geometry, matrixWorld } = mesh;
-    const both = [mesh.material].flat().some(({ side }) => side === DoubleSide);
-    const add = (matrix: Matrix4) =>
-        raise(filed, placedCorners(geometry, matrix), geometry.index?.array, both);
+    const facing = facingOf(mesh);
+    const add = (matrix: Matrix4) => {
+        // A mirrored shape has all of its triangles running the other way.
+        const turned = matrix.determinant() < 0 ? -facing : facing;
+        raise(filed, placedCorners(geometry, matrix), geometry.index?.array, turned);
+    };
     if (!(mesh instanceof InstancedMesh)) return add(matrixWorld);
     const matrix = new Matrix4();
     for (let i = 0; i < mesh.count; i++) {

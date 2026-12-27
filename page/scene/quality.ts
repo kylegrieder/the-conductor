@@ -73,10 +73,9 @@ export const renderRatio = (
     { pixelRatio, pixels }: LevelSettings,
 ): number => Math.min(screen, pixelRatio, Math.sqrt(pixels / (width * height)));
 
-// Thirty frames a second, less some slack for screens whose own rate does not divide evenly.
-const SAVING_MS = 1000 / 30 - 4;
+// About thirty frames a second, with slack for screens whose own rate does not divide evenly.
+const SAVING_MS = 26;
 export const isEarly = (ms: number, saving: boolean): boolean => saving && ms < SAVING_MS;
-export const savingLevel = (level: Level): Level => (level === 'lowest' ? level : 'low');
 
 const SCREEN_FRAMES = 12;
 const SCREEN_SLACK = 1.05;
@@ -187,6 +186,19 @@ export function createGovernor(start: Level, phone: boolean): Governor {
         },
     };
 }
+
+// The slowest that any screen shows frames which are held back on purpose.
+const SAVING_PACE = 42;
+
+// Judges the frames of the battery saver, which would all look slow to the usual governor.
+export function createSavingGovernor(phone: boolean): Governor {
+    const governor = createGovernor('low', phone);
+    while (governor.timing()) governor.frame(SAVING_PACE);
+    return governor;
+}
+
+export const savingLevel = (usual: Level, saving: Level): Level =>
+    usual === 'lowest' ? usual : saving;
 
 export function governorFor(search: string, phone: boolean): Governor {
     const wanted = new URLSearchParams(search).get('quality');

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     createGovernor,
+    createSavingGovernor,
     governorFor,
     isEarly,
     LEVELS,
@@ -171,9 +172,9 @@ describe('the battery saver', () => {
     };
 
     it('draws about half as often on an ordinary screen, however fast the screen is', () => {
-        for (const refresh of [60, 90, 120, 144]) {
-            expect(drawn(refresh)).toBeGreaterThanOrEqual(28);
-            expect(drawn(refresh)).toBeLessThanOrEqual(33);
+        for (const refresh of [50, 60, 72, 75, 90, 120, 144, 165]) {
+            expect(drawn(refresh)).toBeGreaterThanOrEqual(25);
+            expect(drawn(refresh)).toBeLessThanOrEqual(38);
         }
     });
 
@@ -182,8 +183,16 @@ describe('the battery saver', () => {
     });
 
     it('lowers the detail, but never raises it', () => {
-        expect(savingLevel('high')).toBe('low');
-        expect(savingLevel('low')).toBe('low');
-        expect(savingLevel('lowest')).toBe('lowest');
+        expect(savingLevel('high', 'low')).toBe('low');
+        expect(savingLevel('lowest', 'low')).toBe('lowest');
+        expect(savingLevel('high', 'lowest')).toBe('lowest');
+    });
+
+    it('still helps a device that cannot keep even that pace', () => {
+        for (const phone of [true, false]) {
+            expect(run(createSavingGovernor(phone), 20, 60)).toBe('lowest');
+            expect(run(createSavingGovernor(phone), 60, 1000 / 30)).toBe('low');
+            expect(run(createSavingGovernor(phone), 60, 40)).toBe('low');
+        }
     });
 });
