@@ -58,15 +58,16 @@ function weather(now: number): WeatherHour[] {
 // Slow at the evening rush, like the real road.
 const mph = (hour: number) => (hour >= 15 && hour < 19 ? 24 : 58);
 
-const PARADES = [
-    { name: 'A Christmas Fantasy Parade', park: 'dl', times: [15.25, 17.5] },
-    { name: '¡Viva Navidad!', park: 'dca', times: [14.5, 15.5, 17.25, 18.5] },
+const SHOWS = [
+    { name: 'A Christmas Fantasy Parade', park: 'dl', kind: 'parade', times: [15.25, 17.5] },
+    { name: '¡Viva Navidad!', park: 'dca', kind: 'parade', times: [14.5, 15.5, 17.25, 18.5] },
+    { name: 'World of Color', park: 'dca', kind: 'show', times: [21, 22.5] },
 ] as const;
-function parades(now: number): Show[] {
+function timedShows(now: number): Show[] {
     const midnight = Math.floor(now / HOUR) * HOUR - parkHour(now) * HOUR;
     return [-24, 0, 24].flatMap((day) =>
-        PARADES.flatMap(({ name, park, times }) =>
-            times.map((at) => ({ name, park, at: midnight + (day + at) * HOUR, kind: 'parade' })),
+        SHOWS.flatMap(({ name, park, kind, times }) =>
+            times.map((at) => ({ name, park, at: midnight + (day + at) * HOUR, kind })),
         ),
     );
 }
@@ -85,7 +86,7 @@ export function inventedDay(now: number): ParkSnapshot {
         shows: Array.from({ length: 49 }, (_, i) => (Math.floor(now / HOUR) - 24 + i) * HOUR)
             .filter((at) => parkHour(at) === FIREWORKS_HOUR)
             .map((at): Show => ({ name: 'Invented fireworks', park: 'dl', at, kind: 'fireworks' }))
-            .concat(parades(now)),
+            .concat(timedShows(now)),
         weather: weather(now),
         traffic: hours.map(mph),
         forecast: RIDES.map(({ id }, ride) => ({ id, points: forecast(ride, now) })),

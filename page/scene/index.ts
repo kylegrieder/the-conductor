@@ -59,6 +59,7 @@ import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
+import { createWorldOfColor } from './world-of-color';
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
@@ -213,7 +214,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const streetVehicles = createStreetVehicles(uniforms, redraw);
     uniforms.vehicles.value = [...streetVehicles.places];
     const parades = createParades(options.map, uniforms, redraw);
-    scene.add(streetVehicles.object, parades.object);
+    const water = createWorldOfColor(options.map, uniforms, redraw);
+    scene.add(streetVehicles.object, parades.object, water.object);
     scene.add(decorations.object);
     const meter = createMeter();
     const stillness = createStillness(calm);
@@ -258,6 +260,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     }
 
     let dressedFor = -1;
+    let holidays = false;
     function dress(now: number): void {
         const hour = Math.floor(now / HOUR_MS);
         if (hour === dressedFor) return;
@@ -267,6 +270,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         decorations.wear(worn);
         lampDress.wear(worn.season);
         streetVehicles.wear(worn.season);
+        holidays = worn.season === 'winter';
     }
 
     function resize(): void {
@@ -356,6 +360,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);
         streetVehicles.move(uniforms.time.value, calm ? 1 : step, driving);
         parades.move(shows, now, uniforms.time.value);
+        const still = calm || shown.playing !== undefined;
+        water.move(shows, now, holidays, still);
         if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
         viewer.move(step);
         columns.move(step, frame.grow);
@@ -450,6 +456,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         decorations.stop();
         streetVehicles.stop();
         parades.stop();
+        water.stop();
         lampDress.dispose();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);

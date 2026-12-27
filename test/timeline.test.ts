@@ -156,6 +156,15 @@ describe('scheduled shows', () => {
         ]);
     });
 
+    it('marks World of Color once it has been, unlike the shows that are not drawn', () => {
+        const at = NOW - 4 * HOUR;
+        const listed = (name: string) => ({ name, park: 'dca', at, kind: 'show' }) as const;
+        const shows = [listed('World of Color'), listed('Fantasmic!')];
+        expect(marksFor({ ...snapshot, shows }, rangeOf(snapshot, NOW))).toEqual([
+            { at, text: 'World of Color' },
+        ]);
+    });
+
     it('marks the parades that have been, because they can be watched again', () => {
         const at = NOW - 4 * HOUR;
         const shows = [
