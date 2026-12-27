@@ -260,7 +260,6 @@ export function actionSection(panel: Panel, body: HTMLElement): void {
     element('p', parent, 'The drop shows while the ride is running and the lamps are on.');
     numberSelect(panel, parent, 'Mickey’s speed', 'mickeyPace', speeds([0, 0.25, 0.5, 2, 4]));
     button(parent, 'Make Mickey talk', () => store.set(press(store.get(), 'fact')));
-    button(parent, 'Make Mickey watch', () => stage.watch());
 }
 
 function places(parent: HTMLElement, text: string, list: readonly Place[], go: (p: Place) => void) {

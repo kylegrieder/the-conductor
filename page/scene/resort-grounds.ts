@@ -14,6 +14,34 @@ const TRAM_STOP: Area = [-59, -50, -60, -41];
 const inside = (x: number, z: number, [west, east, north, south]: Area): boolean =>
     x > west && x < east && z > north && z < south;
 
+// Downtown Disney and the Grand Californian, which stay lit with the western hotels after the parks close.
+const LIT_LATE: readonly Area[] = [
+    [-120, -45, -200, 200],
+    [-50, -14.5, -9, 8.5],
+    [-50, -20.6, 5, 22],
+    [-50, -29.5, 18, 29],
+];
+// How far the late light takes to fade out at its edges.
+const FADE = 1.6;
+
+// From 0, where lamps go down with the parks, to 1, where they stay on.
+export const litLate = (x: number, z: number): number =>
+    Math.max(
+        ...LIT_LATE.map(([west, east, north, south]) =>
+            Math.min(
+                Math.max(Math.min(x - west, east - x, z - north, south - z) / FADE + 0.5, 0),
+                1,
+            ),
+        ),
+    );
+const float = (value: number) => value.toFixed(2);
+// The same sum for a shader, where `at` is a vec2 of x and z.
+export const litLateShader = (at: string): string =>
+    LIT_LATE.map(
+        ([west, east, north, south]) =>
+            `clamp(min(min(${at}.x - ${float(west)}, ${float(east)} - ${at}.x), min(${at}.y - ${float(north)}, ${float(south)} - ${at}.y)) / ${float(FADE)} + .5, 0., 1.)`,
+    ).reduce((all, area) => `max(${all}, ${area})`);
+
 export const onHotelGrounds = (x: number, z: number): boolean =>
     HOTEL_GROUNDS.some((area) => inside(x, z, area));
 

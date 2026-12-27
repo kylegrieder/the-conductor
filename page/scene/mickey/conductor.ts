@@ -1,7 +1,6 @@
 export interface Direction {
     // The average wait in minutes, which sets the tempo.
     readonly average: number;
-    readonly watching: boolean;
     readonly talking: boolean;
     readonly raise: number;
     readonly calm: boolean;

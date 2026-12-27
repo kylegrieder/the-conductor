@@ -13,7 +13,7 @@ import { createPieces, type Pieces } from '../page/scene/pieces';
 import { HOTEL_WALKS, POOLS } from '../page/scene/grand-californian-grounds';
 import { addPixarPlaceHotel, PLACE_TOWER } from '../page/scene/pixar-place-hotel';
 import { RACE, roadPoints, SCENIC } from '../page/scene/racers-road';
-import { hotelPaths, hotelPools, onHotelGrounds } from '../page/scene/resort-grounds';
+import { hotelPaths, hotelPools, litLate, onHotelGrounds } from '../page/scene/resort-grounds';
 import { LITTLE_LINE } from '../page/scene/storybook';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
@@ -184,6 +184,32 @@ describe('hotel rooms', () => {
         const lit = shades.filter(({ pattern }) => pattern === WALL.glass);
         expect(lit.length).toBeGreaterThan(0);
         expect(lit.every(({ x }) => x < 1)).toBe(true);
+    });
+});
+
+describe('after the parks close', () => {
+    it.each([
+        ['the Disneyland Hotel', -70, 0],
+        ['the west of the shopping street', -50, 1],
+        ['the east of the shopping street', -30, 1],
+        ["the Grand Californian's pools", -27, 18],
+        ["the Grand Californian's south wing", -34, 25],
+    ])('stay lit at %s', (_, x, z) => expect(litLate(x, z)).toBe(1));
+
+    it.each([
+        ['Main Street', 0, -18],
+        ['the Jungle Cruise', -22, -18],
+        ['Grizzly River Run', -14, 20],
+        ['Redwood Creek', -24, 26],
+    ])('go down at %s', (_, x, z) => expect(litLate(x, z)).toBe(0));
+
+    it('fade along the shopping street without a line across it', () => {
+        const levels = Array.from({ length: 300 }, (_, i) => litLate(-60 + i * 0.1, 1));
+        expect(levels.every((level) => level === 1)).toBe(true);
+        const steps = Array.from({ length: 200 }, (_, i) => litLate(-20 + i * 0.1, 1));
+        expect(Math.max(...steps.slice(1).map((level, i) => (steps[i] ?? 0) - level))).toBeLessThan(
+            0.1,
+        );
     });
 });
 

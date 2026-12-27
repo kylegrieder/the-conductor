@@ -60,7 +60,8 @@ describe('the railroad’s trains', () => {
     const trains = createRailroadTrains(curve, createUniforms());
     const engines = trains.object.children.filter(({ name }) => name === 'engine') as Mesh[];
     const cars = trains.object.children.filter(
-        (child): child is InstancedMesh => child instanceof InstancedMesh && child.name === 'cars',
+        (child): child is InstancedMesh =>
+            child instanceof InstancedMesh && child.name === 'carriages',
     );
 
     it('are four engines, each painted its own way, with five cars each', () => {

@@ -17,7 +17,7 @@ async function loadPictures(signal: AbortSignal): Promise<ReturnType<typeof crea
 }
 
 // He has a sheet of his own over the park, so his ink stays sharp when the park is drawn small.
-export function createMickey(spot: HTMLElement): Mickey {
+export function createMickey(spot: HTMLElement, onReady: () => void): Mickey {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('This browser cannot draw Mickey');
@@ -27,7 +27,10 @@ export function createMickey(spot: HTMLElement): Mickey {
     let pictureAt: ReturnType<typeof createPictures> | undefined;
     let shown: number | undefined;
     loadPictures(loading.signal).then(
-        (pictures) => (pictureAt = pictures),
+        (pictures) => {
+            pictureAt = pictures;
+            onReady();
+        },
         // The park is worth seeing without him.
         (error: unknown) => loading.signal.aborted || console.warn(error),
     );

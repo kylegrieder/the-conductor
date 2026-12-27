@@ -7,6 +7,7 @@ import {
     Vector3,
     type ColorRepresentation,
 } from 'three';
+import { litLateShader } from './resort-grounds';
 
 // The part of the map with painted ground, in map units.
 export const PAINTED = { x: -56, z: -84, width: 96, depth: 150 } as const;
@@ -39,8 +40,8 @@ export const MAP_UV = `(vWorld.xz - vec2(${PAINTED.x}., ${PAINTED.z}.)) / vec2($
 
 // Its fourth channel says how far up the light carries, from a path lamp to a floodlit mountain.
 export const LAMP_UV = `(vWorld.xz - vec2(${LAMPED.x}., ${LAMPED.z}.)) / vec2(${LAMPED.width}., ${LAMPED.depth}.)`;
-// The hotels keep their lamps on after the parks have closed.
-export const lampsOn = (x: string): string => `(${x} < -46. ? max(lamps, .75) : lamps)`;
+// The hotels and shops keep their lamps on after the parks have closed.
+export const lampsOn = (at: string): string => `max(lamps, .75 * ${litLateShader(at)})`;
 
 const NOISE = `
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
@@ -140,7 +141,7 @@ if (pattern > 13) {
             diffuseColor.rgb = mix(diffuseColor.rgb, frame * .5, max(rail, bars * fine) * detail * .9);
         }
         float lit = step(.42, chance);
-        totalEmissiveRadiance += vec3(1., .55, .2) * pane * mix(.5, lit, detail) * night * (.12 + .88 * lamps) * 1.9;
+        totalEmissiveRadiance += vec3(1., .55, .2) * pane * mix(.5, lit, detail) * night * (.12 + .88 * on) * 1.9;
     }
 }
 diffuseColor.rgb *= .8 + .2 * clamp(vWorld.y * 1.6, 0., 1.);`;
@@ -237,7 +238,7 @@ function fragmentShader(source: string, surface: Surface): string {
             `vec2 mapUv = ${MAP_UV};
             vec2 edge = min(mapUv, 1. - mapUv);
             float inside = smoothstep(0., .05, min(edge.x, edge.y));
-            float on = ${lampsOn('vWorld.x')};
+            float on = ${lampsOn('vWorld.xz')};
             ${SURFACES[surface]}
             ${lamplight(surface)}`,
         );

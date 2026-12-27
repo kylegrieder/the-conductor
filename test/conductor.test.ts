@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createConductor, DRAWINGS, ORDER, type Direction } from '../page/scene/mickey/conductor';
+import { createMickey } from '../page/scene/mickey';
 import { LAYERS, packReel, unpackReel, type Drawing } from '../page/scene/mickey/reel';
 
-const CALM: Direction = { average: 20, watching: false, talking: false, raise: 1, calm: false };
+const CALM: Direction = { average: 20, talking: false, raise: 1, calm: false };
 const conduct = (seconds: number, change: Partial<Direction> = {}, fps = 60) => {
     const conductor = createConductor();
     return Array.from({ length: seconds * fps }, () =>
@@ -73,5 +74,22 @@ describe('the reel', () => {
 
     it('is a small download', () => {
         expect(packed.length).toBeLessThan(150_000);
+    });
+});
+
+describe('Mickey', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('asks to be drawn once his drawings arrive, for a park that is resting', async () => {
+        const canvas = { getContext: () => ({}), remove: () => undefined };
+        vi.stubGlobal('document', { createElement: () => canvas });
+        let arrive = (_: Response) => {};
+        vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (arrive = resolve)));
+        const ready = vi.fn();
+        createMickey({ replaceChildren: () => undefined } as unknown as HTMLElement, ready);
+        await Promise.resolve();
+        expect(ready).not.toHaveBeenCalled();
+        arrive(new Response(new Uint8Array(readFileSync('page/scene/mickey/dance.bin'))));
+        await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
     });
 });

@@ -28,7 +28,6 @@ export interface Stage {
     override(next: Overrides): void;
     // Works everything out again, after an override has changed.
     refresh(): void;
-    watch(): void;
     drawn(): { readonly draws: number; readonly triangles: number; readonly level: Level };
     stop(): void;
 }

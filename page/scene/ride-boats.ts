@@ -56,6 +56,8 @@ export interface Fleet {
 
 const NAUTICAL = ['#d9667a', '#3f86b8', '#3fa39a', '#e0a13c'] as const;
 
+// Every visit begins with all the boats under way, and none waiting at its dock.
+export const UNDER_WAY = 195;
 export const FLEETS: readonly Fleet[] = [
     {
         name: 'Mark Twain',
@@ -269,7 +271,7 @@ export function createRideBoats(uniforms: Uniforms): RideBoats {
     });
     const place = { at: new Vector3(), rotation: new Quaternion() };
     const [matrix, whole, turning] = [new Matrix4(), new Vector3(1, 1, 1), new Matrix4()];
-    let now = 0;
+    let now = UNDER_WAY;
     function turn(wheel: InstancedMesh, { course, phase = 0 }: Fleet, idle: boolean): void {
         const along = idle ? 0 : course.alongAt(now + phase * course.lap);
         turning.makeRotationX(along / AXLE.radius).setPosition(0, AXLE.y, AXLE.z);
@@ -292,7 +294,7 @@ export function createRideBoats(uniforms: Uniforms): RideBoats {
             ...fleets.flatMap(({ meshes, wheel }) => (wheel ? [...meshes, wheel] : meshes)),
         ),
         move(seconds) {
-            now = seconds;
+            now = UNDER_WAY + seconds;
             for (const one of fleets) if (!one.idle) set(one);
         },
         show(looks) {

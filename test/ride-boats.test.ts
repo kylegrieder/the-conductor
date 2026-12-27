@@ -13,6 +13,7 @@ import {
     boatPlace,
     createRideBoats,
     FLEETS,
+    UNDER_WAY,
     INDOORS,
     type Fleet,
     type Place,
@@ -178,6 +179,19 @@ describe('the ride boats', () => {
         expect(struck).toEqual([]);
     });
 
+    it.each(FLEETS.map((fleet) => [fleet.name, fleet] as const))(
+        'are already under way when a visitor arrives: %s',
+        (_, fleet) => {
+            const [now, soon] = [emptyPlace(), emptyPlace()];
+            const moved = [0, 1].slice(0, fleet.boats).map((boat) => {
+                boatPlace(fleet, boat, UNDER_WAY, now);
+                boatPlace(fleet, boat, UNDER_WAY + 10, soon);
+                return now.at.distanceTo(soon.at);
+            });
+            expect(Math.max(...moved)).toBeGreaterThan(0.1);
+        },
+    );
+
     it('stop at their docks, except the rafts and logs that load on the move', () => {
         const waits = FLEETS.map(({ name, course }) => [name, course.wait] as const);
         for (const [name, wait] of waits) {
@@ -262,11 +276,10 @@ describe('the model of the boats', () => {
     it('costs few draw calls and triangles', () => {
         expect(meshes.length).toBeLessThanOrEqual(17);
         const triangles = meshes.reduce(
-            (sum, { geometry, count }) =>
-                sum + (geometry.getAttribute('position').count / 3) * count,
+            (sum, { geometry, count }) => sum + ((geometry.index?.count ?? 0) / 3) * count,
             0,
         );
-        expect(triangles).toBeLessThan(75_000);
+        expect(triangles).toBeLessThan(25_000);
     });
 
     it('moves only with the clock, and rests at the dock while a ride is closed', () => {

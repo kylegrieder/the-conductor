@@ -32,7 +32,7 @@ export function createGlow(
             varying vec3 vColour;
             uniform float pointSize, night, lamps, size, strength;
             void main() {
-                vColour = color * night * (.05 + .95 * ${lampsOn('position.x')}) * strength;
+                vColour = color * night * (.05 + .95 * ${lampsOn('position.xz')}) * strength;
                 vec4 view = modelViewMatrix * vec4(position, 1.);
                 gl_Position = projectionMatrix * view;
                 gl_PointSize = clamp(size * pointSize / -view.z, 1.2, 34.) * step(.004, night);

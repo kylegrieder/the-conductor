@@ -305,7 +305,8 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
     const line = railroadCurve(map.railroad);
     const railroad = createRailroadTrains(line, uniforms);
     const trams = createTrams(map, uniforms);
-    for (const each of [trains.mesh, monorail.object, railroad.object]) each.name = 'trains';
+    for (const each of [trains.mesh, monorail.object, railroad.object, headlights.object])
+        each.name = 'trains';
     trams.object.name = 'trams';
     return {
         object: new Group().add(

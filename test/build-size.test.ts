@@ -4,8 +4,8 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 const ASSETS = 'dist/assets';
-// Hotels, streets and the town around the parks took this up from 450,000.
-const LIMIT = 540_000;
+// The park itself takes about 537,000 of this, and Mickey's drawings the rest.
+const LIMIT = 680_000;
 
 // Needs a fresh build, which the ordinary test run does not make.
 describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
@@ -14,7 +14,12 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
     const read = (file: string) => readFileSync(`${ASSETS}/${file}`);
 
     it('keeps the park within its download budget', () => {
-        const total = code.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
+        // The host may send drawings as they are, without packing them.
+        const drawings = files.filter((file) => file.endsWith('.bin'));
+        const total =
+            code.reduce((sum, file) => sum + gzipSync(read(file)).length, 0) +
+            drawings.reduce((sum, file) => sum + read(file).length, 0);
+        expect(drawings.length).toBe(1);
         expect(code.length).toBeGreaterThan(1);
         expect(total).toBeLessThan(LIMIT);
     });

@@ -63,7 +63,6 @@ export interface ParkOptions {
 const LONGEST_STEP = 0.05;
 // How far the wave of colour, which starts from Mickey, has gone once it has crossed him.
 const REACHES_MICKEY = 0.15;
-const WATCHES_FLIGHT = 1.6;
 const TELLS_FACT = 4;
 const PLAYED_VOLLEY = 9;
 
@@ -179,7 +178,7 @@ export function startPark(options: ParkOptions): Stage {
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
     const viewer = createViewer(canvas, calm, stillness.wake, held);
-    const mickey = createMickey(options.spot);
+    const mickey = createMickey(options.spot, stillness.wake);
     const film = createFilm(calm, options.cardShownFor);
     const choose = (ride: string) => {
         const { intro, bare } = store.get();
@@ -200,7 +199,7 @@ export function startPark(options: ParkOptions): Stage {
     let current = parkNow(undefined, 0);
     let shown = store.get();
     let onStage = false;
-    let [watching, talking] = [0, 0];
+    let talking = 0;
     let celebrated = false;
 
     function resize(): void {
@@ -234,18 +233,10 @@ export function startPark(options: ParkOptions): Stage {
         if (uniforms.night.value > 0.5) fireworks.launch(PLAYED_VOLLEY);
     }
 
-    // With reduced motion too few frames are drawn to count the time down again.
-    function watch(): void {
-        if (!calm) watching = WATCHES_FLIGHT;
-    }
-
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
-        watching = Math.max(watching - step, 0);
         talking = shown.telling ? Math.max(talking - step, 0) : 0;
-        const colouring = shown.intro !== 'none' && wave > 0 && wave < 2.2;
         const direction = {
             average: current.average,
-            watching: watching > 0 || colouring || shown.playing !== undefined,
             talking: talking > 0,
             raise,
             calm,
@@ -322,7 +313,6 @@ export function startPark(options: ParkOptions): Stage {
             state.flights !== before.flights
         ) {
             viewer.flyTo(goalFor(options.map, park.feet, state));
-            watch();
         }
         showParts(state);
         if (state.facts !== before.facts) talking = TELLS_FACT;
@@ -345,7 +335,6 @@ export function startPark(options: ParkOptions): Stage {
             celebrated = false;
         }
         if (state.at !== before.at) {
-            watch();
             const passed = fireworksAt(state.snapshot, state.at ?? state.now);
             // Playback crosses a whole show in a moment, so its bursts are queued.
             if (state.playing && passed) fireworks.launch(PLAYED_VOLLEY);
@@ -437,7 +426,6 @@ export function startPark(options: ParkOptions): Stage {
         feet: park.feet,
         override: (next) => (overrides = next),
         refresh,
-        watch,
         drawn: () => ({ ...renderer.drawn(), level }),
         stop,
     };

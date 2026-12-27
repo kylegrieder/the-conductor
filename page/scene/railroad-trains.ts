@@ -214,7 +214,7 @@ function createCars(uniforms: Uniforms): readonly InstancedMesh[] {
     return [tinted, plain].map((pieces) => {
         const { geometry, material } = pieces.build(uniforms);
         const mesh = new InstancedMesh(geometry, material, ENGINES.length * CARS);
-        mesh.name = 'cars';
+        mesh.name = 'carriages';
         mesh.frustumCulled = false;
         mesh.receiveShadow = true;
         return mesh;
