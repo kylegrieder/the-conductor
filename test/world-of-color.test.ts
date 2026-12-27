@@ -185,7 +185,7 @@ describe('the show as it is drawn', () => {
                     (moment) => moment && lookAt(moment),
                 );
                 if (!then || !now || then.picture === now.picture) continue;
-                expect(Math.min(then.mist, now.mist)).toBeLessThan(0.05);
+                expect(Math.max(then.mist, now.mist)).toBeLessThan(0.1);
             }
     });
 
