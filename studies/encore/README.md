@@ -12,7 +12,7 @@ If GitHub shows a still, download [encore.svg](encore.svg) and open it in a brow
 
 Based on `aca7a60`, using the supplied project character art as reference, including the earlier reel and the second-pass study. An image generation attempt for a full-body bow returned no usable sheet. For this different shot I authored SVG paths, reused common contours and drew changes in expression and head angle. Several cels share costume, hand or face contours with different placements. There are no extracted film frames, AI video samples or runtime joint calculations. No ElevenLabs credits were spent.
 
-The original local render and viewer passed playback checks before the workspace disconnected. The files here were reconstructed from the source. The animated SVG is an additional export. The original MP4 and GIF are not in the branch. This review package is outside the production build.
+The original local render and viewer passed playback checks before the workspace disconnected. The files here were reconstructed from the source. The animated SVG is an additional export. This handoff restores the original [MP4](encore.mp4), [GIF](encore.gif), [proof sheet](proof.png) and matching sleeve contours. This review package is outside the production build.
 
 ## Edit and rebuild
 

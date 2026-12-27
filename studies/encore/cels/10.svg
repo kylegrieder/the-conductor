@@ -39,7 +39,7 @@
 <ellipse cx="0" cy="33" rx="6" ry="6" fill="#17151b" transform="rotate(0 0 33)"/>
 <ellipse cx="0" cy="33" rx="4" ry="4" fill="#edac42" transform="rotate(0 0 33)"/>
 <g transform="translate(0 0) rotate(-3)">
-<path fill="#17151b" d="M-24 20 Q-9 46 24 22L28 108L-15 121Z"/>
+<path fill="#17151b" d="M-22 20 Q-9 46 24 22C26 72 30 96 17 107L-26 108Q-14 60 -22 20Z"/>
 <path fill="#fff4db" d="M-20 17Q-43 17 -25 34Q-2 47 22 37C40 30 32 17 23 19Z" stroke="#17151b" stroke-width="2.6"/>
 <path fill="#fff4db" d="M-23 9C-30 -13 -16 -29 -6 -24C18 -35 34 -17 29 -10C37 -2 34 5 29 8C31 18 25 21 19 22Q-11 35 -23 9Z" stroke="#17151b" stroke-width="2.7"/>
 <path fill="none" d="M29 -10Q24 -14 11 -13M29 6Q24 2 12 2M21 21Q18 16 10 15" stroke="#17151b" stroke-width="2.2"/>
