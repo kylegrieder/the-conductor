@@ -36,7 +36,7 @@ function offPath(x: number, z: number): number {
 const walkable = (x: number, z: number) =>
     offPath(x, z) < 0.05 ||
     // People at the edge of a plaza may stand an arm's length past it
-    [-0.2, 0.2].some((step) =>
+    [-0.2, 0, 0.2].some((step) =>
         plazas.some((plaza) => contains(plaza, x + step, z) || contains(plaza, x, z + step)),
     );
 
@@ -75,9 +75,7 @@ describe('walkers', () => {
     });
 
     it('keeps people on paths and plazas', () => {
-        const lost = people
-            .slice(0, 500)
-            .filter(({ from, to }) => !walkable(...from) || !walkable(...to));
+        const lost = people.filter(({ from, to }) => !walkable(...from) || !walkable(...to));
         expect(lost).toEqual([]);
     });
 
