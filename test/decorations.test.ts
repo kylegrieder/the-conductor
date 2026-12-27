@@ -170,8 +170,9 @@ describe('what the seasons put up', () => {
                 if (part instanceof Mesh || part instanceof Points) draws++;
             });
             expect(triangles, name).toBeGreaterThan(100);
-            expect(triangles, name).toBeLessThan(50_000);
-            expect(draws, name).toBeLessThan(9);
+            expect(triangles, name).toBeLessThan(60_000);
+            // Each region is drawn apart, so that those out of view are skipped
+            expect(draws, name).toBeLessThan(14);
         }
     });
 

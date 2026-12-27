@@ -157,7 +157,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
     function swag(from: Point, to: Point, sag: number, options: Swag = {}): void {
         const { colour = FIR, bulbs = [WARM], thick = 0.035, bows = RED } = options;
         const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-        const steps = Math.max(4, Math.round(long / 0.16));
+        const steps = Math.max(3, Math.round(long / 0.18));
         const at = (share: number): Point => [
             from[0] + (to[0] - from[0]) * share,
             from[1] + (to[1] - from[1]) * share - sag * 4 * share * (1 - share),

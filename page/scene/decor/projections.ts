@@ -1,4 +1,4 @@
-import { AdditiveBlending, type BufferGeometry, Mesh, ShaderMaterial, SphereGeometry } from 'three';
+import { type BufferGeometry, Mesh, ShaderMaterial, SphereGeometry } from 'three';
 
 import type { Uniforms } from '../materials';
 import { createPieces, type Put } from '../pieces';
@@ -45,7 +45,7 @@ void main() {
         colour = mix(colour, vec3(.35, .7, 1.), smoothstep(.2, .1, length(fract(cell) - .5)));
     }
     float change = abs(fract(into / 10.) - .5) * 2.;
-    gl_FragColor = vec4(colour * screen * night * lamps * .62 * (1. - smoothstep(.9, 1., change)), 1.);
+    gl_FragColor = vec4(colour * .9, screen * night * lamps * .84 * (1. - smoothstep(.9, 1., change)));
 }`;
 
 // Light thrown on the front of the small world, which takes turns with its bulbs.
@@ -65,7 +65,6 @@ export function createProjections(
     const material = new ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        blending: AdditiveBlending,
         // The same wall is already there, so its light is drawn a hair nearer
         polygonOffset: true,
         polygonOffsetFactor: -2,

@@ -39,7 +39,7 @@ export function createSnowfall({ time, night, lamps, pointSize }: Uniforms): Poi
                 vShown = dark * smoothstep(0., .25, at.y) * (1. - smoothstep(${(HIGH - 0.6).toFixed(1)}, ${HIGH.toFixed(1)}, at.y));
                 vec4 view = modelViewMatrix * vec4(at, 1.);
                 gl_Position = projectionMatrix * view;
-                gl_PointSize = clamp(.05 * pointSize / -view.z, 1., 9.) * step(.02, dark);
+                gl_PointSize = clamp(.07 * pointSize / -view.z, 1., 9.) * step(.02, dark);
             }`,
         fragmentShader: `
             varying float vShown;

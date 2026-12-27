@@ -38,7 +38,7 @@ function festoon(
     options: Parameters<Decor['swag']>[3] = {},
 ): void {
     const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const count = Math.max(1, Math.round(long / 0.5));
+    const count = Math.max(1, Math.round(long / 0.6));
     const at = (share: number): Point =>
         place([from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2]]);
     for (let i = 0; i < count; i++)
@@ -138,7 +138,7 @@ function addToontown(decor: Decor): void {
         const share = (i % 8) / 8 + 0.06;
         const side = i < 8 ? -1 : 1;
         const at = mickeys([side * 0.54 * (1 - share), 0.44 + 0.84 * share, 0.285]);
-        decor.put(new IcosahedronGeometry(0.03, 1), TOYS[i % 3] ?? RED, at);
+        decor.put(new IcosahedronGeometry(0.03, 0), TOYS[i % 3] ?? RED, at);
     }
     decor.tree(mickeys([-0.86, 0, 0.42]), { tall: 0.6, wide: 0.17, balls: TOYS });
     const minnies = placeIn(MINNIES);
