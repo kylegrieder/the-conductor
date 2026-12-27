@@ -54,8 +54,17 @@ function split(roof: Corners, longest: number): Corners[] {
     const middle = from.clone().lerp(to, 0.5);
     return [...split([from, middle, far], longest), ...split([middle, to, far], longest)];
 }
+// Neighbours overlap a little, because each is lifted its own way and would leave a crack.
+function swollen([a, b, c]: Corners): Corners {
+    const middle = a.clone().add(b).add(c).divideScalar(3);
+    const out = (corner: Vector3) => {
+        const away = corner.clone().sub(middle);
+        return corner.clone().add(away.setLength(Math.min(away.length() * 0.2, 0.02)));
+    };
+    return [out(a), out(b), out(c)];
+}
 const patchy = (x: number, y: number, z: number): boolean =>
-    Math.sin(x * 9 + y * 5) + Math.sin(y * 11 - z * 8 + 1) + Math.sin(z * 9 + x * 6 + 2) > 1.35;
+    Math.sin(x * 9 + y * 5) + Math.sin(y * 11 - z * 8 + 1) + Math.sin(z * 9 + x * 6 + 2) > 1.1;
 
 export type Decor = ReturnType<typeof createDecor>;
 
@@ -106,7 +115,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
                 tier.rotation.y = i;
             });
         }
-        const count = Math.round(tall * wide * 260);
+        const count = Math.round(tall * wide * 420);
         for (let i = 0; i < count; i++) {
             // More of them low down, where the tree is wider
             const up = 1 - Math.sqrt(random());
@@ -117,7 +126,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
                 base + 0.04 + up * tall,
                 z + Math.cos(angle) * out,
             ] as const;
-            if (i % 3 === 0) add(new OctahedronGeometry(0.02), pickOf(balls, i / 3), at);
+            if (i % 2 === 0) add(new OctahedronGeometry(0.026), pickOf(balls, i / 2), at);
             else bulb(at, pickOf(bulbs, i), 0.9);
         }
         if (shape.spiral) wind([x, base, z], tall, wide, shape.spiral);
@@ -203,7 +212,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
             const [a, b, c] = roof;
             up.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
             up.multiplyScalar(up.y < 0 ? -lift : lift);
-            for (const part of split(roof, 0.1)) {
+            for (const part of split(swollen(roof), 0.1)) {
                 const { x, y, z } = part[0].clone().add(part[1]).add(part[2]).divideScalar(3);
                 if (patchy(x, y, z)) continue;
                 for (const corner of part)
@@ -247,7 +256,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
         const group = new Group();
         if (pieceCount) group.add(pieces.build(uniforms));
         if (places.length)
-            group.add(createGlow(places, tints, { size: 0.24, strength: 1.05 }, uniforms));
+            group.add(createGlow(places, tints, { size: 0.15, strength: 0.85 }, uniforms));
         return group;
     }
 

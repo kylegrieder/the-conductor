@@ -6,7 +6,7 @@ import { around } from '../pieces';
 import { ROUTE_66 } from '../route-66';
 import type { Point } from '../timber';
 import { createDecor, FIR, GOLD, MIXED, RED, SILVER, WARM, type Decor, type Site } from './kit';
-import { DOWNTOWN_TREE, STREET, TOWN_TREE } from './places';
+import { DOWNTOWN_TREE, facesGuests, STREET, TOWN_TREE } from './places';
 import { alongEdges, eavesOf, roofsIn, type Region } from './surfaces';
 
 const CASTLE: Region = [
@@ -18,8 +18,8 @@ const MAIN_STREET: Region = [
     [4.6, 4, -10.2],
 ];
 const GATES: Region = [
-    [-4, 0.25, -7.6],
-    [5, 1.2, -3.6],
+    [-6.2, 0.4, -8.4],
+    [6.2, 1.2, -5],
 ];
 const ICE = '#a9c8ff';
 const GIFTS = [
@@ -52,7 +52,8 @@ function addPoinsettias({ put }: Decor): void {
 
 function addMainStreet(decor: Decor, { sources }: Site): void {
     const eaves = eavesOf(roofsIn(sources, MAIN_STREET), 0.08);
-    for (const { x, y, z } of alongEdges(eaves, 0.11)) decor.bulb([x, y + 0.01, z], WARM, 0.6);
+    for (const { x, y, z } of alongEdges(eaves, 0.11))
+        if (facesGuests(x, z)) decor.bulb([x, y + 0.01, z], WARM, 0.5);
     for (const z of STREET.swags) {
         const [west, east]: [Point, Point] = [
             [STREET.west, 0.98, z],
@@ -64,19 +65,24 @@ function addMainStreet(decor: Decor, { sources }: Site): void {
 }
 
 function addCastle(decor: Decor, { sources }: Site): void {
-    const roofs = roofsIn(sources, CASTLE);
+    // Its spires are so steep that they face hardly upwards at all.
+    const roofs = roofsIn(sources, CASTLE, 0.05);
     decor.snow(roofs);
     const eaves = eavesOf(roofs, 0.04);
     for (const { x, y, z } of alongEdges(eaves, 0.055)) {
         const long = 0.05 + decor.random() * 0.13;
         const icicle = new CylinderGeometry(0.009, 0.001, long, 3, 1, true);
         decor.put(icicle, '#cfe3f2', [x, y - long / 2, z]);
-        decor.bulb([x, y - long * decor.random(), z], decor.random() < 0.12 ? '#ffd6ea' : ICE, 0.8);
+        decor.bulb(
+            [x, y - long * decor.random(), z],
+            decor.random() < 0.12 ? '#ffd6ea' : ICE,
+            0.55,
+        );
     }
 }
 
 function addEntrance(decor: Decor, { sources }: Site): void {
-    const roofs = roofsIn(sources, GATES);
+    const roofs = roofsIn(sources, GATES, 0.24, 'either');
     decor.snow(roofs, 0.01);
     for (const { x, y, z } of alongEdges(eavesOf(roofs, 0.15), 0.2))
         decor.bulb([x, y + 0.03, z], '#dff4ff', 0.7);

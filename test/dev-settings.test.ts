@@ -22,6 +22,7 @@ const all: DevSettings = {
     wire: true,
     noFog: true,
     mickeyPace: 0.5,
+    season: 'winter',
     camera: { x: -8.5, y: 1, z: -39, distance: 88, turn: -0.16, tilt: 0.58 },
 };
 

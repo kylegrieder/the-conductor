@@ -3,7 +3,9 @@ import { adventurelandFootprints } from './adventureland';
 import { AUTOPIA_PAD, autopiaFootprints } from './autopia';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
+import { TOWN_TREE } from './decor/places';
 import { mansionFootprint } from './haunted-mansion';
+import { onHollywood } from './hollywood-ground';
 import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
 import { amongGuests, monorailPosts } from './monorail-line';
 import { newOrleansFootprints } from './new-orleans';
@@ -19,12 +21,13 @@ import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 // The posts of the monorail's beam where guests walk among them.
 const beamFootprints = (map: ResortMap): readonly Flat[] =>
     monorailPosts(map)
-        .filter(([x, z]) => amongGuests(x, z))
+        .filter(([x, z]) => amongGuests(x, z) || onHollywood(x, z))
         .map(([x, z]) => circle(x, z, 0.1));
 
 // Everything solid that the map itself does not show.
 export function landFootprints(map: ResortMap): readonly Flat[] {
     return [
+        circle(TOWN_TREE.x, TOWN_TREE.z, TOWN_TREE.radius + 0.04),
         ...newOrleansFootprints(),
         ...adventurelandFootprints(),
         ...riverFootprints(map),

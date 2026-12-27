@@ -6,4 +6,7 @@ export const STREET = {
     east: 1.13,
     swags: [-16.9, -18.4, -19.9, -21.9, -23.4, -24.9],
 } as const;
+// Bulbs outline only the shops that face the street or the square, and not the roofs behind them.
+export const facesGuests = (x: number, z: number): boolean => z > -16 || (x > -1.1 && x < 1.9);
+
 export const DOWNTOWN_TREE = { x: -53.4, z: 3.3 } as const;

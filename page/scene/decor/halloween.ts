@@ -12,7 +12,7 @@ import { LAMPS as BUENA_LAMPS } from '../buena-furniture';
 import { around } from '../pieces';
 import type { Point } from '../timber';
 import { createDecor, type Decor, type Site } from './kit';
-import { STREET, TOWN_TREE } from './places';
+import { facesGuests, STREET, TOWN_TREE } from './places';
 import { alongEdges, eavesOf, roofsIn, type Region } from './surfaces';
 
 const [ORANGE, YELLOW, WINE, BLACK] = ['#e2611b', '#f2b21b', '#7a1f1c', '#16161c'];
@@ -42,7 +42,8 @@ function addGreatPumpkin({ put, pumpkin }: Decor): void {
 // Half-round fans of cloth, hung below the cornices of Main Street.
 function addBunting({ put, bulb }: Decor, { sources }: Site): void {
     const eaves = eavesOf(roofsIn(sources, MAIN_STREET), 0.08);
-    for (const { x, y, z } of alongEdges(eaves, 0.14)) bulb([x, y + 0.01, z], '#ffb35a', 0.55);
+    for (const { x, y, z } of alongEdges(eaves, 0.14))
+        if (facesGuests(x, z)) bulb([x, y + 0.01, z], '#ffb35a', 0.5);
     for (const [wall, side] of [
         [STREET.west, 1],
         [STREET.east, -1],
@@ -81,6 +82,34 @@ function addMarquee(decor: Decor): void {
     );
     put(new SphereGeometry(0.17, 10, 7).scale(1, 1.2, 0.6), '#5d7a3a', [x, 0.74, z - 0.05]);
     put(new ConeGeometry(0.09, 0.2, 8), '#5d7a3a', [x + 0.03, 1, z - 0.05]);
+    // Two eyes and a crooked mouth, for guests who come from the Esplanade
+    for (const [across, up, wide] of [
+        [-0.06, 0.84, 0.06],
+        [0.07, 0.84, 0.06],
+        [0, 0.73, 0.17],
+    ] as const) {
+        put(new BoxGeometry(wide, 0.045, 0.03), BLACK, [x + across, up, z - 0.15]);
+    }
+    for (const side of [-1, 1]) {
+        put(
+            new BoxGeometry(0.26, 0.07, 0.07),
+            '#5d7a3a',
+            [x + side * 0.24, 0.84, z - 0.05],
+            (arm) => {
+                arm.rotation.z = side * 0.6;
+            },
+        );
+        for (let i = 0; i < 6; i++) {
+            put(
+                new BoxGeometry(0.2, 0.025, 0.025),
+                BLACK,
+                [x + side * (0.35 + i * 0.17), 0.5, z],
+                (vine) => {
+                    vine.rotation.z = i % 2 ? 0.7 : -0.7;
+                },
+            );
+        }
+    }
     for (const out of [-0.9, -0.55, 0.55, 0.9]) pumpkin([x + out, 0.47, z - 0.1], 0.08, Math.PI);
     [0.45, 0.62, 0.8, 0.98, 1.2].forEach((out, i) =>
         addBat(decor, [x + out, 0.95 + i * 0.07, z], 0.15),
@@ -93,9 +122,9 @@ function addCarsLand({ map }: Site, { put, bulb }: Decor): void {
         const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
         for (const side of [-1, 1]) {
             const at: Point = [
-                x + sin * 0.2 + cos * side * 0.07,
+                x + sin * 0.225 + cos * side * 0.07,
                 0.42,
-                z + cos * 0.2 - sin * side * 0.07,
+                z + cos * 0.225 - sin * side * 0.07,
             ];
             put(new BoxGeometry(0.05, 0.05, 0.05), BLACK, at);
             bulb(at, ORANGE, 1.6);

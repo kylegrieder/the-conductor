@@ -8,8 +8,14 @@ export type Corners = readonly [a: Vector3, b: Vector3, c: Vector3];
 
 const boxOf = ([low, high]: Region) => new Box3(new Vector3(...low), new Vector3(...high));
 
-// The upward faces of whatever stands in a region, which is where snow would settle.
-export function roofsIn(sources: readonly Object3D[], region: Region, steepest = 0.24): Corners[] {
+// Where snow would settle in a region: on its upward faces, or on either kind for the map's own
+// roofs, which are wound the other way.
+export function roofsIn(
+    sources: readonly Object3D[],
+    region: Region,
+    steepest = 0.24,
+    faces: 'up' | 'either' = 'up',
+): Corners[] {
     const box = boxOf(region);
     const found: Corners[] = [];
     const bounds = new Box3();
@@ -30,7 +36,8 @@ export function roofsIn(sources: readonly Object3D[], region: Region, steepest =
         const corner = (i: number) => (index ? index.getX(i) : i);
         const place = new Vector3();
         for (let i = 0; i < count; i += 3) {
-            if (normal.getY(corner(i)) < steepest) continue;
+            const up = normal.getY(corner(i));
+            if ((faces === 'either' ? Math.abs(up) : up) < steepest) continue;
             place.fromBufferAttribute(position, corner(i)).applyMatrix4(part.matrixWorld);
             if (!box.containsPoint(place)) continue;
             const at = (j: number) =>

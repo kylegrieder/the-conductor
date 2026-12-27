@@ -25,7 +25,7 @@ function outline(shape: BufferGeometry, place: Matrix4, colour: string, bulb: Bu
         const steps = Math.floor(from.distanceTo(to) / GAP);
         for (let step = 0; step < steps; step++) {
             const { x, y, z } = from.clone().lerp(to, (step + 0.5) / steps);
-            bulb([x, y, z + 0.015], colour, 0.75);
+            bulb([x, y, z + 0.015], colour, 0.5);
         }
     }
 }
