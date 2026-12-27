@@ -4,6 +4,7 @@ import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { paintBuenaStreet, paintEsplanade } from './buena-paving';
 import { paintDowntown } from './downtown-paving';
 import { paintHollywood, paintOverLawns } from './hollywood-paving';
+import { paintBusBays } from './bus-paving';
 import { PAINTED } from './materials';
 import { contains, extent, points, ring } from './outline';
 import { between, type Random } from './random';
@@ -149,6 +150,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
         fill(brush, FORECOURT, '#b9b6ac');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
+        paintBusBays(brush);
         map.parking.forEach((outline) => paintParking(brush, outline));
         fill(brush, ORNAMENT_VALLEY, '#c69a72');
         map.paths.forEach((path) => stroke(brush, path, 0.62, paving(path)));

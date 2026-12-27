@@ -10,6 +10,7 @@ import { SMALL_SCREEN } from '../view';
 import { createBridges } from './bridges';
 import { createBuildings } from './buildings';
 import { rideView, viewOf } from './camera';
+import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
 import { createCrowd, islandShare } from './crowd';
@@ -75,6 +76,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
     const ground = createGround(map, uniforms, random, small);
     const cars = createCars(map, uniforms, createRandom(23));
+    const buses = createBuses(map, uniforms);
     const planting = createPlanting(map, uniforms, random);
     const surroundings = createSurroundings(map, uniforms);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
@@ -87,6 +89,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         surroundings.object,
         createEmbankment(uniforms),
         cars.object,
+        buses.object,
         buildings,
         planting.object,
         landmarks.object,
@@ -103,6 +106,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         columns,
         fireworks,
         cars,
+        buses,
         lighting,
         route,
         feet,
@@ -257,6 +261,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (!calm) {
             uniforms.time.value += step;
             park.cars.move(step);
+            park.buses.move(uniforms.time.value);
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
         if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, shown.at ?? Date.now()));
