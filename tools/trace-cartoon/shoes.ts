@@ -1,6 +1,6 @@
 import { findAreas, maskOfAreas, type Areas } from './areas';
 import { filmX, filmY, GRID, SCALE } from './film';
-import { maskOf, type Mask } from './grid';
+import { maskOf, type Gray, type Mask } from './grid';
 import type { Frame } from './ink';
 import { grow, open, shrink, spread } from './masks';
 
@@ -22,11 +22,11 @@ const neighbourIds = (areas: Areas, k: number) =>
     [k - 1, k + 1, k - GRID.width, k + GRID.width].map((q) => areas.ids[q]);
 
 // The pale patches low down that ink or the table closes in.
-export function findShoes({ gray, table }: Frame, ink: Mask): Uint8Array {
+export function findShoes({ gray, plate, table }: Frame, ink: Mask): Uint8Array {
     const pale = maskOf(GRID, (k) => {
         const x = filmX(k);
         const light = (gray[k] ?? 0) > (table[k] ? 172 : 197);
-        return filmY(k) > 256 && !ink[k] && light && x > 160 && x < 428;
+        return filmY(k) > 256 && !ink[k] && light && x > 160 && x < 465;
     });
     const areas = findAreas(open(pale, GRID, 6), GRID);
     const shares = boundedShares(areas, grow(ink, GRID, 7), table);
@@ -34,7 +34,36 @@ export function findShoes({ gray, table }: Frame, ink: Mask): Uint8Array {
         const y = cy / SCALE;
         return (shares.get(id) ?? 0) > 0.72 && size > 400 && y < 366 && y > 266;
     });
-    return spread(shoes, pale, GRID, 9);
+    const whole = spread(shoes, pale, GRID, 9);
+    const cuffs = findCuffs(gray, ink, whole);
+    // The shaded side of a raised shoe is only a little paler than the wall.
+    const shaded = maskOf(GRID, (k) => {
+        const past = (gray[k] ?? 0) - Math.max(plate[k] ?? 0, 165);
+        return !table[k] && !ink[k] && past > 7 && filmY(k) > 256;
+    });
+    const shoesAndCuffs = whole.map((shoe, k) => shoe || (cuffs[k] ?? 0));
+    return spread(shoesAndCuffs, shaded, GRID, 44);
+}
+
+// The small cuffs his legs go into, which are paler than the wall and lie against a shoe.
+function findCuffs(gray: Gray, ink: Mask, shoes: Mask): Uint8Array {
+    const pale = maskOf(GRID, (k) => {
+        const [x, y] = [filmX(k), filmY(k)];
+        return (gray[k] ?? 0) > 194 && !ink[k] && !shoes[k] && y > 240 && y < 366 && x > 160;
+    });
+    const areas = findAreas(open(pale, GRID, 1), GRID);
+    const nearShoe = grow(shoes, GRID, 8);
+    const shares = boundedShares(areas, grow(ink, GRID, 4), shoes);
+    const light = new Map<number, number>();
+    areas.ids.forEach((id, k) => id && light.set(id, (light.get(id) ?? 0) + (gray[k] ?? 0)));
+    const touching = new Set(areas.ids.filter((id, k) => id && nearShoe[k]));
+    const cuffs = maskOfAreas(areas, ({ id, size, x0, x1, y0, y1 }) => {
+        const share = shares.get(id) ?? 0;
+        const bright = (light.get(id) ?? 0) / size > 203.5;
+        const small = size > 40 && size < 2200 && x1 - x0 < 45 * SCALE && y1 - y0 > 7;
+        return small && touching.has(id) && share > (bright ? 0.55 : 0.85);
+    });
+    return spread(cuffs, pale, GRID, 3);
 }
 
 function isFlatGray({ gray, table }: Frame, k: number): boolean {

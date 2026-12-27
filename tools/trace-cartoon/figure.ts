@@ -1,5 +1,5 @@
 import type { Drawing } from '../../page/scene/mickey/reel';
-import { joinAreas } from './areas';
+import { findAreas, joinAreas, maskOfAreas } from './areas';
 import { BUTTON, CREAM, paint, RED, SHOE } from './colours';
 import { filmX, GRID, SCALE, SOURCE } from './film';
 import { maskOf, type Gray, type Mask } from './grid';
@@ -8,10 +8,14 @@ import { findInk, type Frame } from './ink';
 import { blur, grow, shrink } from './masks';
 import { contours, signedArea, simplify } from './outlines';
 import { upscale } from './plate';
+import { retouch } from './retouch';
 import { findShoes, findSoles } from './shoes';
 
 // A drawing this much short of paint has most likely leaked through a gap in its lines.
 const SPARSE = 66000;
+const FLOOR = 374;
+// Specks of wall this small, about his feet, are flaws in the tracing.
+const PINHOLE = 260;
 
 function paintWithGap(frame: Frame, lines: Lines, drawing: number, gap: number) {
     const { inner, body } = findBody(frame, lines, drawing, gap);
@@ -36,11 +40,23 @@ function closeBody(body: Uint8Array): void {
         piece: ({ y1, cx, cy }) => y1 < 374 * SCALE && cx > 320 * SCALE && cy > 170 * SCALE,
         widestGap: 150,
     });
+    // Scratches on the film, and the table's own planks, lie below his feet.
+    body.fill(0, FLOOR * SCALE * GRID.width);
     const wide = shrink(grow(body, GRID, 4), GRID, 4);
-    for (let k = 280 * SCALE * GRID.width; k < body.length; k++)
+    for (let k = 250 * SCALE * GRID.width; k < body.length; k++)
         if (wide[k] && filmX(k) < 370) body[k] = 1;
+    // His tail is so fine a line that smoothing would break it.
+    const stout = grow(body, GRID, 1);
+    for (let k = 180 * SCALE * GRID.width; k < body.length; k++)
+        if (stout[k] && filmX(k) > 372) body[k] = 1;
     const narrow = shrink(grow(body, GRID, 2), GRID, 2);
     for (let k = 0; k < body.length; k++) body[k] = (body[k] ?? 0) | (narrow[k] ?? 0);
+    const gaps = findAreas(
+        maskOf(GRID, (k) => !body[k]),
+        GRID,
+    );
+    const pinholes = maskOfAreas(gaps, ({ size, cy }) => size < PINHOLE && cy > 240 * SCALE);
+    for (let k = 0; k < body.length; k++) if (pinholes[k]) body[k] = 1;
 }
 
 function outlinesOf(mask: Mask, sigma: number, smallest: number) {
@@ -58,7 +74,7 @@ export function traceFrame(
     table: Mask,
     drawing: number,
 ): Drawing {
-    const frame = { gray: upscale(gray, SOURCE), plate, table };
+    const frame = { gray: retouch(upscale(gray, SOURCE), plate, drawing), plate, table };
     const ink = findInk(frame);
     const shoes = findShoes(frame, ink);
     const soles = findSoles(frame, shoes);

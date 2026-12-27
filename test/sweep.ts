@@ -1,4 +1,14 @@
-import { Box3, Matrix4, Mesh, Quaternion, Ray, Triangle, Vector3, type Object3D } from 'three';
+import {
+    Box3,
+    InstancedMesh,
+    Matrix4,
+    Mesh,
+    Quaternion,
+    Ray,
+    Triangle,
+    Vector3,
+    type Object3D,
+} from 'three';
 
 import type { Flat } from '../page/map/types';
 import { contains, extent, points, ring, type Ring } from '../page/scene/outline';
@@ -9,6 +19,16 @@ const CELL = 0.5;
 // Every triangle of some models, filed by where it stands so that a sweep looks at only a few.
 export type Scenery = ReadonlyMap<string, readonly Triangle[]>;
 
+// Everywhere that one shape stands, leaving out copies that are shrunk away to nothing.
+function placesOf(part: Mesh): readonly Matrix4[] {
+    if (!(part instanceof InstancedMesh)) return [part.matrixWorld];
+    return Array.from({ length: part.count }, (_, i) => {
+        const place = new Matrix4();
+        part.getMatrixAt(i, place);
+        return place.premultiply(part.matrixWorld);
+    }).filter((place) => place.determinant() !== 0);
+}
+
 function trianglesOf(model: Object3D): Triangle[] {
     const found: Triangle[] = [];
     model.updateMatrixWorld(true);
@@ -16,12 +36,14 @@ function trianglesOf(model: Object3D): Triangle[] {
         if (!(part instanceof Mesh)) return;
         const position = part.geometry.getAttribute('position');
         const { index } = part.geometry;
-        const corner = (i: number) =>
-            new Vector3()
-                .fromBufferAttribute(position, index ? index.getX(i) : i)
-                .applyMatrix4(part.matrixWorld);
-        for (let i = 0; i < (index?.count ?? position.count); i += 3) {
-            found.push(new Triangle(corner(i), corner(i + 1), corner(i + 2)));
+        for (const place of placesOf(part)) {
+            const corner = (i: number) =>
+                new Vector3()
+                    .fromBufferAttribute(position, index ? index.getX(i) : i)
+                    .applyMatrix4(place);
+            for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+                found.push(new Triangle(corner(i), corner(i + 1), corner(i + 2)));
+            }
         }
     });
     return found;

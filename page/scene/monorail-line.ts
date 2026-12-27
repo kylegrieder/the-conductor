@@ -24,6 +24,12 @@ const PLACED: readonly (readonly [x: number, z: number])[] = [
     ),
 ];
 
+// Even spacing would stand these where guests walk and buses drive, so they slide along the beam.
+export const SLID: readonly (readonly [x: number, z: number, along: number])[] = [
+    [18, 9.1, 0.45],
+    [-33.49, -7.16, 0.45],
+];
+
 export function monorailCurve({ monorail: [line = []] }: ResortMap): CatmullRomCurve3 {
     // A closed curve joins its own ends, so the repeated last point would make a kink.
     const corners = points(line)
@@ -51,7 +57,12 @@ export function monorailPosts(
         along.reduce((best, at) =>
             Math.hypot(at.x - x, at.z - z) < Math.hypot(best.x - x, best.z - z) ? at : best,
         );
-    const spaced = Array.from({ length: count }, (_, i) => curve.getPointAt(i / count))
+    const slid = (share: number) => {
+        const { x, z } = curve.getPointAt(share);
+        const [, , by = 0] = SLID.find(([sx, sz]) => Math.hypot(sx - x, sz - z) < 0.2) ?? [];
+        return curve.getPointAt((share + by / curve.getLength() + 1) % 1);
+    };
+    const spaced = Array.from({ length: count }, (_, i) => slid(i / count))
         .filter(clear)
         .filter(({ x, z }) => !amongGuests(x, z));
     return [...spaced, ...PLACED.map(nearest)].map(({ x, z }) => [x, z]);

@@ -28,6 +28,7 @@ import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createMeter, type Figures } from './meter';
 import { createMickey } from './mickey';
+import { createAttention } from './mickey/attention';
 import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
@@ -72,7 +73,6 @@ export interface ParkOptions {
 const LONGEST_STEP = 0.05;
 // How far the wave of colour, which starts from Mickey, has gone once it has crossed him.
 const REACHES_MICKEY = 0.15;
-const TELLS_FACT = 4;
 const PLAYED_VOLLEY = 9;
 
 async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
@@ -223,7 +223,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     let current = parkNow(undefined, 0);
     let shown = early;
     let onStage = false;
-    let talking = 0;
+    const attention = createAttention();
     let celebrated = false;
 
     function resize(): void {
@@ -259,13 +259,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     }
 
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
-        talking = shown.telling ? Math.max(talking - step, 0) : 0;
-        const direction = {
-            average: current.average,
-            talking: talking > 0,
-            raise,
-            calm,
-        };
+        const { average } = current;
+        const direction = { ...attention.move(step, shown, raise), average, calm };
         mickey.move(step * (overrides.mickeyPace?.() ?? 1), direction, wave < REACHES_MICKEY);
     }
 
@@ -349,7 +344,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             viewer.flyTo(goalFor(options.map, park.feet, state));
         }
         showParts(state);
-        if (state.facts !== before.facts) talking = TELLS_FACT;
+        attention.notice(before, state);
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
             const lines = state.panel === 'hood';

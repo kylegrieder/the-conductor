@@ -32,6 +32,22 @@ export const SHORTS: Hints = {
     100: [296, 211],
     101: [300, 222],
     102: [302, 222],
-    110: [284, 236],
+    109: [346, 265],
+    110: [292, 217],
 };
-export const BUTTONS: Hints = { 110: [316, 225] };
+export const BUTTONS: Hints = { 109: [322, 236], 110: [316, 225] };
+
+type Marks<T> = Readonly<Record<number, readonly T[]>>;
+// Scratches and smears to clear away, as the corners of boxes.
+export const FLAWS: Marks<readonly [x0: number, y0: number, x1: number, y1: number]> = {
+    108: [[125, 360, 150, 378]],
+    114: [[242, 261, 259, 273]],
+    115: [[242, 261, 259, 273]],
+    127: [[274, 275, 300, 299]],
+};
+// Lines that the film has lost, from end to end.
+export const LINES: Marks<readonly [ax: number, ay: number, bx: number, by: number, wide: number]> =
+    {
+        160: [[331, 319, 318, 320, 5]],
+        174: [[294, 293, 293, 306, 12]],
+    };

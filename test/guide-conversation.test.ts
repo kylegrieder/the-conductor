@@ -45,6 +45,15 @@ describe('a question', () => {
         expect(asked[0]?.question).toEqual({ question: 'What now?', viewingAt: NOW });
     });
 
+    it('tells the rest of the page while its answer is on the way', async () => {
+        const { conversation, store } = setup();
+        const asking: boolean[] = [];
+        store.subscribe((state) => asking.push(state.asking));
+        await conversation.ask('What now?');
+        expect(asking).toContain(true);
+        expect(store.get().asking).toBe(false);
+    });
+
     it('is not sent when blank', async () => {
         const { conversation, asked } = setup();
         await conversation.ask('   ');

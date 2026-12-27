@@ -59,7 +59,11 @@ function show(store: Store<AppState>, entry: Entry, event: GuideEvent): void {
 }
 
 export function createConversation(options: ConversationOptions): Conversation {
-    const { store, addEntry, setBusy } = options;
+    const { store, addEntry } = options;
+    const setBusy = (busy: boolean) => {
+        options.setBusy(busy);
+        store.set({ asking: busy });
+    };
     let current: { readonly abort: AbortController; readonly entry: Entry } | undefined;
     let limited = false;
     let unchecked = 0;

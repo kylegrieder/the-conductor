@@ -9,6 +9,8 @@ export interface Mickey {
 }
 
 const SHARPEST = 2;
+// As many drawings a second as the film has.
+const REST_SPEED = 24;
 
 async function loadPictures(signal: AbortSignal): Promise<ReturnType<typeof createPictures>> {
     const response = await fetch(new URL('./dance.bin', import.meta.url), { signal });
@@ -25,7 +27,7 @@ export function createMickey(spot: HTMLElement, onReady: () => void): Mickey {
     const conductor = createConductor();
     const loading = new AbortController();
     let pictureAt: ReturnType<typeof createPictures> | undefined;
-    let shown: number | undefined;
+    let shown: string | undefined;
     loadPictures(loading.signal).then(
         (pictures) => {
             pictureAt = pictures;
@@ -46,14 +48,16 @@ export function createMickey(spot: HTMLElement, onReady: () => void): Mickey {
         move(step, direction, filmed) {
             canvas.classList.toggle('filmed', filmed);
             if (!pictureAt) return;
-            const index = conductor.move(step, direction);
-            if (index === shown) return;
-            shown = index;
+            const pose = conductor.move(step, direction);
+            const resting = pose.rested === undefined ? 0 : Math.floor(pose.rested * REST_SPEED);
+            const picture = `${pose.drawing} ${resting}`;
+            if (picture === shown) return;
+            shown = picture;
             const scale = Math.min(canvas.width / SHEET.width, canvas.height / SHEET.height);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.setTransform(scale, 0, 0, scale, 0, canvas.height - SHEET.height * scale);
-            drawMickey(ctx, pictureAt(index));
+            drawMickey(ctx, pictureAt(pose));
         },
         dispose() {
             loading.abort();
