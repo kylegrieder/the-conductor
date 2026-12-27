@@ -4,21 +4,25 @@ import { describe, expect, it } from 'vitest';
 import { RIDES } from '../shared/rides';
 import { CARS_WHIRLS, DANCERS } from '../page/scene/cars-whirls';
 import { createUniforms } from '../page/scene/materials';
-import { createWhirls, type Whirl } from '../page/scene/whirl';
+import { createWhirls, type Whirl, type Whirls } from '../page/scene/whirl';
 import { WHIRLS } from '../page/scene/whirling-rides';
 
-const placesOf = (whirl: Whirl, seconds: number): Vector3[] => {
+const watch = (whirl: Whirl) => {
     const rides = createWhirls([whirl], createUniforms());
-    rides.move(seconds);
-    const [matrix, places] = [new Matrix4(), [] as Vector3[]];
+    const parts: InstancedMesh[] = [];
     rides.object.traverse((part) => {
-        if (!(part instanceof InstancedMesh)) return;
-        for (let i = 0; i < part.count; i++) {
-            part.getMatrixAt(i, matrix);
-            places.push(new Vector3(0.3, 0, 0.1).applyMatrix4(matrix));
-        }
+        if (part instanceof InstancedMesh) parts.push(part);
     });
-    return places;
+    const matrix = new Matrix4();
+    return (seconds: number): Vector3[] => {
+        rides.move(seconds);
+        return parts.flatMap((part) =>
+            Array.from({ length: part.count }, (_, i) => {
+                part.getMatrixAt(i, matrix);
+                return new Vector3(0.3, 0, 0.1).applyMatrix4(matrix);
+            }),
+        );
+    };
 };
 const moved = (a: readonly Vector3[], b: readonly Vector3[]) =>
     Math.max(...a.map((place, i) => place.distanceTo(b[i] ?? place)));
@@ -34,7 +38,8 @@ describe('the rides that spin', () => {
     it.each(WHIRLS.map((whirl) => [whirl.ride, whirl] as const))(
         'is already moving when the page opens: %s',
         (_, whirl) => {
-            expect(moved(placesOf(whirl, 0), placesOf(whirl, 1))).toBeGreaterThan(0.04);
+            const placesAt = watch(whirl);
+            expect(moved(placesAt(0), placesAt(1))).toBeGreaterThan(0.04);
         },
     );
 
@@ -42,10 +47,12 @@ describe('the rides that spin', () => {
         'never jumps from one frame to the next: %s',
         (_, whirl) => {
             const long = whirl.cycle.run + whirl.cycle.rest;
-            let before = placesOf(whirl, 0);
+            const placesAt = watch(whirl);
+            let before = placesAt(0);
             for (let at = 0.1; at < long; at += 0.1) {
-                const after = placesOf(whirl, at);
-                expect(moved(before, after), `at ${at.toFixed(1)}`).toBeLessThan(0.35);
+                const after = placesAt(at);
+                const most = moved(before, after);
+                if (most >= 0.35) throw new Error(`Jumped by ${most} at ${at.toFixed(1)}`);
                 before = after;
             }
         },
@@ -72,8 +79,10 @@ describe('the rides that spin', () => {
 });
 
 describe('the vehicles in Cars Land', () => {
+    const built = new Map<Whirl, Whirls>();
     const middles = (whirl: Whirl, part: string, seconds: number) => {
-        const rides = createWhirls([whirl], createUniforms());
+        const rides = built.get(whirl) ?? createWhirls([whirl], createUniforms());
+        built.set(whirl, rides);
         rides.move(seconds);
         const mesh = rides.object.getObjectByName(part);
         if (!(mesh instanceof InstancedMesh)) throw new Error(`No ${part}`);

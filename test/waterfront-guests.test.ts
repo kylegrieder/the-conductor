@@ -36,6 +36,7 @@ import { createWaterfront, waterfrontFootprints } from '../page/scene/waterfront
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
 import { covers, firstHit, insideAny, sceneryOf, strikes } from './sweep';
+import { whirlTops } from '../page/scene/whirling-rides';
 
 const uniforms = createUniforms();
 const land = createWaterfront(RESORT, uniforms);
@@ -204,6 +205,7 @@ describe.each([
 
 describe('the markers of the rides on the waterfront', () => {
     const feet = footings(RESORT, [land, props, mapped]);
+    const whirling = whirlTops();
     const rides = RESORT.rides.filter(({ x, z }) => here(x, z));
 
     it('stand low, with nothing rising through their rings', () => {
@@ -211,7 +213,8 @@ describe('the markers of the rides on the waterfront', () => {
         const wrong = rides.flatMap(({ id, x, z }) => {
             const foot = feet.get(id) ?? 0;
             // What stands right under the marker holds it up, but nothing else lifts it far
-            const own = firstHit(solid, new Vector3(x, 20, z), new Vector3(0, -1, 0), 20)?.y ?? 0;
+            const still = firstHit(solid, new Vector3(x, 20, z), new Vector3(0, -1, 0), 20)?.y ?? 0;
+            const own = Math.max(still, whirling.get(id) ?? 0);
             const hidden = Array.from({ length: 32 }, (_, i) => (i / 32) * Math.PI * 2).filter(
                 (angle) =>
                     covers(

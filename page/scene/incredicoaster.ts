@@ -163,13 +163,13 @@ function addTubes(put: Put, curve: CatmullRomCurve3): void {
 const ACROSS = { x: 0.469, z: -0.883 } as const;
 // Between the loop, which crosses in front of the sign, and the tube of the highest hill.
 export const DISC = {
-    x: LOOP.x - ACROSS.x * 0.3,
-    z: LOOP.z - ACROSS.z * 0.3,
+    x: LOOP.x - ACROSS.x * 0.312,
+    z: LOOP.z - ACROSS.z * 0.312,
     y: 2.08,
     radius: 1.16,
 } as const;
 const DISC_TURN = Math.atan2(ACROSS.x, ACROSS.z);
-const SIGN_FACE = 0.03;
+const SIGN_FACE = 0.022;
 const WORDS = [
     { word: 'PIXAR', height: 0.34, base: 0.26, arch: 0.12, step: 0.33 },
     { word: 'PIER', height: 0.36, base: -0.27, arch: 0, step: 0.33 },
@@ -211,10 +211,10 @@ function addLoopSign(pieces: Pieces): void {
     const disc = (wide: number, thick: number) =>
         new CylinderGeometry(wide, wide, thick, 36).rotateX(Math.PI / 2);
     put(disc(radius, 0.04), '#b9782a', [0, 0, 0]);
-    put(disc(radius - 0.12, 0.04), '#ecc98c', [0, 0, 0.01]);
+    put(disc(radius - 0.12, 0.04), '#ecc98c', [0, 0, 0.004]);
     around(32, (angle) => {
         const reach = radius - 0.06;
-        const at = [Math.cos(angle) * reach, Math.sin(angle) * reach, 0.025] as const;
+        const at = [Math.cos(angle) * reach, Math.sin(angle) * reach, 0.016] as const;
         put(new BoxGeometry(0.05, 0.05, 0.02), '#fff2c4', at);
     });
     addBall(put);

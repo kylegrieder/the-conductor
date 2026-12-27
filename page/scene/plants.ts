@@ -147,6 +147,12 @@ const THICK = [
 ] as const;
 // Where a single tree would stand right in front of something people come to see.
 const VIEWS = [
+    // The ways in to Snow White's and Pinocchio's rides
+    [-0.55, -45.05, 0.5],
+    [-0.95, -46.1, 0.5],
+    // Alice's deck of leaves, and the tea party beside it
+    [6.05, -46.1, 1.15],
+    [6.7, -48.55, 1.2],
     // The umbrellas in front of the test kitchen
     [10.72, 26.8, 0.6],
     [13.4, 26.78, 0.8],
