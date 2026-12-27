@@ -171,12 +171,12 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     ),
     // Warehouses on a wharf, under shallow roofs of corrugated metal.
     fransokyo: kit(
-        ['#d9c68c', '#8e3a2e', '#4f7f76', '#c9ae86'],
+        ['#8e3a2e', '#d9c68c', '#4f7f76', '#c9ae86', '#476f7c'],
         ['#a9aaa4', '#8b9a9a', '#9a9c98'],
         '#2f6e5a',
         WALL.planks,
         'gable',
-        { pitch: 0.8, fronts: { width: 1.3, parapet: 0.08 } },
+        { pitch: 0.8, fronts: { width: 0.72, parapet: 0.08 } },
     ),
     // A cream seaside pier with sea-blue roofs.
     pier: kit(

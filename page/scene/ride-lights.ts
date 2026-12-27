@@ -10,6 +10,7 @@ import { TOWER as CONTROL } from './falcon-berth';
 import { TOWER } from './guardians-tower';
 import { WATER_TOWER } from './hollywood-backlot';
 import { THEATER } from './hollywood-signs';
+import { BREAD_TOWER, EMBLEM, GATE_HOUSE } from './fransokyo-street';
 import { FALLS } from './jungle-cruise';
 import type { Pool } from './lamplight';
 import { contains, extent, points, ring, ringCentre } from './outline';
@@ -224,6 +225,15 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         ...props
             .filter(({ kind }) => kind === 'geodesic')
             .map(({ x, z }) => flood(x, z, 1.5, '#d850d0', 0.6, 0.7)),
+        // San Fransokyo's bridge, its bakery's tower and the street of lanterns
+        flood(-14.68, 35.37, 1.3, '#ff7a48', 0.8, 1),
+        flood(-13.27, 36.14, 1.3, '#ff7a48', 0.8, 1),
+        flood(BREAD_TOWER.x, BREAD_TOWER.z, 1.3, '#ffe6b8', 0.7, 1),
+        flood(GATE_HOUSE.x - 0.5, GATE_HOUSE.z + 0.35, 1.2, '#ff9a5a', 0.6, 0.6),
+        flood(GATE_HOUSE.x, GATE_HOUSE.z, 0.7, '#ffe6c0', 0.8, 0.9),
+        flood(EMBLEM.x, EMBLEM.z, 0.7, '#ffe2b0', 0.8, 0.8),
+        flood(-10.4, 34, 1.3, '#ff9a68', 0.45, 0.4),
+        flood(-13.3, 38.4, 1.7, '#ffc070', 0.4, 0.3),
         // Tiana's hill
         flood(-34.4, -32.6, 5, '#7d8cff', 0.5, 0.75),
     ];

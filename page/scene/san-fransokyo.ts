@@ -1,13 +1,24 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Vector3 } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, Vector3 } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
+import { addWords } from './block-letters';
+import { addFransokyoStreet, streetFootprints } from './fransokyo-street';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addDeck, addPiles, deckLine } from './raised-deck';
 import { BOULDER, addBoulder } from './rock-shapes';
 import { band, wedge } from './shapes';
-import { addFence, addPlanks, addTimber, mitred, raise, type Line, type Point } from './timber';
+import {
+    addFence,
+    addPlanks,
+    addTimber,
+    mitred,
+    raise,
+    spaced,
+    type Line,
+    type Point,
+} from './timber';
 import { TORII_BRIDGE, WHARF } from './waterfront-ways';
 
 const [VERMILION, STONE] = ['#e0482a', '#9c968c'];
@@ -86,9 +97,12 @@ function addCables(put: Put): void {
             const line = cable.map(([share, y]) => at(share, y, side));
             line.slice(1).forEach((to, i) => {
                 const from = line[i];
-                if (from) addTimber(put, VERMILION, from, to, 0.016);
-                if (i % 2) put(new BoxGeometry(0.022, 0.022, 0.022), '#fbf3dc', [...to]);
+                if (from) addTimber(put, VERMILION, from, to, 0.012);
             });
+            for (const [x, y, z] of spaced(line, 0.09)) {
+                const bulb = new OctahedronGeometry(0.014);
+                put(bulb, '#ffe2a0', [x, y - 0.014, z], undefined, WALL.neon);
+            }
         }
     }
 }
@@ -123,7 +137,8 @@ function addToriiBridge(pieces: Pieces): void {
     }
 }
 
-function addWharf(put: Put): void {
+function addWharf(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
     addDeck(put, WHARF, {
         deck: '#9a7f60',
         side: '#6a4a34',
@@ -142,26 +157,21 @@ function addWharf(put: Put): void {
         stands: (x, z) =>
             Math.hypot(x + 14.62, z - 38.55) > 0.4 && Math.hypot(x + 12.45, z - 36.7) > 0.36,
     });
-    // Plain orange blocks along the rail stand for the letters of the wharf's sign
+    // The name faces the water from outside the rail
     const [from, to] = deckLine(WHARF).slice(1, 3);
     if (!from || !to) return;
     const [dx, dz] = [to[0] - from[0], to[2] - from[2]];
     const length = Math.hypot(dx, dz);
-    for (let i = 0; i < 15; i++) {
-        if (i === 4 || i === 7) continue;
-        const share = 0.14 + i * 0.05;
-        const x = from[0] + dx * share + (dz / length) * -(WHARF.width / 2);
-        const z = from[2] + dz * share + (dx / length) * (WHARF.width / 2);
-        const outside = [x + (dz / length) * WHARF.width, z - (dx / length) * WHARF.width] as const;
-        put(
-            new BoxGeometry(0.075, 0.12, 0.03),
-            '#e8822e',
-            [outside[0], 0.31, outside[1]],
-            (sign) => {
-                sign.rotation.y = Math.atan2(-dz, dx);
-            },
-        );
-    }
+    const [ax, az] = [dx / length, dz / length];
+    const middle = 1.19;
+    const board = {
+        x: from[0] + ax * middle,
+        z: from[2] + az * middle,
+        turn: Math.atan2(-az, ax),
+        out: WHARF.width / 2 + 0.012,
+    };
+    const look = { gap: 0.105, base: 0.13, height: 0.13, colour: '#e8622c', glow: true } as const;
+    addWords(pieces, board, 'PORT OF SAN FRANSOKYO', look);
 }
 
 export const COCINA = { x: -12.58, z: 39.8, turn: 0.658, w: 2.35, d: 2.6 } as const;
@@ -236,7 +246,8 @@ const TERRACE = [
 export function addSanFransokyo(pieces: Pieces): void {
     addToriiBridge(pieces);
     const put = pieces.group(0, 0);
-    addWharf(put);
+    addWharf(pieces);
+    addFransokyoStreet(pieces);
     addCocina(pieces);
     TERRACE.forEach(([x, z], i) => {
         put(new CylinderGeometry(0.008, 0.008, 0.3, 4, 1, true), '#8a5a36', [x, 0.15, z]);
@@ -246,6 +257,7 @@ export function addSanFransokyo(pieces: Pieces): void {
 
 const { x: CX, z: CZ, turn: CTURN, w: CW, d: CD } = COCINA;
 export const fransokyoFootprints = (): readonly Flat[] => [
+    ...streetFootprints(),
     placed({ x: CX, z: CZ, turn: CTURN }, [
         [-CW / 2 - 0.04, -CD / 2 - 0.26],
         [CW / 2 + 0.04, -CD / 2 - 0.26],

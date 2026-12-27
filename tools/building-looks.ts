@@ -121,6 +121,8 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     361609159,
     // The Fantasyland Theatre, inside its own tent
     131936892,
+    // San Fransokyo's gate house, and lower parts that share walls with their own blocks
+    108865270, 229747056, 122091407, 122091402, 122091412, 534139872,
     // The base of the "it's a small world" clock tower
     135699826, 285388485,
     // The canopy of the Silly Symphony Swings

@@ -1,5 +1,5 @@
 import { WALL } from './architecture';
-import type { Put } from './pieces';
+import type { Pieces, Put } from './pieces';
 import { addTimber } from './timber';
 
 type Stroke = readonly [x0: number, y0: number, x1: number, y1: number];
@@ -158,4 +158,33 @@ export function addLetter(put: Put, letter: string, base: number, look: Letterin
         const [width, tall] = x0 === x1 ? [thick, deep] : [deep, thick];
         addTimber(put, colour, past(b, a), past(a, b), width, tall, glow && WALL.neon);
     }
+}
+
+export interface Board {
+    readonly x: number;
+    readonly z: number;
+    readonly turn: number;
+    // From that spot to the words' middle, along the board and out from it.
+    readonly across?: number;
+    readonly out: number;
+}
+interface Wording {
+    readonly gap: number;
+    readonly base: number;
+    readonly colour: string;
+    readonly height?: number;
+    readonly glow?: true;
+}
+
+// Words on a board, read from in front of it.
+export function addWords(pieces: Pieces, board: Board, words: string, look: Wording): void {
+    const { x, z, turn, across = 0, out } = board;
+    const { gap, base, colour, glow, height = gap * 1.15 } = look;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    [...words].forEach((letter, i) => {
+        const along = across + (i - (words.length - 1) / 2) * gap;
+        const at = [x + cos * along + sin * out, z - sin * along + cos * out] as const;
+        const lettering = { colour, height, thick: height * 0.2, ...(glow && { glow }) };
+        addLetter(pieces.group(...at, 1, { turn }), letter, base, lettering);
+    });
 }

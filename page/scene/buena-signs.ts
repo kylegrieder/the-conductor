@@ -1,5 +1,5 @@
 import { WALL } from './architecture';
-import { addLetter } from './block-letters';
+import { addWords } from './block-letters';
 import { addBox } from './boxes';
 import type { Pieces } from './pieces';
 
@@ -60,17 +60,8 @@ export function addBuenaSigns(pieces: Pieces): void {
         const lamp = low + 0.14;
         addBox(put, '#fff0cf', [-half, half], [lamp, lamp + 0.014], [-0.03, 0.045], WALL.glass);
         const gap = (wide - 0.06) / words.length;
-        [...words].forEach((letter, i) => {
-            const across = (i - (words.length - 1) / 2) * gap;
-            const at = pieces.group(
-                x + Math.cos(turn) * across + Math.sin(turn) * 0.034,
-                z - Math.sin(turn) * across + Math.cos(turn) * 0.034,
-                1,
-                { turn },
-            );
-            const height = Math.min(LETTER, gap * 1.25);
-            const look = { colour: letters, height, thick: height * 0.2, glow: true } as const;
-            addLetter(at, letter, low + 0.07 - height / 2, look);
-        });
+        const height = Math.min(LETTER, gap * 1.25);
+        const look = { gap, height, base: low + 0.07 - height / 2, colour: letters } as const;
+        addWords(pieces, { x, z, turn, out: 0.034 }, words, { ...look, glow: true });
     }
 }
