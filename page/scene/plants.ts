@@ -53,6 +53,8 @@ const TRIMMED: readonly Trim[] = [
     { west: -8.8, east: -3, north: -65.6, south: -60.2, share: 0.5, woods: 0.5, round: true },
     { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
     { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
+    // The west side of the hub, which the streetcar circles
+    { west: -1.6, east: 0, north: -33, south: -31.4, share: 0.55 },
     // The banks of the castle's moat
     { west: -3, east: 4.2, north: -42.5, south: -36, share: 0.55 },
     // Fantasyland's courtyard

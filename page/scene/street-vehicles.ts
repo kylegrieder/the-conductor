@@ -35,16 +35,16 @@ export function createStreetVehicles(
     let [asked, stopped, shown] = [-Infinity, false, 0];
 
     async function fetchFleet(): Promise<void> {
-        asked = performance.now();
+        asked = Infinity;
         try {
             const build = await load();
             if (stopped) return;
             fleet = build(uniforms);
-            asked = Infinity;
             object.add(...fleet.bodies, fleet.horse.object);
             onArrive();
         } catch (error) {
-            // The street is worth seeing without them.
+            // The street is worth seeing without them, and they are asked for again before long.
+            asked = performance.now();
             console.warn('The Main Street vehicles did not arrive', error);
         }
     }
@@ -67,7 +67,8 @@ export function createStreetVehicles(
             horse.walk(share * vehicle.curve.getLength());
         }
         const { at, ahead } = placeOn(vehicle, share, 0, vehicle.length * 0.4);
-        spot.set(at.x, at.z, ahead.x, ahead.z);
+        // Its length says how far the vehicle has faded in, and so how far guests step aside
+        spot.set(at.x, at.z, ahead.x * shown, ahead.z * shown);
     }
 
     return {
