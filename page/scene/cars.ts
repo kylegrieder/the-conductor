@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import type { Traffic } from '../../shared/traffic';
 import type { ResortMap, Street, StreetKind } from '../map/types';
+import { busStreet } from './bus-line';
 import { litMaterial, type Uniforms } from './materials';
 import { points } from './outline';
 import { between, pick, type Random } from './random';
@@ -89,11 +90,14 @@ export function fleetOf(lanes: readonly Lane[], random: Random): readonly Car[] 
     return cars.toSorted((a, b) => a.order - b.order);
 }
 
-function box(size: readonly [number, number, number], at: readonly [number, number, number]) {
+export function box(
+    size: readonly [number, number, number],
+    at: readonly [number, number, number],
+) {
     return new BoxGeometry(...size).translate(...at);
 }
 
-function carPart(shape: BufferGeometry, lamp: number, shade: number): BufferGeometry {
+export function carPart(shape: BufferGeometry, lamp: number, shade: number): BufferGeometry {
     const { count } = shape.getAttribute('position');
     const fill = (value: readonly number[]) =>
         new Float32BufferAttribute(Array.from({ length: count }, () => value).flat(), 3);
@@ -102,7 +106,7 @@ function carPart(shape: BufferGeometry, lamp: number, shade: number): BufferGeom
     return shape;
 }
 
-function joined(parts: readonly BufferGeometry[]): BufferGeometry {
+export function joined(parts: readonly BufferGeometry[]): BufferGeometry {
     const shape = mergeGeometries([...parts]);
     if (!shape) throw new Error('The parts of a car did not fit together');
     return shape;
@@ -151,10 +155,17 @@ export function createCars(
     random: Random,
 ): Cars {
     const rise = bridges(map);
-    const lanes = map.streets.flatMap((street) =>
-        lanesOf(street, street.kind === 'freeway' ? level : rise),
-    );
-    const cars = fleetOf(lanes, random).slice(0, LEVELS.high.cars);
+    const busy = busStreet(map);
+    const taken = new Set<Lane | undefined>();
+    const lanes = map.streets.flatMap((street) => {
+        const own = lanesOf(street, street.kind === 'freeway' ? level : rise);
+        // Buses have the kerb lane past the resort to themselves, as part of it really is marked.
+        if (street === busy) taken.add(own.at(-1));
+        return own;
+    });
+    const cars = fleetOf(lanes, random)
+        .filter(({ lane }) => !taken.has(lane))
+        .slice(0, LEVELS.high.cars);
     const material = litMaterial(uniforms, { surface: 'car', vertexColors: true });
     const mesh = new InstancedMesh(carShape(), material, cars.length);
     cars.forEach((_, i) => mesh.setColorAt(i, new Color(pick(random, PAINT))));

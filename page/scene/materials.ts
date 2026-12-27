@@ -157,7 +157,7 @@ const DETAILED: ReadonlySet<Surface> = new Set(['wall', 'road', 'car']);
 // Cars grow a little with distance, or they would vanish from the opening view.
 const GROW = `
 float away = distance(cameraPosition, (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz);
-transformed *= clamp(away / 45., 1., 1.7);`;
+transformed *= mix(clamp(away / 45., 1., 1.7), 1., wall.y);`;
 
 function vertexShader(source: string, surface: Surface): string {
     const detailed = DETAILED.has(surface);

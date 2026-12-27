@@ -5,10 +5,13 @@ import { slopes } from './shapes';
 
 const [TIMBER, METAL, SAGE, CLAY] = ['#8a6242', '#4b5357', '#9db09a', '#b5694a'];
 
+// Between the buses' way out and the walk in.
+const PILLARS = { x: [30.4, 31.7], z: [-1.75, 3.35] } as const;
+
 // The walk in from Harbor Boulevard: plain pillars with a beam across, and rows of bus shelters.
 function addPillars(put: Put): void {
-    for (const x of [30.4, 31.7]) {
-        for (const z of [-2.7, 3.35]) {
+    for (const x of PILLARS.x) {
+        for (const z of PILLARS.z) {
             addBox(put, CLAY, [x - 0.1, x + 0.1], [0, 0.72], [z - 0.1, z + 0.1]);
             put(slopes(0.3, 0.12, 0.3, 0), SAGE, [x, 0.78, z]);
         }
@@ -41,7 +44,7 @@ export function addEasternGateway(pieces: Pieces): void {
 
 export const easternGatewayFootprints = (): readonly Flat[] => [
     ...SHELTERS.map(([x, z]) => rectangle([x, x + 0.14], [z - 0.45, z + 0.45]).flat()),
-    ...[30.4, 31.7].flatMap((x) =>
-        [-2.7, 3.35].map((z) => rectangle([x - 0.1, x + 0.1], [z - 0.1, z + 0.1]).flat()),
+    ...PILLARS.x.flatMap((x) =>
+        PILLARS.z.map((z) => rectangle([x - 0.1, x + 0.1], [z - 0.1, z + 0.1]).flat()),
     ),
 ];

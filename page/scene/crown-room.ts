@@ -2,6 +2,7 @@ import type { ResortMap } from '../map/types';
 import { autopiaFootprints } from './autopia';
 import { nearBeam, onBuenaVista } from './buena-ground';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
+import { BUS_SIZE, busRoads } from './bus-line';
 import { CARS_LAND } from './cars-ground';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
@@ -30,7 +31,7 @@ const TREETOPS = 1.7;
 // Roofs and rocks spread a little beyond their footprints.
 const EAVES = 0.15;
 const SMALLEST = 0.3;
-// How far a shrub spreads, which matters only to the trolley.
+// How far a shrub spreads, which matters only to the trolley and the buses.
 const SHRUB = 0.66;
 // Palms keep their size, so one whose fronds would meet something does not grow.
 const PALM = { spread: 0.44, trunk: 0.04, low: 0.75, high: 2 } as const;
@@ -99,6 +100,25 @@ function trainsOf(map: ResortMap): readonly Train[] {
     );
 }
 
+const CELL = 2;
+// The buses' roads near a place, filed because there are far more plants than trains to ask about.
+function busesNear(map: ResortMap): (x: number, z: number) => readonly Train[] {
+    const half = BUS_SIZE.coach.width / 2 + 0.04;
+    const filed = new Map<string, Train[]>();
+    for (const { x, z } of busRoads(map)) {
+        const [column, row] = [Math.floor(x / CELL), Math.floor(z / CELL)];
+        for (const dx of [-1, 0, 1]) {
+            for (const dz of [-1, 0, 1]) {
+                const key = `${column + dx},${row + dz}`;
+                const list = filed.get(key) ?? [];
+                list.push({ x, y: 0, z, half });
+                filed.set(key, list);
+            }
+        }
+    }
+    return (x, z) => filed.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? [];
+}
+
 type Solid = ReturnType<typeof solidsOf>[number];
 const nearTo =
     (x: number, z: number, reach: number) =>
@@ -126,6 +146,7 @@ function palmFits(
 export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     const [solids, trains] = [solidsOf(map), trainsOf(map)];
     const low = trains.filter(({ y }) => y < TREETOPS);
+    const buses = busesNear(map);
     const onGround = trains.filter(({ y, x, z }) => y < 0.1 && onLine(x, z));
     return (plant) => {
         const { x, z, size, kind } = plant;
@@ -133,18 +154,20 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
             return !onModelled(x, z) || palmFits(plant, solids, trains) ? plant : null;
         }
         if (kind === 'shrub') {
-            return onGround.some((at) => aside(at, x, z) < SHRUB * size) ? null : plant;
+            const near = [...onGround, ...buses(x, z)];
+            return near.some((at) => aside(at, x, z) < SHRUB * size) ? null : plant;
         }
         const spread = SPREAD[kind];
-        if (!spread || (![NORTH, AUTOPIA].some((land) => within(land, x, z)) && !onModelled(x, z)))
-            return plant;
+        if (!spread) return plant;
         const reach = spread * size;
-        const toModels = solids
+        const crowded = onModelled(x, z) || [NORTH, AUTOPIA].some((land) => within(land, x, z));
+        const toModels = (crowded ? solids : [])
             .filter(nearTo(x, z, reach + EAVES))
             .map(({ corners }) =>
                 contains(corners, x, z) ? 0 : edgeDistance(corners, x, z) - EAVES,
             );
-        const toTrains = low.map((at) => aside(at, x, z));
+        const passing = [...(crowded ? low : []), ...buses(x, z)];
+        const toTrains = passing.map((at) => aside(at, x, z));
         const room = [...toModels, ...toTrains].reduce((a, b) => Math.min(a, b), reach);
         if (room >= reach) return plant;
         return room / spread < SMALLEST ? null : { ...plant, size: room / spread };
