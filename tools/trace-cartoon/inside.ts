@@ -9,12 +9,13 @@ export type Lines = Readonly<{ ink: Mask; shoes: Mask; soles: Mask }>;
 
 // Whether a patch that does not reach the edge of the frame is still background.
 function isBackground({ gray, plate, table }: Frame, areas: Areas, area: Area): boolean {
-    let [light, change, onTable] = [0, 0, 0];
+    let [light, behind, change, onTable] = [0, 0, 0, 0];
     for (let y = area.y0; y <= area.y1; y++)
         for (let x = area.x0; x <= area.x1; x++) {
             const k = y * GRID.width + x;
             if (areas.ids[k] !== area.id) continue;
             light += gray[k] ?? 0;
+            behind += plate[k] ?? 0;
             change += Math.abs((gray[k] ?? 0) - (plate[k] ?? 0));
             onTable += table[k] ?? 0;
         }
@@ -22,8 +23,7 @@ function isBackground({ gray, plate, table }: Frame, areas: Areas, area: Area): 
     return (
         onTable / area.size > 0.4 ||
         (difference < 6 && value < 187) ||
-        (y > 258 && value < 200) ||
-        (y > 252 && value < 188 && area.size > 60) ||
+        (y > 252 && value < Math.min(behind / area.size + 7, 200)) ||
         (y < 82 && area.size < 900)
     );
 }

@@ -101,6 +101,7 @@ export function showGuide(store: Store<AppState>, calm: boolean): { stop(): void
         setBusy(busy) {
             send.textContent = busy ? 'Stop' : 'Ask';
             send.dataset.busy = busy ? 'yes' : '';
+            store.set({ asking: busy });
         },
     });
     const show = ({ panel: open, intro }: AppState) => {

@@ -1,3 +1,5 @@
+import type { Pose } from './conductor';
+import { restPose } from './idle';
 import type { Drawing, Point } from './reel';
 
 // The film's own units, with room for his baton above and his box below.
@@ -25,16 +27,21 @@ export function traceOutline(path: Path2D, outline: readonly Point[]): void {
     path.closePath();
 }
 
-export function createPictures(drawings: readonly Drawing[]): (index: number) => readonly Path2D[] {
+const traced = (drawing: Drawing): readonly Path2D[] =>
+    drawing.map((outlines) => {
+        const path = new Path2D();
+        for (const outline of outlines) traceOutline(path, outline);
+        return path;
+    });
+
+export function createPictures(drawings: readonly Drawing[]): (pose: Pose) => readonly Path2D[] {
     const made = new Map<number, readonly Path2D[]>();
-    return (index) => {
+    return ({ drawing: index, rested }) => {
+        const drawing = drawings[index] ?? [];
+        if (rested !== undefined) return traced(restPose(drawing, rested));
         const known = made.get(index);
         if (known) return known;
-        const picture = (drawings[index] ?? []).map((outlines) => {
-            const path = new Path2D();
-            for (const outline of outlines) traceOutline(path, outline);
-            return path;
-        });
+        const picture = traced(drawing);
         made.set(index, picture);
         return picture;
     };

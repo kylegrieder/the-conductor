@@ -2,16 +2,22 @@ import { readFileSync } from 'node:fs';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createConductor, DRAWINGS, ORDER, type Direction } from '../page/scene/mickey/conductor';
+import {
+    createConductor,
+    DRAWINGS,
+    ORDER,
+    REST,
+    type Direction,
+} from '../page/scene/mickey/conductor';
 import { createMickey } from '../page/scene/mickey';
 import { LAYERS, packReel, unpackReel, type Drawing } from '../page/scene/mickey/reel';
 
-const CALM: Direction = { average: 20, talking: false, raise: 1, calm: false };
+const BUSY: Direction = { average: 20, talking: false, performing: true, calm: false };
 const conduct = (seconds: number, change: Partial<Direction> = {}, fps = 60) => {
     const conductor = createConductor();
     return Array.from({ length: seconds * fps }, () =>
-        conductor.move(1 / fps, { ...CALM, ...change }),
-    );
+        conductor.move(1 / fps, { ...BUSY, ...change }),
+    ).map(({ drawing }) => drawing);
 };
 const changes = (shown: readonly number[]) =>
     shown.filter((index, i) => i > 0 && index !== shown[i - 1]).length;
@@ -19,7 +25,9 @@ const changes = (shown: readonly number[]) =>
 describe('the conductor', () => {
     it('shows the drawings in the order and at about the speed of the film', () => {
         const shown = conduct(10).filter((index, i, all) => index !== all[i - 1]);
-        expect(shown.slice(0, 100)).toEqual(ORDER.slice(0, 100));
+        const from = ORDER.indexOf(REST);
+        const round = [...ORDER, ...ORDER].slice(from, from + 100);
+        expect(shown.slice(0, 100)).toEqual(round);
         expect(changes(conduct(10)) / 10).toBeGreaterThan(20);
     });
 
@@ -38,8 +46,30 @@ describe('the conductor', () => {
         expect(new Set(late)).toEqual(new Set(ORDER.slice(64, 96)));
     });
 
-    it('waits for his cue on one drawing, and stands still for calm visitors', () => {
-        expect(new Set(conduct(3, { raise: 0 }))).toEqual(new Set([ORDER[0]]));
+    it('rests on one drawing until he is needed', () => {
+        const conductor = createConductor();
+        const rest = Array.from({ length: 600 }, () =>
+            conductor.move(1 / 60, { ...BUSY, performing: false }),
+        );
+        expect(new Set(rest.map(({ drawing }) => drawing))).toEqual(new Set([REST]));
+        expect(rest.at(-1)?.rested).toBeCloseTo(10);
+    });
+
+    it('finishes his phrase before he rests again', () => {
+        const conductor = createConductor();
+        for (let i = 0; i < 60; i++) conductor.move(1 / 60, BUSY);
+        const after = Array.from({ length: 6 * 60 }, () =>
+            conductor.move(1 / 60, { ...BUSY, performing: false }),
+        );
+        expect(after[0]?.rested).toBeUndefined();
+        const stop = after.findIndex(({ rested }) => rested !== undefined);
+        const last = after[stop - 1]?.drawing ?? 0;
+        // The film holds nearly the same pose at the end of each half.
+        expect([REST - 1, REST, REST + 31, REST + 32]).toContain(last);
+        expect(after.at(-1)?.rested).toBeGreaterThan(0);
+    });
+
+    it('stands still for calm visitors', () => {
         expect(new Set(conduct(3, { calm: true })).size).toBe(1);
     });
 });

@@ -30,7 +30,7 @@ function findShorts(areas: Areas): Area | undefined {
 // Colours a patch by where it sits and how it is shaped, relative to his shorts.
 function colourOf(area: Area, shorts: Area | undefined, inShoe: boolean): number {
     const y = area.cy / SCALE;
-    if (inShoe || y > 266) return SHOE;
+    if (inShoe || y > 280) return SHOE;
     if (area === shorts) return RED;
     if (!shorts) return CREAM;
     const { size, x0, x1, y0, y1, cx } = area;

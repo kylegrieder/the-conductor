@@ -19,6 +19,8 @@ export interface AppState {
     // Whether his speech bubble is open, and how many facts he has been asked for.
     readonly telling: boolean;
     readonly facts: number;
+    // Whether an answer to a question is on its way.
+    readonly asking: boolean;
     readonly intro: Intro;
     // The moment on the timeline, or undefined to stay with the present.
     readonly at: number | undefined;
@@ -53,6 +55,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     mickey: true,
     telling: false,
     facts: 0,
+    asking: false,
     intro: 'none',
     at: undefined,
     playing: undefined,
