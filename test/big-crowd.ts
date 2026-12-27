@@ -9,8 +9,8 @@ const middles = bigCrowd.map(
     ({ from, to }) => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const,
 );
 
-// How many of 22,300 guests are in a place, less the fifth that chance can take away.
+// How many of 22,300 guests are in a place, less the half that chance can take from a small one.
 export function usuallyIn(west: number, east: number, north: number, south: number): number {
     const inside = middles.filter(([x, z]) => x > west && x < east && z > north && z < south);
-    return (inside.length * 22_300) / DRAWN / 0.8;
+    return (inside.length * 22_300) / DRAWN / 0.5;
 }
