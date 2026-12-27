@@ -7,7 +7,7 @@ import type { Spot } from './viewer';
 import { MIDDLE, OUT } from './world-of-color-water';
 
 // The camera keeps this far behind the front of a parade, so that floats fill the picture.
-const BEHIND = 5;
+const BEHIND = 2.5;
 // Steep enough to see over the shops of Main Street and past the Matterhorn.
 const DOWN_THE_STREET = { distance: 10.5, turn: 0.1, tilt: 0.92 } as const;
 const ON_THE_TERRACE = { distance: 11, turn: 0.75, tilt: 0.62 } as const;
