@@ -69,6 +69,14 @@ function listenForDismissal(
     );
 }
 
+function placeCard(card: HTMLElement, marker: HTMLElement): void {
+    const { x, y } = cardPlace(marker.getBoundingClientRect(), card.getBoundingClientRect(), {
+        width: window.innerWidth,
+        height: window.innerHeight,
+    });
+    card.style.transform = `translate(${x}px, ${y}px)`;
+}
+
 function fillCard(card: HTMLElement, clip: Clip, marker: HTMLElement): void {
     pausePlayers(find('ride-video'));
     const link = find<HTMLAnchorElement>('clip-link');
@@ -79,11 +87,7 @@ function fillCard(card: HTMLElement, clip: Clip, marker: HTMLElement): void {
         createPlayer({ ...clip, title: `Video of ${clip.area}`, plays: true }),
     );
     card.hidden = false;
-    const { x, y } = cardPlace(marker.getBoundingClientRect(), card.getBoundingClientRect(), {
-        width: window.innerWidth,
-        height: window.innerHeight,
-    });
-    card.style.transform = `translate(${x}px, ${y}px)`;
+    placeCard(card, marker);
 }
 
 // Shows one clip at a time, and asks nothing of YouTube until a visitor points at a window.
@@ -128,6 +132,8 @@ export function createClipCard(calm: boolean): ClipCard {
     card.addEventListener('pointerenter', () => clearTimeout(timer), { signal });
     card.addEventListener('pointerleave', leave, { signal });
     closer.addEventListener('click', close, { signal });
+    // Turning a phone or narrowing the window would otherwise leave the card off the screen.
+    window.addEventListener('resize', () => open && placeCard(card, open.marker), { signal });
     const holds = (target: Node) => card.contains(target) || !!open?.marker.contains(target);
     listenForDismissal(() => open !== undefined, holds, close, signal);
     return {
