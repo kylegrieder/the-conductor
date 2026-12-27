@@ -77,8 +77,17 @@ function carrouselDeck(put: Put): void {
     });
 }
 
-const HORSE_ROWS = [0.9, 0.77, 0.64, 0.51] as const;
-const HORSES = 68;
+// The inner rows are shorter, so they hold fewer horses.
+export const HORSE_ROWS = [
+    { out: 0.9, count: 21 },
+    { out: 0.77, count: 19 },
+    { out: 0.64, count: 16 },
+    { out: 0.51, count: 12 },
+] as const;
+const PLACES = HORSE_ROWS.flatMap(({ out, count }, row) =>
+    Array.from({ length: count }, (_, i) => ({ out, angle: ((i + row * 0.5) / count) * TURN })),
+);
+const HORSES = PLACES.length;
 
 // A jumper on its pole, facing the way that it goes.
 function horse(put: Put): void {
@@ -108,12 +117,11 @@ const coloursFor = (count: number, colours: readonly string[]) =>
 
 const CARROUSEL_SPEED = TURN / 18;
 const poseHorse: Whirl['parts'][number]['pose'] = (out, i, { turned }) => {
-    const row = i % HORSE_ROWS.length;
-    const place = Math.floor(i / HORSE_ROWS.length) + row * 0.5;
-    spin(out, (place / (HORSES / HORSE_ROWS.length)) * TURN + turned * CARROUSEL_SPEED);
+    const { out: away, angle } = PLACES[i] ?? { out: 0.9, angle: 0 };
+    spin(out, angle + turned * CARROUSEL_SPEED);
     // Neighbours rise and fall by turns
     const bob = 0.035 * Math.sin(turned * 2.1 + i * 1.9);
-    shift(out, 0, 0.27 + bob, HORSE_ROWS[row] ?? 0.9);
+    shift(out, 0, 0.27 + bob, away);
 };
 
 const carrouselWhirl: Whirl = {

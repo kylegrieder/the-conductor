@@ -54,6 +54,8 @@ interface OnLane {
     z: number;
     turn: number;
     way: number;
+    // How far round this circle it has come.
+    since: number;
 }
 function onLane(lane: readonly Arc[], length: number, along: number, out: OnLane): void {
     let left = ((along % length) + length) % length;
@@ -66,6 +68,7 @@ function onLane(lane: readonly Arc[], length: number, along: number, out: OnLane
             out.z = arc.z + Math.cos(angle) * arc.radius;
             out.turn = way > 0 ? angle : angle + Math.PI;
             out.way = way;
+            out.since = left;
             return;
         }
         left -= long;
@@ -74,8 +77,8 @@ function onLane(lane: readonly Arc[], length: number, along: number, out: OnLane
 
 const TRACTOR_SPEED = 0.62;
 const HITCH = 0.085;
-const spot: OnLane = { x: 0, z: 0, turn: 0, way: 1 };
-const behind: OnLane = { x: 0, z: 0, turn: 0, way: 1 };
+const spot: OnLane = { x: 0, z: 0, turn: 0, way: 1, since: 0 };
+const SWUNG = 0.55;
 
 // Little tractors that whip a trailer of riders from one turntable to the next.
 function tractor(put: Put): void {
@@ -141,9 +144,10 @@ function jamboree(which: 0 | 1): Whirl {
                 pose(out, i, { turned, power }) {
                     const along = alongOf(i, turned) - HITCH;
                     onLane(lane, length, along, spot);
-                    // It still swings to the side of the turntable that the tractor has just left
-                    onLane(lane, length, along - 0.3, behind);
-                    const swing = 0.5 * power * (spot.way === behind.way ? 0.75 : -1) * spot.way;
+                    // Each circle turns the other way from the last, and whips the trailer across
+                    const across = Math.min(spot.since / SWUNG, 1);
+                    const whip = across * across * (3 - 2 * across) * 2 - 1;
+                    const swing = 0.36 * power * whip * spot.way;
                     shift(out, spot.x - middle[0], 0.045, spot.z - middle[1]);
                     spin(out, spot.turn + swing);
                 },

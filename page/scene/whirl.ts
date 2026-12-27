@@ -75,14 +75,18 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
         const object = new Group().add(...parts.map(({ mesh }) => mesh));
         object.position.set(whirl.at[0], 0, whirl.at[1]);
         const id = RIDES.find(({ name }) => name === whirl.ride)?.id;
-        return { whirl, id, parts, object, idle: false };
+        return { whirl, id, parts, object, idle: false, restedAt: NaN };
     });
     const [beat, matrix] = [{ ...RESTING }, new Matrix4()];
     let now = 0;
-    function set({ whirl, parts, idle }: (typeof rides)[number]): void {
+    function set(ride: (typeof rides)[number]): void {
+        const { whirl, parts, idle } = ride;
         beat.seconds = idle ? 0 : now + whirl.into;
         if (idle) Object.assign(beat, RESTING);
         else cycleAt(whirl.cycle, beat.seconds, beat);
+        // Everything at rest is already where it should be
+        if (beat.power === 0 && beat.turned === ride.restedAt) return;
+        ride.restedAt = beat.power === 0 ? beat.turned : NaN;
         for (const { part, mesh } of parts) {
             for (let i = 0; i < part.count; i++) {
                 matrix.identity();

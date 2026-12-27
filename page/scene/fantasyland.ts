@@ -369,8 +369,9 @@ function addBattlements(group: (x: number, z: number, turn?: number) => Put): vo
         {
             colours: tan,
             corners: [
-                [5, -46.4],
-                [6.7, -45],
+                // Set back behind the doors of Alice's ride
+                [4.89, -46.2],
+                [6.67, -44.94],
                 [5.6, -43.4],
             ],
         },

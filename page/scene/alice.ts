@@ -46,10 +46,10 @@ const STOPS: readonly Point[] = [
     yard(1.675, 0.605, 0.315),
     yard(1.638, 0.693, 0.307),
     yard(1.55, 0.73, 0.3),
-    yard(1.05, 0.73, 0.275),
-    yard(0.45, 0.68, 0.245),
-    yard(0.16, 0.4, 0.22),
-    yard(0.14, -0.05, 0.2),
+    yard(1.05, 0.73, 0.285),
+    yard(0.45, 0.68, 0.272),
+    yard(0.16, 0.4, 0.267),
+    yard(0.14, -0.05, 0.255),
     yard(0.24, -0.4, 0.12),
     yard(0.5, -0.45, 0.03),
     yard(0.46, -0.1, 0.02),
@@ -119,12 +119,13 @@ function addDeck(put: Put): void {
     put(band(edge(DECK_WIDE, -0.05), edge(-DECK_WIDE, -0.05)), '#1f4236', [0, 0, 0]);
     // A curly hem hangs from either side
     for (const side of [-1, 1]) {
-        const [high, low] = [
+        const [high, middle, low] = [
             edge(side * DECK_WIDE, 0.012),
+            edge(side * (DECK_WIDE + 0.007), -0.03),
             edge(side * (DECK_WIDE + 0.012), -0.06),
         ];
-        put(side > 0 ? band(high, low) : band(low, high), LEAF, [0, 0, 0]);
-        put(side > 0 ? band(low, high) : band(high, low), VINE, [0, 0, 0]);
+        put(side > 0 ? band(high, middle) : band(middle, high), LEAF, [0, 0, 0]);
+        put(side > 0 ? band(middle, low) : band(low, middle), VINE, [0, 0, 0]);
         for (const i of every(ON_DECK, 6)) {
             const [x, y, z] = beside(i, side * (DECK_WIDE + 0.008), 0.012);
             put(new SphereGeometry(0.02, 6, 4), VINE, [x, y, z]);
@@ -247,7 +248,7 @@ const LEAVES = [
     [0.46, 0.84, 0.21, 0.34, PLUME, BLUE, -0.05],
     [1.88, 0.62, 0.28, 0.36, OAK, LILAC, -0.15],
     [0.26, 0.2, 0.36, 0.34, PLUME, PINK, 0.1],
-    [1.92, 0.3, 0, 0.72, PLUME, LILAC, 0.08],
+    [2.38, 0.3, 0, 0.72, PLUME, LILAC, -0.08],
     [2.2, 0.85, 0, 0.56, PLUME, PINK, 0.15],
     [2.36, 0.62, 0, 0.46, OAK, BLUE, -0.1],
     [1.3, 1.24, 0, 0.26, OAK, PINK, 0],
@@ -321,9 +322,9 @@ function addWayThrough(put: Put): void {
         piece.rotation.y = face;
     };
     for (const [along, out, size, tall] of [
-        [1.86, 0.03, 0.16, 0.24],
-        [2.26, 0.03, 0.17, 0.28],
-        [2.06, 0.0, 0.2, 0.4],
+        [1.82, 0.03, 0.14, 0.24],
+        [2.29, 0.03, 0.15, 0.28],
+        [2.06, -0.06, 0.2, 0.44],
         [2.42, 0.12, 0.12, 0.16],
     ] as const) {
         const [x, , z] = yard(along, out);
@@ -334,7 +335,7 @@ function addWayThrough(put: Put): void {
     put(new BoxGeometry(0.2, 0.2, 0.05), '#1c1816', [mx, 0.1, mz], facing);
     for (const [along, y, colour] of [
         [1.8, 0.5, '#c23c6a'],
-        [0.14, 0.27, '#5a4a9a'],
+        [0.14, 0.33, '#5a4a9a'],
         [0.46, 0.09, '#2f2a30'],
     ] as const) {
         const [x, , z] = yard(along, 0.012);
@@ -405,7 +406,22 @@ export const aliceFootprints = (): readonly Flat[] => {
 const CATERPILLARS = 11;
 const HUMPS = 4;
 const HUMP = 0.078;
-const SPEED = 0.17;
+const CYCLE = { run: 34, rest: 6, ramp: 2 } as const;
+const MOVING = CYCLE.run - CYCLE.ramp;
+// Every run goes six places on, so that a car always stops where the riders get in.
+const SPEED = (6 * LENGTH) / CATERPILLARS / MOVING;
+const PLATFORM = yard(1.3, 1.01);
+const LOADING =
+    (ALICE_ROUTE.reduce(
+        (best, { x, z }, i) =>
+            Math.hypot(x - PLATFORM[0], z - PLATFORM[2]) <
+            Math.hypot(pointAt(best).x - PLATFORM[0], pointAt(best).z - PLATFORM[2])
+                ? i
+                : best,
+        0,
+    ) /
+        STEPS) *
+    LENGTH;
 
 // One hump of the body, with an eye-shaped spot and a pair of riders behind it.
 function hump(put: Put): void {
@@ -458,9 +474,11 @@ function poseAlong(out: Parameters<typeof spin>[0], along: number): void {
 }
 
 const alongOf = (caterpillar: number, turned: number) =>
-    (caterpillar / CATERPILLARS) * LENGTH + turned * SPEED;
+    LOADING + (caterpillar / CATERPILLARS) * LENGTH + turned * SPEED;
 const poseHump: Whirl['parts'][number]['pose'] = (out, i, { turned }) =>
     poseAlong(out, alongOf(Math.floor(i / HUMPS), turned) - ((i % HUMPS) + 1) * HUMP);
+
+export const ALICE_STOPS = { long: LENGTH, cars: CATERPILLARS, eachRun: MOVING * SPEED };
 
 export const ALICE_WHIRL: Whirl = {
     ride: 'Alice in Wonderland',
@@ -468,7 +486,7 @@ export const ALICE_WHIRL: Whirl = {
     reach: 2,
     top: 0.85,
     // They all wait together while the next riders get in.
-    cycle: { run: 34, rest: 6, ramp: 2 },
+    cycle: CYCLE,
     into: 10,
     parts: [
         {
