@@ -1,0 +1,262 @@
+import {
+    BoxGeometry,
+    BufferAttribute,
+    BufferGeometry,
+    Color,
+    ConeGeometry,
+    CylinderGeometry,
+    Group,
+    IcosahedronGeometry,
+    OctahedronGeometry,
+    TorusGeometry,
+    Vector3,
+    type Object3D,
+} from 'three';
+
+import type { ResortMap } from '../../map/types';
+import { createGlow } from '../glow';
+import type { Uniforms } from '../materials';
+import { around, createPieces, type Put } from '../pieces';
+import { createRandom } from '../random';
+import { addTimber, type Point } from '../timber';
+import type { Corners } from './surfaces';
+
+export interface Site {
+    readonly map: ResortMap;
+    readonly uniforms: Uniforms;
+    // The buildings as they stand all year, which decorations are fitted to.
+    readonly sources: readonly Object3D[];
+}
+
+export const [FIR, RED, GOLD, SILVER] = ['#2f4a2a', '#b5161f', '#c99a2e', '#c9ced3'];
+export const WARM = '#ffc877';
+export const MIXED = ['#ff3b30', '#ffb02e', '#35d05a', '#2f7dff'] as const;
+
+export interface Tree {
+    readonly tall: number;
+    readonly wide: number;
+    readonly colour?: string;
+    readonly balls?: readonly string[];
+    readonly bulbs?: readonly string[];
+    readonly star?: string;
+    // A garland of this colour, wound round it from top to bottom.
+    readonly spiral?: string;
+}
+
+// Halves the longest side of a triangle until none is longer than asked.
+function split(roof: Corners, longest: number): Corners[] {
+    const [a, b, c] = roof;
+    const sides = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)] as const;
+    const most = Math.max(...sides);
+    if (most <= longest) return [roof];
+    const [from, to, far]: Corners =
+        most === sides[0] ? [a, b, c] : most === sides[1] ? [b, c, a] : [c, a, b];
+    const middle = from.clone().lerp(to, 0.5);
+    return [...split([from, middle, far], longest), ...split([middle, to, far], longest)];
+}
+const patchy = (x: number, y: number, z: number): boolean =>
+    Math.sin(x * 9 + y * 5) + Math.sin(y * 11 - z * 8 + 1) + Math.sin(z * 9 + x * 6 + 2) > 1.35;
+
+export type Decor = ReturnType<typeof createDecor>;
+
+interface Frame {
+    readonly x: number;
+    readonly z: number;
+    readonly turn: number;
+}
+const WORLD: Frame = { x: 0, z: 0, turn: 0 };
+
+// Gathers decorations into one mesh and one cloud of lights, measured from any frame.
+export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
+    const pieces = createPieces();
+    const put: Put = pieces.group(frame.x, frame.z, 1, { turn: frame.turn });
+    const [sin, cos] = [Math.sin(frame.turn), Math.cos(frame.turn)];
+    const random = createRandom(seed);
+    const [places, tints]: [number[], number[]] = [[], []];
+    let pieceCount = 0;
+    const add: Put = (...piece) => {
+        pieceCount++;
+        put(...piece);
+    };
+
+    const bulb = ([x, y, z]: Point, colour: string, bright = 1): void => {
+        const { r, g, b } = new Color(colour);
+        places.push(frame.x + x * cos + z * sin, y, frame.z - x * sin + z * cos);
+        tints.push(r * bright, g * bright, b * bright);
+    };
+    const pickOf = (colours: readonly string[], i: number) => colours[i % colours.length] ?? WARM;
+
+    function star([x, y, z]: Point, size: number, colour = '#f6f3e4'): void {
+        for (const turn of [0, Math.PI / 4]) {
+            add(new OctahedronGeometry(size).scale(1, 1, 0.3), colour, [x, y, z], (piece) => {
+                piece.rotation.z = turn;
+            });
+        }
+        bulb([x, y, z], '#ffffff', 2.4);
+    }
+
+    function tree([x, base, z]: Point, shape: Tree): void {
+        const { tall, wide, colour = FIR, balls = [RED, GOLD, SILVER], bulbs = MIXED } = shape;
+        const tiers = Math.max(3, Math.round(tall * 2.6));
+        for (let i = 0; i < tiers; i++) {
+            const share = i / tiers;
+            const high = (tall / tiers) * 1.7;
+            const cone = new ConeGeometry(wide * (1 - share * 0.93), high, 11);
+            add(cone, colour, [x, base + share * tall + high / 2, z], (tier) => {
+                tier.rotation.y = i;
+            });
+        }
+        const count = Math.round(tall * wide * 260);
+        for (let i = 0; i < count; i++) {
+            // More of them low down, where the tree is wider
+            const up = 1 - Math.sqrt(random());
+            const angle = i * 2.39996;
+            const out = wide * (1 - up * 0.95) * 0.98 + 0.008;
+            const at = [
+                x + Math.sin(angle) * out,
+                base + 0.04 + up * tall,
+                z + Math.cos(angle) * out,
+            ] as const;
+            if (i % 3 === 0) add(new OctahedronGeometry(0.02), pickOf(balls, i / 3), at);
+            else bulb(at, pickOf(bulbs, i), 0.9);
+        }
+        if (shape.spiral) wind([x, base, z], tall, wide, shape.spiral);
+        star([x, base + tall * 1.07, z], 0.05 + tall * 0.03, shape.star);
+    }
+
+    function wind([x, base, z]: Point, tall: number, wide: number, colour: string): void {
+        const steps = Math.round(tall * 40);
+        const at = (i: number): Point => {
+            const up = i / steps;
+            const out = wide * (1 - up * 0.95) + 0.02;
+            const angle = up * Math.PI * 9;
+            return [x + Math.sin(angle) * out, base + 0.05 + up * tall, z + Math.cos(angle) * out];
+        };
+        for (let i = 0; i < steps; i++) addTimber(add, colour, at(i), at(i + 1), 0.035);
+    }
+
+    // A rope of greenery that hangs between two places, with lights along it.
+    function swag(from: Point, to: Point, sag: number, options: Swag = {}): void {
+        const { colour = FIR, bulbs = [WARM], thick = 0.035, bows = RED } = options;
+        const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+        const steps = Math.max(4, Math.round(long / 0.16));
+        const at = (share: number): Point => [
+            from[0] + (to[0] - from[0]) * share,
+            from[1] + (to[1] - from[1]) * share - sag * 4 * share * (1 - share),
+            from[2] + (to[2] - from[2]) * share,
+        ];
+        for (let i = 0; i < steps; i++)
+            addTimber(add, colour, at(i / steps), at((i + 1) / steps), thick);
+        const lights = Math.round(long / 0.07);
+        for (let i = 0; i <= lights; i++) {
+            const [x, y, z] = at(i / lights);
+            bulb([x, y - thick * 0.6, z], pickOf(bulbs, i), 0.8);
+        }
+        if (bows) for (const share of [0, 0.5, 1]) bow(at(share), 0.05, bows);
+    }
+
+    function bow([x, y, z]: Point, size: number, colour = RED): void {
+        for (const side of [-1, 1]) {
+            add(new OctahedronGeometry(size), colour, [x + side * size * 0.7, y, z], (loop) => {
+                loop.scale.set(1, 0.62, 0.62);
+            });
+        }
+    }
+
+    function wreath([x, y, z]: Point, size: number, turn: number, colour = FIR): void {
+        const facing = (piece: Object3D) => {
+            piece.rotation.y = turn;
+        };
+        add(new TorusGeometry(size, size * 0.28, 5, 12), colour, [x, y, z], facing);
+        around(7, (angle, i) => {
+            const across = Math.sin(angle) * size;
+            const at = [
+                x + across * Math.cos(turn) + Math.sin(turn) * size * 0.25,
+                y + Math.cos(angle) * size,
+                z - across * Math.sin(turn) + Math.cos(turn) * size * 0.25,
+            ] as const;
+            bulb(at, pickOf(MIXED, i), 0.7);
+        });
+        bow([x, y - size, z], size * 0.42);
+    }
+
+    function gift([x, base, z]: Point, size: number, colour: string, ribbon: string): void {
+        const turn = random() * 3;
+        const facing = (piece: Object3D) => {
+            piece.rotation.y = turn;
+        };
+        add(new BoxGeometry(size, size * 0.8, size), colour, [x, base + size * 0.4, z], facing);
+        add(
+            new BoxGeometry(size * 1.03, size * 0.84, size * 0.18),
+            ribbon,
+            [x, base + size * 0.41, z],
+            facing,
+        );
+        bow([x, base + size * 0.88, z], size * 0.24, ribbon);
+    }
+
+    // A skin of snow just above some roofs, left off in patches so that the tiles show through.
+    function snow(roofs: readonly Corners[], lift = 0.014): void {
+        const positions: number[] = [];
+        const up = new Vector3();
+        for (const roof of roofs) {
+            const [a, b, c] = roof;
+            up.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
+            up.multiplyScalar(up.y < 0 ? -lift : lift);
+            for (const part of split(roof, 0.1)) {
+                const { x, y, z } = part[0].clone().add(part[1]).add(part[2]).divideScalar(3);
+                if (patchy(x, y, z)) continue;
+                for (const corner of part)
+                    positions.push(corner.x + up.x, corner.y + up.y, corner.z + up.z);
+            }
+        }
+        if (!positions.length) return;
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+        geometry.computeVertexNormals();
+        add(geometry, '#eef4fb', [0, 0, 0]);
+    }
+
+    function pumpkin([x, base, z]: Point, size: number, turn = 0, glows = true): void {
+        const facing = (piece: Object3D) => {
+            piece.rotation.y = turn;
+        };
+        const body = new IcosahedronGeometry(size, 1).scale(1.12, 0.86, 1.12);
+        add(body, '#e8781c', [x, base + size * 0.82, z], facing);
+        add(new CylinderGeometry(size * 0.09, size * 0.16, size * 0.45, 5), '#3f6b4a', [
+            x,
+            base + size * 1.8,
+            z,
+        ]);
+        const face = (across: number, up: number, wide: number, high: number) => {
+            const out = size * 1.02;
+            const at = [
+                x + across * size * Math.cos(turn) + Math.sin(turn) * out,
+                base + size * up,
+                z - across * size * Math.sin(turn) + Math.cos(turn) * out,
+            ] as const;
+            add(new BoxGeometry(wide * size, high * size, size * 0.2), '#ffc21a', at, facing);
+            if (glows) bulb(at, '#ffae1a', 1.3);
+        };
+        face(-0.36, 1.05, 0.28, 0.26);
+        face(0.36, 1.05, 0.28, 0.26);
+        face(0, 0.56, 0.95, 0.16);
+    }
+
+    function build(): Group {
+        const group = new Group();
+        if (pieceCount) group.add(pieces.build(uniforms));
+        if (places.length)
+            group.add(createGlow(places, tints, { size: 0.24, strength: 1.05 }, uniforms));
+        return group;
+    }
+
+    return { put: add, bulb, star, tree, swag, bow, wreath, gift, snow, pumpkin, random, build };
+}
+
+interface Swag {
+    readonly colour?: string;
+    readonly bulbs?: readonly string[];
+    readonly thick?: number;
+    readonly bows?: string | false;
+}

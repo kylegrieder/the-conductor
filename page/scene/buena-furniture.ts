@@ -16,7 +16,7 @@ type Spot = readonly [x: number, z: number];
 
 const GREEN = '#2f4a40';
 // Street lamps with a square lantern, along both pavements and round the circle.
-const LAMPS: readonly Spot[] = [
+export const LAMPS: readonly Spot[] = [
     [-1.1, 5.25],
     [1.32, 5.2],
     [1.38, 6.6],
