@@ -50,6 +50,8 @@ import { createRideBoats } from './ride-boats';
 import { createRoute } from './route';
 import { createStreets } from './streets';
 import { createStillness } from './stillness';
+import { vehiclesRunAt } from './street-route';
+import { createStreetVehicles } from './street-vehicles';
 import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
@@ -103,6 +105,8 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     await breathe();
     const cars = createCars(map, uniforms, createRandom(23));
     const buses = createBuses(map, uniforms);
+    const streetVehicles = createStreetVehicles(uniforms);
+    uniforms.vehicles.value = [...streetVehicles.places];
     const planting = createPlanting(map, uniforms, random);
     await breathe();
     const surroundings = createSurroundings(map, uniforms);
@@ -117,6 +121,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
         createEmbankment(uniforms),
         cars.object,
         buses.object,
+        streetVehicles.object,
         buildings,
         planting.object,
         landmarks.object,
@@ -141,6 +146,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
         fireworks,
         cars,
         buses,
+        streetVehicles,
         lighting,
         route,
         feet,
@@ -338,6 +344,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             park.buses.move(uniforms.time.value);
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
+        // Where nothing may move, the vehicles stand in the street instead of driving up
+        park.streetVehicles.move(uniforms.time.value, calm ? 1 : step, vehiclesRunAt(now));
         if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
         viewer.move(step);
         columns.move(step, frame.grow);

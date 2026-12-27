@@ -4,6 +4,7 @@ import { WALL } from './architecture';
 import type { Uniforms } from './materials';
 import { createPieces, type Pieces, type Put } from './pieces';
 import { addRow, SHOP_DEPTH, slopes, wedge, type Front, type Row } from './storefronts';
+import { addStreetRails } from './street-rails';
 
 const CREAM = '#efe2c4';
 const WHITE = '#faf7ef';
@@ -837,6 +838,7 @@ export function createMainStreet(uniforms: Uniforms): Mesh {
     addGazebo(pieces.group(-0.75, -21.06));
     addJollyHoliday(pieces.group(-3.35, -27.4, 1, { turn: Math.PI / 2 }));
     addFlagpole(pieces.group(0.35, -13.6));
+    addStreetRails(pieces.group(0, 0));
     GATES.forEach((gate) => addGate(pieces, gate));
     TERRACES.forEach((terrace) => addParasols(pieces.group(terrace.x, terrace.z), terrace));
     return pieces.build(uniforms);

@@ -25,6 +25,7 @@ import { missesWalls } from './plain-walls';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
 import { RAISED_AT, keepsToEnds, raisedAt } from './raised-ways';
 import { between, pick, type Random } from './random';
+import { STEP_ASIDE } from './step-aside';
 import { onHotelGrounds } from './resort-grounds';
 import { trunkFootprints } from './street-trees';
 import { createTrips, legLength, STOPS, tripLength, type Leg, type Trip } from './trips';
@@ -229,6 +230,7 @@ uniform float time, pointSize;
 uniform highp sampler2D trips;
 ${PERSON_LIGHT}
 ${RAISED_AT}
+${STEP_ASIDE}
 void main() {
     float along = fract(gait.x + time * gait.y);
     int trip = int(gait.w + .5);
@@ -240,6 +242,7 @@ void main() {
     vec4 to = texelFetch(trips, ivec2(min(stop + 1, ${STOPS - 1}), trip), 0);
     float share = clamp((along - from.z) / max(to.z - from.z, .00001), 0., 1.);
     vec2 at = mix(from.xy, to.xy, share);
+    at = stepAside(at);
     float under = step(${UNDER - 0.5}, from.w);
     float crowding = mix(from.w - under * ${UNDER}., to.w - step(${UNDER - 0.5}, to.w) * ${UNDER}., share);
     vec3 world = vec3(at.x, (1. - under) * raisedAt(at) + .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
@@ -333,10 +336,10 @@ export function createCrowd(
     const table = new Float32Array(stops.length * STOPS * 4);
     const texture = new DataTexture(table, STOPS, stops.length, RGBAFormat, FloatType);
     const geometry = crowdGeometry(outing, random);
-    const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const { time, pointSize, ambient, sunColour, lampMap, night, lamps, vehicles } = uniforms;
     const material = new ShaderMaterial({
         uniforms: {
-            ...{ time, pointSize, ambient, sunColour, lampMap, night, lamps },
+            ...{ time, pointSize, ambient, sunColour, lampMap, night, lamps, vehicles },
             trips: { value: texture },
         },
         vertexShader: VERTEX,
