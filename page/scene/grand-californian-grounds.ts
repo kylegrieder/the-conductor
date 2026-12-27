@@ -109,7 +109,12 @@ function addLantern(put: Put, x: number, z: number, high: number): void {
 
 // The covered drive in front of the lobby: a broad timber gable on stone piers.
 const PORCH = { x: [-38.4, -36.4], z: [13.15, 14.95] } as const;
-const PIERS = [-38.2, -36.7].flatMap((x) => [13.3, 14.8].map((z): Spot => [x, z]));
+// The smaller one by the conference centre.
+const SIDE_PORCH = { x: [-42.3, -40.72], z: [10.08, 11.3] } as const;
+const PIERS = [
+    ...[-38.2, -36.7].flatMap((x) => [13.3, 14.8].map((z): Spot => [x, z])),
+    ...[-42.12, -40.9].flatMap((x) => [10.24, 11.14].map((z): Spot => [x, z])),
+];
 
 function addPorch(pieces: Pieces): void {
     const put = pieces.group(0, 0);
@@ -119,6 +124,8 @@ function addPorch(pieces: Pieces): void {
     }
     addBox(put, TIMBER, PORCH.x, [0.82, 0.89], PORCH.z);
     put(wedge(1.76, 0.34, 1.96).rotateY(Math.PI / 2), ROOF, [-37.4, 0.89, 14.05]);
+    addBox(put, TIMBER, SIDE_PORCH.x, [0.82, 0.88], SIDE_PORCH.z);
+    put(wedge(1.54, 0.26, 1.18), ROOF, [-41.51, 0.88, 10.69]);
     // Open rafters reach out on both sides, along the drive
     for (const [from, to] of [
         [11.6, 13.15],

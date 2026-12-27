@@ -5,7 +5,7 @@ import { ShapeUtils } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { packMap, unpackMap } from '../page/map/packed-map';
-import { contains, ring, ringArea, ringCentre } from '../page/scene/outline';
+import { contains, ring, ringArea } from '../page/scene/outline';
 import { RIDES } from '../shared/rides';
 import { RESORT } from './map-fixture';
 
@@ -57,13 +57,9 @@ describe('the resort map', () => {
         expect(spilt.filter((area) => area > 0.0001)).toEqual([]);
     });
 
-    it('includes the hotel beside California Adventure', () => {
-        const hotel = buildings
-            .map(({ outline }) => ring(outline))
-            .filter((outline) => contains(outline, -20, 10) || ringArea(outline) > 60)
-            .filter((outline) => ringCentre(outline).x < -15 && ringCentre(outline).y > 3);
-        expect(hotel.length).toBeGreaterThan(0);
-        expect(buildings.filter(({ style }) => style === 'timber')).toHaveLength(1);
+    it('leaves the hotel beside California Adventure to be drawn by hand', () => {
+        const hotel = buildings.filter(({ outline }) => contains(ring(outline), -20, 6));
+        expect(hotel).toEqual([]);
     });
 
     it('stays small', () => {
