@@ -201,7 +201,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
     const viewer = createViewer(canvas, calm, stillness.wake, held);
-    const mickey = createMickey(options.spot, stillness.wake);
+    const mickey = createMickey(options.spot);
     const film = createFilm(calm, options.cardShownFor());
     const choose = (ride: string) => {
         const { intro, bare } = store.get();
@@ -260,7 +260,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
 
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
         const { average } = current;
-        const direction = { ...attention.move(step, shown, raise), average, calm };
+        const direction = { act: attention.move(step, shown, raise), average, calm };
         mickey.move(step * (overrides.mickeyPace?.() ?? 1), direction, wave < REACHES_MICKEY);
     }
 
