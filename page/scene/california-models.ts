@@ -53,28 +53,40 @@ export function geodesic(put: Put): void {
     put(new BoxGeometry(0.24, 0.32, 0.14), '#e9a23f', [0, 0.16, 0.5]);
 }
 
+// The brick fire station that doubles as the town hall, with a round window under an arched gable.
 export function courthouse(put: Put): void {
-    const [brick, stone] = ['#9e4a38', '#e8dcc0'];
-    put(new BoxGeometry(1.3, 0.85, 0.95), brick, [0, 0.42, 0]);
-    put(new BoxGeometry(1.4, 0.08, 1.05), stone, [0, 0.88, 0]);
-    for (let i = 0; i < 4; i++) {
-        const pillar = new CylinderGeometry(0.045, 0.045, 0.62, 8);
-        put(pillar, stone, [-0.3 + i * 0.2, 0.36, 0.6]);
+    const [brick, stone, door] = ['#8f4a3c', '#e6dcc4', '#d9d6c6'];
+    const disc = (radius: number, thick: number) =>
+        new CylinderGeometry(radius, radius, thick, 20).rotateX(Math.PI / 2);
+    put(new BoxGeometry(1.46, 0.86, 1), brick, [0, 0.43, -0.05]);
+    put(new BoxGeometry(0.62, 0.98, 0.24), brick, [0, 0.49, 0.38]);
+    put(disc(0.31, 0.2).scale(1, 0.62, 1), brick, [0, 0.98, 0.39]);
+    put(disc(0.345, 0.16).scale(1, 0.64, 1), stone, [0, 0.98, 0.385]);
+    for (const side of [-1, 1]) {
+        put(new BoxGeometry(0.46, 0.07, 1.08), stone, [side * 0.53, 0.88, -0.04]);
+        put(new BoxGeometry(0.42, 0.05, 0.02), stone, [side * 0.52, 0.42, 0.455]);
+        put(new BoxGeometry(0.3, 0.3, 0.02), stone, [side * 0.52, 0.17, 0.455]);
+        put(new BoxGeometry(0.25, 0.27, 0.02), door, [side * 0.52, 0.15, 0.462]);
+        put(new BoxGeometry(0.2, 0.035, 0.02), '#33383c', [side * 0.52, 0.2, 0.466]);
+        for (const x of [-0.065, 0.065])
+            put(new BoxGeometry(0.09, 0.2, 0.02), '#b9cdd6', [side * 0.52 + x, 0.59, 0.455]);
+        put(new SphereGeometry(0.03, 7, 5), '#fbf6e6', [side * 0.36, 0.4, 0.5]);
     }
-    put(new BoxGeometry(0.8, 0.1, 0.28), stone, [0, 0.7, 0.56]);
-    put(
-        new ConeGeometry(0.46, 0.2, 3).scale(1, 1, 0.3).rotateX(-Math.PI / 2),
-        stone,
-        [0, 0.84, 0.56],
-    );
-    put(new BoxGeometry(0.42, 0.5, 0.42), stone, [0, 1.14, 0]);
-    put(
-        new CylinderGeometry(0.13, 0.13, 0.03, 16).rotateX(Math.PI / 2),
-        '#ffffff',
-        [0, 1.18, 0.22],
-    );
-    put(new SphereGeometry(0.24, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), '#6f9a86', [0, 1.38, 0]);
-    put(new CylinderGeometry(0.01, 0.02, 0.35, 5), stone, [0, 1.75, 0]);
+    put(new BoxGeometry(0.52, 0.34, 0.02), stone, [0, 0.19, 0.503]);
+    put(new BoxGeometry(0.44, 0.29, 0.02), door, [0, 0.16, 0.51]);
+    put(new BoxGeometry(0.38, 0.04, 0.02), '#33383c', [0, 0.22, 0.514]);
+    put(new BoxGeometry(0.56, 0.08, 0.05), stone, [0, 0.42, 0.51]);
+    put(disc(0.185, 0.02), stone, [0, 0.82, 0.502]);
+    put(disc(0.155, 0.02), '#b9cdd6', [0, 0.82, 0.508]);
+    for (const wide of [true, false])
+        put(
+            new BoxGeometry(wide ? 0.31 : 0.014, wide ? 0.014 : 0.31, 0.02),
+            stone,
+            [0, 0.82, 0.512],
+        );
+    // The town's founder, a radiator cap on a stone block
+    put(new BoxGeometry(0.12, 0.13, 0.1), '#8d8478', [0, 0.065, 0.67]);
+    put(new BoxGeometry(0.08, 0.13, 0.05), '#4a4038', [0, 0.19, 0.67]);
 }
 
 // The domed seaside pavilion at the end of Ariel's Undersea Adventure.

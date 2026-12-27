@@ -18,7 +18,7 @@ const THATCH = '#857a62';
 const SIDES = [-1, 1] as const;
 
 // The boathouse faces the path to the north, with its dock behind it on the river.
-const HOUSE = { x: -9.7, z: -25.62, turn: -2.79 } as const;
+export const HOUSE = { x: -9.7, z: -25.62, turn: -2.79 } as const;
 
 export const BOATHOUSE_FOOTPRINT: Flat = placed(HOUSE, [
     [-1.5, -0.45],

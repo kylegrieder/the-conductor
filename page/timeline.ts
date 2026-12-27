@@ -4,6 +4,8 @@ import { calendarDay, clockAt, laterToday } from '../shared/ride-rows';
 import { trafficNote } from '../shared/traffic';
 import type { AppState } from './store';
 
+export const WORLD_OF_COLOR = 'World of Color';
+
 export const STEPS_BACK = 288;
 const DAY_MS = STEPS_BACK * STEP_MS;
 const DAY_PLAYS_IN = 32;
@@ -82,7 +84,10 @@ export function marksFor(
     { from, now, to }: Range,
 ): readonly { readonly at: number; readonly text: string }[] {
     return shows
-        .filter(({ at, kind }) => at > from && at < to && (kind === 'fireworks' || at > now))
+        .filter(
+            ({ at, kind, name }) =>
+                at > from && at < to && (kind !== 'show' || at > now || name === WORLD_OF_COLOR),
+        )
         .map(({ at, kind, name }) => ({ at, text: kind === 'fireworks' ? 'Fireworks' : name }));
 }
 

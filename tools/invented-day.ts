@@ -7,6 +7,7 @@ import {
     type ForecastPoint,
     type ParkSnapshot,
     type WeatherHour,
+    type Show,
 } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 
@@ -57,6 +58,20 @@ function weather(now: number): WeatherHour[] {
 // Slow at the evening rush, like the real road.
 const mph = (hour: number) => (hour >= 15 && hour < 19 ? 24 : 58);
 
+const SHOWS = [
+    { name: 'A Christmas Fantasy Parade', park: 'dl', kind: 'parade', times: [15.25, 17.5] },
+    { name: '¡Viva Navidad!', park: 'dca', kind: 'parade', times: [14.5, 15.5, 17.25, 18.5] },
+    { name: 'World of Color', park: 'dca', kind: 'show', times: [21, 22.5] },
+] as const;
+function timedShows(now: number): Show[] {
+    const midnight = Math.floor(now / HOUR) * HOUR - parkHour(now) * HOUR;
+    return [-24, 0, 24].flatMap((day) =>
+        SHOWS.flatMap(({ name, park, kind, times }) =>
+            times.map((at) => ({ name, park, at: midnight + (day + at) * HOUR, kind })),
+        ),
+    );
+}
+
 export function inventedDay(now: number): ParkSnapshot {
     const end = Math.floor(now / STEP_MS) * STEP_MS;
     const hours = Array.from({ length: SAMPLES }, (_, i) =>
@@ -70,7 +85,8 @@ export function inventedDay(now: number): ParkSnapshot {
         rides: RIDES.map(({ id }, ride) => ({ id, series: hours.map((h) => sample(ride, h)) })),
         shows: Array.from({ length: 49 }, (_, i) => (Math.floor(now / HOUR) - 24 + i) * HOUR)
             .filter((at) => parkHour(at) === FIREWORKS_HOUR)
-            .map((at) => ({ name: 'Invented fireworks', park: 'dl', at, kind: 'fireworks' })),
+            .map((at): Show => ({ name: 'Invented fireworks', park: 'dl', at, kind: 'fireworks' }))
+            .concat(timedShows(now)),
         weather: weather(now),
         traffic: hours.map(mph),
         forecast: RIDES.map(({ id }, ride) => ({ id, points: forecast(ride, now) })),

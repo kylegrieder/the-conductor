@@ -4,6 +4,7 @@ import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
 import { contains, extent, points } from './outline';
+import { PARADE_WAY } from './parade-route';
 import { between, type Random } from './random';
 import { STREET_TREES, takenByStreetTree } from './street-trees';
 import { createZones, type Zone } from './zones';
@@ -53,6 +54,8 @@ const TRIMMED: readonly Trim[] = [
     { west: -8.8, east: -3, north: -65.6, south: -60.2, share: 0.5, woods: 0.5, round: true },
     { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
     { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
+    // The west side of the hub, which the streetcar circles
+    { west: -1.6, east: 0, north: -33, south: -31.4, share: 0.55 },
     // The banks of the castle's moat
     { west: -3, east: 4.2, north: -42.5, south: -36, share: 0.55 },
     // Fantasyland's courtyard
@@ -145,6 +148,18 @@ const THICK = [
     { west: -30.5, east: -25, north: -48.4, south: -41, times: 1.5 },
     { west: -23, east: -18, north: -38, south: -33.6, times: 1.4 },
 ] as const;
+// Half the width that a parade needs, and how much of a tree's size its crown reaches out.
+const [FLOAT_ROOM, CROWN] = [0.24, 0.6];
+// Trees beside the parades' ways are kept small enough for the floats to pass, or left out.
+function besideParade(plant: Plant): Plant | undefined {
+    const away = PARADE_WAY.reduce(
+        (nearest, [x, z]) => Math.min(nearest, Math.hypot(plant.x - x, plant.z - z)),
+        Infinity,
+    );
+    const size = Math.min(plant.size, (away - FLOAT_ROOM) / CROWN);
+    if (size < 0.2 && size < plant.size) return undefined;
+    return size === plant.size ? plant : { ...plant, size };
+}
 // Where a single tree would stand right in front of something people come to see.
 const VIEWS = [
     // The tree or the pumpkin at the foot of Main Street, as seen from the station
@@ -268,6 +283,9 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
         !inside(x, z);
     const fitted = crownRoom(map);
-    const growing = [...mapped, ...scattered].filter(clear).flatMap((plant) => fitted(plant) ?? []);
+    const growing = [...mapped, ...scattered].filter(clear).flatMap((plant) => {
+        const fits = fitted(plant);
+        return (fits && besideParade(fits)) ?? [];
+    });
     return shuffled([...growing, ...STREET_TREES], random);
 }

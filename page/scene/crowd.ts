@@ -25,6 +25,8 @@ import { missesWalls } from './plain-walls';
 import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
 import { RAISED_AT, keepsToEnds, raisedAt } from './raised-ways';
 import { between, pick, type Random } from './random';
+import { MAKE_WAY } from './make-way';
+import { STEP_ASIDE } from './step-aside';
 import { onHotelGrounds } from './resort-grounds';
 import { trunkFootprints } from './street-trees';
 import { createTrips, legLength, STOPS, tripLength, type Leg, type Trip } from './trips';
@@ -221,7 +223,7 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
 // Added to a stop's crowding when the walk that starts there keeps to the ground below a deck.
 const UNDER = 2;
 
-const VERTEX = `
+export const CROWD_VERTEX = `
 attribute vec4 gait;
 attribute vec3 color;
 varying vec3 vColour;
@@ -229,6 +231,8 @@ uniform float time, pointSize;
 uniform highp sampler2D trips;
 ${PERSON_LIGHT}
 ${RAISED_AT}
+${STEP_ASIDE}
+${MAKE_WAY}
 void main() {
     float along = fract(gait.x + time * gait.y);
     int trip = int(gait.w + .5);
@@ -240,13 +244,15 @@ void main() {
     vec4 to = texelFetch(trips, ivec2(min(stop + 1, ${STOPS - 1}), trip), 0);
     float share = clamp((along - from.z) / max(to.z - from.z, .00001), 0., 1.);
     vec2 at = mix(from.xy, to.xy, share);
+    vec3 aside = stepAside(at), way = makeWay(aside.xy);
+    at = way.xy;
     float under = step(${UNDER - 0.5}, from.w);
     float crowding = mix(from.w - under * ${UNDER}., to.w - step(${UNDER - 0.5}, to.w) * ${UNDER}., share);
     vec3 world = vec3(at.x, (1. - under) * raisedAt(at) + .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
     vec4 view = modelViewMatrix * vec4(world, 1.);
     // Guests shrink away where it empties and at the end of a trip, so nobody blinks out.
     float size = smoothstep(0., .01, along) * (1. - smoothstep(.99, 1., along))
-        * smoothstep(gait.z, gait.z + .03, crowding);
+        * smoothstep(gait.z, gait.z + .03, crowding) * aside.z * way.z;
     vColour = personLight(color, world);
     gl_Position = size > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
     gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, 9.) * size;
@@ -334,12 +340,14 @@ export function createCrowd(
     const texture = new DataTexture(table, STOPS, stops.length, RGBAFormat, FloatType);
     const geometry = crowdGeometry(outing, random);
     const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const { vehicles, stretches, ropes } = uniforms;
     const material = new ShaderMaterial({
         uniforms: {
             ...{ time, pointSize, ambient, sunColour, lampMap, night, lamps },
+            ...{ vehicles, stretches, ropes },
             trips: { value: texture },
         },
-        vertexShader: VERTEX,
+        vertexShader: CROWD_VERTEX,
         fragmentShader: PERSON_DOT,
     });
     material.addEventListener('dispose', () => texture.dispose());

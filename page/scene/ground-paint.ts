@@ -18,6 +18,7 @@ import { contains, extent, points, ring } from './outline';
 import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
+import { paintMainStreet } from './street-paving';
 import type { Zone, Zones } from './zones';
 
 type Brush = CanvasRenderingContext2D;
@@ -183,6 +184,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         paintRoute66(brush);
         paintDowntown(brush);
         paintEsplanade(brush);
+        paintMainStreet(brush);
         paintBuenaStreet(brush);
         paintHollywood(brush);
         map.green.forEach(({ kind, outline }, i) => {

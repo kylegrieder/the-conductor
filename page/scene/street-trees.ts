@@ -36,6 +36,12 @@ const PAIRS: readonly StreetTree[] = [9.02, 10.28, 11.7].flatMap((z) =>
     [-0.29, 0.92].map((x) => ({ kind: 'round', x, z, size: 0.36, up: 0.62 }) as const),
 );
 
+// Small trees at both kerbs of Main Street, held up on trunks so that its vehicles pass below them.
+const MAIN_STREET: readonly StreetTree[] = [
+    ...[-16.6, -18.2, -20.1, -22.2, -24.1, -25.7].map((z) => [-0.1, z] as const),
+    ...[-17, -18.9, -21.4, -22.7, -24.3, -25.5].map((z) => [0.87, z] as const),
+].map(([x, z]) => ({ kind: 'round', x, z, size: 0.25, up: 0.78 }));
+
 const PALMS: readonly StreetTree[] = [
     [-2.72, 14.05],
     [-2.15, 13.98],
@@ -62,7 +68,13 @@ const BOULEVARD: readonly StreetTree[] = [
 ].map(([x = 0, z = 0]) => ({ kind: 'palm', x, z, size: 0.85 }));
 
 // Trees that photographs show but the map leaves out.
-export const STREET_TREES: readonly StreetTree[] = [...ISLAND, ...PAIRS, ...PALMS, ...BOULEVARD];
+export const STREET_TREES: readonly StreetTree[] = [
+    ...ISLAND,
+    ...PAIRS,
+    ...PALMS,
+    ...BOULEVARD,
+    ...MAIN_STREET,
+];
 
 // Whether one of them already grows where the map has a tree.
 export const takenByStreetTree = (x: number, z: number): boolean =>

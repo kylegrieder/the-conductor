@@ -68,15 +68,24 @@ const patchy = (x: number, y: number, z: number): boolean =>
 
 export type Decor = ReturnType<typeof createDecor>;
 
-interface Frame {
+export interface Frame {
     readonly x: number;
     readonly z: number;
     readonly turn: number;
 }
 const WORLD: Frame = { x: 0, z: 0, turn: 0 };
 
+// Where a point measured from a building stands in the park.
+export const placeIn =
+    ({ x, z, turn }: Frame) =>
+    ([ax, y, az]: Point): Point => [
+        x + ax * Math.cos(turn) + az * Math.sin(turn),
+        y,
+        z - ax * Math.sin(turn) + az * Math.cos(turn),
+    ];
+
 // Gathers decorations into one mesh and one cloud of lights, measured from any frame.
-export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
+export function createDecor({ uniforms }: Pick<Site, 'uniforms'>, seed: number, frame = WORLD) {
     const pieces = createPieces();
     const put: Put = pieces.group(frame.x, frame.z, 1, { turn: frame.turn });
     const [sin, cos] = [Math.sin(frame.turn), Math.cos(frame.turn)];
@@ -148,7 +157,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
     function swag(from: Point, to: Point, sag: number, options: Swag = {}): void {
         const { colour = FIR, bulbs = [WARM], thick = 0.035, bows = RED } = options;
         const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-        const steps = Math.max(4, Math.round(long / 0.16));
+        const steps = Math.max(3, Math.round(long / 0.18));
         const at = (share: number): Point => [
             from[0] + (to[0] - from[0]) * share,
             from[1] + (to[1] - from[1]) * share - sag * 4 * share * (1 - share),
@@ -164,9 +173,12 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
         if (bows) for (const share of [0, 0.5, 1]) bow(at(share), 0.05, bows);
     }
 
-    function bow([x, y, z]: Point, size: number, colour = RED): void {
+    function bow([x, y, z]: Point, size: number, colour = RED, turn = 0): void {
         for (const side of [-1, 1]) {
-            add(new OctahedronGeometry(size), colour, [x + side * size * 0.7, y, z], (loop) => {
+            const out = side * size * 0.7;
+            const at = [x + out * Math.cos(turn), y, z - out * Math.sin(turn)] as const;
+            add(new OctahedronGeometry(size), colour, at, (loop) => {
+                loop.rotation.y = turn;
                 loop.scale.set(1, 0.62, 0.62);
             });
         }
@@ -186,7 +198,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
             ] as const;
             bulb(at, pickOf(MIXED, i), 0.7);
         });
-        bow([x, y - size, z], size * 0.42);
+        bow([x, y - size, z], size * 0.42, RED, turn);
     }
 
     function gift([x, base, z]: Point, size: number, colour: string, ribbon: string): void {

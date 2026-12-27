@@ -33,6 +33,8 @@ import { createMickey } from './mickey';
 import { createAttention } from './mickey/attention';
 import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
+import { createParades } from './parade';
+import { streetIsClosed } from './parade-route';
 import { createPlanting } from './planting';
 import {
     createSavingGovernor,
@@ -50,10 +52,14 @@ import { createRideBoats } from './ride-boats';
 import { createRoute } from './route';
 import { createStreets } from './streets';
 import { createStillness } from './stillness';
+import { vehiclesRunAt } from './street-route';
+import { createLampDress } from './lamp-dress';
+import { createStreetVehicles } from './street-vehicles';
 import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
+import { createWorldOfColor, paceOf } from './world-of-color';
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
@@ -204,6 +210,12 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         { map: options.map, uniforms, sources: standing },
         redraw,
     );
+    const lampDress = createLampDress(options.map, uniforms);
+    const streetVehicles = createStreetVehicles(uniforms, redraw);
+    uniforms.vehicles.value = [...streetVehicles.places];
+    const parades = createParades(options.map, uniforms, redraw);
+    const water = createWorldOfColor(options.map, uniforms, redraw);
+    scene.add(streetVehicles.object, parades.object, water.object);
     scene.add(decorations.object);
     const meter = createMeter();
     const stillness = createStillness(calm);
@@ -248,12 +260,17 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     }
 
     let dressedFor = -1;
+    let holidays = false;
     function dress(now: number): void {
         const hour = Math.floor(now / HOUR_MS);
         if (hour === dressedFor) return;
         dressedFor = hour;
         const usual = dressAt(now);
-        decorations.wear(overrides.dress?.(usual) ?? usual);
+        const worn = overrides.dress?.(usual) ?? usual;
+        decorations.wear(worn);
+        lampDress.wear(worn.season);
+        streetVehicles.wear(worn.season);
+        holidays = worn.season === 'winter';
     }
 
     function resize(): void {
@@ -338,17 +355,19 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             park.buses.move(uniforms.time.value);
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
+        // Where nothing may move, the vehicles stand in the street instead of driving up
+        const shows = shown.snapshot?.shows ?? [];
+        const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);
+        streetVehicles.move(uniforms.time.value, calm ? 1 : step, driving);
+        parades.move(shows, now, uniforms.time.value);
+        const hurried = shown.playing !== undefined || clock?.hurried === true;
+        water.move(shows, now, holidays, paceOf(calm, hurried));
         if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
         viewer.move(step);
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
-        const { exposure, night } = lighting.update(
-            now,
-            current.cloud,
-            viewer.pullBack(),
-            shown.playing !== undefined || clock?.hurried === true,
-        );
+        const { exposure, night } = lighting.update(now, current.cloud, viewer.pullBack(), hurried);
         if (onStage) moveMickey(step, frame);
         const xrayed = shown.panel === 'hood';
         renderer.render({
@@ -430,6 +449,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         labels.stop();
         markers.stop();
         decorations.stop();
+        streetVehicles.stop();
+        parades.stop();
+        water.stop();
+        lampDress.dispose();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);
         dispose(
