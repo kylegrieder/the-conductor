@@ -51,7 +51,7 @@ export function idle(seconds: number): Pose {
         head: moved(HEAD, sway * 1.25 + glance * 3, -up * 1.25),
         tilt: 0.004 * wave(seconds, 9.1) + glance * 0.012 - viewer * 0.014,
         turn: viewer,
-        look: [glance * 0.9 - viewer * 0.55 + 0.25 * wave(seconds, 17), -glance * 0.5],
+        look: [glance * 0.9 - viewer * 0.55 + 0.15 * wave(seconds, 17), -glance * 0.5],
         lids: lidsAt(seconds),
         mouth: 0,
         near: {
@@ -163,7 +163,7 @@ export function dance(seconds: number, beats: number): Pose {
 export function greet(seconds: number): Pose {
     const waving = wave(seconds, 0.46);
     const bob = Math.abs(wave(seconds, 0.92)) * 4;
-    const rest = idle(seconds % 2);
+    const rest = idle(seconds);
     return {
         ...rest,
         hips: moved(HIPS, 3, -bob * 0.4),

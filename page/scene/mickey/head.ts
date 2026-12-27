@@ -25,7 +25,8 @@ function eye(
     const [dx, dy] = [lookX * 3, lookY * 3];
     const tall = ry * shut;
     const low = y + (ry - tall) * 0.7;
-    const away = lookX > -0.2 ? 1 : -1;
+    // It narrows to nothing as he looks across, so that it never flips from side to side.
+    const away = Math.min(Math.max((lookX + 0.3) * 8, -1), 1);
     const [cx, cy] = [x + dx, low + dy];
     return [
         { path: oval(cx, cy, rx, tall), fill: INK },

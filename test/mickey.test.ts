@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Act } from '../page/scene/mickey/acts';
+import { idle, type Act } from '../page/scene/mickey/acts';
 import { SHEET } from '../page/scene/mickey/drawing';
 import { mickeyParts } from '../page/scene/mickey/figure';
+import { headStrokes } from '../page/scene/mickey/head';
 import { beatsPerSecond, createPerformer } from '../page/scene/mickey/performer';
 import type { Point, Pose } from '../page/scene/mickey/pose';
 
@@ -68,6 +69,31 @@ describe('Mickey performing', () => {
             });
         });
         expect(Math.max(...leaps)).toBeLessThan(24);
+    });
+
+    it('moves smoothly for as long as an act lasts', () => {
+        for (const act of ACTS) {
+            // Without the half second in which he moves into it
+            const poses = perform([act], 6).slice(30).map(jointsOf);
+            for (const j of poses[0]?.keys() ?? []) {
+                const leaps = poses
+                    .slice(1)
+                    .map((joints, i) => apart(joints[j] ?? still, poses[i]?.[j] ?? still));
+                // Judged against its own pace, because a hand that rests should not jump at all
+                const usual = leaps.toSorted((x, y) => x - y)[Math.floor(leaps.length * 0.95)];
+                expect(Math.max(...leaps), `${act} ${j}`).toBeLessThan((usual ?? 0) * 2 + 1);
+            }
+        }
+    });
+
+    it('never flips the light in his eyes from one side to the other', () => {
+        const cutAt = (x: number) => {
+            const { path } = headStrokes({ ...idle(0), lids: 0, look: [x, 0] })[5] ?? { path: '' };
+            const [from = 0, , to = 0] = path.match(/-?[\d.]+/g)?.map(Number) ?? [];
+            return to - from;
+        };
+        for (let x = -0.6; x < 0.6; x += 0.01)
+            expect(Math.abs(cutAt(x + 0.01) - cutAt(x)), x.toFixed(2)).toBeLessThan(2);
     });
 
     it('stays on his sheet, baton and all', () => {
