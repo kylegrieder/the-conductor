@@ -64,17 +64,17 @@ function storybookLamps(map: ResortMap): readonly Lamp[] {
     const line = alongCurve(LITTLE_LINE.curve, 0.3).map(({ x, y, z }, i) => ({
         at: [x, y + 0.24, z] as const,
         colour: pickOf(FAIR, i),
-        ...(i % 2 === 0 && { pool: { reach: 1.1, strength: 0.34, high: 0.2 } }),
+        ...(i % 3 === 0 && { pool: { reach: 1, strength: 0.17, high: 0.2 } }),
     }));
     const banks = shoreOf(map, [4.1, -52.55], 0.5).map((at, i) => ({
         at: raised(at, 0.13),
         colour: i % 3 ? AMBER : PEARL,
-        pool: { reach: 0.95, strength: 0.24 },
+        pool: { reach: 0.85, strength: 0.1 },
     }));
     const cottages = COTTAGES.map(([x, z]) => ({
         at: [x, 0.09, z] as const,
         colour: LANTERN,
-        pool: { reach: 0.55, strength: 0.4 },
+        pool: { reach: 0.5, strength: 0.26 },
     }));
     return [...line, ...banks, ...cottages];
 }

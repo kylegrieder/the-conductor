@@ -45,6 +45,7 @@ const [WARM, FAINT, HOTEL]: readonly [Strokes, Strokes, Strokes] = [
 ];
 const NEAR_RIDE = 13;
 const RIDE_REACH = 3.6;
+const CROWDED = 5.5;
 
 // Every path that a guest may take is lit, and only ways behind the scenes are left dim.
 function strokesFor(line: Flat, zones: Zones): Strokes {
@@ -70,8 +71,10 @@ export function planLamplight(map: ResortMap, zones: Zones): Lamplight {
         plazas: [...map.plazas, ...hotelPlazas(map)],
         pools: [
             ...map.rides.map(({ x, z }) => {
+                // Rides that stand close together would otherwise light their paths twice over.
+                const near = map.rides.filter((r) => Math.hypot(r.x - x, r.z - z) < CROWDED);
                 const colour = `#${new Color(landColour(zones.nearest(x, z).land)).getHexString()}`;
-                return { x, z, reach: RIDE_REACH, colour, strength: 0.6 };
+                return { x, z, reach: RIDE_REACH, colour, strength: 0.6 / near.length ** 0.6 };
             }),
             ...ridePools(map),
         ],
