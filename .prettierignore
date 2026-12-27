@@ -4,5 +4,3 @@ package-lock.json
 *.md
 page/map/resort.json
 page/map/queues.json
-studies/willie/review.html
-studies/willie/review.template

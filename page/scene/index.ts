@@ -29,7 +29,7 @@ import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createMeter, type Figures } from './meter';
-import { createMickey, type Mickey } from './mickey';
+import { createMickey } from './mickey';
 import { createAttention } from './mickey/attention';
 import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
@@ -58,7 +58,6 @@ import { createStreetVehicles } from './street-vehicles';
 import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
-import { createConductor, wantsWillie } from './willie/conductor';
 import { createXray } from './xray';
 import { createWorldOfColor, paceOf } from './world-of-color';
 
@@ -176,13 +175,6 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     };
 }
 
-function createOnPodium(spot: HTMLElement, redraw: () => void): Mickey {
-    const mickey = createMickey(spot);
-    if (!wantsWillie(window.location.search)) return mickey;
-    const load = async () => (await import('./willie')).loadWillie(spot);
-    return createConductor(mickey, load, redraw);
-}
-
 function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
     scene.traverse((object) => {
         if (!(object instanceof Mesh || object instanceof Points)) return;
@@ -231,7 +223,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
     const viewer = createViewer(canvas, calm, stillness.wake, held);
-    const mickey = createOnPodium(options.spot, redraw);
+    const mickey = createMickey(options.spot);
     const film = createFilm(calm, options.cardShownFor());
     const choose = (ride: string) => {
         const { intro, bare } = store.get();
