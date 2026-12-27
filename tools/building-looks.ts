@@ -106,6 +106,8 @@ const PIER = [113878103, 118424339, 49824808, 122098715];
 
 // Pieces of something that is already drawn whole.
 export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
+    // The Grand Californian and the roofs over its drive, drawn wing by wing
+    18438403, 189523873, 189523874, 408801401,
     // Roofs of the monorail's western station and the parking structure's escalators
     337900419, 152418126, 312700737,
     // Rocks in front of the Treehouse's waterwheel
@@ -528,6 +530,8 @@ export const PLANK_BRIDGES: ReadonlySet<number> = new Set([
 // Alleys that the map shows as open to guests, and the closed island's rope bridge and rock stair.
 export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([
     310706962, 358814103, 384305678, 119090423, 119021056,
+    // The service lane between the Grand Californian and Soarin', which is no way into the park
+    107907340, 826286434, 432719553, 826433608, 167295016, 826290860, 727614246,
     // The platform and ramps of Mickey's Toontown Depot, drawn with the raised railroad
     133728383, 133728398, 133728390, 133729049,
     // Walks beside the middle of Pixar Pier's curved boardwalk, which one broad deck replaces
