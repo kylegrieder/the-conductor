@@ -22,6 +22,7 @@ import {
     encodeSettings,
     LAYERS,
     SWITCHES,
+    tunedDress,
     tunedPark,
     type DevSettings,
     type Switch,
@@ -38,6 +39,7 @@ function overridesFor(panel: Panel, frame: (ms: number) => void, held: () => boo
             return ms === undefined ? undefined : { ms, hurried: clock.rate() > 60 };
         },
         park: (now) => tunedPark(now, settings),
+        dress: (usual) => tunedDress(usual, settings),
         level: () => settings.level,
         pixelRatio: () => settings.ratio,
         pace: () => settings.pace ?? 1,

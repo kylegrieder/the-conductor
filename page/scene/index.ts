@@ -3,6 +3,7 @@ import { Group, InstancedMesh, Mesh, Points, Scene } from 'three';
 import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../../shared/park-now';
+import { dressAt } from '../../shared/seasons';
 import { chooseRide } from '../controls';
 import type { AppState, Store } from '../store';
 import { fireworksAt } from '../timeline';
@@ -15,6 +16,7 @@ import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
 import { createCrowd, islandShare } from './crowd';
+import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
@@ -71,6 +73,7 @@ export interface ParkOptions {
 }
 
 const LONGEST_STEP = 0.05;
+const HOUR_MS = 3_600_000;
 // How far the wave of colour, which starts from Mickey, has gone once it has crossed him.
 const REACHES_MICKEY = 0.15;
 const PLAYED_VOLLEY = 9;
@@ -132,6 +135,8 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     return {
         scene,
         uniforms,
+        // What stands all year, which the seasons' decorations are fitted to.
+        standing: [buildings, landmarks.solid],
         columns,
         fireworks,
         cars,
@@ -192,16 +197,21 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     // Visitors can press things while the park is being built, and it catches up at the end.
     const early = store.get();
     const park = await buildPark(options.map, small, calm, LEVELS[level].people);
-    const { scene, uniforms, lighting, columns, fireworks } = park;
+    const { scene, uniforms, lighting, columns, fireworks, standing } = park;
     const renderer = createRenderer(canvas);
     const xray = createXray(scene);
+    const decorations = createDecorations(
+        { map: options.map, uniforms, sources: standing },
+        redraw,
+    );
+    scene.add(decorations.object);
     const meter = createMeter();
     const stillness = createStillness(calm);
     const toPark = () => canvas.focus({ preventScroll: true });
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
     const viewer = createViewer(canvas, calm, stillness.wake, held);
-    const mickey = createMickey(options.spot, stillness.wake);
+    const mickey = createMickey(options.spot);
     const film = createFilm(calm, options.cardShownFor());
     const choose = (ride: string) => {
         const { intro, bare } = store.get();
@@ -225,6 +235,26 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     let onStage = false;
     const attention = createAttention();
     let celebrated = false;
+
+    // Whatever has just appeared needs a shadow, and to be drawn as lines if all else is.
+    function redraw(): void {
+        const lines = store.get().panel === 'hood';
+        if (lines) {
+            xray.set(false);
+            xray.set(true);
+        }
+        lighting.setShadows(!lines);
+        stillness.wake();
+    }
+
+    let dressedFor = -1;
+    function dress(now: number): void {
+        const hour = Math.floor(now / HOUR_MS);
+        if (hour === dressedFor) return;
+        dressedFor = hour;
+        const usual = dressAt(now);
+        decorations.wear(overrides.dress?.(usual) ?? usual);
+    }
 
     function resize(): void {
         const { clientWidth: width, clientHeight: height } = canvas;
@@ -260,7 +290,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
 
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
         const { average } = current;
-        const direction = { ...attention.move(step, shown, raise), average, calm };
+        const direction = { act: attention.move(step, shown, raise), average, calm };
         mickey.move(step * (overrides.mickeyPace?.() ?? 1), direction, wave < REACHES_MICKEY);
     }
 
@@ -300,6 +330,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const frame = film.move(step, shown);
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
         const now = clock?.ms ?? shown.at ?? Date.now();
+        dress(now);
         if (!calm) {
             const paced = step * (overrides.pace?.() ?? 1);
             uniforms.time.value += paced;
@@ -398,6 +429,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         stopUpdates();
         labels.stop();
         markers.stop();
+        decorations.stop();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);
         dispose(
@@ -411,6 +443,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     function refresh(): void {
         restart();
         resize();
+        dressedFor = -1;
         showWaits(shown);
     }
 

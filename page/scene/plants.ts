@@ -147,6 +147,8 @@ const THICK = [
 ] as const;
 // Where a single tree would stand right in front of something people come to see.
 const VIEWS = [
+    // The tree or the pumpkin at the foot of Main Street, as seen from the station
+    [0.4, -14.7, 1.25],
     // The ways in to Snow White's and Pinocchio's rides
     [-0.55, -45.05, 0.5],
     [-0.95, -46.1, 0.5],

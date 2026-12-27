@@ -1,5 +1,6 @@
 import type { ParkNow, RideLook } from '../../shared/park-now';
 import { RIDES } from '../../shared/rides';
+import type { Dress } from '../../shared/seasons';
 import type { Orbit } from '../scene/camera';
 import { LEVELS, type Level } from '../scene/quality';
 import { createRandom } from '../scene/random';
@@ -10,6 +11,8 @@ export type Layer = (typeof LAYERS)[number];
 // The parts of the park the page can already hide by itself.
 export const SWITCHES = ['towers', 'labels', 'clips', 'mickey'] as const;
 export type Switch = (typeof SWITCHES)[number];
+
+export const SEASONS = ['none', 'winter', 'halloween'] as const;
 
 export type Waits =
     | { readonly kind: 'all'; readonly minutes: number }
@@ -34,6 +37,7 @@ export interface DevSettings {
     noFog?: true;
     mickeyPace?: number;
     camera?: Orbit;
+    season?: (typeof SEASONS)[number];
 }
 
 const LONGEST = 600;
@@ -98,6 +102,7 @@ const READERS: Readonly<Record<string, Reader>> = {
     wire: () => ({ wire: true }),
     nofog: () => ({ noFog: true }),
     m: (text) => ({ mickeyPace: within(text, 0, 4) }),
+    s: (text) => ({ season: oneOf(SEASONS, text) }),
     at: (text) => ({ camera: cameraFrom(text) }),
 };
 
@@ -138,6 +143,7 @@ export function encodeSettings(s: DevSettings): string {
         ['wire', s.wire && ''],
         ['nofog', s.noFog && ''],
         ['m', s.mickeyPace],
+        ['s', s.season],
         ['at', s.camera && CAMERA.map(([key]) => short(s.camera?.[key] ?? 0)).join('_')],
     ];
     return entries
@@ -153,6 +159,12 @@ function tunedRides(waits: Waits): readonly RideLook[] {
         const minutes = waits.kind === 'all' ? waits.minutes : Math.floor(random() * 25) * 5;
         return { id, kind: 'wait', minutes };
     });
+}
+
+export function tunedDress(usual: Dress, { season }: DevSettings): Dress {
+    if (!season) return usual;
+    if (season === 'none') return { season: undefined, mansion: false, smallWorld: false };
+    return { season, mansion: true, smallWorld: season === 'winter' };
 }
 
 export function tunedPark(now: ParkNow, settings: DevSettings): ParkNow {
