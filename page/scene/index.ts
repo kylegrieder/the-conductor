@@ -56,9 +56,9 @@ import { vehiclesRunAt } from './street-route';
 import { createLampDress } from './lamp-dress';
 import { createStreetVehicles } from './street-vehicles';
 import { createSurroundings } from './surroundings';
-import { createConductor, wantsTopper } from './topper/conductor';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
+import { createConductor, wantsWillie } from './willie/conductor';
 import { createXray } from './xray';
 import { createWorldOfColor, paceOf } from './world-of-color';
 
@@ -178,8 +178,8 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
 
 function createOnPodium(spot: HTMLElement, redraw: () => void): Mickey {
     const mickey = createMickey(spot);
-    if (!wantsTopper(window.location.search)) return mickey;
-    const load = async () => (await import('./topper')).loadTopper(spot);
+    if (!wantsWillie(window.location.search)) return mickey;
+    const load = async () => (await import('./willie')).loadWillie(spot);
     return createConductor(mickey, load, redraw);
 }
 
