@@ -75,6 +75,7 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
     scene.add(sun, sun.target, fill, dome.object);
     return {
         setShadowSize(size) {
+            sun.castShadow = size > 0;
             if (sun.shadow.mapSize.x === size) return;
             sun.shadow.mapSize.setScalar(size);
             // Three.js only makes a map of the new size once the old one is gone.

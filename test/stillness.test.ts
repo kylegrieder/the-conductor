@@ -27,3 +27,10 @@ describe('createStillness', () => {
         expect(drawn(still, 1600, 62_000)).toBeGreaterThan(1);
     });
 });
+it('limits idle draws and immediately allows interaction', () => {
+    const still = createStillness(false);
+    let count = 0;
+    for (let i = 1; i <= 60; i++) if (still.due((i * 1000) / 60, 15)) count++;
+    expect(count).toBe(15);
+    expect(still.due(1001)).toBe(true);
+});

@@ -3,7 +3,7 @@ const SKY_MS = 30_000;
 
 export interface Stillness {
     wake(): void;
-    due(at: number): boolean;
+    due(at: number, fps?: number): boolean;
 }
 
 // With reduced motion most frames would match the last, so they are skipped to save the battery.
@@ -14,7 +14,9 @@ export function createStillness(calm: boolean): Stillness {
         wake() {
             left = FRAMES_AFTER_A_CHANGE;
         },
-        due(at) {
+        due(at, fps = Infinity) {
+            if (!calm && at - lastDrawn + 1 < 1000 / fps) return false;
+            if (!calm) lastDrawn = at;
             if (!calm) return true;
             if (at - lastDrawn > SKY_MS) left = FRAMES_AFTER_A_CHANGE;
             if (left === 0) return false;

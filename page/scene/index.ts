@@ -58,7 +58,7 @@ export interface ParkOptions {
     onFigures(figures: Figures): void;
 }
 
-const LONGEST_STEP = 0.05;
+const LONGEST_STEP = 0.15;
 const WATCHES_FLIGHT = 1.6;
 const PLAYED_VOLLEY = 9;
 
@@ -151,21 +151,36 @@ export function startPark(options: ParkOptions): { stop(): void } {
         (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     );
     const governor = governorFor(window.location.search, small, start);
-    let level = governor.level();
+    const battery = document.querySelector<HTMLButtonElement>('#battery');
+    let saving = false;
+    try {
+        saving =
+            localStorage.getItem('park-battery') === 'true' &&
+            !new URLSearchParams(location.search).has('quality');
+    } catch {
+        /* Storage is optional. */
+    }
+    if (battery) battery.ariaPressed = String(saving);
+    let level = saving ? ('lowest' as const) : governor.level();
 
     const renderer = createRenderer(canvas);
     const park = buildPark(
         options.map,
         small,
         calm,
-        LEVELS[level].people,
+        LEVELS[governor.level()].people,
         Math.min(LEVELS[level].groundScale, Math.floor(renderer.maxTextureSize / 150)),
     );
     const { scene, uniforms, lighting, columns, fireworks } = park;
     const xray = createXray(scene);
     const meter = createMeter();
     const stillness = createStillness(calm);
-    const viewer = createViewer(canvas, calm, stillness.wake);
+    let activeUntil = 0;
+    function wake() {
+        activeUntil = performance.now() + 2500;
+        stillness.wake();
+    }
+    const viewer = createViewer(canvas, calm, wake);
     const mickey = createMickey();
     const film = createFilm(calm, options.cardShownFor);
     const choose = (ride: string) => {
@@ -184,6 +199,24 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const listeners = new AbortController();
     const { signal } = listeners;
     let before = 0;
+    let lastDraw = 0;
+    battery?.addEventListener(
+        'click',
+        () => {
+            saving = !saving;
+            battery.ariaPressed = String(saving);
+            try {
+                localStorage.setItem('park-battery', String(saving));
+            } catch {
+                /* Use this session only. */
+            }
+            level = saving ? 'lowest' : governor.level();
+            governor.restart();
+            resize();
+            wake();
+        },
+        { signal },
+    );
     let frames = 0;
     let current = parkNow(undefined, 0);
     let shown = store.get();
@@ -240,7 +273,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
 
     function govern(ms: number): void {
         const next = governor.frame(ms);
-        if (next === level) return;
+        if (saving || next === level) return;
         level = next;
         remember(level);
         resize();
@@ -253,11 +286,17 @@ export function startPark(options: ParkOptions): { stop(): void } {
 
     function draw(at: number): void {
         const elapsed = Math.max(at - before, 0);
-        const step = Math.min(elapsed / 1000, LONGEST_STEP);
+
         before = at;
-        govern(elapsed);
+        if (!saving || governor.timing()) govern(elapsed);
         if (shown.panel === 'hood') report(elapsed);
-        if (governor.timing() || !stillness.due(at)) return;
+        const active = at < activeUntil || shown.intro !== 'none' || shown.playing !== undefined;
+        const idleRate = shown.panel ? 10 : level === 'low' || level === 'lowest' ? 15 : 30;
+        const fps =
+            shown.panel === 'hood' ? Infinity : active ? (saving ? 30 : Infinity) : idleRate;
+        if (governor.timing() || !stillness.due(at, fps)) return;
+        const step = Math.min(Math.max(at - lastDraw, 0) / 1000, LONGEST_STEP);
+        lastDraw = at;
         const frame = film.move(step, shown);
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
         if (!calm) {
@@ -298,6 +337,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             state.ride !== before.ride ||
             state.flights !== before.flights
         ) {
+            wake();
             viewer.flyTo(goalFor(options.map, park.feet, state));
             watch();
         }
@@ -359,6 +399,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
 
     const loop = createLoop(draw, fail);
     const run = () => {
+        wake();
+        lastDraw = performance.now();
         meter.reset();
         governor.restart();
         loop.run(!document.hidden);

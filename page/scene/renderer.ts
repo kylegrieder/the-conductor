@@ -46,7 +46,7 @@ void main() {
     gl_FragColor = vec4(sum / total, 1.);
 }`;
 
-type Detail = Pick<LevelSettings, 'smoothing' | 'glow'>;
+type Detail = Pick<LevelSettings, 'smoothing' | 'glow' | 'shadowSize'>;
 
 // In canvas pixels before scaling, measured from the top left.
 export interface Box {
@@ -231,6 +231,11 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         },
         resize(width, height, pixelRatio, detail) {
             glowing = detail.glow;
+            const samples = detail.glow ? detail.smoothing : 0;
+            if (stage.samples !== samples) {
+                stage.dispose();
+                stage.samples = samples;
+            }
             if (light.samples !== detail.smoothing) {
                 const packed = !detail.smoothing && gl.extensions.has('EXT_color_buffer_float');
                 Object.assign(light.texture, packed ? PACKED : HALF_FLOATS);
@@ -243,7 +248,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             light.setSize(w, h);
             passes.finishing.aspect.value = width / height;
             passes.finishing.texel.value.set(1 / w, 1 / h);
-            softening = detail.smoothing === 0;
+            softening = detail.smoothing === 0 && detail.shadowSize > 0;
             if (softening) toned.setSize(w, h);
             else toned.dispose();
             passes.finishing.toned.value = toned.texture;
