@@ -52,6 +52,8 @@ Merging to `main` runs the checks, deploys to Firebase and confirms the live dat
 
 Each pull request gets a comment linking a preview of its page, which uses the live site's data and server code. `tools/setup-previews.sh` is its one-time setup.
 
+Previews and `npm run local` also have developer tools behind a **Dev** button, or the backquote key: time and date, weather, waits, layers, quality and camera. **Copy link** puts the settings in the address. A normal build leaves them out.
+
 ## Credits
 
 [Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Freeway speeds by [Caltrans](https://cwwp2.dot.ca.gov/). Hourly traffic shares by the [Federal Highway Administration](https://www.fhwa.dot.gov/policyinformation/pubs/our_nations_highways_2026/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](page/map/LICENSE.md).

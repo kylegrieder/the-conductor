@@ -19,6 +19,16 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         expect(total).toBeLessThan(LIMIT);
     });
 
+    it('leaves no trace of the developer tools', () => {
+        const all = [...files.map((file) => `${ASSETS}/${file}`), 'dist/index.html'];
+        for (const path of all) {
+            expect(path).not.toMatch(/dev-tools|dev-panel/i);
+            expect(readFileSync(path, 'utf8')).not.toMatch(
+                /conductor-dev|Developer tools|VITE_DEV/i,
+            );
+        }
+    });
+
     it('leaves the 3D code out of the list view', () => {
         const page = readFileSync('dist/index.html', 'utf8');
         const first = code.filter((file) => page.includes(file) && file.endsWith('.js'));

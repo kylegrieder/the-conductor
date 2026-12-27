@@ -19,6 +19,8 @@ const CAMERA_SPEED = 2.3;
 export interface Viewer {
     readonly camera: PerspectiveCamera;
     pullBack(): number;
+    // Where the camera is now, before it is pulled back to fit the screen.
+    orbit(): Orbit;
     resize(aspect: number): void;
     move(step: number): void;
     flyTo(view: Orbit): void;
@@ -48,6 +50,7 @@ export function createViewer(
     return {
         camera,
         pullBack,
+        orbit: () => shown,
         stop,
         flyTo(view) {
             goal = view;
