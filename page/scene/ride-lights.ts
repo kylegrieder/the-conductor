@@ -1,0 +1,244 @@
+import { Color, type Curve, type Vector3 } from 'three';
+
+import type { Flat, ResortMap } from '../map/types';
+import { AUTOPIA_ROADS, HALF_ROAD } from './autopia-road';
+import { thunderRockFootprints } from './big-thunder-rocks';
+import { visibleTrack } from './big-thunder-track';
+import { HOTEL_TOWERS } from './disneyland-hotel';
+import { TOWER } from './guardians-tower';
+import { FALLS } from './jungle-cruise';
+import type { Pool } from './lamplight';
+import { contains, extent, points, ring, ringCentre } from './outline';
+import { isPierCoaster, pierCoasterCurve } from './pier-coaster';
+import { PLACE_SLABS } from './pixar-place-hotel';
+import { RACE, roadPoints, SCENIC, type Road } from './racers-road';
+import { POOLS } from './grand-californian-grounds';
+import { hotelPools } from './resort-grounds';
+import { COTTAGES, LITTLE_LINE } from './storybook';
+
+type Spot = readonly [x: number, y: number, z: number];
+interface Lamp {
+    readonly at: Spot;
+    readonly colour: string;
+    // The light it throws on the ground, if that can be seen.
+    readonly pool?: Omit<Pool, 'x' | 'z' | 'colour'>;
+}
+
+const [AMBER, LANTERN, PEARL] = ['#ffb052', '#ff9a3c', '#ffe0a8'] as const;
+const FAIR = [PEARL, '#ffcf5a', PEARL, '#ff7a5c', PEARL, '#7fd0ff'] as const;
+const PIER = [PEARL, '#ff5a4a', PEARL, '#ffd23e'] as const;
+
+const every = <T>(items: readonly T[], n: number): readonly T[] =>
+    items.filter((_, i) => i % n === 0);
+const pickOf = (colours: readonly string[], i: number): string =>
+    colours[i % colours.length] ?? PEARL;
+
+function alongCurve(curve: Curve<Vector3>, gap: number): readonly Vector3[] {
+    return curve.getSpacedPoints(Math.max(1, Math.round(curve.getLength() / gap)));
+}
+
+// Evenly spaced points round the shore of whichever water lies at a spot, islands included.
+function shoreOf(map: ResortMap, [x, z]: readonly [number, number], gap: number): readonly Spot[] {
+    const water = map.water.find(({ outline }) => contains(ring(outline), x, z));
+    return [water?.outline ?? [], ...(water?.holes ?? [])].flatMap((outline) => {
+        const corners = points(outline);
+        let left = gap / 2;
+        return corners.flatMap((from, i) => {
+            const to = corners[(i + 1) % corners.length] ?? from;
+            const length = from.distanceTo(to);
+            const found: Spot[] = [];
+            for (; left < length; left += gap) {
+                const at = from.clone().lerp(to, left / length);
+                found.push([at.x, 0, at.y]);
+            }
+            left -= length;
+            return found;
+        });
+    });
+}
+
+const raised = ([x, y, z]: Spot, up: number): Spot => [x, y + up, z];
+
+// Bulbs strung over the little railway, and round the banks of the canal below it.
+function storybookLamps(map: ResortMap): readonly Lamp[] {
+    const line = alongCurve(LITTLE_LINE.curve, 0.3).map(({ x, y, z }, i) => ({
+        at: [x, y + 0.24, z] as const,
+        colour: pickOf(FAIR, i),
+        ...(i % 2 === 0 && { pool: { reach: 1.1, strength: 0.34, high: 0.2 } }),
+    }));
+    const banks = shoreOf(map, [4.1, -52.55], 0.5).map((at, i) => ({
+        at: raised(at, 0.13),
+        colour: i % 3 ? AMBER : PEARL,
+        pool: { reach: 0.95, strength: 0.24 },
+    }));
+    const cottages = COTTAGES.map(([x, z]) => ({
+        at: [x, 0.09, z] as const,
+        colour: LANTERN,
+        pool: { reach: 0.55, strength: 0.4 },
+    }));
+    return [...line, ...banks, ...cottages];
+}
+
+function roadLamps(road: Road, gap: number, out: number, lamp: Omit<Lamp, 'at'>, up: number) {
+    return roadPoints(road, gap).map(({ at, side, half }, i): Lamp => {
+        const reach = (half + out) * (i % 2 ? 1 : -1);
+        return { at: [at.x + side.x * reach, at.y + up, at.z + side.z * reach], ...lamp };
+    });
+}
+
+// Lamps on alternate sides of Autopia's roads.
+const autopiaLamps = (): readonly Lamp[] =>
+    AUTOPIA_ROADS.flatMap((road) =>
+        roadLamps(
+            road,
+            1.15,
+            HALF_ROAD * 0.6,
+            { colour: PEARL, pool: { reach: 1.7, strength: 0.22 } },
+            0.42,
+        ),
+    );
+
+// Floodlights at the foot of Ornament Valley's cliffs, and low lamps beside its roads.
+const racersLamps = (): readonly Lamp[] =>
+    [RACE, SCENIC].flatMap((road) =>
+        roadLamps(
+            road,
+            1.3,
+            0.2,
+            { colour: '#ff9450', pool: { reach: 2.1, strength: 0.36, high: 0.75 } },
+            0.1,
+        ),
+    );
+
+// Few and dim, because the jungle is meant to feel wild after dark.
+function jungleLamps(map: ResortMap): readonly Lamp[] {
+    const lanterns = shoreOf(map, [-13.4, -20.1], 1.5).map((at) => ({
+        at: raised(at, 0.24),
+        colour: LANTERN,
+        pool: { reach: 1.5, strength: 0.2 },
+    }));
+    const falls = {
+        at: [FALLS.x, 0.2, FALLS.z] as const,
+        colour: '#5fb7d8',
+        pool: { reach: 1.8, strength: 0.4, high: 0.5 },
+    };
+    return [...lanterns, falls];
+}
+
+const FIRELIGHT = '#ff7a34';
+// The mountain glows orange from below, with miners' lanterns beside the track.
+function thunderLamps(): readonly Lamp[] {
+    return every(visibleTrack().flat(), 9).map(([x, y, z]) => ({
+        at: [x, y + 0.16, z] as const,
+        colour: LANTERN,
+        pool: { reach: 1.8, strength: 0.14, high: 0.7 },
+    }));
+}
+const thunderFloods = (): readonly Pool[] =>
+    thunderRockFootprints().map((outline) => {
+        const corners = ring(outline);
+        const { x0, x1, z0, z1 } = extent(corners);
+        const { x, y } = ringCentre(corners);
+        const reach = Math.hypot(x1 - x0, z1 - z0) / 2 + 0.7;
+        return { x, z: y, reach, colour: FIRELIGHT, strength: 0.3, high: 0.9 };
+    });
+
+// Bulbs along the coaster's rails, which outline it over the bay.
+function pierLamps({ coasters }: ResortMap): readonly Lamp[] {
+    const line = coasters.find(isPierCoaster);
+    if (!line) return [];
+    return alongCurve(pierCoasterCurve(line), 0.42).map(({ x, y, z }, i) => ({
+        at: [x, y - 0.03, z] as const,
+        colour: pickOf(PIER, i),
+        ...(i % 4 === 0 && { pool: { reach: 1.7, strength: 0.13, high: 0.4 } }),
+    }));
+}
+
+const GRIZZLY = { west: -20.8, east: -6.5, north: 12.8, south: 26.4 } as const;
+// Lanterns along every stretch of the rapids, whose river the map has in many pieces.
+function grizzlyLamps({ water }: ResortMap): readonly Lamp[] {
+    const { west, east, north, south } = GRIZZLY;
+    return water
+        .map(({ outline }) => points(outline))
+        .filter((shore) =>
+            shore.every(({ x, y }) => x > west && x < east && y > north && y < south),
+        )
+        .flatMap((shore) => every(shore, 5))
+        .map(({ x, y }) => ({
+            at: [x, 0.22, y] as const,
+            colour: LANTERN,
+            pool: { reach: 1.5, strength: 0.24, high: 0.2 },
+        }));
+}
+
+const flood = (
+    x: number,
+    z: number,
+    reach: number,
+    colour: string,
+    strength: number,
+    high: number,
+): Pool => ({ x, z, reach, colour, strength, high });
+
+// Landmarks lit from the ground, each in the colours it is known for after dark.
+function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
+    const { matterhorn, space, grizzly, castle } = landmarks;
+    const smallWorld = props.filter(({ kind }) => kind === 'smallworld');
+    return [
+        flood(matterhorn[0], matterhorn[1], 5.2, '#8fb4ff', 0.75, 1),
+        flood(space[0], space[1], 5.4, '#a9c6ff', 0.6, 0.9),
+        flood(grizzly[0], grizzly[1], 4.2, '#ffb877', 0.55, 0.9),
+        flood(castle[0], castle[1], 3.4, '#ff9fd0', 0.5, 0.95),
+        // The spires over Black Spire Outpost, and the cliffs that shelter the Resistance
+        flood(-22, -69.5, 6, '#ffa45c', 0.6, 0.85),
+        flood(-33, -58, 6, '#ffa45c', 0.5, 0.75),
+        flood(-37, -52.6, 5, '#8fd08a', 0.3, 0.6),
+        ...smallWorld.map(({ x, z }) => flood(x, z, 4.5, '#ffe2c0', 0.5, 0.9)),
+        flood(TOWER.x, TOWER.z, 4, '#ff5a3c', 0.6, 1),
+        // Tiana's hill
+        flood(-34.4, -32.6, 5, '#7d8cff', 0.5, 0.75),
+    ];
+}
+
+// Lights in the flower beds climb the hotels' walls.
+const hotelFloods = (): readonly Pool[] =>
+    [...HOTEL_TOWERS, ...PLACE_SLABS].map(({ x, z }) => flood(x, z, 5.5, '#ffb070', 0.22, 0.85));
+
+// Swimming pools glow from under the water.
+const swimmingPools = (map: ResortMap): readonly Pool[] =>
+    [...hotelPools(map), ...POOLS.map((pool) => pool.flat())].map((outline: Flat) => {
+        const corners = ring(outline);
+        const { x0, x1, z0, z1 } = extent(corners);
+        const { x, y } = ringCentre(corners);
+        const reach = Math.max(x1 - x0, z1 - z0) * 0.75 + 0.5;
+        return { x, z: y, reach, colour: '#37c8e6', strength: 0.75 };
+    });
+
+const lampsOf = (map: ResortMap): readonly Lamp[] => [
+    ...storybookLamps(map),
+    ...autopiaLamps(),
+    ...jungleLamps(map),
+    ...thunderLamps(),
+    ...racersLamps(),
+    ...grizzlyLamps(map),
+    ...pierLamps(map),
+];
+
+export const ridePools = (map: ResortMap): readonly Pool[] => [
+    ...lampsOf(map).flatMap(({ at: [x, , z], colour, pool }) =>
+        pool ? [{ x, z, colour, ...pool }] : [],
+    ),
+    ...thunderFloods(),
+    ...landmarkFloods(map),
+    ...hotelFloods(),
+    ...swimmingPools(map),
+];
+
+// Where every bulb hangs, and its colour, ready to be drawn as one cloud of points.
+export function rideBulbs(map: ResortMap) {
+    const lamps = lampsOf(map);
+    return {
+        positions: lamps.flatMap(({ at }) => at),
+        colours: lamps.flatMap(({ colour }) => new Color(colour).toArray()),
+    };
+}

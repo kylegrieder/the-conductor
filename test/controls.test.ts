@@ -20,6 +20,44 @@ describe('the buttons', () => {
         expect(press(filmed, 'film')).toEqual({ film: false });
     });
 
+    it('hide the wait towers and bring them back, without folding the menu', () => {
+        expect(state.towers).toBe(true);
+        const hidden = { ...state, ...press(state, 'towers') };
+        expect(hidden).toEqual({ ...state, towers: false });
+        expect(press(hidden, 'towers')).toEqual({ towers: true });
+        expect(press(hidden, 'intro')).toMatchObject({ towers: true });
+        expect(keepsMenu('towers')).toBe(true);
+    });
+
+    it('hide the video windows and bring them back, without folding the menu', () => {
+        expect(press(state, 'clips')).toEqual({ clips: false });
+        expect(press({ ...state, clips: false }, 'clips')).toEqual({ clips: true });
+        expect(keepsMenu('clips')).toBe(true);
+    });
+
+    it('hide Mickey and bring him back, taking his speech bubble with him', () => {
+        const talking = { ...state, facts: 2, telling: true };
+        const hidden = { ...talking, ...press(talking, 'mickey') };
+        expect(hidden).toMatchObject({ mickey: false, telling: false });
+        expect(press(hidden, 'mickey')).toMatchObject({ mickey: true, telling: false });
+        expect(press(hidden, 'intro')).toMatchObject({ mickey: true });
+        expect(keepsMenu('mickey')).toBe(true);
+    });
+
+    it('ask Mickey for one fact after another', () => {
+        const once = { ...state, ...press(state, 'fact') };
+        expect(once).toMatchObject({ telling: true, facts: 1 });
+        expect(press(once, 'fact')).toMatchObject({ telling: true, facts: 2 });
+        expect(press(once, 'hush')).toEqual({ telling: false });
+    });
+
+    it('close his bubble when a panel opens, because both need the room', () => {
+        const talking = { ...state, telling: true };
+        for (const button of ['ask', 'hood', 'credits', 'intro'] as const)
+            expect(press(talking, button)).toMatchObject({ telling: false });
+        expect(chooseRide(talking, 'matterhorn')).toMatchObject({ telling: false });
+    });
+
     it('replay the intro over the whole resort, ending in colour', () => {
         const busy = { ...state, park: 'dca', film: true, sound: true } as const;
         expect({ ...busy, ...press(busy, 'intro') }).toMatchObject({
@@ -32,11 +70,11 @@ describe('the buttons', () => {
     });
 });
 
-describe('the Ask Claude button', () => {
+describe('the Ask Mickey button', () => {
     const asked = { ...state, panel: 'ask', ride: 'a', route: ['a', 'b'] } as const;
 
     it('opens the panel, and closes it when pressed again, taking the route with it', () => {
-        expect(press(state, 'ask')).toEqual({ panel: 'ask' });
+        expect(press(state, 'ask')).toEqual({ panel: 'ask', telling: false });
         expect({ ...asked, ...press(asked, 'ask') }).toMatchObject({
             panel: undefined,
             route: [],
@@ -65,10 +103,42 @@ describe('the Under the hood button', () => {
     });
 });
 
-describe('the menu on small screens', () => {
+describe('the filters', () => {
+    it('open in place of the menu, and close again', () => {
+        expect(press({ ...state, menu: 'main' }, 'filters')).toEqual({ menu: 'filters' });
+        expect(press({ ...state, menu: 'filters' }, 'filters')).toEqual({ menu: undefined });
+    });
+
+    it('hide the names of the rides without touching their wait towers', () => {
+        expect(press(state, 'labels')).toEqual({ labels: false });
+        expect(press(state, 'towers')).toEqual({ towers: false });
+        expect(keepsMenu('labels')).toBe(true);
+    });
+
+    it('hide everything but the park, closing whatever is open', () => {
+        const busy = {
+            ...state,
+            intro: 'opening',
+            panel: 'ride',
+            ride: 'x',
+            telling: true,
+            menu: 'filters',
+        } as const;
+        const bare = { ...busy, ...press(busy, 'bare') };
+        expect(bare).toMatchObject({ bare: true, panel: undefined, telling: false });
+        // Forgetting the ride would fly the camera away from the view being kept
+        expect(bare).toMatchObject({ ride: 'x', intro: 'none' });
+        // What was filtered before is still filtered when it all comes back
+        expect(bare).toMatchObject({ towers: true, labels: true, clips: true, mickey: true });
+        expect(press(bare, 'bare')).toMatchObject({ bare: false });
+        expect(keepsMenu('bare')).toBe(false);
+    });
+});
+
+describe('the menu', () => {
     it('opens, and closes when pressed again', () => {
-        expect(press(state, 'menu')).toEqual({ menu: true });
-        expect(press({ ...state, menu: true }, 'menu')).toEqual({ menu: false });
+        expect(press(state, 'menu')).toEqual({ menu: 'main' });
+        expect(press({ ...state, menu: 'main' }, 'menu')).toEqual({ menu: undefined });
     });
 
     it('stays open only for the switches a visitor may want to press together', () => {

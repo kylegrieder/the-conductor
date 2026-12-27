@@ -3,6 +3,7 @@ import { BufferGeometry, Float32BufferAttribute, Mesh, Vector2 } from 'three';
 import type { ResortMap, Street, StreetKind } from '../map/types';
 import { litMaterial, type Uniforms } from './materials';
 import { points, segments } from './outline';
+import { bendsBetween, sunkAt } from './underpass';
 
 export const LANE = 0.35;
 const SHARPEST = 0.4;
@@ -25,20 +26,22 @@ function meeting(a: Vector2, b: Vector2, c: Vector2, d: Vector2): Vector2 | null
     return a.clone().addScaledVector(along, t);
 }
 
-// Every street that meets the freeway here really crosses it on a bridge.
-export function bridges(streets: readonly Street[]): Rise {
+type Crossed = Pick<ResortMap, 'streets'> & Partial<Pick<ResortMap, 'surroundings'>>;
+
+// Every street that meets the freeway or the trams' road here really crosses it on a bridge.
+export function bridges({ streets, surroundings }: Crossed): Rise {
     const parts = (freeway: boolean) =>
         streets
             .filter(({ kind }) => (kind === 'freeway') === freeway)
             .flatMap(({ line }) => segments(line));
-    const freeways = parts(true);
+    const below = [...parts(true), ...segments(surroundings?.tramway ?? [])];
     const crossings = parts(false).flatMap(([a, b]) =>
-        freeways.flatMap(([c, d]) => meeting(a, b, c, d) ?? []),
+        below.flatMap(([c, d]) => meeting(a, b, c, d) ?? []),
     );
     return (x, z) => {
         const away = Math.min(...crossings.map((at) => Math.hypot(at.x - x, at.y - z)));
         const share = Math.min(Math.max(1 - (away - BRIDGE.flat) / BRIDGE.ramp, 0), 1);
-        return BRIDGE.height * share * share * (3 - 2 * share);
+        return BRIDGE.height * share * share * (3 - 2 * share) - sunkAt(x, z);
     };
 }
 
@@ -48,7 +51,12 @@ function pieces(line: readonly Vector2[]): Vector2[] {
         const to = line[i + 1];
         if (!to) return [from];
         const steps = Math.max(Math.ceil(from.distanceTo(to) / PIECE), 1);
-        return Array.from({ length: steps }, (_, step) => from.clone().lerp(to, step / steps));
+        const even = Array.from({ length: steps }, (_, step) =>
+            from.clone().lerp(to, step / steps),
+        );
+        return [...even, ...bendsBetween(from, to)].toSorted(
+            (a, b) => a.distanceTo(from) - b.distanceTo(from),
+        );
     });
 }
 
@@ -95,9 +103,9 @@ function addRibbon({ position, wall, index }: Ribbon, street: Street, height: Ri
     });
 }
 
-export function createStreets(map: Pick<ResortMap, 'streets'>, uniforms: Uniforms): Mesh {
+export function createStreets(map: Crossed, uniforms: Uniforms): Mesh {
     const ribbon: Ribbon = { position: [], wall: [], index: [] };
-    const rise = bridges(map.streets);
+    const rise = bridges(map);
     map.streets.forEach((street, order) => {
         const base = HEIGHT[street.kind] + order * ORDER_STEP;
         const isFreeway = street.kind === 'freeway';

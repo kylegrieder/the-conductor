@@ -143,6 +143,7 @@ interface Column {
 export interface Columns {
     readonly object: Object3D;
     show(looks: readonly RideLook[]): void;
+    setShown(shown: boolean): void;
     // The intro grows every column from the ground by raising its share from 0 to 1.
     move(step: number, grown?: number): void;
     topOf(id: string): number;
@@ -189,6 +190,7 @@ export function createColumns(
     const byId = new Map(columns.map((column) => [column.id, column]));
     const { hollow, flat, outer, core, ring } = meshesFor(columns.length, uniforms);
     let share = 1;
+    let shown = true;
     const matrix = new Matrix4();
     const colour = new Color();
 
@@ -234,15 +236,18 @@ export function createColumns(
                 if (instanceColor) instanceColor.needsUpdate = true;
             }
         },
+        setShown(next) {
+            shown = next;
+        },
         move(step, grown = 1) {
             share = grown;
             const eased = calm ? 1 : 1 - Math.exp(-step * EASE_SPEED);
             columns.forEach((column, i) => {
-                const goal = column.standing ? column.shape : null;
+                const goal = shown && column.standing ? column.shape : null;
                 const { height, radius } = goal ?? { height: 0, radius: 0 };
                 column.height += (height - column.height) * eased;
                 column.radius += (radius - column.radius) * eased;
-                if (!column.standing && column.height < GONE) column.height = column.radius = 0;
+                if (!goal && column.height < GONE) column.height = column.radius = 0;
                 place(column, i);
             });
             [outer, core, ring].forEach((mesh) => (mesh.instanceMatrix.needsUpdate = true));

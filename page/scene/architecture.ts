@@ -19,7 +19,19 @@ export const WALL = {
     ribs: 11,
     logs: 12,
     brick: 13,
+    glass: 14,
+    rooms: 15,
 } as const;
+
+// Panes of these colours are shop windows, which every model draws and none has to light itself.
+export const LIT_GLASS: ReadonlySet<unknown> = new Set([
+    '#33505c',
+    '#39474a',
+    '#36454a',
+    '#3d4a4c',
+    '#1f4a70',
+    '#3e6e8a',
+]);
 
 export type Roof = 'flat' | 'hip' | 'gable' | 'pagoda';
 
@@ -228,6 +240,14 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     offices: {
         ...KITS.plain,
         walls: ['#ddd6c6', '#cfc9bc'],
+        pattern: WALL.grid,
+        largest: Infinity,
+    },
+    // The hotels across the streets from the resort, each in its own stucco.
+    motel: {
+        ...KITS.plain,
+        walls: ['#e8d3b0', '#d9a883', '#e9e2d2', '#b9c9c4', '#cf8f6d', '#d8c79a', '#c7b7a6'],
+        roofs: ['#b9b3a6', '#a89f92', '#c8bba6'],
         pattern: WALL.grid,
         largest: Infinity,
     },

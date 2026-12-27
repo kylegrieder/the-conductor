@@ -5,28 +5,40 @@ import type { Flat } from '../page/map/types';
 import { createCrowd, inDowntown, islandOutline, islandShare, walkers } from '../page/scene/crowd';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, ring, segments } from '../page/scene/outline';
+import { hotelPaths, hotelPlazas, onHotelGrounds } from '../page/scene/resort-grounds';
 import { EXTRA_WALKS, raisedAt, raisedFootprints } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
+import { HOTEL_PATH, PATH_WIDTH } from '../page/scene/walkways';
 import { createZones } from '../page/scene/zones';
+import { bigCrowd } from './big-crowd';
 import { RESORT } from './map-fixture';
 
 const people = walkers(RESORT, createRandom(3), 2000);
-const plazas = RESORT.plazas.map(ring);
-const paths = [...RESORT.paths, ...EXTRA_WALKS.map(({ line }) => line.flat())].flatMap(segments);
+const plazas = [...RESORT.plazas, ...hotelPlazas(RESORT)].map(ring);
+const paths = [
+    ...RESORT.paths.map((path) => ({ path, width: PATH_WIDTH })),
+    ...hotelPaths(RESORT).map((path) => ({ path, width: HOTEL_PATH })),
+    ...EXTRA_WALKS.map(({ line, width = PATH_WIDTH }) => ({ path: line.flat(), width })),
+].flatMap(({ path, width }) => segments(path).map((ends) => ({ ends, width })));
 
+// How far a point is past the side of the nearest path
 function offPath(x: number, z: number): number {
     const point = new Vector2(x, z);
     return Math.min(
-        ...paths.map(([from, to]) => {
+        ...paths.map(({ ends: [from, to], width }) => {
             const along = to.clone().sub(from);
             const share = point.clone().sub(from).dot(along) / Math.max(along.lengthSq(), 1e-9);
             const nearest = from.clone().addScaledVector(along, Math.min(Math.max(share, 0), 1));
-            return nearest.distanceTo(point);
+            return nearest.distanceTo(point) - width / 2;
         }),
     );
 }
 const walkable = (x: number, z: number) =>
-    offPath(x, z) < 0.4 || plazas.some((plaza) => contains(plaza, x, z));
+    offPath(x, z) < 0.05 ||
+    // People at the edge of a plaza may stand an arm's length past it
+    [-0.2, 0, 0.2].some((step) =>
+        plazas.some((plaza) => contains(plaza, x + step, z) || contains(plaza, x, z + step)),
+    );
 
 interface Shape {
     readonly outline: Flat;
@@ -63,9 +75,7 @@ describe('walkers', () => {
     });
 
     it('keeps people on paths and plazas', () => {
-        const lost = people
-            .slice(0, 500)
-            .filter(({ from, to }) => !walkable(...from) || !walkable(...to));
+        const lost = people.filter(({ from, to }) => !walkable(...from) || !walkable(...to));
         expect(lost).toEqual([]);
     });
 
@@ -77,8 +87,17 @@ describe('walkers', () => {
     });
 
     it('fills Main Street and Town Square, which have no rides', () => {
-        const strolling = people.filter(({ from: [x, z] }) => Math.abs(x) < 4 && z > -28 && z < -8);
-        expect(strolling.length / people.length).toBeGreaterThan(0.03);
+        const strolling = bigCrowd.filter(
+            ({ from: [x, z] }) => Math.abs(x) < 4 && z > -28 && z < -8,
+        );
+        expect(strolling.length / bigCrowd.length).toBeGreaterThan(0.03);
+    });
+
+    it('sends guests round the hotels and the west of Downtown Disney', () => {
+        const west = people.filter(({ from }) => onHotelGrounds(...from));
+        const gardens = west.filter(({ from: [x] }) => x < -62);
+        expect(west.length / people.length).toBeGreaterThan(0.06);
+        expect(gardens.length / people.length).toBeGreaterThan(0.015);
     });
 
     it('sends some people to Downtown Disney, and only there', () => {

@@ -63,7 +63,7 @@ export interface Picture {
     readonly night: number;
     readonly time: number;
     readonly film: FilmFrame;
-    readonly stage: { readonly scene: Scene; readonly camera: PerspectiveCamera } | undefined;
+    readonly staged: boolean;
 }
 
 export interface SceneRenderer {
@@ -88,7 +88,6 @@ function createPasses() {
         night: { value: 0 },
         texel: { value: new Vector2() },
         toned: { value: null as Texture | null },
-        stage: { value: null as Texture | null },
         stageBox: { value: new Vector4(0, 0, 1, 1) },
         staged: { value: false },
         time: { value: 0 },
@@ -154,7 +153,6 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     const across = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
     const glow = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
     const toned = new WebGLRenderTarget(4, 4, { depthBuffer: false });
-    const stage = new WebGLRenderTarget(4, 4, { samples: 4, resolveDepthBuffer: false });
     const passes = createPasses();
     const quad = new Mesh(new PlaneGeometry(2, 2), passes.blur);
     quad.frustumCulled = false;
@@ -203,23 +201,9 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         draw(softening ? passes.softFinish : passes.finish, null);
     }
 
-    function drawStage({ stage: actor }: Picture): void {
-        passes.finishing.staged.value = actor !== undefined;
-        passes.finishing.stage.value = actor ? stage.texture : null;
-        if (!actor) return;
-        gl.setClearAlpha(0);
-        drawScene(actor.scene, actor.camera, stage);
-        gl.setClearAlpha(1);
-    }
-
     return {
         setStage({ x, y, width, height }) {
             const { clientWidth, clientHeight } = canvas;
-            const ratio = gl.getPixelRatio();
-            stage.setSize(
-                Math.max(Math.round(width * ratio), 1),
-                Math.max(Math.round(height * ratio), 1),
-            );
             passes.finishing.stageBox.value.set(
                 x / clientWidth,
                 1 - (y + height) / clientHeight,
@@ -252,7 +236,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         render(picture) {
             const { scene, camera, exposure, night, time, film } = picture;
             gl.info.reset();
-            drawStage(picture);
+            passes.finishing.staged.value = picture.staged;
             drawScene(scene, camera, light);
             if (glowing) spread(night);
             passes.finishing.source.value = light.texture;
@@ -270,7 +254,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             return { draws: calls, triangles: triangles + Math.round(lines / 3) };
         },
         dispose() {
-            [light, across, glow, toned, stage].forEach((target) => target.dispose());
+            [light, across, glow, toned].forEach((target) => target.dispose());
             gl.dispose();
         },
     };

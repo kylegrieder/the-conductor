@@ -21,7 +21,9 @@ import {
     isGadgetLoop,
     isGadgetSiding,
 } from './gadget-coaster';
+import { createHeadlights } from './headlights';
 import { instanced, type Instance } from './instances';
+import { face } from './facing';
 import { litMaterial, type Uniforms } from './materials';
 import { points } from './outline';
 import { createMonorail } from './monorail';
@@ -34,8 +36,11 @@ import {
     upright,
 } from './pier-coaster';
 import { createPieces } from './pieces';
+import { createRailroadBed } from './railroad-bed';
 import { curveOf, railroadCurve, type Profile } from './railroad-line';
+import { createRailroadTrains } from './railroad-trains';
 import { roadCarBoxes } from './road-cars';
+import { createTrams } from './trams';
 import { ROUND_TRIP, trolleyBoxes, type Way } from './trolley-line';
 
 interface Posts {
@@ -67,7 +72,6 @@ interface Train {
     readonly upright?: true;
 }
 
-const FORWARD = new Vector3(0, 0, 1);
 // Big Thunder Mountain's, which has a track of its own.
 const MINE_TRAIN: Train = {
     speed: 1.3,
@@ -144,19 +148,11 @@ function coaster(line: Flat, i: number): Track {
     return { ...track, train: { speed: 1.5, colours, cars: 5, size: 0.32 } };
 }
 
-function layTracks({ railroad, coasters }: ResortMap): readonly Track[] {
-    const park: Track = {
-        curve: railroadCurve(railroad),
-        closed: true,
-        radius: 0.09,
-        colour: '#6b4a36',
-        train: { speed: 0.35, colours: ['#b8392e', '#b8392e'], cars: 7, size: 0.62 },
-    };
-    const rides = coasters
+function layTracks({ coasters }: ResortMap): readonly Track[] {
+    return coasters
         .map((line, i) => ({ line, i }))
         .filter(({ line }) => line.length >= 8 && !isGadgetSiding(line) && !isPierSiding(line))
         .map(({ line, i }) => coaster(line, i));
-    return [park, ...rides];
 }
 
 // Where posts stand and how tall they are, moved a little along the track if a train passes below.
@@ -253,17 +249,7 @@ const trolleyCars = (): Car[] =>
     }));
 
 const UP = new Vector3(0, 1, 0);
-const [right, above, basis] = [new Vector3(), new Vector3(), new Matrix4()];
-
-// Turns a box along the road without rolling it, and sets it in its place on the car.
-function sitOnRoad(at: Vector3, ahead: Vector3, seat: Vector3, rotation: Quaternion): void {
-    right.crossVectors(UP, ahead).normalize();
-    above.crossVectors(ahead, right);
-    rotation.setFromRotationMatrix(basis.makeBasis(right, above, ahead));
-    at.addScaledVector(right, -seat.x)
-        .addScaledVector(above, seat.y)
-        .addScaledVector(ahead, seat.z);
-}
+const place = new Vector3();
 
 function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     const material = litMaterial(uniforms, { surface: 'plain' });
@@ -278,10 +264,10 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
             const along = (((seconds * speed - offset) % 1) + 1) % 1;
             curve.getPointAt(along, at);
             curve.getTangentAt(along, ahead);
-            if (loops) at.addScaledVector(upright(at, ahead), lift);
-            else at.y += lift;
-            if (seat) sitOnRoad(at, ahead, seat, rotation);
-            else rotation.setFromUnitVectors(FORWARD, ahead);
+            const up = loops ? upright(at, ahead) : UP;
+            at.addScaledVector(up, lift);
+            face(rotation, ahead, up);
+            if (seat) at.add(place.set(-seat.x, seat.y, seat.z).applyQuaternion(rotation));
             if (lean) rotation.multiply(lean);
             mesh.setMatrixAt(i, matrix.compose(at, rotation, size));
         });
@@ -314,12 +300,31 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         [...[...tracks, mine].flatMap(carsOf), ...trolleyCars(), ...roadCars()],
         uniforms,
     );
+    const headlights = createHeadlights(uniforms);
     const monorail = createMonorail(map, uniforms);
+    const line = railroadCurve(map.railroad);
+    const railroad = createRailroadTrains(line, uniforms);
+    const trams = createTrams(map, uniforms);
+    for (const each of [trains.mesh, monorail.object, railroad.object, headlights.object])
+        each.name = 'trains';
+    trams.object.name = 'trams';
     return {
-        object: new Group().add(rails.build(uniforms), posts, trains.mesh, monorail.object),
+        object: new Group().add(
+            rails.build(uniforms),
+            posts,
+            trains.mesh,
+            headlights.object,
+            monorail.object,
+            createRailroadBed(line, uniforms),
+            railroad.object,
+            trams.object,
+        ),
         move(seconds) {
             trains.move(seconds);
+            headlights.move(seconds);
             monorail.move(seconds);
+            railroad.move(seconds);
+            trams.move(seconds);
         },
     };
 }

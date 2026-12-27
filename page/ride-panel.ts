@@ -1,8 +1,11 @@
 import { RIDES } from '../shared/rides';
 import { press } from './controls';
 import { rideDetails } from './ride-details';
-import { RIDE_FACTS } from './ride-facts';
+import { RIDE_FACTS, type RideFacts } from './ride-facts';
+import { createPlayer } from './video-player';
 import type { AppState, Store } from './store';
+
+const SHORT_SCREEN = 480;
 
 function find<T extends Element>(selector: string): T {
     const found = document.querySelector<T>(selector);
@@ -35,6 +38,7 @@ export function showRide(store: Store<AppState>): { stop(): void } {
     const title = find<HTMLElement>('#ride-title');
     const park = find<HTMLElement>('#park');
     const parts = {
+        video: find<HTMLElement>('#ride-video'),
         about: find<HTMLElement>('#ride-about'),
         rows: find<HTMLElement>('#ride-rows'),
         fact: find<HTMLElement>('#ride-fact'),
@@ -57,11 +61,22 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         );
     }
 
+    function showVideo(facts: RideFacts | undefined): void {
+        const { youtube, fullName } = facts ?? {};
+        // A phone on its side has room for the waits or a video, and the card still links to one.
+        const roomy = window.innerHeight > SHORT_SCREEN;
+        parts.video.hidden = !youtube || !roomy;
+        if (!youtube || !roomy) return parts.video.replaceChildren();
+        const video = { ...youtube, title: `Video of ${fullName}` };
+        parts.video.replaceChildren(createPlayer(video));
+    }
+
     function open(state: AppState): void {
         const ride = RIDES.find(({ id }) => id === state.ride);
         if (!ride) return;
         const facts = RIDE_FACTS[ride.id];
         title.textContent = facts?.fullName ?? ride.name;
+        showVideo(facts);
         write(parts.about, facts?.about);
         write(parts.fact, facts?.fact);
         write(parts.note, facts?.openedNote);
@@ -76,6 +91,8 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         const ride = state.panel === 'ride' ? state.ride : undefined;
         const hadFocus = panel.contains(document.activeElement);
         panel.hidden = ride === undefined;
+        // A hidden player would go on playing.
+        if (ride === undefined) parts.video.replaceChildren();
         if (ride !== undefined) paintRows(state);
         if (ride !== undefined && ride !== shown) open(state);
         // Hiding the focused panel drops keyboard visitors at the top of the page.
@@ -100,6 +117,7 @@ export function showRide(store: Store<AppState>): { stop(): void } {
             listeners.abort();
             stopUpdates();
             panel.hidden = true;
+            parts.video.replaceChildren();
         },
     };
 }

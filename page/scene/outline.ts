@@ -37,6 +37,20 @@ export function ring(flat: Flat): Vector2[] {
     return ShapeUtils.area(corners) < 0 ? corners.reverse() : corners;
 }
 
+// An outline moved outwards by a distance, with its long points cut back.
+export function grown(flat: Flat, by: number): Flat {
+    const corners = ring(flat).filter((at, i, all) => at.distanceTo(all.at(i - 1) ?? at) > 1e-6);
+    const outwards = (from: Vector2, to: Vector2) =>
+        new Vector2(to.y - from.y, from.x - to.x).normalize();
+    return corners.flatMap((at, i) => {
+        const before = outwards(corners.at(i - 1) ?? at, at);
+        const after = outwards(at, corners[(i + 1) % corners.length] ?? at);
+        const reach = by / Math.max(1 + before.dot(after), 0.3);
+        const { x, y } = before.add(after).multiplyScalar(reach).add(at);
+        return [x, y];
+    });
+}
+
 export const ringArea = (corners: Ring): number => Math.abs(ShapeUtils.area([...corners]));
 
 export function ringCentre(corners: Ring): Vector2 {
@@ -58,11 +72,12 @@ export function triangles(
 
 export function contains(corners: Ring, x: number, z: number): boolean {
     let inside = false;
-    corners.forEach((a, i) => {
-        const b = corners.at(i - 1) ?? a;
-        const crosses = a.y > z !== b.y > z;
-        if (crosses && x < ((b.x - a.x) * (z - a.y)) / (b.y - a.y) + a.x) inside = !inside;
-    });
+    let b = corners.at(-1);
+    for (const a of corners) {
+        if (b && a.y > z !== b.y > z && x < ((b.x - a.x) * (z - a.y)) / (b.y - a.y) + a.x)
+            inside = !inside;
+        b = a;
+    }
     return inside;
 }
 

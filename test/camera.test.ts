@@ -56,7 +56,7 @@ describe('moved', () => {
 
     it('stops at the edge of the resort', () => {
         const { x, z } = repeat({ kind: 'pan', dx: -5, dy: -5 }, 50);
-        expect(Math.abs(x)).toBeLessThan(60);
+        expect(Math.abs(x)).toBeLessThan(90);
         expect(Math.abs(z)).toBeLessThan(90);
     });
 

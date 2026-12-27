@@ -12,40 +12,19 @@ const STEP = 0.5;
 const MOSTLY_CLEAR = 0.5;
 const COMFORTABLE = 2.6;
 const TIGHT = 1.5;
+// How far from its ride's spot a line may reach.
+const FARTHEST = 12;
 const SAMPLED = Array.from({ length: 15 }, (_, i) => i * 3);
 
-export const QUEUE_START = 0.95;
-export const QUEUE_GROWTH = 0.021;
-export const QUEUE_TURN = 0.21;
-
-export function queueRing(slot: number): Spot {
-    const radius = QUEUE_START + slot * QUEUE_GROWTH;
-    return [Math.cos(slot * QUEUE_TURN) * radius, Math.sin(slot * QUEUE_TURN) * radius];
-}
-
 export const LONGEST_QUEUE = 90;
-// How far out along its spiral a queue may look for dry places.
-const FARTHEST_SLOT = 480;
-const FARTHEST = QUEUE_START + FARTHEST_SLOT * QUEUE_GROWTH;
+
+// Points at a widening distance all round a spot, to see how open the ground there is.
+function aroundSpot(sample: number): Spot {
+    const [radius, angle] = [0.95 + sample * 0.021, sample * 0.21];
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+}
 
 type Free = (x: number, z: number) => boolean;
-
-// Places in line, in order, leaving out those over water or inside something.
-export function queueSlots(free: Free, [x, z]: Spot): readonly number[] {
-    const standing = (slot: number) => {
-        const [dx, dz] = queueRing(slot);
-        return free(x + dx, z + dz);
-    };
-    const slots: number[] = [];
-    // Everybody shuffles one place inward, so that place has to be free as well.
-    let ahead = standing(-1);
-    for (let slot = 0; slot < FARTHEST_SLOT && slots.length < LONGEST_QUEUE; slot++) {
-        const here = standing(slot);
-        if (here && ahead) slots.push(slot);
-        ahead = here;
-    }
-    return slots;
-}
 
 function pathSpots(map: ResortMap): readonly Spot[] {
     return map.paths.flatMap(segments).flatMap(([from, to]) => {
@@ -135,7 +114,7 @@ export function queueSpots(map: ResortMap): ReadonlyMap<string, Spot> {
     const blocked = blockedIn([...footprints(map), ...map.water.map(footprint)], map);
     const paths = pathSpots(map);
     const clear = ([x, z]: Spot) =>
-        SAMPLED.map(queueRing).filter(([dx, dz]) => !blocked(x + dx, z + dz)).length /
+        SAMPLED.map(aroundSpot).filter(([dx, dz]) => !blocked(x + dx, z + dz)).length /
         SAMPLED.length;
     const clearest = (choices: readonly Spot[], ride: Spot) =>
         choices.reduce((most, spot) => (clear(spot) > clear(most) ? spot : most), ride);

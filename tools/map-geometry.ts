@@ -14,6 +14,8 @@ export const project = ({ lon, lat }: GeoPoint): Point => [
     -(lat - 33.8091) * 11095,
 ];
 export const flat = (points: readonly Point[]): Flat => points.flat().map(round1);
+export const fine = (points: readonly Point[]): Flat =>
+    points.flat().map((value) => Math.round(value * 100) / 100 || 0);
 
 // Whether two sides of a closed outline cross, which leaves no sure inside to fill.
 export function crossesItself(outline: Flat): boolean {

@@ -21,7 +21,11 @@
             hidden
         ></canvas>
         <div id="labels" role="group" aria-label="Rides in view" hidden></div>
+        <div id="windows" role="group" aria-label="Video windows" hidden></div>
         <header>
+            <a id="home" href="https://kyleg.net" title="Back to kyleg.net">
+                <img src="/kg.svg" alt="kyleg.net" />
+            </a>
             <div>
                 <h1>The Conductor</h1>
                 <p>Live waits at the Disneyland Resort in Anaheim.</p>
@@ -32,10 +36,41 @@
                 data-press="menu"
                 aria-label="Menu"
                 aria-expanded="false"
-                aria-controls="controls"
+                aria-controls="tray"
             >
                 <span></span>
             </button>
+            <button
+                type="button"
+                id="filter-button"
+                data-press="filters"
+                aria-label="Filters"
+                aria-expanded="false"
+                aria-controls="filters"
+                hidden
+            >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M2 5h16M2 10h16M2 15h16" />
+                    <circle cx="13" cy="5" r="2.4" />
+                    <circle cx="6" cy="10" r="2.4" />
+                    <circle cx="12" cy="15" r="2.4" />
+                </svg>
+                <b>Filters</b>
+            </button>
+            <div id="filters">
+                <div role="group" aria-labelledby="show">
+                    <span id="show">Show</span>
+                    <button type="button" data-press="towers" aria-pressed="true">
+                        Wait towers
+                    </button>
+                    <button type="button" data-press="labels" aria-pressed="true">
+                        Ride names
+                    </button>
+                    <button type="button" data-press="clips" aria-pressed="true">Videos</button>
+                    <button type="button" data-press="mickey" aria-pressed="true">Mickey</button>
+                </div>
+                <button type="button" data-press="bare">Hide everything but the park</button>
+            </div>
             <nav id="controls" aria-label="Controls" hidden>
                 <div role="group" aria-labelledby="fly-to">
                     <span id="fly-to">Fly to</span>
@@ -44,43 +79,42 @@
                         California Adventure
                     </button>
                 </div>
-                <div role="group" aria-labelledby="effects">
-                    <span id="effects">Effects</span>
-                    <button type="button" data-press="film" aria-pressed="false">1928</button>
-                    <button type="button" data-press="sound" aria-pressed="false">Sound</button>
-                    <button type="button" data-press="intro">Replay intro</button>
-                </div>
-                <div role="group" aria-labelledby="open-label">
-                    <span id="open-label">Open</span>
-                    <button
-                        type="button"
-                        data-press="ask"
-                        aria-pressed="false"
-                        aria-controls="ask"
-                        hidden
-                    >
-                        Ask Claude
-                    </button>
-                    <button
-                        type="button"
-                        data-press="hood"
-                        aria-pressed="false"
-                        aria-controls="hood"
-                    >
-                        Under the hood
-                    </button>
-                </div>
-                <div id="more" role="group" aria-labelledby="more-label">
-                    <span id="more-label">More</span>
-                    <a href="/?view=list">List view</a>
-                    <button
-                        type="button"
-                        data-press="credits"
-                        aria-pressed="false"
-                        aria-controls="credits"
-                    >
-                        Credits
-                    </button>
+                <button
+                    type="button"
+                    data-press="ask"
+                    aria-pressed="false"
+                    aria-controls="ask"
+                    hidden
+                >
+                    Ask Mickey
+                </button>
+                <div id="tray">
+                    <div role="group" aria-labelledby="effects">
+                        <span id="effects">Effects</span>
+                        <button type="button" data-press="film" aria-pressed="false">1928</button>
+                        <button type="button" data-press="sound" aria-pressed="false">Sound</button>
+                        <button type="button" data-press="intro">Replay intro</button>
+                    </div>
+                    <div id="more" role="group" aria-labelledby="more-label">
+                        <span id="more-label">More</span>
+                        <a href="/?view=list">List view</a>
+                        <button
+                            type="button"
+                            data-press="hood"
+                            aria-pressed="false"
+                            aria-controls="hood"
+                        >
+                            Under the hood
+                        </button>
+                        <button
+                            type="button"
+                            data-press="credits"
+                            aria-pressed="false"
+                            aria-controls="credits"
+                        >
+                            Credits
+                        </button>
+                    </div>
                 </div>
             </nav>
         </header>
@@ -128,15 +162,16 @@
                     <h2 id="ride-title" tabindex="-1"></h2>
                     <button type="button" id="ride-close">Close</button>
                 </div>
+                <div id="ride-video" hidden></div>
                 <p id="ride-about"></p>
                 <dl id="ride-rows"></dl>
                 <p id="ride-note"></p>
                 <p id="ride-fact"></p>
                 <div id="ride-links"></div>
             </section>
-            <section id="ask" aria-label="Ask Claude" hidden>
+            <section id="ask" aria-label="Ask Mickey" hidden>
                 <div class="panel-top">
-                    <h2 tabindex="-1">Ask Claude</h2>
+                    <h2 tabindex="-1">Ask Mickey</h2>
                     <button type="button" data-press="ask">Close</button>
                 </div>
                 <p>Ask anything about the Disneyland Resort, or Disney in general.</p>
@@ -164,8 +199,8 @@
                     <button type="submit" id="ask-send">Ask</button>
                 </form>
                 <p id="ask-small">
-                    Questions are sent to Claude, an AI made by Anthropic, which can be wrong.
-                    Please leave out personal details.
+                    Powered by Claude. Questions are sent to Claude, an AI made by Anthropic, which
+                    can be wrong. Please leave out personal details.
                 </p>
             </section>
             <p id="status" role="status">Loading the latest waits.</p>
@@ -202,7 +237,21 @@
             <noscript><p>This page needs JavaScript to show the waits.</p></noscript>
         </main>
         <footer>
-            <div id="mickey" hidden></div>
+            <button
+                type="button"
+                id="mickey"
+                data-press="fact"
+                aria-expanded="false"
+                aria-controls="bubble"
+                aria-label="Mickey. Hear a fact about the resort"
+                hidden
+            ></button>
+            <p id="bubble-spoken" class="spoken" role="status"></p>
+            <section id="bubble" aria-label="Mickey says" hidden>
+                <button type="button" data-press="hush" aria-label="Close">&times;</button>
+                <b id="bubble-title"></b>
+                <p id="bubble-fact"></p>
+            </section>
             <section id="timeline" aria-label="Timeline" hidden>
                 <p id="moment-now">
                     <b id="clock"></b> <span>Anaheim time</span> <span id="moment"></span>
@@ -253,16 +302,36 @@
                     >
                 </p>
                 <p class="credit" id="crowd-note" hidden>
-                    Crowd and car numbers are estimates.
+                    Crowd and car numbers are estimates, and trains, buses and rides keep made-up
+                    times.
                     <span id="traffic-note"></span>
+                </p>
+                <p class="credit" id="claude-credit">
+                    Ask Mickey is powered by
+                    <a href="https://claude.com">Claude</a>, an AI made by Anthropic.
+                </p>
+                <p class="credit">
+                    Mickey's animation is traced from the 1930 cartoon
+                    <a href="https://en.wikipedia.org/wiki/The_Barnyard_Concert"
+                        >The Barnyard Concert</a
+                    >.
                 </p>
                 <p class="credit">Unofficial. Not affiliated with Disney.</p>
             </section>
         </footer>
+        <section id="clip" aria-labelledby="clip-title" hidden>
+            <div>
+                <b id="clip-title"></b>
+                <button type="button" id="clip-close" aria-label="Close the video">&times;</button>
+            </div>
+            <div id="clip-screen"></div>
+            <a id="clip-link" target="_blank" rel="noopener"></a>
+        </section>
         <div id="card" hidden>
             <p>The Conductor</p>
             <p>in which a mouse leads two parks<br />through a busy day</p>
         </div>
+        <button type="button" id="unbare" data-press="bare" hidden>Show controls</button>
         <button type="button" id="skip" data-press="skip" hidden>Skip intro</button>
     </body>
 </html>

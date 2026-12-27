@@ -1,3 +1,4 @@
+import { createClipCard } from './clip-card';
 import { showControls } from './controls';
 import { startGreeting } from './greeting';
 import { showHood } from './hood-panel';
@@ -43,17 +44,20 @@ function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
     byId('park', HTMLCanvasElement).hidden = !visible;
     byId('labels', HTMLElement).hidden = !visible;
+    byId('windows', HTMLElement).hidden = !visible;
     byId('controls', HTMLElement).hidden = !visible;
+    byId('filter-button', HTMLElement).hidden = !visible;
     byId('mickey', HTMLElement).hidden = !visible;
     byId('timeline', HTMLElement).hidden = !visible;
     byId('crowd-note', HTMLElement).hidden = !visible;
     byId('map-credit', HTMLElement).hidden = !visible;
 }
 
-function fallBack(): void {
-    const { activeElement } = document;
-    const hiding = ['park', 'menu', 'controls', 'timeline'].map((id) => byId(id, HTMLElement));
-    const wasFocused = hiding.some((part) => part.contains(activeElement));
+const PARK_PARTS =
+    '#park, #labels, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #mickey, #bubble, #timeline, #credits';
+const focusInPark = () => document.activeElement?.closest(PARK_PARTS) != null;
+
+function fallBack(wasFocused: boolean): void {
     setParkVisible(false);
     showNote(STOPPED);
     showSwitch('Try the 3D park again', '/');
@@ -74,20 +78,34 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     const controls = showControls(store, calm);
     const stopSound = startSound(store);
     const hood = showHood(store, calm);
+    const clips = createClipCard(calm);
     const opened = performance.now();
     let timeline: { stop(): void } | undefined;
     let guide: { stop(): void } | undefined;
     let ride: { stop(): void } | undefined;
     let greeting: { stop(): void } | undefined;
+    let bubble: { stop(): void } | undefined;
+    let devTools: { stop(): void } | undefined;
+    let gone = false;
+    // Asked before anything is taken away, because removing a control drops its focus.
+    let wasFocused = false;
+    const noteFocus = () => {
+        wasFocused ||= focusInPark();
+    };
     const giveUp = () => {
+        gone = true;
+        noteFocus();
+        devTools?.stop();
         controls.stop();
         stopSound();
         timeline?.stop();
         guide?.stop();
         ride?.stop();
         greeting?.stop();
+        bubble?.stop();
         hood.stop();
-        fallBack();
+        clips.stop();
+        fallBack(wasFocused);
     };
     return openPark({
         load: () =>
@@ -96,31 +114,42 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 import('./timeline-view'),
                 import('./guide-panel'),
                 import('./ride-panel'),
+                import('./mickey-bubble'),
                 loadMap(),
             ]),
         show() {
             showNote('');
             setParkVisible(true);
         },
-        start([{ startPark }, { showTimeline }, { showGuide }, { showRide }, map]) {
+        start([{ startPark }, { showTimeline }, { showGuide }, { showRide }, { showBubble }, map]) {
             timeline = showTimeline(store);
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
             ride = showRide(store);
+            bubble = showBubble(store);
             greeting = startGreeting(store, () =>
                 byId('brief', HTMLElement).contains(document.activeElement),
             );
-            startPark({
+            const stage = startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),
+                windows: byId('windows', HTMLElement),
+                clips,
                 map,
                 store,
                 calm,
                 spot: byId('mickey', HTMLElement),
                 cardShownFor: (performance.now() - opened) / 1000,
+                onFailing: noteFocus,
                 onLost: giveUp,
                 onFigures: hood.show,
             });
+            // Only previews and local runs set this, and elsewhere the build drops the tools.
+            if (import.meta.env.VITE_DEV_TOOLS) {
+                void import('./dev/dev-tools').then(({ startDevTools }) => {
+                    if (!gone) devTools = startDevTools(store, stage, map);
+                });
+            }
         },
         fallBack: giveUp,
     });

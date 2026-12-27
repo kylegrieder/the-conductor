@@ -8,7 +8,7 @@ import type { Uniforms } from './materials';
 import { addNorthBank, northBankFootprints } from './north-bank';
 import { createPieces } from './pieces';
 import { addRailroadTrestles, bankFootprints } from './railroad-trestles';
-import { addBoats } from './river-boats';
+import { addKeelboat } from './river-boats';
 import { addRiverBridges, bridgeFootprints } from './river-bridges';
 import { addTiana, tianaFootprints } from './tiana';
 import { addIsland, islandFootprints, islandRoofs } from './tom-sawyer-island';
@@ -23,7 +23,7 @@ export function createRiverLands(map: ResortMap, uniforms: Uniforms): Mesh {
     addFrontierland(pieces);
     addIsland(pieces);
     addNorthBank(pieces);
-    addBoats(pieces);
+    addKeelboat(pieces);
     addRiverBridges(put);
     addRailroadTrestles(put, map);
     return pieces.build(uniforms);

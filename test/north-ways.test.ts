@@ -30,13 +30,8 @@ import {
     raisedAt,
     type RaisedWay,
 } from '../page/scene/raised-ways';
-import {
-    LONGEST_QUEUE,
-    queueRing,
-    queueSlots,
-    queueSpots,
-    standingRoom,
-} from '../page/scene/queue-spots';
+import { queueLines } from '../page/scene/queue-lines';
+import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { createRandom } from '../page/scene/random';
 import { railroadCurve } from '../page/scene/railroad-line';
 import { coasterPosts } from '../page/scene/tracks';
@@ -376,15 +371,15 @@ describe('guests and plants in the northern lands', () => {
     });
 
     it('stand in line clear of every model', () => {
-        const room = standingRoom(RESORT);
+        const queues = queueLines(RESORT);
         const near = [...queueSpots(RESORT)].filter(([, [x, z]]) => here(x, z));
         expect(near.length).toBe(5);
         const body = new Vector3(0.03, 0.14, 0.03);
-        for (const [name, spot] of near) {
-            const line = queueSlots(room(spot), spot).map((slot) => queueRing(slot));
+        for (const [name] of near) {
+            const line = queues.get(name) ?? [];
             expect([name, line.length]).toEqual([name, LONGEST_QUEUE]);
             const caught = line
-                .map(([dx, dz]) => new Vector3(spot[0] + dx, 0.16, spot[1] + dz))
+                .map(([x, z]) => new Vector3(x, 0.16, z))
                 .filter((at) => strikes(models, at, new Vector3(0, 0, 1), body));
             expect([name, caught.map(round)]).toEqual([name, []]);
         }

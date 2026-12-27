@@ -1,5 +1,6 @@
 import type { Flat, ResortMap } from '../map/types';
 import { adventurelandFootprints } from './adventureland';
+import { AUTOPIA_PAD, autopiaFootprints } from './autopia';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { mansionFootprint } from './haunted-mansion';
@@ -9,7 +10,10 @@ import { newOrleansFootprints } from './new-orleans';
 import { northFootprints, northRoofs } from './north-lands';
 import { circle } from './outline';
 import { raisedFootprints } from './raised-ways';
+import { resortWestFootprints, resortWestRoofs } from './resort-west';
 import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
+import { smallWorldFootprints } from './small-world-grounds';
+import { storybookFootprints } from './storybook';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 
 // The posts of the monorail's beam where guests walk among them.
@@ -26,10 +30,14 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...riverFootprints(map),
         ...riverRocks(map),
         ...northFootprints(map),
+        ...smallWorldFootprints(),
+        ...autopiaFootprints(),
+        ...storybookFootprints(),
         ...waterfrontFootprints(map),
         ...carsFootprints(map),
         ...buenaFootprints(),
         ...hollywoodFootprints(),
+        ...resortWestFootprints(),
         ...beamFootprints(map),
         ...map.props.filter(({ kind }) => kind === 'mansion').map(mansionFootprint),
     ];
@@ -39,10 +47,12 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
 export const coveredGround = (map: ResortMap): readonly Flat[] => [
     ...landFootprints(map),
     ...raisedFootprints(),
+    AUTOPIA_PAD,
     ...riverRoofs(),
     ...northRoofs(map),
     ...waterfrontRoofs(),
     ...carsRoofs(),
     ...buenaRoofs(),
     ...hollywoodRoofs(),
+    ...resortWestRoofs(),
 ];

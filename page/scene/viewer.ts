@@ -19,6 +19,8 @@ const CAMERA_SPEED = 2.3;
 export interface Viewer {
     readonly camera: PerspectiveCamera;
     pullBack(): number;
+    // Where the camera is now, before it is pulled back to fit the screen.
+    orbit(): Orbit;
     resize(aspect: number): void;
     move(step: number): void;
     flyTo(view: Orbit): void;
@@ -28,7 +30,12 @@ export interface Viewer {
 }
 
 // Turns the visitor's moves into a camera that glides after them, or jumps when motion is reduced.
-export function createViewer(canvas: HTMLCanvasElement, calm: boolean, onMove: () => void): Viewer {
+export function createViewer(
+    canvas: HTMLCanvasElement,
+    calm: boolean,
+    onMove: () => void,
+    held: () => boolean,
+): Viewer {
     const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 1200);
     const small = () => window.innerWidth <= SMALL_SCREEN;
     const pullBack = () => pullBackFor(camera.aspect, small());
@@ -43,6 +50,7 @@ export function createViewer(canvas: HTMLCanvasElement, calm: boolean, onMove: (
     return {
         camera,
         pullBack,
+        orbit: () => shown,
         stop,
         flyTo(view) {
             goal = view;
@@ -57,7 +65,7 @@ export function createViewer(canvas: HTMLCanvasElement, calm: boolean, onMove: (
             camera.updateProjectionMatrix();
         },
         move(step) {
-            untouchedFor += step;
+            untouchedFor = held() ? 0 : untouchedFor + step;
             if (!calm) goal = drifted(goal, untouchedFor, step);
             shown = eased(shown, goal, calm ? 1 : 1 - Math.exp(-step * CAMERA_SPEED));
             const view = fitted(shown, camera.aspect, small());

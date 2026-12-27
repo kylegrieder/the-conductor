@@ -7,9 +7,13 @@ import {
     Vector3,
     type ColorRepresentation,
 } from 'three';
+import { litLateShader } from './resort-grounds';
 
 // The part of the map with painted ground, in map units.
 export const PAINTED = { x: -56, z: -84, width: 96, depth: 150 } as const;
+
+// Lamplight reaches further west than the painted ground does, over the hotels and their shops.
+export const LAMPED = { x: -94, z: -84, width: 134, depth: 150 } as const;
 
 // Shared by every material, so one write a frame changes the light everywhere.
 export function createUniforms() {
@@ -34,6 +38,11 @@ export type Uniforms = ReturnType<typeof createUniforms>;
 
 export const MAP_UV = `(vWorld.xz - vec2(${PAINTED.x}., ${PAINTED.z}.)) / vec2(${PAINTED.width}., ${PAINTED.depth}.)`;
 
+// Its fourth channel says how far up the light carries, from a path lamp to a floodlit mountain.
+export const LAMP_UV = `(vWorld.xz - vec2(${LAMPED.x}., ${LAMPED.z}.)) / vec2(${LAMPED.width}., ${LAMPED.depth}.)`;
+// The hotels and shops keep their lamps on after the parks have closed.
+export const lampsOn = (at: string): string => `max(lamps, .75 * ${litLateShader(at)})`;
+
 const NOISE = `
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
 float noise(vec2 p) {
@@ -53,11 +62,32 @@ diffuseColor.rgb *= mix(1., .45 + .55 * texture2D(shadeMap, mapUv).r, inside);`;
 const LEAF = `
 diffuseColor.rgb *= .6 + .85 * noise(vWorld.xz * 7. + vWorld.y * 5.) * (.55 + .6 * clamp(vWorld.y, 0., 1.));`;
 
+// Hotel rooms are counted in bays, with the height of a storey kept in the fraction of their seed.
+const LIT_GLASS = `
+if (pattern == 14) {
+    float shelf = .6 + .5 * noise(vec2(vWall.x * 5. + vWall.z, vWorld.y * 7.));
+    totalEmissiveRadiance += vec3(1., .62, .3) * shelf * night * (.1 + .9 * on) * .85;
+} else {
+    vec2 room = vec2(vWall.x, vWorld.y / fract(vWall.z));
+    vec2 f = fract(room), w = fwidth(room) + 1e-4;
+    float detail = 1. - smoothstep(.35, .9, max(w.x, w.y));
+    float chance = hash(floor(room) + floor(vWall.z)), tone = hash(floor(room).yx + 9.7);
+    vec2 pane2 = smoothstep(vec2(.1, .2) - w, vec2(.1, .2) + w, f) * (1. - smoothstep(vec2(.9, .86) - w, vec2(.9, .86) + w, f));
+    float pane = mix(.5, pane2.x * pane2.y, detail);
+    float drawn = step(abs(f.x - .5), .12 + .3 * tone);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .4, .36), pane * (1. - drawn) * detail * .7);
+    float share = mix(.2, .52, on), lit = mix(share, step(chance, share), detail);
+    vec3 lamp = tone > .92 ? vec3(.4, .6, 1.) : mix(vec3(1., .5, .18), vec3(1., .72, .42), tone);
+    totalEmissiveRadiance += lamp * pane * lit * mix(.55, 1., drawn) * (.55 + .6 * fract(tone * 7.)) * night * 1.5;
+}`;
+
 // Numbered by WALL in architecture.ts. Detail fades to an average tone in the distance,
 // where it would otherwise shimmer.
 const WALL = `
 int pattern = int(vWall.y + .5);
-if (pattern > 0) {
+if (pattern > 13) {
+    ${LIT_GLASS}
+} else if (pattern > 0) {
     vec2 at = vec2(vWall.x, vWorld.y);
     vec2 cell = vec2(.36, .42);
     vec4 hole = vec4(.24, .76, .3, .82);
@@ -111,14 +141,25 @@ if (pattern > 0) {
             diffuseColor.rgb = mix(diffuseColor.rgb, frame * .5, max(rail, bars * fine) * detail * .9);
         }
         float lit = step(.42, chance);
-        totalEmissiveRadiance += vec3(1., .55, .2) * pane * mix(.5, lit, detail) * night * (.12 + .88 * lamps) * 1.9;
+        totalEmissiveRadiance += vec3(1., .55, .2) * pane * mix(.5, lit, detail) * night * (.12 + .88 * on) * 1.9;
     }
 }
 diffuseColor.rgb *= .8 + .2 * clamp(vWorld.y * 1.6, 0., 1.);`;
 
-const LAMPLIGHT = `
-if (night > 0.) totalEmissiveRadiance += diffuseColor.rgb * texture2D(lampMap, mapUv).rgb * inside * night
-    * (.08 + .92 * lamps) * 1.5 * exp(-max(vWorld.y, 0.) * .8);`;
+const FADES_UPWARDS = `light *= exp(-max(vWorld.y, 0.) * (.8 - .72 * lamp.a));`;
+// Lamps shine up at walls and rocks, and leave the flat roofs above them dark.
+const SPARES_ROOFS = `
+    float flatness = abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y);
+    light *= 1. - .8 * smoothstep(.93, .99, flatness) * smoothstep(.4, .8, vWorld.y);`;
+// Most of the picture is ground and leaves, which are spared the sums that they don't need.
+const lamplight = (surface: Surface): string => `
+if (night > 0.) {
+    vec4 lamp = texture2D(lampMap, ${LAMP_UV});
+    float light = night * (.08 + .92 * on) * 1.5;
+    ${surface === 'ground' ? '' : FADES_UPWARDS}
+    ${/wall|plain/.test(surface) ? SPARES_ROOFS : ''}
+    totalEmissiveRadiance += diffuseColor.rgb * lamp.rgb * light;
+}`;
 
 // Painted lines, from each point's place across the road, along it, and the number of lanes.
 // Two-way roads have a negative number of lanes.
@@ -157,7 +198,7 @@ const DETAILED: ReadonlySet<Surface> = new Set(['wall', 'road', 'car']);
 // Cars grow a little with distance, or they would vanish from the opening view.
 const GROW = `
 float away = distance(cameraPosition, (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz);
-transformed *= clamp(away / 45., 1., 1.7);`;
+transformed *= mix(clamp(away / 45., 1., 1.7), 1., wall.y);`;
 
 function vertexShader(source: string, surface: Surface): string {
     const detailed = DETAILED.has(surface);
@@ -197,8 +238,9 @@ function fragmentShader(source: string, surface: Surface): string {
             `vec2 mapUv = ${MAP_UV};
             vec2 edge = min(mapUv, 1. - mapUv);
             float inside = smoothstep(0., .05, min(edge.x, edge.y));
+            float on = ${lampsOn('vWorld.xz')};
             ${SURFACES[surface]}
-            ${LAMPLIGHT}`,
+            ${lamplight(surface)}`,
         );
 }
 

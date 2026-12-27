@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import type { Traffic } from '../../shared/traffic';
 import type { ResortMap, Street, StreetKind } from '../map/types';
+import { busStreet } from './bus-line';
 import { litMaterial, type Uniforms } from './materials';
 import { points } from './outline';
 import { between, pick, type Random } from './random';
@@ -89,30 +90,40 @@ export function fleetOf(lanes: readonly Lane[], random: Random): readonly Car[] 
     return cars.toSorted((a, b) => a.order - b.order);
 }
 
-function box(size: readonly [number, number, number], at: readonly [number, number, number]) {
+export function box(
+    size: readonly [number, number, number],
+    at: readonly [number, number, number],
+) {
     return new BoxGeometry(...size).translate(...at);
 }
 
-// Facing +z, with lamps marked for the material and dark glass under the painted colour.
-function carShape(): BufferGeometry {
-    const part = (shape: BufferGeometry, lamp: number, shade: number) => {
-        const { count } = shape.getAttribute('position');
-        const fill = (value: readonly number[]) =>
-            new Float32BufferAttribute(Array.from({ length: count }, () => value).flat(), 3);
-        shape.setAttribute('wall', fill([lamp, 0, 0]));
-        shape.setAttribute('color', fill([shade, shade, shade]));
-        return shape;
-    };
-    const lamps = (z: number, lamp: number) =>
-        [-0.09, 0.09].map((x) => part(box([0.06, 0.045, 0.02], [x, 0.095, z]), lamp, 1));
-    const shape = mergeGeometries([
-        part(box([0.26, 0.1, CAR_LENGTH], [0, 0.08, 0]), 0, 1),
-        part(box([0.22, 0.08, 0.32], [0, 0.17, -0.04]), 0, 0.14),
-        ...lamps(CAR_LENGTH / 2, 1),
-        ...lamps(-CAR_LENGTH / 2, 2),
-    ]);
+export function carPart(shape: BufferGeometry, lamp: number, shade: number): BufferGeometry {
+    const { count } = shape.getAttribute('position');
+    const fill = (value: readonly number[]) =>
+        new Float32BufferAttribute(Array.from({ length: count }, () => value).flat(), 3);
+    shape.setAttribute('wall', fill([lamp, 0, 0]));
+    shape.setAttribute('color', fill([shade, shade, shade]));
+    return shape;
+}
+
+export function joined(parts: readonly BufferGeometry[]): BufferGeometry {
+    const shape = mergeGeometries([...parts]);
     if (!shape) throw new Error('The parts of a car did not fit together');
     return shape;
+}
+
+// Dark glass under the painted colour, which is all that shows of a parked car.
+export const carBody = (): BufferGeometry =>
+    joined([
+        carPart(box([0.26, 0.1, CAR_LENGTH], [0, 0.08, 0]), 0, 1),
+        carPart(box([0.22, 0.08, 0.32], [0, 0.17, -0.04]), 0, 0.14),
+    ]);
+
+// Facing +z, with lamps marked for the material.
+function carShape(): BufferGeometry {
+    const lamps = (z: number, lamp: number) =>
+        [-0.09, 0.09].map((x) => carPart(box([0.06, 0.045, 0.02], [x, 0.095, z]), lamp, 1));
+    return joined([carBody(), ...lamps(CAR_LENGTH / 2, 1), ...lamps(-CAR_LENGTH / 2, 2)]);
 }
 
 // Cars grow in and shrink away at the ends of a street, some of which are in view.
@@ -143,11 +154,18 @@ export function createCars(
     uniforms: Uniforms,
     random: Random,
 ): Cars {
-    const rise = bridges(map.streets);
-    const lanes = map.streets.flatMap((street) =>
-        lanesOf(street, street.kind === 'freeway' ? level : rise),
-    );
-    const cars = fleetOf(lanes, random).slice(0, LEVELS.high.cars);
+    const rise = bridges(map);
+    const busy = busStreet(map);
+    const taken = new Set<Lane | undefined>();
+    const lanes = map.streets.flatMap((street) => {
+        const own = lanesOf(street, street.kind === 'freeway' ? level : rise);
+        // Buses have the kerb lane past the resort to themselves, as part of it really is marked.
+        if (street === busy) taken.add(own.at(-1));
+        return own;
+    });
+    const cars = fleetOf(lanes, random)
+        .filter(({ lane }) => !taken.has(lane))
+        .slice(0, LEVELS.high.cars);
     const material = litMaterial(uniforms, { surface: 'car', vertexColors: true });
     const mesh = new InstancedMesh(carShape(), material, cars.length);
     cars.forEach((_, i) => mesh.setColorAt(i, new Color(pick(random, PAINT))));

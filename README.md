@@ -4,9 +4,9 @@ A living map of the Disneyland Resort in Anaheim, conducted by a 1930-style cart
 
 **Status:** milestone 4 of 6. The page opens on a live 3D park under Anaheim's real sky, conducted by Mickey, with a timeline that replays the last 24 hours and plays the rest of today's forecast. A plain table is one click away. The Claude guide and the engineering view come next.
 
-## Ask Claude
+## Ask Mickey
 
-A question passes from the cheapest check to the dearest, so most abuse costs nothing:
+Mickey's answers are powered by Claude. A question passes from the cheapest check to the dearest, so most abuse costs nothing:
 
 1. A signed session, which needs a human check (Cloudflare Turnstile).
 2. Limits for each visitor, and a reservation from the site's daily and monthly budget.
@@ -46,11 +46,17 @@ npm run local    # live data and the page on http://localhost:8787
 
 Test data is invented. Recorded park data is never committed, because its terms do not allow republishing it.
 
+## Tools
+
+Mickey's dance is traced from *The Barnyard Concert* (1930, public domain in the US), Internet Archive item `17-the-barnyard-concert-1930`, which is not kept here. `npm run trace -- path/to/film.mp4` decodes his first turn as a conductor in the installed Chrome, traces each drawing into filled outlines and rewrites `page/scene/mickey/dance.bin`.
+
 ## Deploy
 
 Merging to `main` runs the checks, deploys to Firebase and confirms the live data is fresh. GitHub signs in to Google without a stored key. `tools/setup-deploy.sh` holds the one-time setup, run by a project owner in Google Cloud Shell.
 
 Each pull request gets a comment linking a preview of its page, which uses the live site's data and server code. `tools/setup-previews.sh` is its one-time setup.
+
+Previews and `npm run local` also have developer tools behind a **Dev** button, or the backquote key: time and date, weather, waits, layers, quality and camera. **Copy link** puts the settings in the address. A normal build leaves them out.
 
 ## Credits
 

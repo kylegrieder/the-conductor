@@ -2,14 +2,14 @@ import { Box3, Raycaster, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { createAdventureland, adventurelandFootprints, SHOPS } from '../page/scene/adventureland';
-import { FALLS, LAUNCHES } from '../page/scene/jungle-cruise';
+import { FALLS } from '../page/scene/jungle-cruise';
 import { createUniforms } from '../page/scene/materials';
 import { coveredGround } from '../page/scene/land-footprints';
 import { contains, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
-import { LONGEST_QUEUE, queueRing, queueSlots } from '../page/scene/queue-spots';
-import { queueSpots, standingRoom } from '../page/scene/queue-spots';
+import { queueLines } from '../page/scene/queue-lines';
+import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { QUEUE_BRIDGE, raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
@@ -45,22 +45,6 @@ describe('Adventureland', () => {
         expect(topAt(land, -4.4, -30.14)).toBeGreaterThan(0.8);
         // The thatched prow stands on the north side.
         expect(topAt(land, -4.4, -30.7)).toBeGreaterThan(1);
-    });
-
-    it('floats the whole of each launch on the Jungle Cruise’s river', () => {
-        for (const [x, z, turn] of LAUNCHES) {
-            const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
-            const aground = [-0.16, 0, 0.16]
-                .flatMap((side) =>
-                    [-0.42, -0.2, 0, 0.2, 0.4].map((along) => [side, along] as const),
-                )
-                .map(([side, along]) => [
-                    x + side * cos + along * sin,
-                    z - side * sin + along * cos,
-                ])
-                .filter(([hx = 0, hz = 0]) => !wet(hx, hz));
-            expect(aground).toEqual([]);
-        }
     });
 
     it('pours Schweitzer Falls into the water', () => {
@@ -198,17 +182,15 @@ describe('what stands around the new models', () => {
     });
 
     it('is no queue inside them, though every line has room', () => {
-        const room = standingRoom(RESORT);
+        const queues = queueLines(RESORT);
         const near = [...queueSpots(RESORT)].filter(
             ([, [x, z]]) => x > -32 && x < -2 && z > -34 && z < -18,
         );
         expect(near.length).toBeGreaterThan(5);
-        for (const [, spot] of near) {
-            const line = queueSlots(room(spot), spot).map((slot) => queueRing(slot));
+        for (const [name] of near) {
+            const line = queues.get(name) ?? [];
             expect(line).toHaveLength(LONGEST_QUEUE);
-            const inside = line.filter(([dx, dz]) =>
-                solids.some((solid) => contains(solid, spot[0] + dx, spot[1] + dz)),
-            );
+            const inside = line.filter(([x, z]) => solids.some((solid) => contains(solid, x, z)));
             expect(inside).toEqual([]);
         }
     });

@@ -34,13 +34,13 @@ const STAYING_BONUS = 4;
 const FOCUS_BONUS = 1000;
 const COLUMN_RADIUS = 0.62;
 
-const areaOf = ({ x, y, width }: LabelBox): Area => ({
+export const areaOf = ({ x, y, width }: LabelBox): Area => ({
     left: x - width / 2,
     top: y - LABEL_HEIGHT,
     right: x + width / 2,
     bottom: y,
 });
-const overlaps = (a: Area, b: Area) =>
+export const overlaps = (a: Area, b: Area) =>
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 export function placeLabels(
@@ -112,7 +112,9 @@ interface Label {
 
 export interface Labels {
     show(looks: readonly RideLook[]): void;
-    place(camera: PerspectiveCamera, topOf: (id: string) => number): void;
+    setShown(shown: boolean): void;
+    // Gives back everything on the screen that nothing else should cover.
+    place(camera: PerspectiveCamera, topOf: (id: string) => number): readonly Area[];
     // The ride under a point on the screen, by its label, its column or the ground below.
     pick(
         point: Point,
@@ -155,7 +157,7 @@ function textAreas(): Area[] {
     });
     const solid = [
         ...document.querySelectorAll(
-            "#mickey, #menu, #menu[aria-expanded='true'] + #controls, #ask, #hood, #ride, #credits",
+            "#mickey, #menu, #menu[aria-expanded='true'] ~ #controls, #tray, #filter-button, #filters, #bubble, #ask, #hood, #ride, #credits",
         ),
     ];
     return [...areas, ...solid.map((element) => element.getBoundingClientRect())];
@@ -170,6 +172,7 @@ export function createLabels(
     const labels = map.rides.map(({ id, x, z }) => createLabel(id, x, z, onChoose));
     const at = new Vector3();
     let keepClear: readonly Area[] = [];
+    let visible = true;
     host.replaceChildren(...labels.map(({ node }) => node));
     return {
         measure() {
@@ -192,10 +195,13 @@ export function createLabels(
                 );
             }
         },
+        setShown(next) {
+            visible = next;
+        },
         place(camera, topOf) {
             const { clientWidth: width, clientHeight: height } = host;
             const boxes = labels.flatMap(({ id, foot, node, width: wide, priority, shown }) => {
-                if (priority === null) return [];
+                if (priority === null || !visible) return [];
                 at.copy(foot)
                     .setY(topOf(id) + 0.7)
                     .project(camera);
@@ -217,6 +223,10 @@ export function createLabels(
                 if (!label.shown || !box) continue;
                 label.node.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
             }
+            return [
+                ...keepClear,
+                ...boxes.filter(({ id }) => chosen.has(id)).map((box) => areaOf(box)),
+            ];
         },
         pick(point, camera, topOf, exactly) {
             const { clientWidth: width, clientHeight: height } = host;

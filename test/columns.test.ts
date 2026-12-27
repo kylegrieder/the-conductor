@@ -50,6 +50,23 @@ describe('createColumns', () => {
     const id = ride?.id ?? '';
     const waiting = (minutes: number): RideLook[] => [{ id, kind: 'wait', minutes }];
 
+    it('sinks every column while the towers are hidden, and raises them again', () => {
+        const columns = createColumns(RESORT, createUniforms(), true);
+        columns.show(waiting(40));
+        columns.move(1);
+        const tall = columns.topOf(id);
+        expect(tall).toBeGreaterThan(4);
+        columns.setShown(false);
+        columns.move(1);
+        expect(columns.topOf(id)).toBe(0);
+        columns.show(waiting(60));
+        columns.move(1);
+        expect(columns.topOf(id)).toBe(0);
+        columns.setShown(true);
+        columns.move(1);
+        expect(columns.topOf(id)).toBeGreaterThan(tall);
+    });
+
     it('tells the graphics chip which columns to stripe', () => {
         const columns = createColumns(RESORT, createUniforms(), false);
         const [outer] = columns.object.children;

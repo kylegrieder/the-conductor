@@ -1,47 +1,95 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 
-import { createConductor, type Direction } from '../page/scene/mickey/conductor';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const CALM: Direction = { average: 20, watching: false, raise: 1, calm: false };
-const conduct = (seconds: number, change: Partial<Direction> = {}) => {
+import { createConductor, DRAWINGS, ORDER, type Direction } from '../page/scene/mickey/conductor';
+import { createMickey } from '../page/scene/mickey';
+import { LAYERS, packReel, unpackReel, type Drawing } from '../page/scene/mickey/reel';
+
+const CALM: Direction = { average: 20, talking: false, raise: 1, calm: false };
+const conduct = (seconds: number, change: Partial<Direction> = {}, fps = 60) => {
     const conductor = createConductor();
-    return Array.from({ length: seconds * 60 }, () =>
-        conductor.move(1 / 60, { ...CALM, ...change }),
+    return Array.from({ length: seconds * fps }, () =>
+        conductor.move(1 / fps, { ...CALM, ...change }),
     );
 };
-const swings = (change: Partial<Direction>) => {
-    const heights = conduct(20, change).map(({ right }) => right[1]);
-    return heights.filter((y, i) => y < (heights[i - 1] ?? 0) && y <= (heights[i + 1] ?? 9)).length;
-};
+const changes = (shown: readonly number[]) =>
+    shown.filter((index, i) => i > 0 && index !== shown[i - 1]).length;
 
 describe('the conductor', () => {
-    it('beats faster when the waits are longer', () => {
-        expect(swings({ average: 60 })).toBeGreaterThan(swings({ average: 5 }));
+    it('shows the drawings in the order and at about the speed of the film', () => {
+        const shown = conduct(10).filter((index, i, all) => index !== all[i - 1]);
+        expect(shown.slice(0, 100)).toEqual(ORDER.slice(0, 100));
+        expect(changes(conduct(10)) / 10).toBeGreaterThan(20);
     });
 
-    it('keeps his hands within reach', () => {
-        for (const { right, left } of conduct(20)) {
-            expect(Math.hypot(right[0] + 0.36, right[1] - 2.1, right[2])).toBeLessThan(1.8);
-            expect(Math.hypot(left[0] - 0.36, left[1] - 2.1, left[2])).toBeLessThan(1.8);
+    it('dances faster when the waits are longer', () => {
+        expect(changes(conduct(10, { average: 70 }))).toBeGreaterThan(
+            changes(conduct(10, { average: 5 })),
+        );
+    });
+
+    it('keeps time on slow and fast screens alike', () => {
+        expect(conduct(8, {}, 20).at(-1)).toBe(conduct(8, {}, 120).at(-1));
+    });
+
+    it('goes on singing for as long as he talks', () => {
+        const late = conduct(30, { talking: true }).slice(6 * 60);
+        expect(new Set(late)).toEqual(new Set(ORDER.slice(64, 96)));
+    });
+
+    it('waits for his cue on one drawing, and stands still for calm visitors', () => {
+        expect(new Set(conduct(3, { raise: 0 }))).toEqual(new Set([ORDER[0]]));
+        expect(new Set(conduct(3, { calm: true })).size).toBe(1);
+    });
+});
+
+describe('the reel', () => {
+    const packed = readFileSync('page/scene/mickey/dance.bin');
+    const reel = unpackReel(new Uint8Array(packed).buffer);
+
+    it('gives back what was packed, near and far', () => {
+        const outline = [
+            [1, 2.25],
+            [300, 4],
+            [299.5, 5],
+            [172, 5],
+        ] as const;
+        const drawing: Drawing = Array.from({ length: LAYERS }, (_, i) => (i % 2 ? [] : [outline]));
+        expect(unpackReel(packReel([drawing, drawing]).buffer)).toEqual([drawing, drawing]);
+    });
+
+    it('holds every drawing that the dance calls for, and no other', () => {
+        expect(reel).toHaveLength(DRAWINGS);
+        expect(new Set(ORDER).size).toBe(DRAWINGS);
+    });
+
+    it('gives him ink, a face, shorts and shoes in every drawing', () => {
+        for (const [ink, face, shorts, , shoes] of reel) {
+            for (const layer of [ink, face, shorts, shoes]) {
+                expect(layer?.length).toBeGreaterThan(0);
+            }
         }
     });
 
-    it('turns to watch the park while time moves', () => {
-        expect(conduct(3).at(-1)?.turn).toBeLessThan(0.6);
-        expect(conduct(3, { watching: true }).at(-1)?.turn).toBeGreaterThan(2.2);
+    it('is a small download', () => {
+        expect(packed.length).toBeLessThan(150_000);
     });
+});
 
-    it('stands still when motion is reduced', () => {
-        const poses = conduct(6, { calm: true }).slice(180);
-        const spread = (value: (pose: (typeof poses)[number]) => number) =>
-            Math.max(...poses.map(value)) - Math.min(...poses.map(value));
-        expect(spread(({ right }) => right[1])).toBeLessThan(0.01);
-        expect(spread(({ head }) => head.yaw)).toBeLessThan(0.01);
-        expect(spread(({ blink }) => blink)).toBe(0);
-    });
+describe('Mickey', () => {
+    afterEach(() => vi.unstubAllGlobals());
 
-    it('lowers his arms before the music starts', () => {
-        const [resting, raised] = [conduct(3, { raise: 0 }).at(-1), conduct(3).at(-1)];
-        expect(resting?.left[1] ?? 9).toBeLessThan((raised?.left[1] ?? 0) - 0.4);
+    it('asks to be drawn once his drawings arrive, for a park that is resting', async () => {
+        const canvas = { getContext: () => ({}), remove: () => undefined };
+        vi.stubGlobal('document', { createElement: () => canvas });
+        let arrive = (_: Response) => {};
+        vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (arrive = resolve)));
+        const ready = vi.fn();
+        createMickey({ replaceChildren: () => undefined } as unknown as HTMLElement, ready);
+        await Promise.resolve();
+        expect(ready).not.toHaveBeenCalled();
+        arrive(new Response(new Uint8Array(readFileSync('page/scene/mickey/dance.bin'))));
+        await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
     });
 });

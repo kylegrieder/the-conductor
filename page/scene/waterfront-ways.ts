@@ -125,8 +125,9 @@ export const RIVER_EXIT: RaisedWay = {
         [-14.75, 19.12],
     ],
     width: 0.28,
-    rise: 0.17,
-    ramp: 0.45,
+    // The ride's rafts pass below
+    rise: 0.26,
+    ramp: 0.5,
 };
 
 // The long ramp on the west bank of the river.
@@ -219,7 +220,8 @@ export const QUAY_WALK: RaisedWay = {
 export const LOG_DECK: RaisedWay = {
     line: [
         [-22.62, 24.5],
-        [-24.2, 25.62],
+        // Clear of the rail of the rope bridge that starts beside it
+        [-24.06, 25.52],
     ],
     width: 0.3,
     rise: 0.4,

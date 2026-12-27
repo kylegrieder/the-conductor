@@ -10,6 +10,7 @@ import { SMALL_SCREEN } from '../view';
 import { createBridges } from './bridges';
 import { createBuildings } from './buildings';
 import { rideView, viewOf } from './camera';
+import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
 import { createCrowd, islandShare } from './crowd';
@@ -18,6 +19,7 @@ import { createFireworks } from './fireworks';
 import { footings } from './footings';
 import { createGround } from './ground';
 import { createFilm, type FilmFrame } from './film';
+import { createClipMarkers, type ClipEvents } from './clip-markers';
 import { createLabels } from './labels';
 import { createLandmarks } from './landmarks';
 import { createLighting } from './lighting';
@@ -25,15 +27,18 @@ import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createMeter, type Figures } from './meter';
 import { createMickey } from './mickey';
+import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
 import { governorFor, LEVELS, type LevelSettings } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
+import { createRideBoats } from './ride-boats';
 import { createRoute } from './route';
 import { createStreets } from './streets';
 import { createStillness } from './stillness';
+import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
@@ -41,18 +46,24 @@ import { createXray } from './xray';
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
     readonly labels: HTMLElement;
+    readonly windows: HTMLElement;
+    readonly clips: ClipEvents;
     readonly map: ResortMap;
     readonly store: Store<AppState>;
     readonly calm: boolean;
     // Where Mickey stands, laid out by the page's own styles.
     readonly spot: HTMLElement;
     readonly cardShownFor: number;
+    // Called while everything is still on the page.
+    readonly onFailing: () => void;
     readonly onLost: () => void;
     onFigures(figures: Figures): void;
 }
 
 const LONGEST_STEP = 0.05;
-const WATCHES_FLIGHT = 1.6;
+// How far the wave of colour, which starts from Mickey, has gone once it has crossed him.
+const REACHES_MICKEY = 0.15;
+const TELLS_FACT = 4;
 const PLAYED_VOLLEY = 9;
 
 function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
@@ -61,14 +72,17 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const scene = new Scene();
     const landmarks = createLandmarks(map, uniforms);
     const tracks = createTracks(map, uniforms);
+    const boats = createRideBoats(uniforms);
     const buildings = createBuildings(map, uniforms, random);
     const feet = footings(map, [buildings, landmarks.solid]);
     const columns = createColumns(map, uniforms, calm, feet);
-    const queues = createQueues(map, uniforms, createRandom(11));
+    const queues = createQueues(map, uniforms);
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
     const ground = createGround(map, uniforms, random, small);
     const cars = createCars(map, uniforms, createRandom(23));
+    const buses = createBuses(map, uniforms);
     const planting = createPlanting(map, uniforms, random);
+    const surroundings = createSurroundings(map, uniforms);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
     const lighting = createLighting(scene, uniforms);
@@ -76,43 +90,56 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         ground,
         createStreets(map, uniforms),
         createBridges(map, uniforms),
+        surroundings.object,
         createEmbankment(uniforms),
         cars.object,
+        buses.object,
         buildings,
         planting.object,
         landmarks.object,
         tracks.object,
+        boats.object,
         queues.object,
         crowd.object,
         columns.object,
         fireworks.object,
         route.object,
     );
+    crowd.object.name = 'guests';
+    cars.object.name = 'cars';
+    buses.object.name = 'buses';
+    planting.object.name = 'trees';
     return {
         scene,
         uniforms,
         columns,
         fireworks,
         cars,
+        buses,
         lighting,
         route,
         feet,
         setDetail({ shadowSize, plantShare, people, cars: most }: LevelSettings) {
             lighting.setShadowSize(shadowSize);
             planting.setShare(plantShare);
+            surroundings.setShare(plantShare);
             crowd.setLimit(people);
             cars.setLimit(most);
         },
         show({ rides, crowds, downtown, traffic }: ParkNow) {
             columns.show(rides);
             queues.show(rides);
+            landmarks.show(rides);
+            boats.show(rides);
             const gates = Math.max(crowds.dl, crowds.dca);
-            crowd.setAmount({ ...crowds, gates, downtown, island: islandShare(rides, crowds.dl) });
+            const island = islandShare(rides, crowds.dl);
+            crowd.setAmount({ ...crowds, gates, downtown, island }, rides);
             cars.setTraffic(traffic);
         },
         move(seconds: number) {
             landmarks.move(seconds);
             tracks.move(seconds);
+            boats.move(seconds);
         },
     };
 }
@@ -135,9 +162,10 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
     return near ?? viewOf(park);
 }
 
-export function startPark(options: ParkOptions): { stop(): void } {
+export function startPark(options: ParkOptions): Stage {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
+    let overrides: Overrides = {};
     const governor = governorFor(window.location.search, small);
     let level = governor.level();
     const park = buildPark(options.map, small, calm, LEVELS[level].people);
@@ -146,15 +174,17 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const xray = createXray(scene);
     const meter = createMeter();
     const stillness = createStillness(calm);
-    const viewer = createViewer(canvas, calm, stillness.wake);
-    const mickey = createMickey();
+    const toPark = () => canvas.focus({ preventScroll: true });
+    const markers = createClipMarkers(options.windows, options.clips, toPark);
+    const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
+    const viewer = createViewer(canvas, calm, stillness.wake, held);
+    const mickey = createMickey(options.spot, stillness.wake);
     const film = createFilm(calm, options.cardShownFor);
     const choose = (ride: string) => {
-        if (store.get().intro === 'none') store.set(chooseRide(store.get(), ride));
+        const { intro, bare } = store.get();
+        if (intro === 'none' && !bare) store.set(chooseRide(store.get(), ride));
     };
-    const labels = createLabels(options.labels, options.map, choose, () =>
-        canvas.focus({ preventScroll: true }),
-    );
+    const labels = createLabels(options.labels, options.map, choose, toPark);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
     const rideAt = (point: Point) =>
         labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
@@ -169,7 +199,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     let current = parkNow(undefined, 0);
     let shown = store.get();
     let onStage = false;
-    let watching = 0;
+    let talking = 0;
     let celebrated = false;
 
     function resize(): void {
@@ -177,7 +207,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (!width || !height) return;
         const settings = LEVELS[level];
         canvas.dataset.quality = level;
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
+        const pixelRatio =
+            overrides.pixelRatio?.() ?? Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
         park.setDetail(settings);
         uniforms.coarse.value = renderer.resize(width, height, pixelRatio, settings) ? 1 : 0;
         uniforms.pointSize.value = height * pixelRatio * 1.45;
@@ -190,7 +221,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         onStage = box.width > 0;
         if (onStage) {
             renderer.setStage(box);
-            mickey.resize(box.width / box.height);
+            mickey.resize(box.width, box.height);
         }
         labels.measure();
         stillness.wake();
@@ -202,25 +233,21 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (uniforms.night.value > 0.5) fireworks.launch(PLAYED_VOLLEY);
     }
 
-    // With reduced motion too few frames are drawn to count the time down again.
-    function watch(): void {
-        if (!calm) watching = WATCHES_FLIGHT;
-    }
-
     function moveMickey(step: number, { wave, raise }: FilmFrame): void {
-        watching = Math.max(watching - step, 0);
-        const colouring = shown.intro !== 'none' && wave > 0 && wave < 2.2;
+        talking = shown.telling ? Math.max(talking - step, 0) : 0;
         const direction = {
             average: current.average,
-            watching: watching > 0 || colouring || shown.playing !== undefined,
+            talking: talking > 0,
             raise,
             calm,
         };
-        mickey.move(step, direction, uniforms, viewer.camera.matrixWorldInverse);
+        mickey.move(step * (overrides.mickeyPace?.() ?? 1), direction, wave < REACHES_MICKEY);
     }
 
     function govern(ms: number): void {
-        const next = governor.frame(ms);
+        const locked = overrides.level?.();
+        const judged = locked === undefined || governor.timing() ? governor.frame(ms) : level;
+        const next = locked ?? judged;
         if (next === level) return;
         level = next;
         resize();
@@ -236,25 +263,31 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
         govern(elapsed);
+        overrides.frame?.(elapsed);
+        const clock = overrides.skyTime?.();
+        if (clock) stillness.wake();
         if (shown.panel === 'hood') report(elapsed);
         if (governor.timing() || !stillness.due(at)) return;
         const frame = film.move(step, shown);
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
+        const now = clock?.ms ?? shown.at ?? Date.now();
         if (!calm) {
-            uniforms.time.value += step;
-            park.cars.move(step);
+            const paced = step * (overrides.pace?.() ?? 1);
+            uniforms.time.value += paced;
+            park.cars.move(paced);
+            park.buses.move(uniforms.time.value);
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
-        if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, shown.at ?? Date.now()));
+        if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
         viewer.move(step);
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
         const { exposure, night } = lighting.update(
-            shown.at ?? Date.now(),
+            now,
             current.cloud,
             viewer.pullBack(),
-            shown.playing !== undefined,
+            shown.playing !== undefined || clock?.hurried === true,
         );
         if (onStage) moveMickey(step, frame);
         const xrayed = shown.panel === 'hood';
@@ -265,9 +298,10 @@ export function startPark(options: ParkOptions): { stop(): void } {
             night: xrayed ? 1 : night,
             time: uniforms.time.value,
             film: frame,
-            stage: onStage ? mickey : undefined,
+            staged: onStage,
         });
-        if (frames++ % 2 === 0) labels.place(viewer.camera, columns.topOf);
+        if (frames++ % 2 === 0)
+            markers.place(viewer.camera, labels.place(viewer.camera, columns.topOf));
     }
 
     function update(state: AppState): void {
@@ -279,8 +313,9 @@ export function startPark(options: ParkOptions): { stop(): void } {
             state.flights !== before.flights
         ) {
             viewer.flyTo(goalFor(options.map, park.feet, state));
-            watch();
         }
+        showParts(state);
+        if (state.facts !== before.facts) talking = TELLS_FACT;
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
             const lines = state.panel === 'hood';
@@ -291,13 +326,15 @@ export function startPark(options: ParkOptions): { stop(): void } {
         }
         const resized = state.panel !== before.panel || state.ride !== before.ride;
         const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
-        if (resized || cleared || state.intro !== before.intro) measure();
+        const talked = state.telling !== before.telling;
+        const hid = state.mickey !== before.mickey || state.bare !== before.bare;
+        const swapped = talked || hid || state.intro !== before.intro;
+        if (resized || cleared || swapped) measure();
         if (state.intro === 'opening' && before.intro === 'card') {
             viewer.swoop();
             celebrated = false;
         }
         if (state.at !== before.at) {
-            watch();
             const passed = fireworksAt(state.snapshot, state.at ?? state.now);
             // Playback crosses a whole show in a moment, so its bursts are queued.
             if (state.playing && passed) fireworks.launch(PLAYED_VOLLEY);
@@ -309,8 +346,15 @@ export function startPark(options: ParkOptions): { stop(): void } {
         stillness.wake();
     }
 
+    function showParts({ towers, labels: names, clips, bare }: AppState): void {
+        columns.setShown(towers && !bare);
+        labels.setShown(names && !bare);
+        markers.setShown(clips && !bare);
+    }
+
     function showWaits({ snapshot, now, at }: AppState): void {
-        current = parkNow(snapshot, now, at);
+        const real = parkNow(snapshot, now, at);
+        current = overrides.park?.(real) ?? real;
         park.show(current);
         labels.show(current.rides);
     }
@@ -322,6 +366,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         stopTaps();
         stopUpdates();
         labels.stop();
+        markers.stop();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);
         dispose(
@@ -332,7 +377,14 @@ export function startPark(options: ParkOptions): { stop(): void } {
         renderer.dispose();
     }
 
+    function refresh(): void {
+        governor.restart();
+        resize();
+        showWaits(shown);
+    }
+
     function fail(): void {
+        options.onFailing();
         stop();
         onLost();
     }
@@ -354,7 +406,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         'pointermove',
         ({ pointerType, buttons, clientX: x, clientY: y }) => {
             if (pointerType !== 'mouse' || buttons) return;
-            canvas.style.cursor = rideAt({ x, y }) ? 'pointer' : '';
+            canvas.style.cursor = !shown.bare && rideAt({ x, y }) ? 'pointer' : '';
         },
         { signal },
     );
@@ -363,7 +415,18 @@ export function startPark(options: ParkOptions): { stop(): void } {
     // Text changes size when its font arrives, which moves the areas labels must avoid.
     void document.fonts.ready.then(() => signal.aborted || measure());
     showWaits(shown);
+    showParts(shown);
     viewer.flyTo(viewOf(shown.park));
     run();
-    return { stop };
+    return {
+        scene,
+        uniforms,
+        viewer,
+        fireworks,
+        feet: park.feet,
+        override: (next) => (overrides = next),
+        refresh,
+        drawn: () => ({ ...renderer.drawn(), level }),
+        stop,
+    };
 }

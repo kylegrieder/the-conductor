@@ -11,7 +11,7 @@ import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { addTunnel } from './railroad-tunnel';
-import { addBoulder, rockStack, type RockPaint } from './rock-shapes';
+import { addBoulder, addButte, addCaveMouth, rockStack, type RockPaint } from './rock-shapes';
 import { band, wedge } from './shapes';
 import { addTimber } from './timber';
 
@@ -147,9 +147,9 @@ function addChute(put: Put): void {
     put(band(ground(-0.2), under(-0.2)), EARTH.side, [0, 0, 0]);
     put(band(under(0.2), ground(0.2)), EARTH.side, [0, 0, 0]);
     for (const [x, z, size] of [
-        [-0.12, 0.02, 0.15],
-        [0.12, 0.05, 0.16],
-        [0, 0.12, 0.17],
+        [-0.3, 0, 0.12],
+        [0.27, -0.08, 0.12],
+        [-0.42, 0.12, 0.1],
     ] as const) {
         const spray = new IcosahedronGeometry(size, 0).scale(1, 0.6, 1);
         put(spray, FOAM, [x, 0.09, POOL.out - 0.28 + z]);
@@ -166,10 +166,24 @@ function addPool(put: Put): void {
     around(13, (angle, i) => {
         // The drop comes in at the back.
         if (Math.cos(angle) < -0.75) return;
+        // The logs leave on this side
+        if (Math.sin(angle) > 0.7 && Math.cos(angle) < 0.35) return;
         const x = Math.sin(angle) * (POOL.wide / 2 + 0.05);
         const z = POOL.out + Math.cos(angle) * (POOL.deep / 2 + 0.03);
         addBoulder(put, [x, z], 0.07 + (i % 3) * 0.02, PALE);
     });
+}
+
+// The rock beside the pool that the logs float away into.
+function addWayOut(pieces: Pieces): void {
+    const { x, z, turn } = TIANA;
+    const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+    const at = (side: number, out: number, facing: number) =>
+        pieces.group(x + side * cos + out * sin, z - side * sin + out * cos, 1, {
+            turn: turn + facing,
+        });
+    addButte(at(1, 1.6, 0), [0, 0], [0.75, 0.7], [0, 0.5], EARTH);
+    addCaveMouth(at(0.66, 1.78, -1.3), [0.26, 0.26], PALE);
 }
 
 const SHELVES = [
@@ -300,6 +314,7 @@ export function addTiana(pieces: Pieces): void {
     addShelves(hill);
     addChute(hill);
     addPool(hill);
+    addWayOut(pieces);
     // It stands on the shoulder of the hill
     addTower(pieces.group(TOWER.x, TOWER.z, 1, { turn: TOWER.turn, base: 0.45 }));
     addBarn(at(BARN));

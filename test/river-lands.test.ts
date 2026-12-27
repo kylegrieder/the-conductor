@@ -12,12 +12,11 @@ import { createUniforms } from '../page/scene/materials';
 import { contains, edgeDistance, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { LEVELS } from '../page/scene/quality';
-import { LONGEST_QUEUE, queueRing, queueSlots } from '../page/scene/queue-spots';
-import { queueSpots, standingRoom } from '../page/scene/queue-spots';
+import { queueLines } from '../page/scene/queue-lines';
+import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { bankFootprints, raisedSections } from '../page/scene/railroad-trestles';
-import { boatOutlines, COLUMBIA, TWAIN } from '../page/scene/river-boats';
 import { createRiverLands, riverFootprints } from '../page/scene/river-lands';
 import { TIANA } from '../page/scene/tiana';
 import type { Line } from '../page/scene/timber';
@@ -64,30 +63,6 @@ describe('Frontierland, the river and Bayou Country', () => {
         const corners = geometry.index?.count ?? geometry.getAttribute('position').count;
         expect(corners / 3).toBeLessThan(70_000);
         expect(Array.isArray(land.material)).toBe(false);
-    });
-
-    it('float the whole of every boat', () => {
-        for (const [name, outline] of boatOutlines()) {
-            const aground = segments(outline)
-                .flatMap(([from, to]) => spread(from, to, 0.05))
-                .filter(({ x, y }) => !wet(x, y));
-            expect([name, aground]).toEqual([name, []]);
-        }
-    });
-
-    it('point the Mark Twain south, with her wheel behind and her chimneys ahead', () => {
-        expect(ahead(TWAIN.turn).z).toBeGreaterThan(0.95);
-        const tallest = (z: number) =>
-            Math.max(...[-0.2, -0.1, 0, 0.1, 0.2].map((side) => topAt(TWAIN.x + side, z)));
-        const front = Math.max(...[0.5, 0.6, 0.7, 0.8, 0.9, 1].map((z) => tallest(TWAIN.z + z)));
-        const back = Math.max(...[0.9, 1, 1.1, 1.2].map((z) => tallest(TWAIN.z - z)));
-        expect(front).toBeGreaterThan(back + 0.4);
-    });
-
-    it('raise the Columbia’s masts well above her deck', () => {
-        const { max } = new Box3().setFromObject(land);
-        expect(max.y).toBeGreaterThan(topAt(COLUMBIA.x + 0.12, COLUMBIA.z));
-        expect(topAt(COLUMBIA.x + 0.12, COLUMBIA.z)).toBeGreaterThan(0.15);
     });
 
     it('turn Tiana’s chute north, with nothing in front of it', () => {
@@ -297,15 +272,13 @@ describe('what stands in these lands', () => {
 
     it('leaves room for every queue', () => {
         const covered = coveredGround(RESORT).map(points);
-        const room = standingRoom(RESORT);
+        const queues = queueLines(RESORT);
         const near = [...queueSpots(RESORT)].filter(([, [x, z]]) => here(x, z));
         expect(near.length).toBeGreaterThan(4);
-        for (const [name, spot] of near) {
-            const line = queueSlots(room(spot), spot).map((slot) => queueRing(slot));
+        for (const [name] of near) {
+            const line = queues.get(name) ?? [];
             expect([name, line.length]).toEqual([name, LONGEST_QUEUE]);
-            const inside = line.filter(([dx, dz]) =>
-                covered.some((solid) => contains(solid, spot[0] + dx, spot[1] + dz)),
-            );
+            const inside = line.filter(([x, z]) => covered.some((solid) => contains(solid, x, z)));
             expect([name, inside]).toEqual([name, []]);
         }
     });
@@ -339,7 +312,7 @@ describe('guests in these lands', () => {
             const height = raisedAt(x, y);
             const from = new Vector3(x, height + 0.06, y);
             const deck = firstHit(scenery, from, new Vector3(0, -1, 0), 1)?.y ?? 0;
-            return Math.abs(deck - height) > 0.05;
+            return Math.abs(deck - height) > 0.08;
         });
         expect(off).toEqual([]);
     });

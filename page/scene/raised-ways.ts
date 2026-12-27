@@ -1,6 +1,7 @@
 import type { Flat } from '../map/types';
 import { BUENA_WALKS } from './buena-walks';
 import { CARS_WALKS } from './cars-walks';
+import { HOTEL_WALKS } from './grand-californian-grounds';
 import { HOLLYWOOD_WALKS } from './hollywood-walks';
 import { WATERFRONT_WALKS, WATERFRONT_WAYS } from './waterfront-ways';
 
@@ -111,6 +112,30 @@ export const PARK_BRIDGE: RaisedWay = {
     ramp: 0.2,
 };
 
+// The arches over the canal of "it's a small world", high enough for its boats and their guests.
+export const CANAL_BRIDGES: readonly RaisedWay[] = [
+    {
+        line: [
+            [13.94, -60],
+            [12.52, -60.4],
+        ],
+        width: 0.24,
+        rise: 0.26,
+        ramp: 0.46,
+    },
+    {
+        line: [
+            [9.22, -59.4],
+            [9.5, -60.3],
+            [9.85, -60.3],
+            [10.3, -60.28],
+        ],
+        width: 0.22,
+        rise: 0.26,
+        ramp: 0.5,
+    },
+];
+
 const [OUT_X, OUT_Z] = OVAL.outer;
 const [IN_X, IN_Z] = OVAL.inner;
 const [MID_X, MID_Z] = [(OUT_X + IN_X) / 2, (OUT_Z + IN_Z) / 2];
@@ -155,6 +180,7 @@ const WAYS = [
     DEPOT_PLATFORM,
     YARD_BRIDGE,
     PARK_BRIDGE,
+    ...CANAL_BRIDGES,
     ...WATERFRONT_WAYS,
 ].map(stretchesOf);
 
@@ -168,9 +194,26 @@ export function climb({ rise, ramp, indoors }: RaisedWay, along: number, total: 
     return rise * clamp((indoors ? along : Math.min(along, total - along)) / ramp);
 }
 
-// Most stretches are nowhere near, and everybody's walk asks about all of them.
-const farFrom = ({ from, length, way }: Stretch, x: number, z: number): boolean =>
-    Math.abs(x - from[0]) + Math.abs(z - from[1]) > (length + way.width + 0.15) * 1.5;
+const cellOf = (x: number, z: number) => Math.floor(x) * 4096 + Math.floor(z);
+
+// Filed by where they lie, because every step of everybody's walk asks and hardly any is near one.
+const FILED = new Map<number, Stretch[]>();
+for (const stretch of STRETCHES) {
+    const { from, ahead, length, way } = stretch;
+    const room = way.width / 2 + 0.15;
+    const [xs, zs] = [0, 1].map((axis) => {
+        const [start, end] = [from[axis] ?? 0, (from[axis] ?? 0) + (ahead[axis] ?? 0) * length];
+        return [Math.floor(Math.min(start, end) - room), Math.floor(Math.max(start, end) + room)];
+    });
+    for (let x = xs?.[0] ?? 0; x <= (xs?.[1] ?? 0); x++) {
+        for (let z = zs?.[0] ?? 0; z <= (zs?.[1] ?? 0); z++) {
+            const cell = cellOf(x, z);
+            FILED.set(cell, [...(FILED.get(cell) ?? []), stretch]);
+        }
+    }
+}
+const NOWHERE: readonly Stretch[] = [];
+const stretchesNear = (x: number, z: number) => FILED.get(cellOf(x, z)) ?? NOWHERE;
 
 function place({ from, ahead, length, way }: Stretch, x: number, z: number) {
     const [dx, dz] = [x - from[0], z - from[1]];
@@ -200,8 +243,8 @@ function onOval(x: number, z: number): boolean {
     return north > 0 && within && (across / IN_X) ** 2 + (north / IN_Z) ** 2 >= 1;
 }
 
-const onWay = (way: readonly Stretch[], x: number, z: number) =>
-    way.some((stretch) => !farFrom(stretch, x, z) && place(stretch, x, z).on);
+const onWay = ([first]: readonly Stretch[], x: number, z: number) =>
+    stretchesNear(x, z).some((stretch) => stretch.way === first?.way && place(stretch, x, z).on);
 
 // How wide the footbridge under somebody is, if they are on one.
 export const bridgeWidth = (x: number, z: number): number | undefined =>
@@ -211,9 +254,8 @@ export const bridgeWidth = (x: number, z: number): number | undefined =>
 export function raisedAt(x: number, z: number): number {
     if (onOval(x, z)) return ovalRise(x - OVAL.x, northOfOval(z));
     let highest = 0;
-    for (const stretch of STRETCHES) {
+    for (const stretch of stretchesNear(x, z)) {
         const { way, before, total } = stretch;
-        if (farFrom(stretch, x, z)) continue;
         const { on, along } = place(stretch, x, z);
         if (on) highest = Math.max(highest, climb(way, before + along, total));
     }
@@ -241,6 +283,7 @@ export const EXTRA_WALKS: readonly Walk[] = [
     ...CARS_WALKS,
     ...BUENA_WALKS,
     ...HOLLYWOOD_WALKS,
+    ...HOTEL_WALKS,
     ...[DEPOT_PLATFORM, YARD_BRIDGE, PARK_BRIDGE].map(({ line, width }) => ({
         line,
         width: width - 0.12,
@@ -343,6 +386,7 @@ function throughRail(before: Spot, after: Spot): boolean {
     // Decks that meet at one height, like a boardwalk's and its bridge's, have no rail between.
     const [low, high] = [raisedAt(...before), raisedAt(...after)].toSorted((a, b) => a - b);
     if (low && high && low > LEVEL && high - low < LEVEL) return false;
+    if (!stretchesNear(...before).length && !stretchesNear(...after).length) return false;
     return WAYS.some((way) => {
         const [was, is] = [onWay(way, ...before), onWay(way, ...after)];
         return was !== is && !pastEnd(way, was ? after : before);
@@ -352,8 +396,7 @@ function throughRail(before: Spot, after: Spot): boolean {
 // Whether somebody would brush against the rail of a raised way, from either side of it.
 function hugsRail(x: number, z: number): boolean {
     if (onOval(x, z)) return false;
-    const sides = STRETCHES.map((stretch) => {
-        if (farFrom(stretch, x, z)) return 'away';
+    const sides = stretchesNear(x, z).map((stretch) => {
         const [dx, dz] = [x - stretch.from[0], z - stretch.from[1]];
         const [ax, az] = stretch.ahead;
         const along = dx * ax + dz * az;

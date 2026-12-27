@@ -3,10 +3,12 @@ import { contains, points, ringArea } from '../page/scene/outline';
 import {
     BACKSTAGE_WAYS,
     BUILDING_STYLES,
+    CUT_BRIDGES,
     CUT_OUTLINES,
     CUT_PONDS,
     HIDDEN_WAYS,
     MESA_WAYS,
+    NARROW_CANALS,
     PLANK_BRIDGES,
     RAISED_BRIDGES,
     ROAD_BRIDGES,
@@ -16,6 +18,7 @@ import {
     area,
     bounds,
     crossesItself,
+    fine,
     flat,
     lineLength,
     project,
@@ -69,7 +72,7 @@ const isBuilding = ({ id, tags }: Way) =>
     Boolean(tags.building || tags['building:part']) &&
     ![PROP_WAYS, MESA_WAYS, HIDDEN_WAYS].some((known) => known.has(id));
 
-function inResort(points: readonly Point[]): boolean {
+export function inResort(points: readonly Point[]): boolean {
     const x = points.reduce((sum, point) => sum + point[0], 0) / points.length;
     const z = points.reduce((sum, point) => sum + point[1], 0) / points.length;
     return x > -52 && x < 36 && z > -80 && z < 62;
@@ -234,14 +237,12 @@ function findGroupedBuildings(
                 .map((inner) => closedOutline(inner, 0.07, 0.12))
                 .filter(isFlat);
             if (!outline) return [];
-            const timber = /Grand Californian Hotel/.test(tags.name ?? '') ? 'timber' : undefined;
-            const style = known ?? timber;
             return [
                 {
                     height,
                     outline,
                     ...(holes.length > 0 && { holes }),
-                    ...(style && { style }),
+                    ...(known && { style: known }),
                 },
             ];
         });
@@ -301,12 +302,14 @@ function withoutOverlaps(pieces: readonly Building[], groups: readonly Building[
 }
 
 function findWater(elements: readonly OsmElement[], ways: readonly Way[]): ResortMap['water'] {
-    const lakes = elements.flatMap(({ type, tags, members }) => {
+    const lakes = elements.flatMap(({ type, id, tags, members }) => {
         if (type !== 'relation' || tags?.natural !== 'water') return [];
-        const holes = rings(members, 'inner').map((ring) => flat(simplify(ring, 0.12)));
+        const drawn = (ring: readonly Point[]) =>
+            NARROW_CANALS.has(id) ? fine(simplify(ring, 0.03)) : flat(simplify(ring, 0.12));
+        const holes = rings(members, 'inner').map(drawn);
         return rings(members, 'outer')
             .filter(inResort)
-            .map((ring) => ({ outline: flat(simplify(ring, 0.12)), holes }));
+            .map((ring) => ({ outline: drawn(ring), holes }));
     });
     const ponds = ways
         .filter(({ tags, closed }) => tags.natural === 'water' && closed)
@@ -389,7 +392,8 @@ function findLineBridges(
         if (!water.some(({ outline }) => crosses(way, outline))) return [];
         if (decks.some((deck) => crosses(way, deck))) return [];
         const kind = TIMBER_BRIDGES.has(id) ? ('timber' as const) : ('wood' as const);
-        return [{ kind, outline: deckAlong(simplify(way.points, 0.05)) }];
+        const outline = CUT_BRIDGES.get(id) ?? deckAlong(simplify(way.points, 0.05));
+        return [{ kind, outline }];
     });
 }
 
@@ -448,7 +452,7 @@ const findRocks = (ways: readonly Way[]): ResortMap['rocks'] =>
 export function buildMap(
     elements: readonly OsmElement[],
     places: RidePlaces,
-): Omit<ResortMap, 'streets'> {
+): Omit<ResortMap, 'streets' | 'surroundings'> {
     const ways = elements.flatMap(({ type, id, tags, geometry }): Way[] => {
         const points = type === 'way' ? (geometry ?? []).filter(isPoint).map(project) : [];
         if (!points.length || !inResort(points)) return [];
@@ -460,8 +464,10 @@ export function buildMap(
             .filter((way) => way.closed && !isBuilding(way) && wanted(way))
             .map((way) => plainOutline(way, tolerance, smallest))
             .filter(isFlat);
-    const trees = elements.flatMap(({ type, lon, lat }): Point[] =>
-        type === 'node' && lon !== undefined && lat !== undefined ? [project({ lon, lat })] : [],
+    const trees = elements.flatMap(({ type, tags, lon, lat }): Point[] =>
+        type === 'node' && !tags?.highway && lon !== undefined && lat !== undefined
+            ? [project({ lon, lat })]
+            : [],
     );
     const [railroad] = findTracks(ways, ({ railway }) => railway === 'narrow_gauge');
     if (!railroad) throw new Error('The map has no railroad');

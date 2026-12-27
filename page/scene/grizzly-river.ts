@@ -3,10 +3,11 @@ import { BoxGeometry, CylinderGeometry, TorusGeometry } from 'three';
 import type { Flat, ResortMap } from '../map/types';
 import { WALL } from './architecture';
 import { guestGround } from './coaster-lattice';
+import { addRapids, AQUEDUCT, CANYON, LIFT, rapidsRoofs } from './grizzly-rapids';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { addDeck, addPiles, addStrip, pairsAcross, type DeckLook } from './raised-deck';
-import { addBoulder, addButte, type RockPaint } from './rock-shapes';
+import { addBoulder, addButte } from './rock-shapes';
 import { slopes, wedge } from './shapes';
 import { addBents, addFence, addPlanks, addTimber, mitred, raise, spaced } from './timber';
 import type { Line } from './timber';
@@ -14,13 +15,6 @@ import { MOUNTAIN_ROAD, RIVER_EXIT, SCENIC_ROUTE, VIEWPOINT } from './waterfront
 
 const [LOG, PLANK, WATER, FOAM] = ['#8a4a2a', '#a08058', '#5fa8a8', '#dcece8'];
 const WEATHERED = '#8a8478';
-const CANYON: RockPaint = {
-    side: '#b98a60',
-    ledge: '#cfa67c',
-    shade: '#8a6242',
-    streaks: ['#b98a60', '#c69a70', '#a87c56', '#b5a690'],
-};
-
 const LOGS: DeckLook = {
     deck: PLANK,
     side: LOG,
@@ -43,36 +37,16 @@ function addRoadBridges(put: Put): void {
         addPiles(put, way, { colour: LOG, gap: 0.5, radius: 0.035, above: -0.05 });
     }
     addPiles(put, SCENIC_ROUTE, { colour: LOG, gap: 0.6, radius: 0.03, above: -0.05 });
-    // Slanting log struts under the span over the river
-    const [west, east] = [
-        [-15.75, 16.45],
-        [-14.95, 16.52],
-    ] as const;
-    for (const side of [-0.17, 0.17]) {
-        for (const [from, to] of [
-            [west, east],
-            [east, west],
-        ] as const) {
-            const middle = (from[0] * 0.55 + to[0] * 0.45) as number;
-            addTimber(
-                put,
-                LOG,
-                [from[0], 0.02, from[1] + side],
-                [middle, 0.22, 16.48 + side],
-                0.04,
-            );
-        }
-    }
 }
 
 // Boulders on the river's banks, beside the piles of Mountain Road and its viewpoint.
 const BANKS = [
-    [-15.62, 15.42, 0.24],
+    [-15.36, 15.26, 0.2],
     [-16.3, 14.05, 0.3],
     [-15.3, 14.2, 0.22],
     [-14.95, 15.95, 0.2],
     [-13.6, 15.5, 0.24],
-    [-13.95, 14.75, 0.2],
+    [-14.2, 14.98, 0.18],
     [-13.55, 17.25, 0.24],
     [-15.1, 17.3, 0.2],
     [-14.7, 17.75, 0.18],
@@ -92,19 +66,7 @@ function addCoveredBridge(put: Put): void {
     });
 }
 
-// The conveyor that lifts the rafts up to the mountain, on timber bents.
-export const LIFT: Line = [
-    // Its foot is under the river's water, where the rafts float on to it
-    [-19.5, -0.01, 24.44],
-    [-17.26, 0.3, 24.62],
-    [-10.35, 1.42, 25.03],
-];
 const LIFT_WIDTH = 0.4;
-
-function addRaft(put: Put, [x, y, z]: readonly [number, number, number]): void {
-    put(new CylinderGeometry(0.14, 0.12, 0.08, 10), '#2a2a2c', [x, y + 0.05, z]);
-    put(new TorusGeometry(0.13, 0.035, 5, 10).rotateX(Math.PI / 2), '#c8502a', [x, y + 0.08, z]);
-}
 
 function addLift(put: Put, map: ResortMap): void {
     addPlanks(put, WEATHERED, LIFT, LIFT_WIDTH, 0.05);
@@ -126,21 +88,11 @@ function addLift(put: Put, map: ResortMap): void {
         stands: (x, z) =>
             [-0.25, 0, 0.25].every((dx) => [-0.25, 0, 0.25].every((dz) => !guests(x + dx, z + dz))),
     });
-    const rafts = spaced(LIFT, 1.7).slice(1, -1);
-    rafts.forEach((at) => addRaft(put, at));
     // The rock at the top, which the river runs into
     addButte(put, [-9.75, 25.05], [1.5, 1.3], [0, 1.5], CANYON);
     put(new BoxGeometry(0.06, 0.3, 0.34), '#3a3028', [-10.36, 1.56, 25.03]);
     addButte(put, [-9.7, 25.05], [1.1, 1], [1.4, 2.1], CANYON);
 }
-
-// The trough that carries the river over Washout Falls, between two rocks.
-const AQUEDUCT: Line = [
-    [-12.62, 0.62, 16.95],
-    [-12.8, 0.66, 16.25],
-    [-12.78, 0.66, 15.71],
-    [-12.5, 0.7, 15.1],
-];
 
 function addAqueduct(put: Put): void {
     addPlanks(put, LOG, AQUEDUCT, 0.42, 0.06);
@@ -148,8 +100,7 @@ function addAqueduct(put: Put): void {
     for (const side of [1, -1]) {
         addPlanks(put, '#7a5a3c', raise(mitred(AQUEDUCT, side * 0.2), 0.1), 0.035, 0.12);
     }
-    addButte(put, [-12.5, 17.3], [0.75, 0.7], [0, 0.82], CANYON);
-    addButte(put, [-12.35, 14.72], [0.8, 0.75], [0, 0.95], CANYON);
+    addButte(put, [-12.3, 14.5], [0.7, 0.6], [0, 0.95], CANYON);
     addBents(
         put,
         raise(
@@ -161,6 +112,8 @@ function addAqueduct(put: Put): void {
             width: 0.38,
             gap: 0.5,
             thick: 0.045,
+            // The foot of the falls passes underneath
+            stands: (_, z) => z > 16,
         },
     );
     // Water that spills over the side
@@ -221,11 +174,6 @@ function addPaddleWheel(put: Put, rust: string): void {
 }
 
 export const TURNTABLE = { x: -15.2, z: 21.2, radius: 0.5 } as const;
-// Rafts wait all round but on the side where guests come over the bridge.
-const RAFTS = [0.9, 2.4, 5.2].map(
-    (angle) => [Math.sin(angle) * 0.66, 0.02, Math.cos(angle) * 0.66] as const,
-);
-
 function addTurntable(pieces: Pieces): void {
     const put = pieces.group(TURNTABLE.x, TURNTABLE.z);
     const { radius } = TURNTABLE;
@@ -241,7 +189,6 @@ function addTurntable(pieces: Pieces): void {
         );
     });
     put(new CylinderGeometry(0.1, 0.12, 0.12, 8), LOG, [0, 0.1, 0]);
-    for (const at of RAFTS) addRaft(put, at);
 }
 
 // The platform of logs and stones at the head of the Scenic Route.
@@ -254,6 +201,7 @@ export function addGrizzlyRiver(pieces: Pieces, map: ResortMap): void {
     for (const [x, z, size] of BANKS) addBoulder(put, [x, z], size, CANYON);
     addLift(put, map);
     addAqueduct(put);
+    addRapids(pieces);
     addMill(pieces);
     addTurntable(pieces);
     addButte(put, [HEAD.x, HEAD.z], [0.5, 0.4], [0, 0.22], { ...CANYON, side: '#9a968c' });
@@ -277,11 +225,9 @@ export const riverRideFootprints = (map: ResortMap): readonly Flat[] => {
             [-0.68, 0.5],
         ]),
         circle(-9.75, 25.05, 0.85),
-        circle(-12.5, 17.3, 0.45),
-        circle(-12.35, 14.72, 0.48),
+        circle(-12.3, 14.5, 0.42),
         circle(HEAD.x, HEAD.z, 0.3),
         circle(TURNTABLE.x, TURNTABLE.z, 0.13),
-        ...RAFTS.map(([x, , z]) => circle(TURNTABLE.x + x, TURNTABLE.z + z, 0.18)),
         // The end of the viewpoint, past which the map's path runs on
         circle(-14.34, 14.94, 0.17),
         circle(-14.48, 14.72, 0.06),
@@ -295,5 +241,5 @@ export const riverRideFootprints = (map: ResortMap): readonly Flat[] => {
 export const riverRideRoofs = (): readonly Flat[] => {
     const strip = (line: Line, half: number) =>
         [...mitred(line, half), ...mitred(line, -half).toReversed()].flatMap(([x, , z]) => [x, z]);
-    return [strip(LIFT, 0.24), strip(AQUEDUCT, 0.24)];
+    return [strip(LIFT, 0.24), strip(AQUEDUCT, 0.24), ...rapidsRoofs()];
 };

@@ -57,6 +57,8 @@ jobs:
               shell: bash
               env:
                   CHANNEL: pr-${{ github.event.number }}
+                  # Builds the developer tools into previews, and into nothing else.
+                  VITE_DEV_TOOLS: '1'
               run: |
                   npx --yes firebase-tools@16.0.1 hosting:channel:deploy "$CHANNEL" --expires 14d --non-interactive | tee preview.log
                   url=$(grep -oE "https://the-conductor-kyleg--$CHANNEL-[a-z0-9]+\.web\.app" preview.log | head -1)
@@ -71,7 +73,9 @@ jobs:
               run: |
                   gh pr comment "$NUMBER" --edit-last --create-if-none --body "**Preview:** [3D park]($URL/) · [list view]($URL/?view=list)
 
-                  Shows this pull request's page at ${COMMIT:0:7}, with the live site's data and server code. The link lasts 14 days."
+                  Shows this pull request's page at ${COMMIT:0:7}, with the live site's data and server code. The link lasts 14 days.
+
+                  The **Dev** button, or the backquote key, opens developer tools that only previews have."
 
     deploy:
         if: github.event_name == 'push'

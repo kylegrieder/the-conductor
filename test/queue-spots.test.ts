@@ -3,25 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { dryLand } from '../page/scene/dry-land';
 import { villageFootprints } from '../page/scene/fantasyland';
 import { contains, ring } from '../page/scene/outline';
-import {
-    LONGEST_QUEUE,
-    queueRing,
-    queueSlots,
-    queueSpots,
-    standingRoom,
-} from '../page/scene/queue-spots';
+import { queueLines } from '../page/scene/queue-lines';
+import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { peopleMoverPylons } from '../page/scene/tomorrowland';
 import { RESORT } from './map-fixture';
 
 const spots = queueSpots(RESORT);
-const room = standingRoom(RESORT);
-const lines = [...spots].map(([id, spot]) => ({
-    id,
-    people: queueSlots(room(spot), spot).map((slot) => {
-        const [dx, dz] = queueRing(slot);
-        return [spot[0] + dx, spot[1] + dz] as const;
-    }),
-}));
+const lines = [...queueLines(RESORT)].map(([id, people]) => ({ id, people }));
 const buildings = RESORT.buildings.map(({ outline, holes = [] }) => ({
     walls: ring(outline),
     courts: holes.map(ring),
@@ -110,5 +98,34 @@ describe('queueSpots', () => {
             return spot?.[0] === x && spot[1] === z;
         });
         expect(unmoved.length).toBeGreaterThan(15);
+    });
+
+    it('forms lines two abreast rather than rings', () => {
+        const ragged = lines.filter(({ people }) => {
+            const steps = people.slice(2).map(([x, z], i) => {
+                const [px, pz] = people[i] ?? [x, z];
+                return Math.hypot(x - px, z - pz);
+            });
+            return steps.filter((step) => step < 0.13).length < steps.length * 0.7;
+        });
+        expect(ragged.map(({ id }) => id)).toEqual([]);
+    });
+
+    it('keeps the queues out of each other', () => {
+        const everybody = lines.flatMap(({ id, people }) => people.map(([x, z]) => ({ id, x, z })));
+        const mixed = everybody.filter(({ id, x, z }) =>
+            everybody.some(
+                (other) => other.id !== id && Math.hypot(other.x - x, other.z - z) < 0.25,
+            ),
+        );
+        expect(mixed).toEqual([]);
+    });
+
+    it('starts each line within sight of its ride', () => {
+        const far = lines.filter(({ id, people: [front] }) => {
+            const ride = RESORT.rides.find((known) => known.id === id);
+            return !ride || !front || Math.hypot(front[0] - ride.x, front[1] - ride.z) > 10;
+        });
+        expect(far.map(({ id }) => id)).toEqual([]);
     });
 });

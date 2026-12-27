@@ -9,8 +9,9 @@ import {
 } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
+import { addLetter } from './block-letters';
 import { addLattice, latticeBents, lowBraces, type Lattice } from './coaster-lattice';
-import { circle } from './outline';
+import { circle, placed } from './outline';
 import { inLoop, LOOP, pierCoasters } from './pier-coaster';
 import { around, type Pieces, type Put } from './pieces';
 import { slopes } from './shapes';
@@ -18,7 +19,6 @@ import { addFence, addTimber, spaced, type Line } from './timber';
 
 const WHITE = '#eceeea';
 const [RED, RIB, DARK] = ['#c4202e', '#8e1620', '#2a1518'];
-const [GOLD, CREAM] = ['#c9973e', '#f1e6cc'];
 
 const PIER_FRAME: Lattice = {
     colour: WHITE,
@@ -161,40 +161,65 @@ function addTubes(put: Put, curve: CatmullRomCurve3): void {
 }
 
 const ACROSS = { x: 0.469, z: -0.883 } as const;
-export const DISC = { x: LOOP.x + ACROSS.x * 0.42, z: LOOP.z + ACROSS.z * 0.42, y: 2.35 } as const;
+export const DISC = {
+    x: LOOP.x + ACROSS.x * 0.42,
+    z: LOOP.z + ACROSS.z * 0.42,
+    y: 2.2,
+    radius: 1.05,
+} as const;
+const DISC_TURN = Math.atan2(ACROSS.x, ACROSS.z);
+const SIGN_FACE = 0.045;
+const WORDS = [
+    { word: 'PIXAR', height: 0.34, base: 0.26, arch: 0.12, step: 0.33 },
+    { word: 'PIER', height: 0.36, base: -0.27, arch: 0, step: 0.33 },
+] as const;
 
-// A plain round board in front of the loop, with a star on it, where the pier has its emblem.
-function addMedallion(pieces: Pieces): void {
-    const turn = Math.atan2(ACROSS.x, ACROSS.z);
-    const put = pieces.group(DISC.x, DISC.z, 1, { turn, base: DISC.y });
+function addSignWords(pieces: Pieces): void {
+    const place = { x: DISC.x, z: DISC.z, turn: DISC_TURN };
+    for (const { word, height, base, arch, step } of WORDS) {
+        for (const [i, letter] of [...word].entries()) {
+            const along = i - (word.length - 1) / 2;
+            const drop = arch * (along / ((word.length - 1) / 2)) ** 2;
+            const [x, z] = placed(place, [[along * step, SIGN_FACE + 0.02]]);
+            const put = pieces.group(x ?? 0, z ?? 0, 1, { turn: DISC_TURN, base: DISC.y });
+            addLetter(put, letter, base - drop, { colour: RED, height, thick: 0.06 });
+        }
+    }
+}
+
+// The yellow ball with a blue band and a red star.
+function addBall(put: Put): void {
+    const [y, z] = [-0.58, SIGN_FACE];
     const disc = (radius: number, thick: number) =>
-        new CylinderGeometry(radius, radius, thick, 26).rotateX(Math.PI / 2);
-    put(disc(0.8, 0.05), GOLD, [0, 0, 0]);
-    put(disc(0.7, 0.05), CREAM, [0, 0, 0.02]);
-    put(disc(0.3, 0.04), '#e8b428', [0, 0.18, 0.04]);
+        new CylinderGeometry(radius, radius, thick, 20).rotateX(Math.PI / 2);
+    put(disc(0.25, 0.05), '#f2c51f', [0, y, z]);
+    put(new BoxGeometry(0.47, 0.17, 0.03), '#2456a6', [0, y, z + 0.02]);
     around(5, (angle) => {
-        put(
-            new CylinderGeometry(0, 0.09, 0.26, 3).scale(1, 1, 0.3),
-            RED,
-            [Math.sin(angle) * 0.1, 0.18 + Math.cos(angle) * 0.1, 0.07],
-            (ray) => {
-                ray.rotation.z = -angle;
-            },
-        );
+        const ray = new CylinderGeometry(0, 0.075, 0.17, 3).scale(1, 1, 0.3);
+        const at = [Math.sin(angle) * 0.075, y + Math.cos(angle) * 0.075, z + 0.045] as const;
+        put(ray, '#d8242c', at, (point) => {
+            point.rotation.z = -angle;
+        });
     });
-    for (const [x, tall] of [
-        [-0.4, 0.13],
-        [-0.24, 0.16],
-        [-0.08, 0.17],
-        [0.08, 0.17],
-        [0.24, 0.16],
-        [0.4, 0.13],
-    ] as const) {
-        put(new BoxGeometry(0.1, tall, 0.03), RED, [x, -0.32, 0.05]);
-    }
-    for (const x of [-0.5, 0.5]) {
-        put(new BoxGeometry(0.05, DISC.y + 0.1, 0.05), WHITE, [x, -DISC.y / 2, -0.05]);
-    }
+}
+
+// The great round sign that fills the loop, ringed with bulbs.
+function addLoopSign(pieces: Pieces): void {
+    const put = pieces.group(DISC.x, DISC.z, 1, { turn: DISC_TURN, base: DISC.y });
+    const { radius, y } = DISC;
+    const disc = (wide: number, thick: number) =>
+        new CylinderGeometry(wide, wide, thick, 36).rotateX(Math.PI / 2);
+    put(disc(radius, 0.05), '#b9782a', [0, 0, 0]);
+    put(disc(radius - 0.12, 0.05), '#ecc98c', [0, 0, 0.02]);
+    around(32, (angle) => {
+        const reach = radius - 0.06;
+        const at = [Math.cos(angle) * reach, Math.sin(angle) * reach, 0.035] as const;
+        put(new BoxGeometry(0.05, 0.05, 0.03), '#fff2c4', at);
+    });
+    addBall(put);
+    addSignWords(pieces);
+    for (const x of [-0.5, 0.5])
+        put(new BoxGeometry(0.05, y + 0.1, 0.05), WHITE, [x, -y / 2, -0.055]);
 }
 
 // Two tall posts hold each side of the loop, clear of the train that runs round it.
@@ -282,7 +307,7 @@ export function addIncredicoaster(pieces: Pieces, map: ResortMap): void {
     for (const [frame, lattice] of framesOf(map)) addLattice(put, frame, lattice);
     addTubes(put, pierCoasters(map).pier);
     addLoopPosts(put);
-    addMedallion(pieces);
+    addLoopSign(pieces);
     addLaunchWalk(put);
     addStation(pieces);
 }
