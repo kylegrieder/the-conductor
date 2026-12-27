@@ -1,5 +1,5 @@
 import { press } from '../controls';
-import { EVERY } from '../scene/guardians-ride';
+import { EVERY, LANES } from '../scene/guardians-ride';
 import type { Stage } from '../scene/overrides';
 import { LEVELS } from '../scene/quality';
 import type { AppState, Store } from '../store';
@@ -255,7 +255,8 @@ export function actionSection(panel: Panel, body: HTMLElement): void {
     button(parent, 'Drop the Guardians tower now', () => {
         const { time } = stage.uniforms;
         // The lift runs off the shared clock, so this skips ahead to the start of its next show.
-        time.value = Math.ceil(time.value / EVERY) * EVERY + 0.5;
+        const turn = EVERY / LANES.length;
+        time.value = Math.ceil(time.value / turn) * turn + 0.5;
     });
     element('p', parent, 'The drop shows while the ride is running and the lamps are on.');
     numberSelect(panel, parent, 'Mickey’s speed', 'mickeyPace', speeds([0, 0.25, 0.5, 2, 4]));

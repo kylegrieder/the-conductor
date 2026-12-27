@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { addIncredicoaster, DISC } from '../page/scene/incredicoaster';
-import { EVERY, guardiansRuns, liftAt, OPENING } from '../page/scene/guardians-ride';
+import { EVERY, guardiansRuns, LANES, liftAt, OPENING } from '../page/scene/guardians-ride';
+import { SLOT } from '../page/scene/guardians-tower';
 import { inLoop, LOOP, pierCoasters } from '../page/scene/pier-coaster';
 import { addWheelFaces } from '../page/scene/wheel-faces';
 import { RIDES } from '../shared/rides';
@@ -81,6 +82,19 @@ describe('the lift at the top of the Guardians tower', () => {
         const steps = moments.map((t) => liftAt(t + 1 / 30).height - liftAt(t).height);
         expect(-Math.min(...steps)).toBeGreaterThan(Math.max(...steps) * 1.4);
         expect(-Math.min(...steps)).toBeLessThan(0.15);
+    });
+
+    it('has two lanes left of the dark slot and one right of it, clear of each other', () => {
+        const [half, sides] = [OPENING.half, LANES.map(({ x }) => x)];
+        expect(sides).toHaveLength(3);
+        expect(sides.filter((x) => x + half < SLOT[0])).toHaveLength(2);
+        expect(sides.filter((x) => x - half > SLOT[1])).toHaveLength(1);
+    });
+
+    it('opens one lane at a time, and each of them in turn', () => {
+        const open = moments.map((t) => LANES.map((_, i) => liftAt(t, i).open > 0));
+        expect(open.every((lanes) => lanes.filter(Boolean).length <= 1)).toBe(true);
+        for (const [i] of LANES.entries()) expect(open.some((lanes) => lanes[i])).toBe(true);
     });
 
     it('runs only while the ride does', () => {

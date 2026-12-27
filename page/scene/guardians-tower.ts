@@ -10,6 +10,9 @@ import { slopes } from './shapes';
 export const TOWER = { x: 19.86, z: 28.56, turn: -2.399, top: 5.5 } as const;
 export const SHAFT = { half: 1.42, back: -0.7, front: 1.15, high: 5.03 } as const;
 
+// The dark recess in the front, right of the middle.
+export const SLOT = [0.42, 0.84] as const;
+
 const [BRONZE, TAN, PALE, DEEP] = ['#a87858', '#bd9674', '#d0b090', '#4a3a30'];
 const [RUST, BLUE, GOLD, SILVER] = ['#874a3c', '#2f4e9a', '#c9a04a', '#8fa3b8'];
 const SHADOW = '#2b2522';
@@ -97,23 +100,32 @@ function addTurret(put: Put): void {
     }
 }
 
-// Rust-red bays with dark gaps on the front, and the tall slot to their right.
+// The painted front between the three lanes of doors, with the tall slot right of the middle.
 function addFace(put: Put): void {
     const { front, high } = SHAFT;
     const face: Span = [front - 0.02, front + 0.025];
-    addBox(put, SHADOW, [0.42, 0.84], [2, high], [front - 0.02, front + 0.03]);
-    for (let y = 2.3; y < 4.7; y += 0.3)
-        addBox(put, '#6d6058', [0.45, 0.81], [y, y + 0.05], [front, front + 0.05]);
-    for (const x of [-0.92, -0.42, 0.08]) {
-        addBox(put, SHADOW, [x - 0.2, x + 0.2], [2.1, 3.3], face);
-        for (const y of [2.2, 2.62, 3.04])
-            addBox(put, RUST, [x - 0.17, x + 0.17], [y, y + 0.26], [front, front + 0.045]);
-    }
-    addBox(put, RUST, [-1.1, 0.24], [3.42, 4.1], face);
-    addBox(put, TAN, [-1.16, 0.3], [3.32, 3.42], [front - 0.02, front + 0.1]);
-    // The pale gable over the red panel
-    put(slopes(0.62, 0.5, 0.08, 0.1), PALE, [-0.42, 4, front + 0.04]);
-    put(slopes(0.34, 0.27, 0.1, 0.1), RUST, [-0.42, 3.95, front + 0.05]);
+    // The slot never opens: a dark wall over open landings
+    addBox(put, SHADOW, [...SLOT], [2, high - 0.1], [front - 0.02, front + 0.03]);
+    for (let y = 2.3; y < 3.4; y += 0.36)
+        addBox(
+            put,
+            '#6d6058',
+            [SLOT[0] + 0.03, SLOT[1] - 0.03],
+            [y, y + 0.05],
+            [front, front + 0.06],
+        );
+    for (const x of [0.53, 0.63, 0.73])
+        addBox(put, '#14100f', [x - 0.012, x + 0.012], [3.9, 4.15], [front, front + 0.034]);
+    // Red below and gold above, on either side of the slot
+    addBox(put, RUST, [-1.16, 0.34], [2, 3.95], face);
+    addBox(put, '#b8743c', [-0.86, 0.34], [3.7, 4.75], [front - 0.02, front + 0.03]);
+    addBox(put, RUST, [0.9, 1.36], [2, 3.9], face);
+    addBox(put, '#b8743c', [0.98, 1.3], [3.75, 4.8], [front - 0.02, front + 0.03]);
+    // The pale badge over the pipes
+    put(slopes(0.56, 0.52, 0.06, 0.06), PALE, [-0.36, 3.86, front + 0.05]);
+    put(slopes(0.38, 0.34, 0.07, 0.07), RUST, [-0.36, 3.91, front + 0.06]);
+    put(new SphereGeometry(0.055, 8, 6), PALE, [-0.36, 4.12, front + 0.1]);
+    addBox(put, PALE, [-0.375, -0.345], [3.93, 4.1], [front + 0.08, front + 0.13]);
 }
 
 function addShaft(put: Put): void {
@@ -180,11 +192,13 @@ function addPipes(put: Put): void {
     for (const [x, z, foot, top, radius, colour] of [
         [-1.52, front + 0.12, 1.9, 4.86, 0.075, BLUE],
         [-1.36, front + 0.16, 1.9, 5, 0.06, BLUE],
-        [-1.2, front + 0.13, 1.9, 4.7, 0.04, GOLD],
-        [-0.17, front + 0.14, 1.9, 5.05, 0.05, GOLD],
-        [0.33, front + 0.15, 1.9, 4.6, 0.045, GOLD],
-        [1.05, front + 0.12, 1.9, 4.9, 0.055, BLUE],
-        [1.24, front + 0.12, 1.9, 4.8, 0.04, GOLD],
+        [-1.2, front + 0.13, 1.9, 4.7, 0.035, SILVER],
+        [-0.58, front + 0.14, 1.9, 4.3, 0.035, BLUE],
+        [-0.24, front + 0.14, 1.9, 3.6, 0.04, GOLD],
+        [0.38, front + 0.15, 1.9, 5.05, 0.04, GOLD],
+        [0.84, front + 0.12, 1.9, 4, 0.05, BLUE],
+        [1.1, front + 0.1, 3.5, 4.9, 0.035, GOLD],
+        [1.4, front + 0.12, 1.9, 4.8, 0.035, GOLD],
         [-1.56, 2.36, 0, 2.02, 0.06, BLUE],
         [-0.42, 2.37, 0.6, 2.2, 0.05, GOLD],
         [-1.1, -0.8, 1.2, 4.9, 0.06, BLUE],
@@ -210,11 +224,11 @@ function addPipes(put: Put): void {
         put,
         GOLD,
         [
-            [-1.05, 4.5, front + 0.1],
-            [-0.62, 3.95, front + 0.12],
-            [-0.62, 3.36, front + 0.08],
+            [-1.05, 4.4, front + 0.1],
+            [-0.42, 3.55, front + 0.12],
+            [-0.42, 1.95, front + 0.12],
         ],
-        0.045,
+        0.065,
     );
     addPipe(
         put,
