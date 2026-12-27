@@ -1,4 +1,3 @@
-import { fetchLater } from './scene/fetch-later';
 import type { AppState, Store } from './store';
 
 interface Shown {
@@ -6,26 +5,68 @@ interface Shown {
 }
 type Show = (store: Store<AppState>) => Shown;
 
-// A part of the page that is only downloaded once the visitor first asks for it.
+export interface Part {
+    readonly isWanted: (state: AppState) => boolean;
+    readonly load: () => Promise<Show>;
+    // What to go back to when it cannot be fetched, so that the next press tries again.
+    readonly unwanted: Partial<AppState>;
+}
+
+export const RIDE_DETAILS: Part = {
+    isWanted: ({ panel }) => panel === 'ride',
+    load: async () => (await import('./ride-panel')).showRide,
+    unwanted: { panel: undefined },
+};
+export const MICKEYS_FACTS: Part = {
+    isWanted: ({ telling }) => telling,
+    load: async () => (await import('./mickey-bubble')).showBubble,
+    unwanted: { telling: false },
+};
+
+// Long enough for the park itself to have arrived first.
+const FETCH_ANYWAY_MS = 5000;
+
+// A part of the page that is downloaded after the park, or as soon as the visitor asks for it.
 export function showLater(
     store: Store<AppState>,
-    name: string,
-    isWanted: (state: AppState) => boolean,
-    load: () => Promise<Show>,
+    { isWanted, load, unwanted }: Part,
+    tell: (note: string) => void,
 ): Shown {
     let shown: Shown | undefined;
-    const part = fetchLater(name, load, () => {
-        shown = part.get()?.(store);
-    });
-    const ask = (state: AppState) => {
-        if (!shown && isWanted(state)) part.get();
+    let [asking, stopped, failed] = [false, false, false];
+
+    async function ask(): Promise<void> {
+        if (asking || shown || stopped) return;
+        asking = true;
+        try {
+            const show = await load();
+            // Stopping can happen while it is on its way.
+            if (stopped) return;
+            shown = show(store);
+            if (failed) tell('');
+        } catch (error) {
+            console.warn('A part of the page did not arrive', error);
+            if (!stopped && isWanted(store.get())) {
+                failed = true;
+                tell('That did not arrive. Please try again.');
+                store.set(unwanted);
+            }
+        } finally {
+            asking = false;
+        }
+    }
+
+    const askIfWanted = (state: AppState) => {
+        if (isWanted(state)) void ask();
     };
-    const stopAsking = store.subscribe(ask);
-    ask(store.get());
+    const stopAsking = store.subscribe(askIfWanted);
+    const anyway = setTimeout(() => void ask(), FETCH_ANYWAY_MS);
+    askIfWanted(store.get());
     return {
         stop() {
+            stopped = true;
+            clearTimeout(anyway);
             stopAsking();
-            part.stop();
             shown?.stop();
         },
     };
