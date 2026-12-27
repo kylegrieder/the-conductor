@@ -1,6 +1,7 @@
 import { Color } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
+import { HOTEL_WALKS } from './grand-californian-grounds';
 import { contains, extent, points, segments } from './outline';
 import { hotelPaths, hotelPlazas, onHotelGrounds } from './resort-grounds';
 import { ridePools } from './ride-lights';
@@ -61,7 +62,10 @@ export function planLamplight(map: ResortMap, zones: Zones): Lamplight {
     return {
         paths: [
             ...map.paths.map((line) => ({ line, strokes: strokesFor(line, zones) })),
-            ...hotelPaths(map).map((line) => ({ line, strokes: HOTEL })),
+            ...[...hotelPaths(map), ...HOTEL_WALKS.map(({ line }) => line.flat())].map((line) => ({
+                line,
+                strokes: HOTEL,
+            })),
         ],
         plazas: [...map.plazas, ...hotelPlazas(map)],
         pools: [

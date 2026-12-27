@@ -10,6 +10,7 @@ import { lightLevel, planLamplight } from '../page/scene/lamplight';
 import { createUniforms, LAMPED } from '../page/scene/materials';
 import { contains, extent, points, ring, segments } from '../page/scene/outline';
 import { createPieces, type Pieces } from '../page/scene/pieces';
+import { HOTEL_WALKS, POOLS } from '../page/scene/grand-californian-grounds';
 import { addPixarPlaceHotel, PLACE_TOWER } from '../page/scene/pixar-place-hotel';
 import { RACE, roadPoints, SCENIC } from '../page/scene/racers-road';
 import { hotelPaths, hotelPools, onHotelGrounds } from '../page/scene/resort-grounds';
@@ -66,7 +67,7 @@ describe('lamplight', () => {
     });
 
     it('covers the paths of Downtown Disney and the hotels', () => {
-        const paths = along(hotelPaths(RESORT));
+        const paths = along([...hotelPaths(RESORT), ...HOTEL_WALKS.map(({ line }) => line.flat())]);
         expect(paths.filter(([x]) => x < -62).length).toBeGreaterThan(100);
         expect(dark(paths)).toEqual([]);
     });
@@ -109,7 +110,8 @@ describe('lamplight', () => {
     });
 
     it('makes every hotel pool glow', () => {
-        const middles = hotelPools(RESORT).map((pool): Spot => {
+        const outlines = [...hotelPools(RESORT), ...POOLS.map((pool) => pool.flat())];
+        const middles = outlines.map((pool): Spot => {
             const { x0, x1, z0, z1 } = extent(points(pool));
             return [(x0 + x1) / 2, (z0 + z1) / 2];
         });

@@ -12,6 +12,7 @@ import { contains, extent, points, ring, ringCentre } from './outline';
 import { isPierCoaster, pierCoasterCurve } from './pier-coaster';
 import { PLACE_SLABS } from './pixar-place-hotel';
 import { RACE, roadPoints, SCENIC, type Road } from './racers-road';
+import { POOLS } from './grand-californian-grounds';
 import { hotelPools } from './resort-grounds';
 import { COTTAGES, LITTLE_LINE } from './storybook';
 
@@ -205,7 +206,7 @@ const hotelFloods = (): readonly Pool[] =>
 
 // Swimming pools glow from under the water.
 const swimmingPools = (map: ResortMap): readonly Pool[] =>
-    hotelPools(map).map((outline: Flat) => {
+    [...hotelPools(map), ...POOLS.map((pool) => pool.flat())].map((outline: Flat) => {
         const corners = ring(outline);
         const { x0, x1, z0, z1 } = extent(corners);
         const { x, y } = ringCentre(corners);
