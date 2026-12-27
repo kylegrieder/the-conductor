@@ -43,7 +43,7 @@ const WIDTH: Readonly<Record<Kind, number>> = {
     whip: 0.17,
     geyser: 0.34,
     laser: 0.03,
-    flame: 0.4,
+    flame: 0.55,
 };
 
 export interface Jet {
@@ -171,7 +171,9 @@ void main() {
         gl_FragColor = vec4(vTint * edge * (1. - s) * .8, 1.);
     } else if (vKind > 1.5) {
         float lick = noise(vec2(vPlace.x * 2., s * 4. - seconds * 6.));
-        float heat = edge * (1. - s) * (.4 + 1.2 * lick);
+        // A tongue that swells just above its foot and wavers to a point
+        float reach = (1. - s) * (.35 + 2.2 * s) * (.6 + .6 * lick);
+        float heat = (1. - smoothstep(reach * .2, reach + .001, abs(vPlace.x))) * (1. - s) * smoothstep(0., .08, s) * step(.01, reach);
         gl_FragColor = vec4(vec3(1.9, .75, .16) * heat * 1.8, 1.);
     } else {
         float streak = .45 + .75 * noise(vec2(vPlace.x * 3., s * 9. - seconds * 5.));
@@ -226,7 +228,8 @@ export function createWater(jets: readonly Jet[] = layJets()): Water {
             jets.forEach((jet, i) => {
                 const { height, lean } = playAt(moment, jet, seconds);
                 const kind = jet.kind === 'laser' ? 1 : jet.kind === 'flame' ? 2 : 0;
-                plays.setXYZW(i, height * (uneven[i] ?? 1), lean, WIDTH[jet.kind], kind);
+                const width = WIDTH[jet.kind] * Math.min(height * 2.5, 1);
+                plays.setXYZW(i, height * (uneven[i] ?? 1), lean, width, kind);
                 tintOf(moment.scene, jet, seconds, colour);
                 if (moment.before && moment.mix < 1)
                     colour.lerp(tintOf(moment.before, jet, seconds, other), 1 - moment.mix);

@@ -1,3 +1,5 @@
+import { Color } from 'three';
+
 // A few ways for a row of fountains to move, from left to right as the audience sees it.
 export type Pattern = 'wall' | 'wave' | 'chase' | 'middle' | 'pulse' | 'sides';
 export type Picture = 'snow' | 'heart' | 'star' | 'swirl';
@@ -241,4 +243,30 @@ export function momentOf(scenes: readonly Scene[], seconds: number): Moment | un
     const scene = scenes[now];
     if (!scene) return undefined;
     return { scene, before: scenes[now - 1], mix: ease(0, CHANGES_OVER, seconds - scene.from) };
+}
+
+export interface Look {
+    readonly colours: readonly [Color, Color, Color];
+    // What the lit water throws back from the bay.
+    readonly glow: Color;
+    readonly picture: Picture;
+    readonly mist: number;
+}
+
+// Pictures change by fading one out and then the other in, because only one can be drawn at once.
+function mistOf({ scene, before, mix }: Moment): Pick<Look, 'picture' | 'mist'> {
+    const [now, then] = [scene.mist, before?.mist];
+    if (now && now === then) return { picture: now, mist: 1 };
+    if (mix < 0.5) return { picture: then ?? 'swirl', mist: then ? 1 - mix * 2 : 0 };
+    return { picture: now ?? 'swirl', mist: now ? mix * 2 - 1 : 0 };
+}
+
+// Everything but the fountains, blended from one scene to the next and up from darkness.
+export function lookAt(moment: Moment): Look {
+    const { scene, before, mix } = moment;
+    const blend = (i: 0 | 1 | 2) =>
+        new Color(before?.colours[i] ?? '#000000').lerp(new Color(scene.colours[i]), mix);
+    const colours = [blend(0), blend(1), blend(2)] as const;
+    const glow = colours[0].clone().lerp(colours[1], 0.5).multiplyScalar(0.5);
+    return { colours, glow, ...mistOf(moment) };
 }

@@ -18,17 +18,20 @@ import type { ResortMap } from '../map/types';
 import { clearWalks } from './crowd';
 import { dryLand } from './dry-land';
 import type { Uniforms } from './materials';
-import { contains, ring } from './outline';
-import { WHEEL_RADIUS } from './pal-a-round';
+import { contains, extent, ring } from './outline';
+import { TURN_SPEED, WHEEL_RADIUS } from './pal-a-round';
 import { raisedAt } from './raised-ways';
 import { createRandom } from './random';
 import { createWatchers, type Watcher } from './watchers';
+import { LASTS_SECONDS, type Pace } from './world-of-color';
 import {
+    lookAt,
     momentOf,
     ORIGINAL,
     SEASON_OF_LIGHT,
-    type Moment,
+    type Look,
     type Picture,
+    type Scene,
 } from './world-of-color-scenes';
 import { ALONG, createWater, HALF, MIDDLE, OUT } from './world-of-color-water';
 
@@ -39,25 +42,25 @@ const glowing = { transparent: true, depthWrite: false, blending: AdditiveBlendi
 const SHAPES = `
 float snow(vec2 p) {
     float r = length(p), a = atan(p.y, p.x);
-    return smoothstep(.1, .02, abs(sin(a * 3.)) * r) * step(r, .8) + smoothstep(.06, .02, abs(r - .45)) * .5;
+    return (1. - smoothstep(.02, .1, abs(sin(a * 3.)) * r)) * step(r, .8) + (1. - smoothstep(.02, .06, abs(r - .45))) * .5;
 }
 float heart(vec2 p) {
     p = vec2(abs(p.x), p.y + .25);
     float d = length(p - vec2(.28, .45)) - .32;
     float low = max(p.x + abs(p.y - .22) * .95 - .56, p.y - .5);
-    return smoothstep(.08, 0., min(d, low));
+    return 1. - smoothstep(0., .08, min(d, low));
 }
 float star(vec2 p) {
     float a = atan(p.x, p.y), r = length(p);
-    return smoothstep(.1, 0., r - .32 - .3 * pow(.5 + .5 * cos(a * 5.), 2.));
+    return 1. - smoothstep(0., .1, r - .32 - .3 * pow(.5 + .5 * cos(a * 5.), 2.));
 }
 float swirl(vec2 p) {
     float r = length(p);
-    return smoothstep(.55, 1., .5 + .5 * sin(atan(p.y, p.x) * 3. + r * 9. - seconds)) * smoothstep(1., .5, r);
+    return smoothstep(.55, 1., .5 + .5 * sin(atan(p.y, p.x) * 3. + r * 9. - seconds)) * (1. - smoothstep(.5, 1., r));
 }`;
 
 // Three fans of fine spray side by side, the middle one the largest, with pictures thrown on them.
-function createMist() {
+function mistFans(): BufferGeometry {
     const fans = [
         { at: -3.9, wide: 1.85, high: 1.5 },
         { at: 0, wide: 2.2, high: 1.85 },
@@ -71,6 +74,10 @@ function createMist() {
                 MIDDLE.z + ALONG.z * at - OUT.z * 0.7,
             ),
     );
+    return mergeGeometries(fans);
+}
+
+function createMist() {
     const own = {
         seconds: { value: 0 },
         strength: { value: 0 },
@@ -96,7 +103,7 @@ function createMist() {
             ${SHAPES}
             void main() {
                 float r = length(vPlace);
-                float fan = smoothstep(1., .75, r) * (.75 + .25 * sin(atan(vPlace.y, vPlace.x) * 40. + seconds * 3.));
+                float fan = (1. - smoothstep(.75, 1., r)) * (.75 + .25 * sin(atan(vPlace.y, vPlace.x) * 40. + seconds * 3.));
                 vec2 at = vec2(vPlace.x * 1.2, vPlace.y) * 2.6 + vec2(0., seconds * (picture == 0 ? .25 : -.12));
                 vec2 cell = fract(at + vec2(mod(floor(at.y), 2.) * .5, 0.)) * 2.4 - 1.2;
                 float drawn = picture == 0 ? snow(cell)
@@ -107,22 +114,16 @@ function createMist() {
                 gl_FragColor = vec4(colour * fan * strength, 1.);
             }`,
     });
-    const object = new Mesh(mergeGeometries(fans), material);
+    const object = new Mesh(mistFans(), material);
     object.name = 'mist';
-    const strengthOf = (moment: Moment) =>
-        moment.scene.mist && moment.scene.mist === moment.before?.mist
-            ? 1
-            : moment.scene.mist
-              ? moment.mix
-              : 0;
     return {
         object,
-        move(moment: Moment, seconds: number) {
+        move({ colours, picture, mist }: Look, seconds: number) {
             own.seconds.value = seconds;
-            own.strength.value = strengthOf(moment);
-            own.picture.value = PICTURES.indexOf(moment.scene.mist ?? 'swirl');
-            own.first.value.set(moment.scene.colours[0]);
-            own.second.value.set(moment.scene.colours[1]);
+            own.strength.value = mist;
+            own.picture.value = PICTURES.indexOf(picture);
+            own.first.value.copy(colours[0]);
+            own.second.value.copy(colours[1]);
         },
     };
 }
@@ -147,16 +148,7 @@ function createShine() {
     const flat = new PlaneGeometry(HALF * 2.5, 6.4).rotateX(-Math.PI / 2).rotateY(FACING);
     const object = new Mesh(flat.translate(MIDDLE.x, 0.05, MIDDLE.z), material);
     object.name = 'shine';
-    const other = new Color();
-    return {
-        object,
-        move({ scene, before, mix }: Moment) {
-            const { value } = own.colour;
-            value.set(scene.colours[0]).lerp(other.set(scene.colours[1]), 0.5);
-            if (before) value.lerp(other.set(before.colours[0]), 1 - mix);
-            value.multiplyScalar(0.5);
-        },
-    };
+    return { object, move: ({ glow }: Look) => void own.colour.value.copy(glow) };
 }
 
 const SPOKES = 24;
@@ -206,9 +198,11 @@ function createWheelLights(map: ResortMap, { pointSize }: Uniforms) {
     object.rotation.y = -0.7;
     return {
         object,
-        move({ scene }: Moment, seconds: number) {
+        // The lights sit on the spokes, so they turn by the same clock as the wheel does
+        move(look: Look, seconds: number, time: number) {
             own.seconds.value = seconds;
-            colours.forEach((colour, i) => colour.set(scene.colours[i] ?? scene.colours[0]));
+            object.rotation.z = time * TURN_SPEED;
+            colours.forEach((colour, i) => colour.copy(look.colours[i] ?? look.colours[0]));
         },
     };
 }
@@ -219,8 +213,13 @@ const TERRACES = { west: -29.5, east: -15.6, north: 33.2, south: 38.8 } as const
 export function audience(map: ResortMap): readonly Watcher[] {
     const random = createRandom(73);
     const [clear, dry] = [clearWalks(map), dryLand(map)];
-    const beds = map.green.map(({ outline }) => ring(outline));
     const { west, east, north, south } = TERRACES;
+    const beds = map.green
+        .map(({ outline }) => ring(outline))
+        .filter((bed) => {
+            const { x0, x1, z0, z1 } = extent(bed);
+            return x1 > west && x0 < east && z1 > north && z0 < south;
+        });
     const guests: Watcher[] = [];
     for (let tries = 0; tries < AUDIENCE * 12 && guests.length < AUDIENCE; tries++) {
         // More of them towards the water, where the view is best
@@ -245,7 +244,9 @@ export interface Now {
     // How many of the audience have come, from none to all.
     readonly gathered: number;
     readonly holidays: boolean;
-    readonly still: boolean;
+    readonly pace: Pace;
+    // The clock that the park's rides move by.
+    readonly time: number;
 }
 export interface WaterShow {
     readonly object: Group;
@@ -254,6 +255,14 @@ export interface WaterShow {
 
 // Where nothing may move, each scene stands still once it has fully begun.
 const SETTLED = 6;
+// The one picture that stands for the whole show while the day flies past.
+const HELD = 81;
+
+function heldAt(scenes: readonly Scene[], seconds: number, pace: Pace): number {
+    if (pace === 'live' || seconds < 0) return seconds;
+    if (pace === 'held') return HELD;
+    return (momentOf(scenes, seconds)?.scene.from ?? 0) + SETTLED;
+}
 
 export function buildShow(map: ResortMap, uniforms: Uniforms): WaterShow {
     const [water, mist, shine] = [createWater(), createMist(), createShine()];
@@ -263,15 +272,20 @@ export function buildShow(map: ResortMap, uniforms: Uniforms): WaterShow {
     const object = new Group().add(playing, watchers.object);
     return {
         object,
-        move({ seconds, gathered, holidays, still }) {
-            watchers.show(-1, gathered * 1.5 - 0.5);
+        move({ seconds, gathered, holidays, pace, time }) {
             const scenes = holidays ? SEASON_OF_LIGHT : ORIGINAL;
-            const began = momentOf(scenes, seconds);
-            const at = still && began ? began.scene.from + SETTLED : seconds;
+            const over = scenes.at(-1)?.from ?? LASTS_SECONDS;
+            const left = Math.max((seconds - over) / (LASTS_SECONDS - over), 0);
+            watchers.show(left * 2 - 1, gathered * 1.5 - 0.5);
+            const at = heldAt(scenes, seconds, pace);
             const moment = momentOf(scenes, at);
             playing.visible = moment !== undefined;
             if (!moment) return;
-            for (const part of [water, mist, shine, wheel]) part.move(moment, at);
+            const look = lookAt(moment);
+            water.move(moment, at);
+            mist.move(look, at);
+            shine.move(look);
+            wheel.move(look, at, time);
         },
     };
 }

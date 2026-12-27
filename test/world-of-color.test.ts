@@ -1,18 +1,20 @@
-import { InstancedBufferGeometry, Mesh, type Object3D } from 'three';
+import { Color, InstancedBufferGeometry, Mesh, type Object3D, type ShaderMaterial } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Show } from '../shared/contract';
 import { dryLand } from '../page/scene/dry-land';
 import { createUniforms } from '../page/scene/materials';
-import { createWorldOfColor, LASTS_SECONDS, showTime } from '../page/scene/world-of-color';
+import { TURN_SPEED } from '../page/scene/pal-a-round';
+import { createWorldOfColor, LASTS_SECONDS, paceOf, showTime } from '../page/scene/world-of-color';
 import {
+    lookAt,
     momentOf,
     ORIGINAL,
     playing,
     SEASON_OF_LIGHT,
     type Pattern,
 } from '../page/scene/world-of-color-scenes';
-import { audience, buildShow } from '../page/scene/world-of-color-show';
+import { audience, buildShow, type Now } from '../page/scene/world-of-color-show';
 import { layJets, PLATFORM, playAt, TALLEST } from '../page/scene/world-of-color-water';
 import { RESORT } from './map-fixture';
 import { insideAny } from './sweep';
@@ -116,15 +118,144 @@ describe('the show as it is drawn', () => {
         expect(guests.filter(({ x, z }) => !dry(x, z))).toEqual([]);
     });
 
-    it('stands still within a scene for those who ask for less motion', () => {
-        const { object, move } = buildShow(RESORT, uniforms);
-        const plays = (seconds: number) => {
-            move({ seconds, gathered: 1, holidays: true, still: true });
-            const water = object.getObjectByName('fountains') as Mesh;
-            return Array.from(water.geometry.getAttribute('play').array);
+    const { object, move } = buildShow(RESORT, uniforms);
+    const named = (name: string) => object.getObjectByName(name) as Mesh<never, ShaderMaterial>;
+    // Everything the shaders are given, as plain numbers.
+    const drawn = (seconds: number, over: Partial<Now> = {}) => {
+        move({ seconds, gathered: 1, holidays: true, pace: 'live', time: 0, ...over });
+        const flat = (value: unknown): number[] => {
+            if (typeof value === 'number') return [value];
+            if (value instanceof Color) return value.toArray();
+            return Array.isArray(value) ? value.flatMap(flat) : [];
         };
-        expect(plays(100)).toEqual(plays(130));
-        expect(plays(100)).not.toEqual(plays(300));
+        const own = ['mist', 'shine', 'wheel lights'].flatMap((name) =>
+            Object.entries(named(name).material.uniforms)
+                .filter(([key]) => key !== 'pointSize')
+                .map(([key, { value }]) => [`${name} ${key}`, flat(value)] as const),
+        );
+        const { geometry } = object.getObjectByName('fountains') as Mesh;
+        return new Map<string, readonly number[]>([
+            ...own,
+            ['fountains play', Array.from(geometry.getAttribute('play').array)],
+            ['fountains tint', Array.from(geometry.getAttribute('tint').array)],
+        ]);
+    };
+
+    it('stands wholly still within a scene for those who ask for less motion', () => {
+        const still = { pace: 'still' } as const;
+        expect(drawn(100, still)).toEqual(drawn(130, still));
+        expect(drawn(100, still)).not.toEqual(drawn(300, still));
+        expect(drawn(100)).not.toEqual(drawn(130));
+    });
+
+    it('holds a single picture from beginning to end while the day flies past', () => {
+        for (const holidays of [true, false]) {
+            const held = { pace: 'held', holidays } as const;
+            const first = drawn(1, held);
+            for (let at = 20; at < LASTS_SECONDS; at += 45) expect(drawn(at, held)).toEqual(first);
+        }
+        expect(paceOf(false, true)).toBe('held');
+        expect(paceOf(true, true)).toBe('held');
+        expect(paceOf(true, false)).toBe('still');
+        expect(paceOf(false, false)).toBe('live');
+    });
+
+    it.each([true, false])('changes nothing at a stroke (holidays: %s)', (holidays) => {
+        const kept = ['mist seconds', 'mist picture', 'wheel lights seconds', 'fountains play'];
+        const step = 0.02;
+        for (const { from } of holidays ? SEASON_OF_LIGHT : ORIGINAL) {
+            const [before, after] = [
+                drawn(Math.max(from - step, 0), { holidays }),
+                drawn(from + step, { holidays }),
+            ];
+            for (const [name, values] of after) {
+                if (kept.includes(name) || name === 'fountains tint') continue;
+                const jumps = values.map((value, i) =>
+                    Math.abs(value - (before.get(name)?.[i] ?? 0)),
+                );
+                expect(Math.max(...jumps), `${name} at ${from}`).toBeLessThan(0.05);
+            }
+        }
+    });
+
+    it('swaps one mist picture for the next only while neither shows', () => {
+        for (const scenes of [SEASON_OF_LIGHT, ORIGINAL])
+            for (let at = 0.05; at < LASTS_SECONDS; at += 0.05) {
+                const [then, now] = [momentOf(scenes, at - 0.05), momentOf(scenes, at)].map(
+                    (moment) => moment && lookAt(moment),
+                );
+                if (!then || !now || then.picture === now.picture) continue;
+                expect(Math.min(then.mist, now.mist)).toBeLessThan(0.05);
+            }
+    });
+
+    it('blends the fountains’ colours from scene to scene', () => {
+        const tints = (seconds: number) => drawn(seconds).get('fountains tint') ?? [];
+        const [before, after, settled] = [tints(74.99), tints(75.01), tints(79)];
+        const apart = (a: readonly number[], b: readonly number[]) =>
+            a.reduce((sum, value, i) => sum + Math.abs(value - (b[i] ?? 0)), 0) / a.length;
+        expect(apart(before, after)).toBeLessThan(apart(before, settled) / 5);
+    });
+
+    it('plays the holiday scenes in season and the original ones otherwise', () => {
+        const mostly = (holidays: boolean) => drawn(40, { holidays }).get('wheel lights colours');
+        const wanted = (scenes: typeof ORIGINAL) =>
+            scenes[0]?.colours.flatMap((colour) => new Color(colour).toArray());
+        expect(mostly(true)).toEqual(wanted(SEASON_OF_LIGHT));
+        expect(mostly(false)).toEqual(wanted(ORIGINAL));
+    });
+
+    it('brings on its lasers, and fire in the original show alone', () => {
+        const tallest = (kind: string, scenes: typeof ORIGINAL) => {
+            const heights = Array.from({ length: LASTS_SECONDS / 2 }, (_, i) => {
+                const moment = momentOf(scenes, i * 2);
+                const found = jets.filter((jet) => jet.kind === kind);
+                return Math.max(
+                    ...found.map((jet) => (moment ? playAt(moment, jet, i * 2).height : 0)),
+                );
+            });
+            return Math.max(...heights);
+        };
+        expect(tallest('laser', SEASON_OF_LIGHT)).toBeGreaterThan(5);
+        expect(tallest('laser', ORIGINAL)).toBeGreaterThan(5);
+        expect(tallest('flame', ORIGINAL)).toBeGreaterThan(1);
+        expect(tallest('flame', SEASON_OF_LIGHT)).toBe(0);
+    });
+
+    it('lights its mist screens, and is dark all over once it ends', () => {
+        expect(drawn(160).get('mist strength')).toEqual([1]);
+        expect(drawn(1300).get('mist strength')).toEqual([0]);
+        expect(Math.max(...(drawn(1300).get('shine colour') ?? [1]))).toBeLessThan(0.05);
+    });
+
+    it('keeps the wheel’s lights on its turning spokes', () => {
+        drawn(100, { time: 10 });
+        expect(named('wheel lights').rotation.z).toBeCloseTo(10 * TURN_SPEED);
+    });
+
+    it('fills its terraces beforehand and empties them bit by bit afterwards', () => {
+        const watching = (seconds: number, gathered: number) => {
+            drawn(seconds, { gathered });
+            const [from = 0, to = 0] = named('watchers').material.uniforms.watched
+                ?.value as number[];
+            const orders = [0.05, 0.25, 0.45, 0.65, 0.85];
+            return orders.filter((order) => order > from + 0.25 && order < to + 0.25).length;
+        };
+        expect(watching(-1700, 0.05)).toBe(0);
+        const half = watching(-900, 0.5);
+        expect(half).toBeGreaterThan(0);
+        expect(half).toBeLessThan(5);
+        expect(watching(0, 1)).toBe(5);
+        const leaving = watching(1400, 1);
+        expect(leaving).toBeGreaterThan(0);
+        expect(leaving).toBeLessThan(5);
+        expect(watching(LASTS_SECONDS, 1)).toBe(0);
+    });
+
+    it('hides its parts together, so that the x-ray can put each one back', () => {
+        drawn(-60);
+        for (const name of ['fountains', 'mist', 'shine', 'wheel lights'])
+            expect(named(name).visible).toBe(true);
     });
 });
 
@@ -135,17 +266,44 @@ describe('fetching the show', () => {
     it('waits until guests gather, then plays from the first minute', async () => {
         const load = vi.fn(async () => buildShow);
         const { object, move } = createWorldOfColor(RESORT, uniforms, undefined, load);
-        move(tonight, NINE - 40 * MINUTE, true, false);
+        move(tonight, NINE - 40 * MINUTE, true, 'live');
         expect(load).not.toHaveBeenCalled();
-        move(tonight, NINE - 10 * MINUTE, true, false);
+        move(tonight, NINE - 10 * MINUTE, true, 'live');
         await settle();
-        move(tonight, NINE - 10 * MINUTE, true, false);
+        move(tonight, NINE - 10 * MINUTE, true, 'live');
         expect(load).toHaveBeenCalledOnce();
         expect(object.visible).toBe(true);
         expect(playing(object)).toBe(false);
-        move(tonight, NINE + MINUTE, true, false);
+        move(tonight, NINE + MINUTE, true, 'live');
         expect(playing(object)).toBe(true);
-        move(tonight, NINE + 30 * MINUTE, true, false);
+        move(tonight, NINE + 30 * MINUTE, true, 'live');
         expect(object.visible).toBe(false);
+    });
+
+    it('holds one picture while somebody drags the time along, then plays on', async () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(100_000);
+        const { object, move } = createWorldOfColor(
+            RESORT,
+            uniforms,
+            undefined,
+            async () => buildShow,
+        );
+        const mist = (minutes: number) => {
+            move(tonight, NINE + minutes * MINUTE, true, 'live');
+            const drawn = object.getObjectByName('wheel lights') as Mesh<never, ShaderMaterial>;
+            return drawn?.material.uniforms.seconds?.value as number;
+        };
+        mist(1);
+        await settle();
+        const dragged = [3, 6, 9, 12, 15].map(mist);
+        expect(new Set(dragged).size).toBe(1);
+        now.mockReturnValue(101_000);
+        expect(mist(15)).toBeCloseTo(900);
+        now.mockRestore();
+    });
+
+    it('gathers its audience over the half hour before', () => {
+        expect(showTime(tonight, NINE - 29 * MINUTE)).toBe(-29 * 60);
+        expect(showTime(tonight, NINE - 31 * MINUTE)).toBeUndefined();
     });
 });

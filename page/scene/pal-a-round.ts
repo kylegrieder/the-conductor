@@ -22,7 +22,7 @@ import { addWheelFaces } from './wheel-faces';
 export const CABINS = 24;
 export const WHEEL_RADIUS = 2.5;
 const FULL_TURN = Math.PI * 2;
-const TURN_SPEED = 0.12;
+export const TURN_SPEED = 0.12;
 const WHITE = '#f6f6f1';
 const CABIN_COLOURS = ['#e8453c', '#f0a92e', '#3f8fc4', '#5aa65a', '#8a62b0', '#f2d13c'];
 const SLIDER_RADIUS = 2;

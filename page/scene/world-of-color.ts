@@ -26,10 +26,26 @@ type Build = (map: ResortMap, uniforms: Uniforms) => WaterShow;
 // A download of its own, because the show is only on for an hour of the night.
 const LOAD = async (): Promise<Build> => (await import('./world-of-color-show')).buildShow;
 
+// Live, or standing still in each scene, or held on one picture from beginning to end.
+export type Pace = 'live' | 'still' | 'held';
+// Scenes that rushed past would flash far faster than is safe for some people to look at.
+export const paceOf = (calm: boolean, hurried: boolean): Pace =>
+    hurried ? 'held' : calm ? 'still' : 'live';
+
+const [LEAP_SECONDS, STEADY_MS] = [5, 500];
+// Says whether the time shown is being dragged along, or was until a moment ago.
+function createLeaps(): (seconds: number) => boolean {
+    let [last, steadyFrom] = [0, -Infinity];
+    return (seconds) => {
+        if (Math.abs(seconds - last) > LEAP_SECONDS) steadyFrom = performance.now() + STEADY_MS;
+        last = seconds;
+        return performance.now() < steadyFrom;
+    };
+}
+
 export interface WorldOfColor {
     readonly object: Group;
-    // Stands still on one moment of each scene where nothing may move or flash.
-    move(shows: readonly Show[], now: number, holidays: boolean, still: boolean): void;
+    move(shows: readonly Show[], now: number, holidays: boolean, pace: Pace): void;
     stop(): void;
 }
 
@@ -43,10 +59,11 @@ export function createWorldOfColor(
     object.name = 'world of color';
     object.visible = false;
     const later = fetchLater('World of Color', load, onArrive);
+    const leaping = createLeaps();
     let show: WaterShow | undefined;
     return {
         object,
-        move(shows, now, holidays, still) {
+        move(shows, now, holidays, pace) {
             const seconds = showTime(shows, now);
             object.visible = seconds !== undefined;
             if (seconds === undefined) return;
@@ -56,7 +73,9 @@ export function createWorldOfColor(
                 object.add(show.object);
             }
             const share = Math.min(1 + seconds / GATHER_SECONDS, 1);
-            show?.move({ seconds, gathered: share, holidays, still });
+            const steady = leaping(seconds) ? 'held' : pace;
+            const time = uniforms.time.value;
+            show?.move({ seconds, gathered: share, holidays, pace: steady, time });
         },
         stop: later.stop,
     };

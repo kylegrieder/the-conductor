@@ -59,7 +59,7 @@ import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
-import { createWorldOfColor } from './world-of-color';
+import { createWorldOfColor, paceOf } from './world-of-color';
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
@@ -360,19 +360,14 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);
         streetVehicles.move(uniforms.time.value, calm ? 1 : step, driving);
         parades.move(shows, now, uniforms.time.value);
-        const still = calm || shown.playing !== undefined;
-        water.move(shows, now, holidays, still);
+        const hurried = shown.playing !== undefined || clock?.hurried === true;
+        water.move(shows, now, holidays, paceOf(calm, hurried));
         if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
         viewer.move(step);
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
-        const { exposure, night } = lighting.update(
-            now,
-            current.cloud,
-            viewer.pullBack(),
-            shown.playing !== undefined || clock?.hurried === true,
-        );
+        const { exposure, night } = lighting.update(now, current.cloud, viewer.pullBack(), hurried);
         if (onStage) moveMickey(step, frame);
         const xrayed = shown.panel === 'hood';
         renderer.render({
