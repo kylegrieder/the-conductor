@@ -13,7 +13,6 @@ import { createMonorail } from '../page/scene/monorail';
 import { createProps } from '../page/scene/props';
 import { createRandom } from '../page/scene/random';
 import { toGeometry } from '../page/scene/triangle-list';
-import { TROLLEY_CURVE, TROLLEY_LENGTH, TROLLEY_WAITS } from '../page/scene/trolley-line';
 import { usuallyIn } from './big-crowd';
 import { RESORT } from './map-fixture';
 import { insideAny, sceneryOf, strikes } from './sweep';
@@ -88,7 +87,7 @@ describe('guests in Hollywood Land and Avengers Campus', () => {
         ['the foot of the tower', 14.3, 21.3, 22, 26, 162],
         ['the plaza', 9.8, 12.4, 27.3, 30.3, 49],
         ['the front of the workshop', 4.5, 9.8, 26.2, 28.9, 75],
-        ['the shade of the white canopies', 5.2, 6.9, 25.2, 27.5, 5],
+        ['the shade of the white canopies', 5.2, 6.9, 25.2, 27.5, 4],
         ['the shade of the lounge roof', 17.5, 19.3, 10.3, 10.8, 3],
         ['the stone court', 6, 10.2, 28.9, 32.3, 90],
         ['the way to Cars Land', 6.8, 11.2, 32.3, 34.6, 37],
@@ -115,10 +114,7 @@ describe('guests in Hollywood Land and Avengers Campus', () => {
         expect(blocked).toEqual([]);
     });
 
-    it('stay off the rails, and away from where a car waits', () => {
-        const at = TROLLEY_CURVE.getPointAt((TROLLEY_WAITS.at(-1) ?? 0) / TROLLEY_LENGTH);
-        expect(onHollywood(at.x, at.z)).toBe(true);
-        expect(keepsOffRails([at.x - 0.4, at.z], [at.x + 0.4, at.z])).toBe(false);
+    it('stay off the rails', () => {
         expect(keepsOffRails([13, 15.4], [13, 16.6])).toBe(true);
         expect(keepsOffRails([12, 15.9], [14, 15.9])).toBe(false);
         const strolling = SEEDS.flatMap(crowdOf).filter(({ from, to }) => !keepsOffRails(from, to));

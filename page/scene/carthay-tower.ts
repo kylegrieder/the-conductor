@@ -6,6 +6,7 @@ import {
     type BufferGeometry,
 } from 'three';
 
+import { WALL } from './architecture';
 import { around, type Put } from './pieces';
 
 const [WHITE, SHADE, GILT] = ['#f1e9d8', '#ddd2bb', '#c9a24a'];
@@ -36,9 +37,10 @@ function addStage(put: Put, radius: number, from: number, to: number): void {
             '#8a6236',
             face(out, from + tall * 0.4),
             turned,
+            WALL.glass,
         );
         const arch = new CylinderGeometry(wide / 2, wide / 2, 0.012, 8).rotateX(Math.PI / 2);
-        put(arch, '#8a6236', face(out, from + tall * 0.65), turned);
+        put(arch, '#8a6236', face(out, from + tall * 0.65), turned, WALL.glass);
         put(new BoxGeometry(wide * 1.5, 0.03, 0.05), GILT, face(out, from + tall * 0.17), turned);
     });
     around(8, (angle) => {

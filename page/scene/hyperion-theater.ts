@@ -2,14 +2,18 @@ import { CylinderGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
+import { addLetter } from './block-letters';
 import { addBox, rectangle, type Span } from './boxes';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
+import { addNeon } from './neon';
 import { placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addTimber } from './timber';
 
-const [STONE, SHADE, GOLD, ROOF] = ['#e6d5ae', '#cdb98f', '#c9a24a', '#dedcd4'];
-const [SKY, CLOUD, TEAL] = ['#6fa8dc', '#f4f4f0', '#8fc4bd'];
+const [STONE, SHADE, GOLD, ROOF] = ['#c4c0b6', '#a9a9ad', '#d9a83a', '#e9e8e2'];
+const [SKY, CLOUD, TEAL] = ['#5b9be0', '#f8f8f4', '#a8d8d0'];
+
+const BULBS = '#ffd36a';
 
 const BLOCKS: readonly Block[] = [
     {
@@ -100,16 +104,16 @@ function addFront(put: Put): void {
     addBox(put, STONE, [-half, half], [0.42, high - 0.25], [-0.24, 0.04]);
     addBox(put, SHADE, [-half, half], [0, 0.42], [-0.24, -0.1]);
     // The tall round-headed niche, and columns in pairs beside it
-    addBox(put, '#b9ab8c', [-0.2, 0.2], [0.6, 1.7], [0.03, 0.055]);
+    addBox(put, '#8f8d8a', [-0.2, 0.2], [0.6, 1.7], [0.03, 0.055]);
     put(
         new CylinderGeometry(0.2, 0.2, 0.025, 16, 1, false, 0, Math.PI)
             .rotateZ(Math.PI / 2)
             .rotateY(Math.PI / 2),
-        '#b9ab8c',
+        '#8f8d8a',
         [0, 1.7, 0.043],
     );
     for (const x of [-0.45, -0.3, 0.3, 0.45]) {
-        put(new CylinderGeometry(0.045, 0.05, 1.55, 8), '#f0e4c6', [x, 1.245, 0.07]);
+        put(new CylinderGeometry(0.045, 0.05, 1.55, 8), '#d8d2c2', [x, 1.245, 0.07]);
         addBox(put, GOLD, [x - 0.06, x + 0.06], [1.99, 2.06], [0, 0.14]);
         addBox(put, STONE, [x - 0.055, x + 0.055], [2.06, 2.28], [-0.04, 0.12]);
         put(new SphereGeometry(0.045, 6, 4), SHADE, [x, 2.31, 0.04]);
@@ -118,14 +122,24 @@ function addFront(put: Put): void {
     addBox(put, STONE, [-0.26, 0.26], [2.13, 2.29], [-0.22, 0.06]);
     addBox(put, STONE, [-0.17, 0.17], [2.29, high], [-0.2, 0.05]);
     addBox(put, GOLD, [-0.19, 0.19], [high - 0.03, high + 0.02], [-0.22, 0.07]);
-    // The marquee over the doors, tied back to the wall, and the upright sign on top of it
-    addBox(put, '#b0302e', [-0.5, 0.5], [0.44, 0.58], [0, 0.34]);
-    addBox(put, '#f6f0dc', [-0.46, 0.46], [0.455, 0.53], [0.3, 0.35]);
-    for (const y of [0.425, 0.575]) addBox(put, GOLD, [-0.52, 0.52], [y, y + 0.025], [-0.02, 0.36]);
-    for (const x of [-0.4, 0.4]) addTimber(put, GOLD, [x, 0.59, 0.32], [x, 0.86, 0.03], 0.014);
-    addBox(put, GOLD, [-0.035, 0.035], [0.6, 1.8], [0.05, 0.27]);
-    for (const x of [-0.04, 0.04])
-        addBox(put, '#b0302e', [x - 0.006, x + 0.006], [0.68, 1.74], [0.09, 0.24]);
+    // The gold marquee over the doors, tied back to the wall, and the upright sign on top of it
+    addBox(put, GOLD, [-0.54, 0.54], [0.44, 0.64], [0, 0.36]);
+    addBox(put, '#f6f0dc', [-0.48, 0.48], [0.465, 0.55], [0.3, 0.372], WALL.glass);
+    for (const y of [0.425, 0.635]) addBox(put, GOLD, [-0.56, 0.56], [y, y + 0.025], [-0.02, 0.38]);
+    for (const y of [0.437, 0.648])
+        addNeon(put, BULBS, [
+            [-0.565, y, 0],
+            [-0.565, y, 0.385],
+            [0.565, y, 0.385],
+            [0.565, y, 0],
+        ]);
+    for (const x of [-0.4, 0.4]) addTimber(put, GOLD, [x, 0.65, 0.32], [x, 0.9, 0.03], 0.014);
+    addBox(put, '#a89a5a', [-0.035, 0.035], [0.65, 1.94], [0.05, 0.29]);
+    addNeon(put, BULBS, [
+        [0, 0.66, 0.294],
+        [0, 1.944, 0.294],
+        [0, 1.944, 0.05],
+    ]);
     for (const x of [-0.17, 0.17])
         addBox(put, '#7a5a34', [x - 0.09, x + 0.09], [0.02, 0.3], [-0.11, -0.085]);
 }
@@ -135,6 +149,7 @@ function addWing(put: Put): void {
     addBox(put, STONE, [18.12, 18.5], [0, 0.58], [17.62, 18.4], WALL.arcade);
     addBox(put, '#f0e4c6', [18.09, 18.53], [0.56, 0.62], [17.6, 18.43]);
     addBox(put, STONE, [18.14, 18.24], [0.6, 0.74], [17.85, 18.2]);
+    addBox(put, '#b0302e', [18, 18.13], [0.36, 0.385], [17.66, 18.38]);
 }
 
 const CANOPY = { across: [19.56, 22.62], along: [18, 18.56], y: 0.46 } as const;
@@ -152,6 +167,25 @@ function addCanopy(put: Put): void {
     }
 }
 
+// The theatre's name, read up the boulevard from the marquee and from either side of the blade.
+function addNames(pieces: Pieces): void {
+    const { x, z, turn } = FRONT;
+    const [ahead, aside] = [Math.sin(turn), Math.cos(turn)];
+    const at = (across: number, out: number) =>
+        [x + aside * across + ahead * out, z - ahead * across + aside * out] as const;
+    const look = { colour: '#ff5a34', glow: true } as const;
+    [...'HYPERION'].forEach((letter, i) => {
+        const [px, pz] = at((i - 3.5) * 0.105, 0.39);
+        const put = pieces.group(px, pz, 1, { turn });
+        addLetter(put, letter, 0.56, { ...look, height: 0.085, thick: 0.02 });
+        for (const side of [-1, 1]) {
+            const [bx, bz] = at(side * 0.036, 0.17);
+            const upright = pieces.group(bx, bz, 1, { turn: turn + (side * Math.PI) / 2 });
+            addLetter(upright, letter, 1.77 - i * 0.145, { ...look, height: 0.115, thick: 0.023 });
+        }
+    });
+}
+
 export function addHyperionTheater(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     for (const block of BLOCKS) addBlockHouse(put, block);
@@ -162,6 +196,7 @@ export function addHyperionTheater(pieces: Pieces): void {
     addSky(put);
     addNorthFlat(put);
     addFront(pieces.group(FRONT.x, FRONT.z, 1, { turn: FRONT.turn }));
+    addNames(pieces);
     addWing(put);
     addCanopy(put);
 }
@@ -178,7 +213,7 @@ export const hyperionTheaterFootprints = (): readonly Flat[] => [
     ...CANOPY_POSTS.map(([x, z]) => box([x - 0.03, x + 0.03], [z - 0.03, z + 0.03])),
 ];
 export const hyperionTheaterRoofs = (): readonly Flat[] => [
-    placed(FRONT, rectangle([-0.53, 0.53], [0, 0.37])),
+    placed(FRONT, rectangle([-0.57, 0.57], [0, 0.4])),
     box(CANOPY.across, CANOPY.along),
     box([18, 18.2], [14.45, 15.4]),
 ];

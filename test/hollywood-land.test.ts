@@ -11,6 +11,7 @@ import { footings } from '../page/scene/footings';
 import { ARCHES } from '../page/scene/hollywood-arch';
 import { onHollywood } from '../page/scene/hollywood-ground';
 import { createHollywood, hollywoodFootprints } from '../page/scene/hollywood-land';
+import { THEATER } from '../page/scene/hollywood-signs';
 import { FRONT, SKY_WALL } from '../page/scene/hyperion-theater';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
@@ -207,6 +208,14 @@ describe('the models of Hollywood Land and Avengers Campus', () => {
         expect(wall?.point.x).toBeGreaterThan(SKY_WALL.x - 0.1);
         expect(wall?.point.x).toBeLessThan(SKY_WALL.x);
         expect(TROLLEY_CURVE.getPointAt(1).z).toBeGreaterThan(21);
+    });
+
+    it('raise the tall signs over the roofs on both sides of the boulevard', () => {
+        const [blade, corner] = [topAt(FLAT, 5.69, 15.35), topAt(FLAT, 5.1, 14.6)];
+        expect(blade).toBeGreaterThan(corner + 0.4);
+        const [fin, roof] = [topAt(FLAT, 12.56, 17.3), topAt(FLAT, 12, 18.4)];
+        expect(fin).toBeGreaterThan(roof + 0.6);
+        expect(topAt(FLAT, THEATER.x, THEATER.z - 0.2)).toBeGreaterThan(1.6);
     });
 
     it('stand the front of the theatre above the painted sky and clear of it', () => {

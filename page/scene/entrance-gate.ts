@@ -3,6 +3,7 @@ import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three';
 import type { Flat } from '../map/types';
 import { addLetter } from './block-letters';
 import { addBlockHouse } from './flat-roofs';
+import { addNeon } from './neon';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { band } from './shapes';
@@ -139,6 +140,14 @@ function addFin(put: Put, x: number): void {
             put(new BoxGeometry(wide, 0.016, 0.11), WHITE, [x, y, 4.06 + i * 0.11]);
         }
     });
+    // Tubes of cool light along the top edge of the tower and of each wing
+    for (const line of [TOWER, ...WINGS])
+        addNeon(
+            put,
+            '#bfe8ff',
+            line.map(([z, y]) => [x, y + 0.016, z + 0.012]),
+            0.022,
+        );
     addFlag(put, x);
 }
 
@@ -177,7 +186,12 @@ function addName(pieces: Pieces): void {
         const x = 0.16 + ((NAME.length - 1) / 2 - i) * SPACING;
         const lean = (edgeAt(x + 0.1) - edgeAt(x - 0.1)) / 0.2;
         const put = pieces.group(x, edgeAt(x) + 0.05, 1, { turn: Math.PI - Math.atan(lean) });
-        addLetter(put, letter, TOP + 0.005, { colour: RED, height: 0.15, thick: 0.034 });
+        addLetter(put, letter, TOP + 0.005, {
+            colour: '#e0402f',
+            height: 0.15,
+            thick: 0.034,
+            glow: true,
+        });
     });
 }
 
@@ -203,6 +217,8 @@ function addGates(put: Put): void {
 export function addEntranceGate(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addCanopy(put);
+    const edge = CANOPY.slice(0, 16).map(([x, z]) => [x, UNDER + 0.03, z - 0.008] as const);
+    addNeon(put, '#9fe6e0', edge, 0.02);
     FINS.forEach((x) => addFin(put, x));
     addName(pieces);
     addGates(put);

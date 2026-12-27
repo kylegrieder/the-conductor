@@ -7,6 +7,8 @@ import { visibleTrack } from './big-thunder-track';
 import { HEADQUARTERS } from './campus-headquarters';
 import { HOTEL_TOWERS } from './disneyland-hotel';
 import { TOWER } from './guardians-tower';
+import { WATER_TOWER } from './hollywood-backlot';
+import { THEATER } from './hollywood-signs';
 import { FALLS } from './jungle-cruise';
 import type { Pool } from './lamplight';
 import { contains, extent, points, ring, ringCentre } from './outline';
@@ -196,6 +198,15 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         flood(-37, -52.6, 5, '#8fd08a', 0.3, 0.6),
         ...smallWorld.map(({ x, z }) => flood(x, z, 4.5, '#ffe2c0', 0.5, 0.9)),
         flood(TOWER.x, TOWER.z, 4, '#ff5a3c', 0.6, 1),
+        // Carthay Circle in warm white, and the fronts of Hollywood Boulevard
+        ...props
+            .filter(({ kind }) => kind === 'carthay')
+            .map(({ x, z }) => flood(x - 0.2, z - 0.15, 2.3, '#ffdc98', 0.8, 1)),
+        flood(5.7, 15.4, 1.5, '#ff8a6a', 0.45, 0.7),
+        flood(THEATER.x, THEATER.z - 0.5, 1.6, '#ff9a78', 0.4, 0.7),
+        flood(12.5, 17, 1.8, '#b48aff', 0.45, 0.7),
+        flood(18.1, 16.9, 2.6, '#ffe0b0', 0.6, 0.95),
+        flood(WATER_TOWER.x, WATER_TOWER.z, 1.3, '#ffe8c8', 0.4, 0.8),
         // Headquarters in blue and the workshop's corner in red
         flood(HEADQUARTERS.x, HEADQUARTERS.z, 2.4, '#2a62ff', 0.8, 0.9),
         flood(5, 27.9, 1.6, '#ff3a34', 0.6, 0.8),

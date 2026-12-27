@@ -28,7 +28,7 @@ import {
     TROLLEY,
     TROLLEY_CURVE,
     TROLLEY_LENGTH,
-    trolleyAt,
+    TROLLEY_STANDS,
     WIRE_HEIGHT,
 } from '../page/scene/trolley-line';
 import { usuallyIn } from './big-crowd';
@@ -159,15 +159,10 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         expect(passing.length).toBeGreaterThan(20);
     });
 
-    it('keep off the places where the cars of the trolley wait', () => {
-        const waits = ([0, 1] as const).flatMap((car) =>
-            [0, 0.5].map((share) => trolleyAt(share, car)),
-        );
-        const cars = waits.flatMap((middle) =>
-            Array.from({ length: 13 }, (_, i) =>
-                TROLLEY_CURVE.getPointAt(
-                    (middle + (i / 12 - 0.5) * TROLLEY.length) / TROLLEY_LENGTH,
-                ),
+    it('keep off the place where the last car of the trolley stands', () => {
+        const cars = Array.from({ length: 13 }, (_, i) =>
+            TROLLEY_CURVE.getPointAt(
+                (TROLLEY_STANDS + (i / 12 - 0.5) * TROLLEY.length) / TROLLEY_LENGTH,
             ),
         );
         const run = SEEDS.flatMap(crowdOf).filter(({ from, to }) => {

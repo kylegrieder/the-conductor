@@ -94,6 +94,11 @@ const WALL = `
 int pattern = int(vWall.y + .5);
 if (pattern == 16) {
     totalEmissiveRadiance += diffuseColor.rgb * night * (.15 + .85 * on) * 2.2;
+} else if (pattern == 17) {
+    float pick = hash(vec2(floor(vWall.z + .5), floor((vWorld.y - .52) / .2325)));
+    vec3 hue = pick < .25 ? vec3(1., .08, .04) : pick < .45 ? vec3(.03, .14, 1.) : pick < .65 ? vec3(1., .3, .02) : pick < .85 ? vec3(1., .05, .35) : vec3(.03, .7, .2);
+    diffuseColor.rgb *= 1. - .85 * night;
+    totalEmissiveRadiance += hue * night * (.35 + .65 * on) * .8;
 } else if (pattern > 13) {
     ${LIT_GLASS}
 } else if (pattern > 0) {

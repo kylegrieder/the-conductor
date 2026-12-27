@@ -3,6 +3,7 @@ import type { Mesh } from 'three';
 import type { Flat } from '../map/types';
 import { addBuenaEast, buenaEastFootprints, buenaEastRoofs } from './buena-east';
 import { addBuenaFurniture, furnitureFootprints } from './buena-furniture';
+import { addBuenaSigns } from './buena-signs';
 import { addBuenaWest, buenaWestFootprints, buenaWestRoofs } from './buena-west';
 import { addCarthayCircle, carthayFootprints, carthayRoofs } from './carthay-circle';
 import { addCircleFountain, fountainFootprints } from './circle-fountain';
@@ -25,6 +26,7 @@ export function addBuenaVista(pieces: Pieces): void {
     addBuenaEast(pieces);
     addElias(pieces);
     addOswalds(pieces);
+    addBuenaSigns(pieces);
     addTrolleyRails(pieces.group(0, 0));
     addBuenaFurniture(pieces);
     addEsplanade(pieces);

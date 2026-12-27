@@ -1,3 +1,4 @@
+import { WALL } from './architecture';
 import type { Put } from './pieces';
 import { addTimber } from './timber';
 
@@ -9,6 +10,14 @@ const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
         [0, 0, 0.5, 1],
         [1, 0, 0.5, 1],
         [0.2, 0.36, 0.8, 0.36],
+    ],
+    B: [
+        [0, 0, 0, 1],
+        [0, 1, 0.8, 1],
+        [0.8, 1, 0.8, 0.52],
+        [0, 0.52, 1, 0.52],
+        [1, 0.52, 1, 0],
+        [1, 0, 0, 0],
     ],
     C: [
         [1, 1, 0, 1],
@@ -34,15 +43,33 @@ const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
         [0, 1, 1, 1],
         [0, 0.52, 0.8, 0.52],
     ],
+    G: [
+        [1, 1, 0, 1],
+        [0, 1, 0, 0],
+        [0, 0, 1, 0],
+        [1, 0, 1, 0.48],
+        [1, 0.48, 0.5, 0.48],
+    ],
     H: [
         [0, 0, 0, 1],
         [1, 0, 1, 1],
         [0, 0.5, 1, 0.5],
     ],
     I: [[0.5, 0, 0.5, 1]],
+    K: [
+        [0, 0, 0, 1],
+        [0, 0.45, 1, 1],
+        [0.3, 0.6, 1, 0],
+    ],
     L: [
         [0, 1, 0, 0],
         [0, 0, 1, 0],
+    ],
+    M: [
+        [0, 0, 0, 1],
+        [0, 1, 0.5, 0.35],
+        [0.5, 0.35, 1, 1],
+        [1, 1, 1, 0],
     ],
     N: [
         [0, 0, 0, 1],
@@ -67,6 +94,13 @@ const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
         [1, 1, 1, 0.5],
         [1, 0.5, 0, 0.5],
         [0.4, 0.5, 1, 0],
+    ],
+    S: [
+        [1, 1, 0, 1],
+        [0, 1, 0, 0.52],
+        [0, 0.52, 1, 0.52],
+        [1, 0.52, 1, 0],
+        [1, 0, 0, 0],
     ],
     T: [
         [0.5, 0, 0.5, 1],
@@ -104,11 +138,13 @@ export interface Lettering {
     readonly thick: number;
     // From its front to its back, where that is not as thick as its strokes.
     readonly deep?: number;
+    // Lit after dark, as neon is.
+    readonly glow?: true;
 }
 
 // One letter in the plane of its group, with its middle over the origin.
 export function addLetter(put: Put, letter: string, base: number, look: Lettering): void {
-    const { colour, height, thick, deep = thick } = look;
+    const { colour, height, thick, deep = thick, glow } = look;
     const wide = height * 0.72;
     for (const [x0, y0, x1, y1] of STROKES[letter] ?? []) {
         const at = (x: number, y: number) =>
@@ -120,6 +156,6 @@ export function addLetter(put: Put, letter: string, base: number, look: Letterin
             [to[0] + (to[0] - from[0]) * spare, to[1] + (to[1] - from[1]) * spare, 0] as const;
         // An upright timber has its width across the letter, and any other has it through the letter
         const [width, tall] = x0 === x1 ? [thick, deep] : [deep, thick];
-        addTimber(put, colour, past(b, a), past(a, b), width, tall);
+        addTimber(put, colour, past(b, a), past(a, b), width, tall, glow && WALL.neon);
     }
 }

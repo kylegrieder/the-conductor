@@ -1,6 +1,6 @@
 import { onBuenaVista } from './buena-ground';
 import { onHollywood } from './hollywood-ground';
-import { TROLLEY, TROLLEY_CURVE, TROLLEY_LENGTH, TROLLEY_WAITS } from './trolley-line';
+import { TROLLEY, TROLLEY_CURVE, TROLLEY_LENGTH, TROLLEY_STANDS } from './trolley-line';
 
 type Spot = readonly [x: number, z: number];
 
@@ -11,13 +11,13 @@ const STEP = 0.06;
 const PIECES = 450;
 const RAILS = TROLLEY_CURVE.getSpacedPoints(PIECES).map(({ x, z }, i) => {
     const along = (i / PIECES) * TROLLEY_LENGTH;
-    const waits = TROLLEY_WAITS.some((at) => Math.abs(at - along) < TROLLEY.length / 2 + 0.08);
+    const waits = Math.abs(TROLLEY_STANDS - along) < TROLLEY.length / 2 + 0.08;
     return { x, z, waits };
 });
 
 const onLine = (x: number, z: number) => onBuenaVista(x, z) || onHollywood(x, z);
 
-// Tells whether a straight walk only crosses the trolley's rails, and not where a car waits.
+// Tells whether a straight walk only crosses the trolley's rails, and not where the car stands.
 export function keepsOffRails([x0, z0]: Spot, [x1, z1]: Spot): boolean {
     if (!onLine(x0, z0) && !onLine(x1, z1)) return true;
     const length = Math.hypot(x1 - x0, z1 - z0);

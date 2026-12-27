@@ -140,10 +140,10 @@ function addToontown(decor: Decor): void {
         const at = mickeys([side * 0.54 * (1 - share), 0.44 + 0.84 * share, 0.285]);
         decor.put(new IcosahedronGeometry(0.03, 0), TOYS[i % 3] ?? RED, at);
     }
-    decor.tree(mickeys([-0.86, 0, 0.42]), { tall: 0.6, wide: 0.17, balls: TOYS });
+    decor.tree(mickeys([0.84, 0, 0.36]), { tall: 0.6, wide: 0.17, balls: TOYS });
     const minnies = placeIn(MINNIES);
     const pinks = ['#ef6fa8', '#f6a8c8', '#e0408a'];
-    decor.tree(minnies([-0.72, 0, 0.62]), { tall: 0.56, wide: 0.15, balls: pinks, bulbs: pinks });
+    decor.tree(minnies([0.36, 0, 0.34]), { tall: 0.56, wide: 0.15, balls: pinks, bulbs: pinks });
 }
 
 // Garlands of whitewalled tyres, and a great ring of them round the window of the fire station.

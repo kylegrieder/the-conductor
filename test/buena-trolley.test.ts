@@ -18,11 +18,10 @@ import { roadCarBoxes } from '../page/scene/road-cars';
 import { createTracks } from '../page/scene/tracks';
 import { toGeometry } from '../page/scene/triangle-list';
 import {
-    ROUND_TRIP,
     TROLLEY,
     TROLLEY_CURVE,
     TROLLEY_LENGTH,
-    trolleyAt,
+    TROLLEY_STANDS,
     trolleyBoxes,
     WIRE_HEIGHT,
 } from '../page/scene/trolley-line';
@@ -47,41 +46,12 @@ const alone = (draw: (pieces: Pieces) => unknown) => {
 };
 
 describe('the line of the Red Car Trolley', () => {
-    const times = Array.from({ length: 160 }, (_, i) => i / 160);
-
-    it('leaves both cars room all the way', () => {
+    it("leaves the last car room to stand beside Oswald's", () => {
+        const along = TROLLEY_STANDS / TROLLEY_LENGTH;
+        const at = TROLLEY_CURVE.getPointAt(along).setY(TROLLEY.height / 2 + 0.03);
         const size = new Vector3(TROLLEY.width + 0.02, TROLLEY.height, TROLLEY.length);
-        const struck = times.flatMap((share) =>
-            ([0, 1] as const).flatMap((car) => {
-                const along = trolleyAt(share, car) / TROLLEY_LENGTH;
-                const at = TROLLEY_CURVE.getPointAt(along).setY(TROLLEY.height / 2 + 0.03);
-                const ahead = TROLLEY_CURVE.getTangentAt(along);
-                return strikes(scenery, at, ahead, size) ? [round(at)] : [];
-            }),
-        );
-        expect(struck).toEqual([]);
-    });
-
-    it('keeps the cars apart and on the track', () => {
-        for (const share of times) {
-            const [first, second] = [trolleyAt(share, 0), trolleyAt(share, 1)];
-            expect(second - first).toBeGreaterThan(TROLLEY.length + 1);
-            expect(first).toBeGreaterThan(TROLLEY.length / 2);
-            expect(second).toBeLessThan(TROLLEY_LENGTH - TROLLEY.length / 2);
-        }
-    });
-
-    it('takes them from the gate round the circle and on to Hollywood Boulevard', () => {
-        const spots = times.flatMap((share) =>
-            ([0, 1] as const).map((car) =>
-                TROLLEY_CURVE.getPointAt(trolleyAt(share, car) / TROLLEY_LENGTH),
-            ),
-        );
-        const reaches = (x: number, z: number) =>
-            Math.min(...spots.map((at) => Math.hypot(at.x - x, at.z - z)));
-        expect(reaches(-1.13, 6.34)).toBeLessThan(0.3);
-        expect(reaches(-3.61, 16.2)).toBeLessThan(0.3);
-        expect(reaches(6, 16.12)).toBeLessThan(0.3);
+        expect(strikes(scenery, at, TROLLEY_CURVE.getTangentAt(along), size)).toBe(false);
+        expect(Math.hypot(at.x + 0.77, at.z - 7.43)).toBeLessThan(1.4);
     });
 
     it('has rails under the wheels and a wire over the roof', () => {
@@ -121,15 +91,13 @@ describe('the trolley, as drawn', () => {
 
     it('stays within the room that is kept for it', () => {
         const rails = TROLLEY_CURVE.getSpacedPoints(800);
-        const astray = [0, 0.17, 0.33, 0.5, 0.71, 0.9]
-            .flatMap((share) => boxesAt(share * ROUND_TRIP))
-            .filter((matrix) => {
-                const at = new Vector3().setFromMatrixPosition(matrix);
-                const off = Math.min(...rails.map((r) => Math.hypot(r.x - at.x, r.z - at.z)));
-                // A long car cuts the inside of a bend a little
-                return off > 0.13 || at.y < 0.01 || at.y > WIRE_HEIGHT;
-            });
-        expect(count).toBeGreaterThan(20);
+        const astray = boxesAt(0).filter((matrix) => {
+            const at = new Vector3().setFromMatrixPosition(matrix);
+            const off = Math.min(...rails.map((r) => Math.hypot(r.x - at.x, r.z - at.z)));
+            // A long car cuts the inside of a bend a little
+            return off > 0.13 || at.y < 0.01 || at.y > WIRE_HEIGHT;
+        });
+        expect(count).toBeGreaterThan(10);
         expect(astray).toEqual([]);
     });
 
@@ -145,33 +113,15 @@ describe('the trolley, as drawn', () => {
         expect(wide).toEqual([]);
     });
 
-    it('trails its poles behind it, both ways, from the roof to the wire', () => {
-        const poles = trolleyBoxes().flatMap(({ lean }, i) => (lean === undefined ? [] : [i]));
-        expect(poles.length).toBe(2);
-        for (const share of [0.12, 0.3, 0.44, 0.56, 0.7, 0.88]) {
-            const [now, next] = [share, share + 0.002].map((at) => boxesAt(at * ROUND_TRIP));
-            for (const i of poles) {
-                const matrix = now?.[i] ?? new Matrix4();
-                const ends = [-0.5, 0.5]
-                    .map((end) => new Vector3(0, 0, end).applyMatrix4(matrix))
-                    .sort((a, b) => b.y - a.y);
-                const [tip = new Vector3(), foot = new Vector3()] = ends;
-                const way = new Vector3()
-                    .setFromMatrixPosition(next?.[i] ?? matrix)
-                    .sub(new Vector3().setFromMatrixPosition(matrix));
-                expect(tip.y).toBeCloseTo(WIRE_HEIGHT, 1);
-                expect(foot.y).toBeLessThan(TROLLEY.height);
-                expect(tip.clone().sub(foot).setY(0).dot(way)).toBeLessThan(0);
-            }
-        }
-    });
-
-    it('moves', () => {
-        const at = (seconds: number) =>
-            boxesAt(seconds).map((matrix) => new Vector3().setFromMatrixPosition(matrix));
-        const [before, later] = [at(30), at(31)];
-        const still = before.filter((spot, i) => spot.distanceTo(later[i] ?? spot) < 0.05);
-        expect(still).toEqual([]);
+    it('stands still, with its pole up at the wire', () => {
+        const [now, later] = [boxesAt(30), boxesAt(90)];
+        expect(later).toEqual(now);
+        const pole = trolleyBoxes().findIndex(({ lean }) => lean !== undefined);
+        const ends = [-0.5, 0.5].map(
+            (end) => new Vector3(0, 0, end).applyMatrix4(now[pole] ?? new Matrix4()).y,
+        );
+        expect(Math.max(...ends)).toBeCloseTo(WIRE_HEIGHT, 1);
+        expect(Math.min(...ends)).toBeLessThan(TROLLEY.height);
     });
 });
 
