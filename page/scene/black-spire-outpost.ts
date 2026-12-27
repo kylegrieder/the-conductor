@@ -5,6 +5,7 @@ import { WALL } from './architecture';
 import { HEIGHT_SCALE } from './building-mesh';
 import { addDockingBay, dockFootprints } from './docking-bay';
 import { circle, contains, edgeDistance, extent, placed, ring } from './outline';
+import { addBazaarLanterns, addOutpostRigging } from './outpost-rigging';
 import { around, type Pieces, type Put } from './pieces';
 import { createRandom } from './random';
 import { band, prism } from './shapes';
@@ -163,7 +164,7 @@ function addArchedWalk(put: Put): void {
     put(band(upTo(right), right), '#b7aa90', [0, 0, 0]);
     put(band(right, left), STAIN, [0, 0, 0]);
     const walk = level(line, deck);
-    addPlanks(put, '#a89a80', walk, width, 0.03);
+    addPlanks(put, '#a89a80', walk, width - 0.02, 0.03);
     for (const side of [-1, 1]) {
         const parapet = beside(level(line, (deck + top) / 2), side * (width / 2));
         const [from, to] = parapet;
@@ -221,10 +222,13 @@ function addMarket(put: Put): void {
         const cloth = colours[i % 3] ?? CANVAS;
         put(band(sheet(near, 0), sheet(far, 0)), cloth, [0, 0, 0]);
         put(band(sheet(far, 0.012), sheet(near, 0.012)), cloth, [0, 0, 0]);
-        for (const share of [0.3, 0.7]) {
-            const [x, z] = [ix + (px - ix) * share, iz + (pz - iz) * share];
-            put(new BoxGeometry(0.05, 0.075, 0.05), '#e8b45a', [x, LATTICE - 0.12, z]);
-        }
+        // One under each beam, and one half-way along each of the two middle slats
+        const under = (share: number, ahead: number): Spot => {
+            const [x0, z0] = [ix + (ox - ix) * share, iz + (oz - iz) * share];
+            const [x1, z1] = [nx + (px - nx) * share, nz + (pz - nz) * share];
+            return [x0 + (x1 - x0) * ahead, z0 + (z1 - z0) * ahead];
+        };
+        addBazaarLanterns(put, [under(0.5, 0), under(0.33, 0.5), under(0.67, 0.5)]);
     });
 }
 
@@ -247,7 +251,7 @@ function addLongRoof(put: Put): void {
     put(prism(outline, [0, 0.92]), SAND, [0, 0, 0], undefined, WALL.outpost);
     const [cx, cz] = [-24, -61.4];
     const spread = outline.map(([x, z]) => [cx + (x - cx) * 1.03, cz + (z - cz) * 1.03] as const);
-    put(prism(spread, [0.92, 0.98]), '#dcd8cd', [0, 0, 0]);
+    put(prism(spread, [0.9, 0.98]), '#dcd8cd', [0, 0, 0]);
     for (const share of [0.15, 0.4, 0.65, 0.9]) {
         const [x, z] = [
             LONG_ROOF.from[0] + (LONG_ROOF.to[0] - LONG_ROOF.from[0]) * share,
@@ -355,16 +359,24 @@ function addCourtThings(pieces: Pieces): void {
 }
 
 const BANNERS = { x: -12.79, z: -60.04, turn: -0.72 } as const;
-// The First Order's banners on the wall beside its shuttle.
+// The First Order's banner on the wall beside its shuttle.
 function addBanners(pieces: Pieces): void {
     const put = pieces.group(BANNERS.x, BANNERS.z, 1, { turn: BANNERS.turn });
-    for (const x of [-0.42, 0, 0.42]) {
-        put(new BoxGeometry(0.2, 0.46, 0.02), '#8e1f1f', [x, 0.34, 0.03]);
-        put(new CylinderGeometry(0.06, 0.06, 0.012, 6), '#1c1c1e', [x, 0.42, 0.045], (mark) => {
-            mark.rotation.x = Math.PI / 2;
-        });
-    }
+    put(new BoxGeometry(0.62, 0.5, 0.02), '#b01e1a', [0, 0.36, 0.03]);
+    for (const y of [0.12, 0.6]) put(new BoxGeometry(0.7, 0.024, 0.05), IRON, [0, y, 0.03]);
+    // Pairs of cylinders on brackets at either side
+    for (const x of [-0.47, -0.39, 0.39, 0.47])
+        put(new CylinderGeometry(0.03, 0.03, 0.24, 7), '#7a7e90', [x, 0.4, 0.035]);
     const rail = pieces.group(-12.5, -58.9, 1, { turn: 0.3 });
+    // Red lamps along the edge of the shuttle's platform
+    for (const x of [-0.6, -0.3, 0, 0.3, 0.6])
+        rail(
+            new BoxGeometry(0.035, 0.03, 0.035),
+            '#ff3030',
+            [x, 0.128, 0.72],
+            undefined,
+            WALL.neon,
+        );
     const front: Line = [
         [-0.8, 0, 0.72],
         [0.8, 0, 0.72],
@@ -384,6 +396,7 @@ export function addBlackSpireOutpost(pieces: Pieces, map: ResortMap): void {
     addVillageGate(pieces);
     addCourtThings(pieces);
     addBanners(pieces);
+    addOutpostRigging(pieces);
 }
 
 export const outpostFootprints = (): readonly Flat[] => [

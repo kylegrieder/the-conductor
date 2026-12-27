@@ -99,6 +99,10 @@ if (pattern == 16) {
     vec3 hue = pick < .25 ? vec3(1., .08, .04) : pick < .45 ? vec3(.03, .14, 1.) : pick < .65 ? vec3(1., .3, .02) : pick < .85 ? vec3(1., .05, .35) : vec3(.03, .7, .2);
     diffuseColor.rgb *= 1. - .85 * night;
     totalEmissiveRadiance += hue * night * (.35 + .65 * on) * .8;
+} else if (pattern == 18) {
+    float up = smoothstep(.6, 4.2, vWorld.y);
+    vec3 cold = mix(vec3(.04, .17, .75), vec3(.22, .46, 1.), up);
+    totalEmissiveRadiance += diffuseColor.rgb * cold * night * sqrt(up) * (.12 + .88 * on) * 1.35;
 } else if (pattern > 13) {
     ${LIT_GLASS}
 } else if (pattern > 0) {

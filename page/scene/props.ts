@@ -39,7 +39,7 @@ const MODELS: Readonly<Record<PropKind, (put: Put) => void>> = {
 };
 
 export function createProps(map: ResortMap, uniforms: Uniforms): Mesh {
-    const pieces = createPieces();
+    const pieces = createPieces({ windowed: true });
     for (const { kind, x, z, turn, base } of map.props) {
         MODELS[kind](pieces.group(x, z, 1, { turn, base: base * HEIGHT_SCALE }));
     }

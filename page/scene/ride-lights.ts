@@ -6,6 +6,7 @@ import { thunderRockFootprints } from './big-thunder-rocks';
 import { visibleTrack } from './big-thunder-track';
 import { HEADQUARTERS } from './campus-headquarters';
 import { HOTEL_TOWERS } from './disneyland-hotel';
+import { TOWER as CONTROL } from './falcon-berth';
 import { TOWER } from './guardians-tower';
 import { WATER_TOWER } from './hollywood-backlot';
 import { THEATER } from './hollywood-signs';
@@ -193,7 +194,12 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         flood(grizzly[0], grizzly[1], 4.2, '#ffb877', 0.55, 0.9),
         flood(castle[0], castle[1], 3.4, '#ff9fd0', 0.5, 0.95),
         // The spires over Black Spire Outpost, and the cliffs that shelter the Resistance
-        flood(-22, -69.5, 6, '#ffa45c', 0.6, 0.85),
+        flood(-21, -67.4, 3.6, '#d08a3c', 0.6, 0.35),
+        // The ship in cool white beside its warm tower, and the First Order's shuttle in blue
+        flood(-20.7, -65.5, 1.9, '#d8dcff', 0.55, 0.4),
+        flood(CONTROL.x, CONTROL.z, 1.1, '#ffd9a0', 0.55, 0.85),
+        flood(-12.5, -58.9, 1.4, '#5c8cff', 0.85, 0.9),
+        flood(-12.8, -58.3, 0.8, '#e8b45a', 0.45, 0.5),
         flood(-33, -58, 6, '#ffa45c', 0.5, 0.75),
         flood(-37, -52.6, 5, '#8fd08a', 0.3, 0.6),
         ...smallWorld.map(({ x, z }) => flood(x, z, 4.5, '#ffe2c0', 0.5, 0.9)),

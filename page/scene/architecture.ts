@@ -23,6 +23,7 @@ export const WALL = {
     rooms: 15,
     neon: 16,
     panels: 17,
+    icy: 18,
 } as const;
 
 // Panes of these colours are shop windows, which every model draws and none has to light itself.
