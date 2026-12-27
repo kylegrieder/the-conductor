@@ -173,9 +173,12 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
         if (bows) for (const share of [0, 0.5, 1]) bow(at(share), 0.05, bows);
     }
 
-    function bow([x, y, z]: Point, size: number, colour = RED): void {
+    function bow([x, y, z]: Point, size: number, colour = RED, turn = 0): void {
         for (const side of [-1, 1]) {
-            add(new OctahedronGeometry(size), colour, [x + side * size * 0.7, y, z], (loop) => {
+            const out = side * size * 0.7;
+            const at = [x + out * Math.cos(turn), y, z - out * Math.sin(turn)] as const;
+            add(new OctahedronGeometry(size), colour, at, (loop) => {
+                loop.rotation.y = turn;
                 loop.scale.set(1, 0.62, 0.62);
             });
         }
@@ -195,7 +198,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
             ] as const;
             bulb(at, pickOf(MIXED, i), 0.7);
         });
-        bow([x, y - size, z], size * 0.42);
+        bow([x, y - size, z], size * 0.42, RED, turn);
     }
 
     function gift([x, base, z]: Point, size: number, colour: string, ribbon: string): void {

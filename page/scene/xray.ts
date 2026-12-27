@@ -26,7 +26,7 @@ export function createXray(scene: Scene): Xray {
         undo.push(() => Object.assign(mesh, { material, visible }));
         if (name === 'ground') mesh.material = paper;
         // Thousands of trees would bury the buildings in lines.
-        else if (name === 'plant' || name === 'sky') mesh.visible = false;
+        else if (name === 'plant' || name === 'sky' || name === 'projection') mesh.visible = false;
         else if (material instanceof MeshLambertMaterial) mesh.material = lines;
     }
 

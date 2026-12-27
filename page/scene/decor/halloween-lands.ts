@@ -3,12 +3,14 @@ import {
     CylinderGeometry,
     Group,
     IcosahedronGeometry,
+    Plane,
     TorusGeometry,
+    Vector2,
     type Object3D,
 } from 'three';
 
 import { PLANTER } from '../buena-furniture';
-import { points } from '../outline';
+import { contains, points } from '../outline';
 import { around } from '../pieces';
 import { addTimber, type Point } from '../timber';
 import { createDecor, placeIn, type Decor, type Frame, type Site } from './kit';
@@ -27,13 +29,13 @@ function addHalloweenTree({ put, bulb, pumpkin, random }: Decor, { map }: Site):
     const { x, y: z } = tree;
     put(new CylinderGeometry(0.05, 0.08, 0.6, 7), '#4a382c', [x, 0.3, z]);
     const leaves = ['#d8581c', '#e0641a', '#c4471a', '#e8822a'];
-    for (let i = 0; i < 46; i++) {
-        const up = (i + 0.5) / 46;
-        const reach = (0.34 + random() * 0.24) * Math.sin((0.2 + up * 0.72) * Math.PI);
+    for (let i = 0; i < 64; i++) {
+        const up = (i + 0.5) / 64;
+        const reach = (0.34 + random() * 0.24) * Math.sin((0.24 + up * 0.68) * Math.PI);
         const angle = i * 2.39996;
         const at: Point = [
             x + Math.sin(angle) * reach,
-            0.5 + up * 0.78,
+            0.24 + up * 1.04,
             z + Math.cos(angle) * reach,
         ];
         const tuft = new IcosahedronGeometry(0.13 + random() * 0.08, 0);
@@ -42,7 +44,7 @@ function addHalloweenTree({ put, bulb, pumpkin, random }: Decor, { map }: Site):
         });
     }
     // Enough to hide the green tree that grows here all year
-    put(new IcosahedronGeometry(0.42, 1), '#b8431a', [x, 0.86, z]);
+    put(new IcosahedronGeometry(0.46, 1).scale(1, 1.15, 1), '#b8431a', [x, 0.76, z]);
     for (let i = 0; i < 190; i++) {
         const up = random();
         const reach = 0.12 + 0.56 * Math.sin((0.15 + up * 0.75) * Math.PI);
@@ -56,7 +58,7 @@ function addHalloweenTree({ put, bulb, pumpkin, random }: Decor, { map }: Site):
     }
     around(7, (angle, i) =>
         pumpkin(
-            [x + Math.sin(angle) * 0.72, 0.42 + (i % 3) * 0.16, z + Math.cos(angle) * 0.72],
+            [x + Math.sin(angle) * 0.6, 0.5 + (i % 3) * 0.16, z + Math.cos(angle) * 0.6],
             0.05,
             angle,
         ),
@@ -67,10 +69,12 @@ function addHalloweenTree({ put, bulb, pumpkin, random }: Decor, { map }: Site):
 function addHorseman({ put, pumpkin, bulb }: Decor): void {
     const { x, z, radius } = PLANTER;
     const frame = { x, z, turn: Math.PI * 0.85 };
-    const place = placeIn(frame);
+    // High enough for the straw under him to cover the statue that stands here all year
+    const place = ([ax, y, az]: Point) => placeIn(frame)([ax, y + 0.24, az]);
     const limb = (colour: string, from: Point, to: Point, thick: number) =>
         addTimber(put, colour, place(from), place(to), thick);
-    put(new CylinderGeometry(radius * 0.7, radius * 0.95, 0.14, 12), '#c39a52', [x, 0.13, z]);
+    put(new CylinderGeometry(radius * 0.45, radius * 0.95, 0.35, 12), '#c39a52', [x, 0.235, z]);
+    for (const side of [-1, 1]) bulb(place([side * 0.2, 0.2, 0.12]), '#ff9a3c', 1.6);
     limb(STONE, [0, 0.42, -0.1], [0, 0.63, 0.07], 0.14);
     limb(STONE, [0, 0.62, 0.05], [0, 0.82, 0.13], 0.085);
     limb('#5c5f66', [0, 0.64, 0], [0, 0.86, 0.08], 0.03);
@@ -176,7 +180,7 @@ function addGrin({ put, bulb }: Decor): void {
     }
     for (let i = 0; i < 9; i++) {
         const tooth = new ConeGeometry(0.055, 0.17, 4).rotateX(Math.PI);
-        put(tooth, '#a8242a', at(0.12 + i * 0.095, 0.81), (cloth) => {
+        put(tooth, '#a8242a', at(0.22 + i * 0.083, 0.81), (cloth) => {
             cloth.rotation.y = turn;
             cloth.scale.z = 0.25;
         });
@@ -199,21 +203,35 @@ function addTyreTower({ pumpkin }: Decor, frame: Frame): void {
     }
 }
 
-// Pumpkins as big as the ticket windows, on the roofs over the turnstiles of Disneyland.
-const HEADS = [-4.6, -2.9, 3.4, 5.1] as const;
-function addEntranceHeads({ pumpkin }: Decor, { sources }: Site): void {
-    for (const x of HEADS) {
+// The middles of the four roofs over the turnstiles of Disneyland.
+const TURNSTILES = [
+    [-2.85, -6.6],
+    [-0.85, -5.55],
+    [1.5, -5.55],
+    [3.5, -6.55],
+] as const;
+export const entranceHeads = (sources: readonly Object3D[]): readonly Point[] =>
+    TURNSTILES.flatMap(([x, z]) => {
         const near: Region = [
-            [x - 0.7, 0.4, -8.4],
-            [x + 0.7, 1.2, -5],
+            [x - 0.4, 0.3, z - 0.4],
+            [x + 0.4, 1.2, z + 0.4],
         ];
         const tops = roofsIn(sources, near, 0.24, 'either')
-            .map(([a, b, c]) => a.clone().add(b).add(c).divideScalar(3))
-            .sort((a, b) => b.y - a.y);
-        const [top] = tops;
-        // They face south, to the guests who come from the Esplanade
-        if (top) pumpkin([top.x, top.y - 0.02, top.z], 0.17, 0);
-    }
+            .filter((roof) =>
+                contains(
+                    roof.map((corner) => new Vector2(corner.x, corner.z)),
+                    x,
+                    z,
+                ),
+            )
+            .map(([a, b, c]) => new Plane().setFromCoplanarPoints(a, b, c))
+            .map(({ normal, constant }) => -(normal.x * x + normal.z * z + constant) / normal.y);
+        return tops.length ? [[x, Math.max(...tops), z] as const] : [];
+    });
+
+// Pumpkins as big as the ticket windows, which face the guests coming from the Esplanade.
+function addEntranceHeads({ pumpkin }: Decor, { sources }: Site): void {
+    for (const [x, y, z] of entranceHeads(sources)) pumpkin([x, y - 0.02, z], 0.17, 0);
 }
 
 export function hauntLands(site: Site): Object3D {
