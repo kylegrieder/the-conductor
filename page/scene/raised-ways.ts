@@ -112,6 +112,30 @@ export const PARK_BRIDGE: RaisedWay = {
     ramp: 0.2,
 };
 
+// The arches over the canal of "it's a small world", high enough for its boats and their guests.
+export const CANAL_BRIDGES: readonly RaisedWay[] = [
+    {
+        line: [
+            [13.94, -60],
+            [12.52, -60.4],
+        ],
+        width: 0.24,
+        rise: 0.26,
+        ramp: 0.46,
+    },
+    {
+        line: [
+            [9.22, -59.4],
+            [9.5, -60.3],
+            [9.85, -60.3],
+            [10.3, -60.28],
+        ],
+        width: 0.22,
+        rise: 0.26,
+        ramp: 0.5,
+    },
+];
+
 const [OUT_X, OUT_Z] = OVAL.outer;
 const [IN_X, IN_Z] = OVAL.inner;
 const [MID_X, MID_Z] = [(OUT_X + IN_X) / 2, (OUT_Z + IN_Z) / 2];
@@ -156,6 +180,7 @@ const WAYS = [
     DEPOT_PLATFORM,
     YARD_BRIDGE,
     PARK_BRIDGE,
+    ...CANAL_BRIDGES,
     ...WATERFRONT_WAYS,
 ].map(stretchesOf);
 

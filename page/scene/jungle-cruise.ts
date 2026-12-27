@@ -27,14 +27,7 @@ export const BOATHOUSE_FOOTPRINT: Flat = placed(HOUSE, [
     [-1.5, 0.45],
 ]);
 
-// Each launch lies on the river, pointing along its turn.
-export const LAUNCHES = [
-    [-8.6, -25.02, 1.9],
-    [-10.35, -23.35, 0.05],
-    [-13.4, -20.1, -0.75],
-] as const;
-
-export const FALLS = { x: -6.98, z: -18.9, turn: -1.25 } as const;
+export const FALLS = { x: -6.84, z: -18.86, turn: -1.25 } as const;
 
 function addStorey(put: Put): void {
     put(new BoxGeometry(3, 0.05, 1), DARK, [0, 0.03, 0]);
@@ -116,26 +109,6 @@ function addDock(put: Put): void {
     }
 }
 
-function addLaunch(put: Put, waterline: string): void {
-    const hull = (wide: number, tall: number, colour: string, y: number) => {
-        put(new BoxGeometry(wide, tall, 0.56), colour, [0, y, -0.06]);
-        const bow = new CylinderGeometry(wide / 2, wide / 2, tall, 3, 1).scale(1, 1, 1.4);
-        put(bow, colour, [0, y, 0.24]);
-    };
-    hull(0.27, 0.05, waterline, 0.045);
-    hull(0.3, 0.09, '#d6ccb4', 0.11);
-    put(new BoxGeometry(0.22, 0.02, 0.6), '#7d6a52', [0, 0.16, -0.04]);
-    put(new BoxGeometry(0.32, 0.02, 0.8), '#b5a384', [0, 0.36, -0.02]);
-    put(new BoxGeometry(0.2, 0.025, 0.76), '#c2b294', [0, 0.375, -0.02]);
-    for (const side of SIDES) {
-        for (const z of [-0.36, 0, 0.3]) {
-            put(new BoxGeometry(0.012, 0.24, 0.012), '#7a3d30', [side * 0.13, 0.25, z]);
-        }
-    }
-    put(new CylinderGeometry(0.03, 0.035, 0.36, 8), '#7a3d30', [0, 0.34, 0.06]);
-    put(new CylinderGeometry(0.045, 0.03, 0.03, 8), '#7a3d30', [0, 0.53, 0.06]);
-}
-
 // A ledge of rock with water that breaks up as it pours off.
 function addFalls(put: Put): void {
     const rock = ['#9a8568', '#a8927a', '#8b775c'] as const;
@@ -183,9 +156,5 @@ export function addJungleCruise(pieces: Pieces): void {
     addLookout(house);
     addDock(house);
     addBeam(house, DARK, [1.62, 0, 0.3], [1.62, 0.55, 0.3], 0.02);
-    LAUNCHES.forEach(([bx, bz, way], i) => {
-        const waterline = ['#8c4034', '#3f6a58', '#a8803c'][i] ?? RUST;
-        addLaunch(pieces.group(bx, bz, 1, { turn: way }), waterline);
-    });
     addFalls(pieces.group(FALLS.x, FALLS.z, 1, { turn: FALLS.turn }));
 }

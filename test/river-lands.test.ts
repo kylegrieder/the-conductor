@@ -17,7 +17,6 @@ import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { bankFootprints, raisedSections } from '../page/scene/railroad-trestles';
-import { boatOutlines, COLUMBIA, TWAIN } from '../page/scene/river-boats';
 import { createRiverLands, riverFootprints } from '../page/scene/river-lands';
 import { TIANA } from '../page/scene/tiana';
 import type { Line } from '../page/scene/timber';
@@ -64,30 +63,6 @@ describe('Frontierland, the river and Bayou Country', () => {
         const corners = geometry.index?.count ?? geometry.getAttribute('position').count;
         expect(corners / 3).toBeLessThan(70_000);
         expect(Array.isArray(land.material)).toBe(false);
-    });
-
-    it('float the whole of every boat', () => {
-        for (const [name, outline] of boatOutlines()) {
-            const aground = segments(outline)
-                .flatMap(([from, to]) => spread(from, to, 0.05))
-                .filter(({ x, y }) => !wet(x, y));
-            expect([name, aground]).toEqual([name, []]);
-        }
-    });
-
-    it('point the Mark Twain south, with her wheel behind and her chimneys ahead', () => {
-        expect(ahead(TWAIN.turn).z).toBeGreaterThan(0.95);
-        const tallest = (z: number) =>
-            Math.max(...[-0.2, -0.1, 0, 0.1, 0.2].map((side) => topAt(TWAIN.x + side, z)));
-        const front = Math.max(...[0.5, 0.6, 0.7, 0.8, 0.9, 1].map((z) => tallest(TWAIN.z + z)));
-        const back = Math.max(...[0.9, 1, 1.1, 1.2].map((z) => tallest(TWAIN.z - z)));
-        expect(front).toBeGreaterThan(back + 0.4);
-    });
-
-    it('raise the Columbia’s masts well above her deck', () => {
-        const { max } = new Box3().setFromObject(land);
-        expect(max.y).toBeGreaterThan(topAt(COLUMBIA.x + 0.12, COLUMBIA.z));
-        expect(topAt(COLUMBIA.x + 0.12, COLUMBIA.z)).toBeGreaterThan(0.15);
     });
 
     it('turn Tiana’s chute north, with nothing in front of it', () => {

@@ -20,6 +20,11 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [133824348, 'tent'],
     [122504794, 'star'],
     [122504795, 'star'],
+    // The two tunnels that the canal boats of Storybook Land pass through
+    [132507531, 'drawn'],
+    [257224181, 'drawn'],
+    [157026429, 'drawn'],
+    [264721113, 'drawn'],
     // First Aid
     [77334979, 'cottage'],
     // The Jolly Holiday Bakery Café
@@ -110,6 +115,8 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     18438403, 189523873, 189523874, 408801401,
     // Roofs of the monorail's western station and the parking structure's escalators
     337900419, 152418126, 312700737,
+    // The bank of Grizzly River Run that grizzly-rapids.ts draws
+    331486653,
     // Rocks in front of the Treehouse's waterwheel
     361609159,
     // The Fantasyland Theatre, inside its own tent
@@ -286,6 +293,15 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     // The unfinished buildings south of it, and a hut where a wall stands now
     1463558969, 1520176666,
 ]);
+
+// The footbridge to the turning platform of Grizzly River Run, clear of the rafts that pass its end.
+export const CUT_BRIDGES: ReadonlyMap<number, Flat> = new Map([
+    [277974285, [-16.05, 20.2, -16.1, 20.6, -15.2, 21.2, -15, 20.9, -15.8, 20.4, -15.86, 20.18]],
+]);
+
+// Canals so narrow that boats only fit between banks drawn to the nearest ten centimetres:
+// Storybook Land's and "it's a small world"'s.
+export const NARROW_CANALS: ReadonlySet<number> = new Set([1763405, 3536193]);
 
 // Ponds cut back to the part that no road covers, as x, z, x, z.
 export const CUT_PONDS: ReadonlyMap<number, Flat> = new Map([
@@ -511,6 +527,8 @@ export const TIMBER_BRIDGES: ReadonlySet<number> = new Set([
     798535379, 798534978,
     // The planked walk round Paradise Bay
     122742627, 113715797, 573768004, 573768005, 573768009,
+    // The arched bridges of "it's a small world"
+    798246933, 800149049,
     // San Fransokyo's bridge
     408072019,
     // Mountain Road, the way out of Grizzly River Run, its lift and the head of the Scenic Route

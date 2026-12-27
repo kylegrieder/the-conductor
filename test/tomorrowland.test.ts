@@ -211,22 +211,6 @@ describe('Tomorrowland’s landmarks', () => {
         );
         expect(ramps).toEqual([]);
     });
-
-    it('floats its yellow submarines on the lagoon', () => {
-        const lagoon = RESORT.water.find(({ outline }) => contains(ring(outline), 16.5, -42.5));
-        if (!lagoon) throw new Error('The lagoon is missing');
-        const yellow = new Color('#f2c414');
-        const position = land.geometry.getAttribute('position');
-        const colour = land.geometry.getAttribute('color');
-        const hulls = Array.from({ length: position.count }, (_, i) => i).filter(
-            (i) => Math.abs(colour.getX(i) - yellow.r) + Math.abs(colour.getZ(i) - yellow.b) < 0.01,
-        );
-        expect(hulls.length).toBeGreaterThan(100);
-        const ashore = hulls.filter(
-            (i) => !contains(ring(lagoon.outline), position.getX(i), position.getZ(i)),
-        );
-        expect(ashore).toEqual([]);
-    });
 });
 
 describe('the monorail', () => {

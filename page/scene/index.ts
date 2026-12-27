@@ -34,6 +34,7 @@ import { governorFor, LEVELS, type LevelSettings } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
+import { createRideBoats } from './ride-boats';
 import { createRoute } from './route';
 import { createStreets } from './streets';
 import { createStillness } from './stillness';
@@ -72,6 +73,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const scene = new Scene();
     const landmarks = createLandmarks(map, uniforms);
     const tracks = createTracks(map, uniforms);
+    const boats = createRideBoats(uniforms);
     const buildings = createBuildings(map, uniforms, random);
     const feet = footings(map, [buildings, landmarks.solid]);
     const columns = createColumns(map, uniforms, calm, feet);
@@ -97,6 +99,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         planting.object,
         landmarks.object,
         tracks.object,
+        boats.object,
         queues.object,
         crowd.object,
         columns.object,
@@ -128,6 +131,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
             columns.show(rides);
             queues.show(rides);
             landmarks.show(rides);
+            boats.show(rides);
             const gates = Math.max(crowds.dl, crowds.dca);
             const island = islandShare(rides, crowds.dl);
             crowd.setAmount({ ...crowds, gates, downtown, island }, rides);
@@ -136,6 +140,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         move(seconds: number) {
             landmarks.move(seconds);
             tracks.move(seconds);
+            boats.move(seconds);
         },
     };
 }

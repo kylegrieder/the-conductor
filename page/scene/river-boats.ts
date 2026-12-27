@@ -1,20 +1,11 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
 
-import type { Flat } from '../map/types';
 import { WALL } from './architecture';
-import { placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { prism, wedge } from './shapes';
 import { addFence, addTimber, type Point } from './timber';
 
 type Spot = readonly [x: number, z: number];
-export interface Berth {
-    readonly x: number;
-    readonly z: number;
-    // Which way the bow points.
-    readonly turn: number;
-}
-
 // Half of a boat's outline from stern to bow, mirrored to the other side.
 const hull = (half: readonly Spot[]): readonly Spot[] => [
     ...half,
@@ -31,7 +22,6 @@ const TWAIN_HULL = hull([
     [0.29, 1.36],
     [0.07, 1.6],
 ]);
-export const TWAIN: Berth = { x: -15.86, z: -35, turn: 0 };
 const [WHITE, DOORS] = ['#f4f3ee', '#7a3028'];
 const [BLACK, GOLD] = ['#1b1e22', '#d9ae3a'];
 
@@ -94,17 +84,19 @@ function addPilothouse(put: Put): void {
     }
 }
 
-function addPaddlewheel(put: Put): void {
-    const [y, z] = [0.24, -1.58];
+// Where the Mark Twain's paddlewheel turns.
+export const AXLE = { y: 0.24, z: -1.58, radius: 0.24 } as const;
+
+export function paddlewheel(put: Put): void {
     around(10, (angle) => {
-        const at = [0, y + Math.cos(angle) * 0.2, z + Math.sin(angle) * 0.2] as const;
+        const at = [0, Math.cos(angle) * 0.2, Math.sin(angle) * 0.2] as const;
         put(new BoxGeometry(0.5, 0.02, 0.09), '#8a2f28', at, (blade) => {
             blade.rotation.x = angle + Math.PI / 2;
         });
     });
     for (const x of [-0.24, 0.24]) {
         const rim = new CylinderGeometry(0.21, 0.21, 0.02, 12).rotateZ(Math.PI / 2);
-        put(rim, '#a8443a', [x, y, z]);
+        put(rim, '#a8443a', [x, 0, 0]);
     }
 }
 
@@ -127,7 +119,6 @@ export function markTwain(put: Put): void {
     }
     addPilothouse(put);
     addStacks(put);
-    addPaddlewheel(put);
     addTimber(put, WHITE, [0.1, 0.5, 1.3], [0.42, 1.15, 1.52], 0.022);
     addTimber(put, WHITE, [0, 0.84, 1.42], [0, 1.6, 1.42], 0.014);
     addTimber(put, '#d8d6cc', [0.3, 0.84, -1.2], [0.3, 1.35, -1.2], 0.03);
@@ -153,7 +144,6 @@ const COLUMBIA_HULL = hull([
     [0.22, 1.05],
     [0.05, 1.42],
 ]);
-export const COLUMBIA: Berth = { x: -25.54, z: -32.43, turn: -2.228 };
 const [OCHRE, MAST, TRIM] = ['#c9822e', '#b98a48', '#6fa0b8'];
 
 function addMast(put: Put, z: number, tall: number, wide: number): void {
@@ -194,7 +184,7 @@ function addMast(put: Put, z: number, tall: number, wide: number): void {
     }
 }
 
-// The Sailing Ship Columbia at her moorings, with her sails furled.
+// The Sailing Ship Columbia, with her sails furled.
 export function columbia(put: Put): void {
     const strake = (low: number, high: number, share: number, colour: string, foot = 1) =>
         put(prism(grown(COLUMBIA_HULL, share), [low, high], foot), colour, [0, 0, 0]);
@@ -275,16 +265,16 @@ export function canoe(put: Put, tan = '#c69a66', rim = '#6e4426'): void {
     }
 }
 
-// A log raft to Tom Sawyer Island, tied up.
+// A log raft to Tom Sawyer Island.
 export function raft(put: Put): void {
-    put(new BoxGeometry(0.62, 0.08, 0.78), '#6e665a', [0, 0.04, 0], undefined, WALL.logs);
-    put(new BoxGeometry(0.6, 0.015, 0.76), '#8a7d68', [0, 0.085, 0]);
-    for (const x of [-0.29, 0.29]) {
-        for (const z of [-0.36, -0.12, 0.12, 0.36]) {
+    put(new BoxGeometry(0.56, 0.08, 0.7), '#6e665a', [0, 0.04, 0], undefined, WALL.logs);
+    put(new BoxGeometry(0.54, 0.015, 0.68), '#8a7d68', [0, 0.085, 0]);
+    for (const x of [-0.26, 0.26]) {
+        for (const z of [-0.32, -0.11, 0.11, 0.32]) {
             put(new BoxGeometry(0.02, 0.14, 0.02), '#5a4c3c', [x, 0.16, z]);
         }
-        put(new BoxGeometry(0.012, 0.012, 0.74), '#5a4c3c', [x, 0.225, 0]);
-        put(new BoxGeometry(0.01, 0.01, 0.74), '#5a4c3c', [x, 0.15, 0]);
+        put(new BoxGeometry(0.012, 0.012, 0.66), '#5a4c3c', [x, 0.225, 0]);
+        put(new BoxGeometry(0.01, 0.01, 0.66), '#5a4c3c', [x, 0.15, 0]);
         put(new CylinderGeometry(0.04, 0.04, 0.1, 7), '#7a5a3c', [x * 0.75, 0.14, 0.3]);
     }
     addTimber(put, '#5a4c3c', [0, 0.09, -0.28], [0, 0.85, -0.28], 0.024);
@@ -304,42 +294,10 @@ export function keelboat(put: Put): void {
     put(wedge(0.25, 0.05, 0.44), '#8a7d62', [0, 0.21, -0.04]);
 }
 
-export const CANOES: readonly Berth[] = [
-    { x: -29, z: -38.66, turn: -2.13 },
-    { x: -28.05, z: -38.04, turn: -2.13 },
-];
-export const RAFTS: readonly Berth[] = [
-    { x: -22.95, z: -29.42, turn: 0.75 },
-    { x: -21.86, z: -31.05, turn: 0.35 },
-];
-export const KEELBOAT: Berth = { x: -30.95, z: -45.6, turn: 0.1 };
+const KEELBOAT = { x: -30.95, z: -45.6, turn: 0.1 } as const;
 
-const outlineAt = (berth: Berth, outline: readonly Spot[]): Flat => placed(berth, outline);
-const RAFT_OUTLINE: readonly Spot[] = [
-    [-0.31, -0.39],
-    [0.31, -0.39],
-    [0.31, 0.39],
-    [-0.31, 0.39],
-];
-
-// The water that each boat lies on.
-export function boatOutlines(): readonly (readonly [name: string, outline: Flat])[] {
-    return [
-        ['the Mark Twain', outlineAt(TWAIN, TWAIN_HULL)],
-        ['the Columbia', outlineAt(COLUMBIA, COLUMBIA_HULL)],
-        ...CANOES.map((berth) => ['a canoe', outlineAt(berth, CANOE_HULL)] as const),
-        ...RAFTS.map((berth) => ['a raft', outlineAt(berth, RAFT_OUTLINE)] as const),
-        ['the keelboat', outlineAt(KEELBOAT, grown(RAFT_OUTLINE, 0.6))],
-    ];
-}
-
-const WATERLINE = 0.025;
-
-export function addBoats(pieces: Pieces): void {
-    const afloat = ({ x, z, turn }: Berth) => pieces.group(x, z, 1, { turn, base: WATERLINE });
-    markTwain(afloat(TWAIN));
-    columbia(afloat(COLUMBIA));
-    CANOES.forEach((berth) => canoe(afloat(berth)));
-    RAFTS.forEach((berth) => raft(afloat(berth)));
-    keelboat(afloat(KEELBOAT));
+// The only one that never leaves its moorings.
+export function addKeelboat(pieces: Pieces): void {
+    const { x, z, turn } = KEELBOAT;
+    keelboat(pieces.group(x, z, 1, { turn, base: 0.025 }));
 }

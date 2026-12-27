@@ -4,16 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
-import { contains, points, ring, segments } from '../page/scene/outline';
+import { points, segments } from '../page/scene/outline';
 import { createPieces } from '../page/scene/pieces';
 import { railroadCurve } from '../page/scene/railroad-line';
 import { createRandom } from '../page/scene/random';
 import { smallworld } from '../page/scene/small-world';
-import {
-    CANAL_BOATS,
-    addSmallWorldGrounds,
-    smallWorldFootprints,
-} from '../page/scene/small-world-grounds';
+import { addSmallWorldGrounds, smallWorldFootprints } from '../page/scene/small-world-grounds';
 import { RESORT } from './map-fixture';
 import { flickering, floating, partsOf } from './parts';
 import { insideAny, sceneryOf, strikes } from './sweep';
@@ -66,22 +62,6 @@ describe('the front of the canal boat ride', () => {
 });
 
 describe('the canal and the mall', () => {
-    const [canal] = RESORT.water.filter(({ outline }) => contains(ring(outline), 11.8, -59.6));
-
-    it('keeps every boat on the water and apart from the others', () => {
-        if (!canal) throw new Error('No canal on the map');
-        const dry = CANAL_BOATS.filter(
-            ([bx, bz]) =>
-                !contains(ring(canal.outline), bx, bz) ||
-                canal.holes.some((hole) => contains(ring(hole), bx, bz)),
-        );
-        expect(dry).toEqual([]);
-        const gaps = CANAL_BOATS.flatMap(([ax, az], i) =>
-            CANAL_BOATS.slice(i + 1).map(([bx, bz]) => Math.hypot(ax - bx, az - bz)),
-        );
-        expect(Math.min(...gaps)).toBeGreaterThan(0.44);
-    });
-
     it('leaves the middle of the mall open, but not the shop or the seats', () => {
         const solid = insideAny(landFootprints(RESORT));
         const mall = RESORT.paths

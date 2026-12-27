@@ -94,9 +94,17 @@ export function insideAny(outlines: readonly Flat[]): (x: number, z: number) => 
             ) ?? false;
 }
 
-// Whether a box that faces along `ahead` cuts through any triangle.
-export function strikes(scenery: Scenery, at: Vector3, ahead: Vector3, size: Vector3): boolean {
-    const turn = new Quaternion().setFromUnitVectors(FORWARD, ahead.clone().normalize());
+// Whether a box that faces along `ahead`, or is turned that way, cuts through any triangle.
+export function strikes(
+    scenery: Scenery,
+    at: Vector3,
+    ahead: Vector3 | Quaternion,
+    size: Vector3,
+): boolean {
+    const turn =
+        ahead instanceof Quaternion
+            ? ahead
+            : new Quaternion().setFromUnitVectors(FORWARD, ahead.clone().normalize());
     const place = new Matrix4().compose(at, turn, new Vector3(1, 1, 1));
     const box = new Box3().setFromCenterAndSize(new Vector3(), size);
     const into = place.clone().invert();

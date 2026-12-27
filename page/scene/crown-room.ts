@@ -1,7 +1,11 @@
+import { Vector3 } from 'three';
+
 import type { ResortMap } from '../map/types';
 import { autopiaFootprints } from './autopia';
 import { nearBeam, onBuenaVista } from './buena-ground';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
+import { chartCourse } from './boat-course';
+import { ROUTES } from './boat-routes';
 import { BUS_SIZE, busRoads } from './bus-line';
 import { CARS_LAND } from './cars-ground';
 import { carsFootprints, carsRoofs } from './cars-land';
@@ -31,7 +35,7 @@ const TREETOPS = 1.7;
 // Roofs and rocks spread a little beyond their footprints.
 const EAVES = 0.15;
 const SMALLEST = 0.3;
-// How far a shrub spreads, which matters only to the trolley and the buses.
+// How far a shrub spreads, which matters only to the trolley, the buses and the boats.
 const SHRUB = 0.66;
 // Palms keep their size, so one whose fronds would meet something does not grow.
 const PALM = { spread: 0.44, trunk: 0.04, low: 0.75, high: 2 } as const;
@@ -100,18 +104,32 @@ function trainsOf(map: ResortMap): readonly Train[] {
     );
 }
 
+// Where boats go, apart from the raised river of Grizzly River Run, which its own banks keep clear.
+function boatLanes(): readonly Train[] {
+    return Object.values(ROUTES).flatMap((route) => {
+        const course = chartCourse(route);
+        const steps = Math.ceil(course.length / 0.15);
+        return Array.from({ length: steps }, (_, i) => {
+            const { x, y, z } = course.pointAt((i / steps) * course.length, new Vector3());
+            return { x, y, z, half: route.beam };
+        }).filter(({ y }) => y > 0 && y < 0.1);
+    });
+}
+
 const CELL = 2;
-// The buses' roads near a place, filed because there are far more plants than trains to ask about.
-function busesNear(map: ResortMap): (x: number, z: number) => readonly Train[] {
+// The buses' roads and the boats' lanes near a place, filed because there are far more plants than trains to ask about.
+function trafficNear(map: ResortMap): (x: number, z: number) => readonly Train[] {
     const half = BUS_SIZE.coach.width / 2 + 0.04;
     const filed = new Map<string, Train[]>();
-    for (const { x, z } of busRoads(map)) {
+    const roads = busRoads(map).map(({ x, z }) => ({ x, y: 0, z, half }));
+    for (const lane of [...roads, ...boatLanes()]) {
+        const { x, z } = lane;
         const [column, row] = [Math.floor(x / CELL), Math.floor(z / CELL)];
         for (const dx of [-1, 0, 1]) {
             for (const dz of [-1, 0, 1]) {
                 const key = `${column + dx},${row + dz}`;
                 const list = filed.get(key) ?? [];
-                list.push({ x, y: 0, z, half });
+                list.push(lane);
                 filed.set(key, list);
             }
         }
@@ -146,7 +164,7 @@ function palmFits(
 export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     const [solids, trains] = [solidsOf(map), trainsOf(map)];
     const low = trains.filter(({ y }) => y < TREETOPS);
-    const buses = busesNear(map);
+    const traffic = trafficNear(map);
     const onGround = trains.filter(({ y, x, z }) => y < 0.1 && onLine(x, z));
     return (plant) => {
         const { x, z, size, kind } = plant;
@@ -154,7 +172,7 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
             return !onModelled(x, z) || palmFits(plant, solids, trains) ? plant : null;
         }
         if (kind === 'shrub') {
-            const near = [...onGround, ...buses(x, z)];
+            const near = [...onGround, ...traffic(x, z)];
             return near.some((at) => aside(at, x, z) < SHRUB * size) ? null : plant;
         }
         const spread = SPREAD[kind];
@@ -166,7 +184,7 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
             .map(({ corners }) =>
                 contains(corners, x, z) ? 0 : edgeDistance(corners, x, z) - EAVES,
             );
-        const passing = [...(crowded ? low : []), ...buses(x, z)];
+        const passing = [...(crowded ? low : []), ...traffic(x, z)];
         const toTrains = passing.map((at) => aside(at, x, z));
         const room = [...toModels, ...toTrains].reduce((a, b) => Math.min(a, b), reach);
         if (room >= reach) return plant;
