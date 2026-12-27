@@ -54,7 +54,11 @@ function addSlab(pieces: Pieces, slab: Slab): void {
     const put = pieces.group(x, z);
     const { height, floors } = PLACE_TOWER;
     const [half, face] = [length / 2, depth / 2];
-    addBox(put, GLASS, [-face + 0.05, face - 0.05], [0, height], [-half + 0.1, half - 0.1]);
+    addBox(put, GLASS, [-face + 0.05, face - 0.05], [0, height], [-half + 0.1, half - 0.1], {
+        // Two rooms stand between each pair of ribs.
+        bay: (length - 0.28) / Math.round(length / 0.78) / 2,
+        storey: height / floors,
+    });
     for (let floor = 2; floor < floors; floor++) {
         const up = (floor / floors) * height;
         const out = up > height * FLARE.from + 0.42 ? FLARE.out - 0.03 : 0;

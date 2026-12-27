@@ -10,10 +10,17 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { LIT_GLASS, WALL } from './architecture';
 import type { Vec3 } from './astronomy';
 import { litMaterial, type Uniforms } from './materials';
 import { shareCorners } from './share-corners';
 import { slimGeometry } from './slim-geometry';
+
+// A tower of hotel rooms, by how wide each of them is and how high each floor.
+export interface Rooms {
+    readonly bay: number;
+    readonly storey: number;
+}
 
 export type Put = (
     geometry: BufferGeometry,
@@ -21,7 +28,7 @@ export type Put = (
     at: Vec3,
     adjust?: (piece: Object3D) => void,
     // One of the window patterns in architecture.ts, for upright faces.
-    windows?: number,
+    windows?: number | Rooms,
 ) => void;
 
 // Sharing corners saves the GPU work, and a copy lets one shape be put in several places.
@@ -40,13 +47,20 @@ export const around = (count: number, draw: (angle: number, i: number) => void):
 };
 
 // The wall shader needs each point's place along its wall, its pattern and which windows are lit.
-function addWindows(geometry: BufferGeometry, pattern: number, seed: number): void {
+function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: number): void {
     const [position, normal] = ['position', 'normal'].map((name) => geometry.getAttribute(name));
     if (!position || !normal) return;
+    const rooms = typeof windows === 'object' ? windows : undefined;
+    const pattern = typeof windows === 'object' ? WALL.rooms : windows;
+    geometry.computeBoundingBox();
+    const { x: west = 0, z: north = 0 } = geometry.boundingBox?.min ?? {};
+    const bay = rooms?.bay ?? 1;
     const walls = Array.from({ length: position.count }, (_, i) => {
         const upright = Math.abs(normal.getY(i)) < 0.5;
         const across = Math.abs(normal.getX(i)) > Math.abs(normal.getZ(i));
-        return [across ? position.getZ(i) : position.getX(i), upright ? pattern : 0, seed];
+        const along = across ? position.getZ(i) : position.getX(i);
+        const place = rooms ? (along - (across ? north : west)) / bay : along;
+        return [place, upright ? pattern : 0, seed + (rooms?.storey ?? 0)];
     }).flat();
     geometry.setAttribute('wall', new Float32BufferAttribute(walls, 3));
 }
@@ -62,7 +76,13 @@ export function createPieces({ windowed = false } = {}) {
                 .makeRotationY(turn)
                 .scale(new Vector3(scale, scale, scale))
                 .setPosition(x, base, z);
-            return (source, colour, at, adjust, windows = 0) => {
+            return (
+                source,
+                colour,
+                at,
+                adjust,
+                windows = LIT_GLASS.has(colour) ? WALL.glass : 0,
+            ) => {
                 const piece = new Object3D();
                 piece.position.set(...at);
                 adjust?.(piece);

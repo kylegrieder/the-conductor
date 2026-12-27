@@ -1,16 +1,24 @@
-import { CanvasTexture, Color, SRGBColorSpace, type Texture } from 'three';
+import {
+    CanvasTexture,
+    DataTexture,
+    LinearFilter,
+    LinearMipmapLinearFilter,
+    SRGBColorSpace,
+    type Texture,
+} from 'three';
 
 import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { paintBuenaStreet, paintEsplanade } from './buena-paving';
 import { paintDowntown } from './downtown-paving';
 import { paintHollywood, paintOverLawns } from './hollywood-paving';
 import { paintBusBays } from './bus-paving';
-import { PAINTED } from './materials';
+import { PLAZA_LIGHT, type Lamplight, type Pool } from './lamplight';
+import { LAMPED, PAINTED } from './materials';
 import { contains, extent, points, ring } from './outline';
 import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
-import { landColour, type Zone, type Zones } from './zones';
+import type { Zone, Zones } from './zones';
 
 type Brush = CanvasRenderingContext2D;
 
@@ -62,20 +70,34 @@ const FORECOURT: Flat = [
     21.2, -40.6, 22.9, -41, 24.6, -41, 27.6, -39.2, 28, -38, 27.2, -36.6, 21.8, -36.6, 21.2, -38.4,
 ];
 
-function paint(scale: number, background: string, draw: (brush: Brush) => void): Texture {
+interface Area {
+    readonly x: number;
+    readonly z: number;
+    readonly width: number;
+    readonly depth: number;
+}
+
+function drawn(area: Area, scale: number, background: string, draw: (brush: Brush) => void): Brush {
     const canvas = document.createElement('canvas');
-    canvas.width = PAINTED.width * scale;
-    canvas.height = PAINTED.depth * scale;
+    canvas.width = area.width * scale;
+    canvas.height = area.depth * scale;
     // Chrome empties a canvas that is kept on the graphics chip when that chip's process restarts
     const brush = canvas.getContext('2d', { willReadFrequently: true });
     if (!brush) throw new Error('This browser cannot paint the ground');
     brush.fillStyle = background;
     brush.fillRect(0, 0, canvas.width, canvas.height);
-    brush.setTransform(scale, 0, 0, scale, -PAINTED.x * scale, -PAINTED.z * scale);
+    brush.setTransform(scale, 0, 0, scale, -area.x * scale, -area.z * scale);
     brush.lineJoin = 'round';
     brush.lineCap = 'round';
     draw(brush);
-    const texture = new CanvasTexture(canvas);
+    return brush;
+}
+
+const pixelsOf = (brush: Brush) =>
+    brush.getImageData(0, 0, brush.canvas.width, brush.canvas.height);
+
+function paint(scale: number, background: string, draw: (brush: Brush) => void): Texture {
+    const texture = new CanvasTexture(drawn(PAINTED, scale, background, draw).canvas);
     texture.flipY = false;
     texture.anisotropy = 8;
     return texture;
@@ -202,22 +224,45 @@ export function paintShade(map: ResortMap): Texture {
     });
 }
 
-export function paintLamplight(map: ResortMap, zones: Zones): Texture {
-    return paint(5, '#000000', (brush) => {
+const LAMP_SCALE = 5;
+
+function paintPool(brush: Brush, { x, z, reach }: Pool, inner: string, outer: string): void {
+    const pool = brush.createRadialGradient(x, z, 0, x, z, reach);
+    pool.addColorStop(0, inner);
+    pool.addColorStop(1, outer);
+    brush.fillStyle = pool;
+    brush.fillRect(x - reach, z - reach, reach * 2, reach * 2);
+}
+
+const byte = (share: number) =>
+    Math.round(share * 255)
+        .toString(16)
+        .padStart(2, '0');
+
+export function paintLamplight({ paths, plazas, pools }: Lamplight): Texture {
+    const light = drawn(LAMPED, LAMP_SCALE, '#000000', (brush) => {
         brush.globalCompositeOperation = 'lighter';
-        for (const path of map.paths) {
-            const near = zones.nearest(path[0] ?? 0, path[1] ?? 0).distance < 13;
-            stroke(brush, path, 1.5, near ? '#3a2410' : '#0d0a08');
-            stroke(brush, path, 0.6, near ? '#4a3016' : '#100c08');
-        }
-        map.plazas.forEach((plaza) => fill(brush, plaza, '#4a3218'));
-        for (const { x, z } of map.rides) {
-            const colour = new Color(landColour(zones.nearest(x, z).land)).getHexString();
-            const pool = brush.createRadialGradient(x, z, 0, x, z, 3.6);
-            pool.addColorStop(0, `#${colour}99`);
-            pool.addColorStop(1, `#${colour}00`);
-            brush.fillStyle = pool;
-            brush.fillRect(x - 4, z - 4, 8, 8);
+        for (const { line, strokes } of paths)
+            for (const [width, colour] of strokes) stroke(brush, line, width, colour);
+        plazas.forEach((plaza) => fill(brush, plaza, PLAZA_LIGHT));
+        for (const pool of pools)
+            paintPool(brush, pool, `${pool.colour}${byte(pool.strength)}`, `${pool.colour}00`);
+    });
+    const height = drawn(LAMPED, LAMP_SCALE, '#000000', (brush) => {
+        brush.globalCompositeOperation = 'lighten';
+        for (const pool of pools) {
+            const level = byte(pool.high ?? 0);
+            if (pool.high) paintPool(brush, pool, `#${level}${level}${level}`, '#000000');
         }
     });
+    const { data, width, height: rows } = pixelsOf(light);
+    const { data: highs } = pixelsOf(height);
+    // How high the light carries goes in the fourth channel, which a canvas would mix into the rest.
+    for (let i = 0; i < data.length; i += 4) data[i + 3] = highs[i] ?? 0;
+    const texture = new DataTexture(new Uint8Array(data.buffer), width, rows);
+    texture.magFilter = LinearFilter;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
 }

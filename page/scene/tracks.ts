@@ -21,6 +21,7 @@ import {
     isGadgetLoop,
     isGadgetSiding,
 } from './gadget-coaster';
+import { createHeadlights } from './headlights';
 import { instanced, type Instance } from './instances';
 import { face } from './facing';
 import { litMaterial, type Uniforms } from './materials';
@@ -299,6 +300,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         [...[...tracks, mine].flatMap(carsOf), ...trolleyCars(), ...roadCars()],
         uniforms,
     );
+    const headlights = createHeadlights(uniforms);
     const monorail = createMonorail(map, uniforms);
     const line = railroadCurve(map.railroad);
     const railroad = createRailroadTrains(line, uniforms);
@@ -308,6 +310,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
             rails.build(uniforms),
             posts,
             trains.mesh,
+            headlights.object,
             monorail.object,
             createRailroadBed(line, uniforms),
             railroad.object,
@@ -315,6 +318,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         ),
         move(seconds) {
             trains.move(seconds);
+            headlights.move(seconds);
             monorail.move(seconds);
             railroad.move(seconds);
             trams.move(seconds);

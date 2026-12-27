@@ -26,8 +26,11 @@ export function addTower(pieces: Pieces, tower: Tower): Put {
     const put = pieces.group(x, z, 1, { turn });
     const [half, face] = [length / 2, depth / 2];
     const rooms = half - END;
-    addBox(put, glass, [-rooms, rooms], [0, height], [-face + 0.09, face - 0.09]);
     const storey = height / floors;
+    addBox(put, glass, [-rooms, rooms], [0, height], [-face + 0.09, face - 0.09], {
+        bay: (rooms * 2) / bays,
+        storey,
+    });
     for (let floor = 1; floor < floors; floor++) {
         const up = floor * storey;
         addBox(put, frame, [-rooms, rooms], [up - 0.015, up + 0.045], [-face, face]);
