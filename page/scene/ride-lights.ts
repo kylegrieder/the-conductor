@@ -1,11 +1,13 @@
 import { Color, type Curve, type Vector3 } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
+import { LOOKOUT } from './airfield';
 import { AUTOPIA_ROADS, HALF_ROAD } from './autopia-road';
 import { thunderRockFootprints } from './big-thunder-rocks';
 import { visibleTrack } from './big-thunder-track';
 import { HEADQUARTERS } from './campus-headquarters';
 import { HOTEL_TOWERS } from './disneyland-hotel';
+import { MILL } from './eureka-mill';
 import { TOWER as CONTROL } from './falcon-berth';
 import { TOWER } from './guardians-tower';
 import { WATER_TOWER } from './hollywood-backlot';
@@ -192,7 +194,7 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
     return [
         flood(matterhorn[0], matterhorn[1], 5.2, '#8fb4ff', 0.75, 1),
         flood(space[0], space[1], 5.4, '#a9c6ff', 0.6, 0.9),
-        flood(grizzly[0], grizzly[1], 4.2, '#ffb877', 0.55, 0.9),
+        flood(grizzly[0], grizzly[1], 4.2, '#f6dcb4', 0.8, 1),
         flood(castle[0], castle[1], 3.4, '#ff9fd0', 0.5, 0.95),
         // The spires over Black Spire Outpost, and the cliffs that shelter the Resistance
         flood(-21, -67.4, 3.6, '#d08a3c', 0.6, 0.35),
@@ -234,6 +236,13 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         flood(EMBLEM.x, EMBLEM.z, 0.7, '#ffe2b0', 0.8, 0.8),
         flood(-10.4, 34, 1.3, '#ff9a68', 0.45, 0.4),
         flood(-13.3, 38.4, 1.7, '#ffc070', 0.4, 0.3),
+        // Grizzly Peak: the golden mill, the falls under the flume, the green hangar and its lookout
+        flood(MILL.x - 0.4, MILL.z, 1.5, '#ffb52e', 1, 1),
+        flood(-13, 16, 0.9, '#c0d8ff', 0.6, 0.4),
+        ...[-12, -9.4, -6.8].map((x) => flood(x, 8.9, 1.9, '#3ad08c', 0.55, 0.9)),
+        flood(LOOKOUT.x, LOOKOUT.z, 0.9, '#ffb890', 0.6, 1),
+        flood(-10.9, 12.6, 1.1, '#ffe8b0', 0.5, 0.7),
+        flood(-16.9, 20.6, 1.1, '#ffd890', 0.45, 0.5),
         // Tiana's hill
         flood(-34.4, -32.6, 5, '#7d8cff', 0.5, 0.75),
     ];

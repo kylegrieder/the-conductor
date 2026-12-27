@@ -1,6 +1,8 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
+import { BoxGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { addAirfieldEntry, entryFootprints } from './airfield-entry';
+import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { band, slopes } from './shapes';
@@ -62,7 +64,7 @@ function addHangar(pieces: Pieces): void {
             put(new BoxGeometry(0.22, 0.22, 0.02), (column + row) % 2 ? TAN : DARK, [
                 side * (2 + column * 0.22),
                 0.95 + row * 0.22,
-                south + 0.01,
+                south + 0.006,
             ]);
         }
     }
@@ -107,27 +109,14 @@ function addLookout(pieces: Pieces): void {
     addFence(put, edge, { colour: steel, height: 0.1, bars: 2, gap: 0.5, thick: 0.012 });
     put(new BoxGeometry(0.34, 0.3, 0.34), '#8fa0a0', [0, 1.52, 0]);
     put(slopes(0.52, 0.14, 0.52, 0.1), steel, [0, 1.74, 0]);
-}
-
-// Log posts with hanging lanterns by the queue, on river stones.
-const LANTERNS = [
-    [-13.45, 10.75],
-    [-8.3, 10.25],
-] as const;
-
-function addLogLamps(put: Put): void {
-    for (const [x, z] of LANTERNS) {
-        put(new CylinderGeometry(0.07, 0.09, 0.14, 7), '#b8b4a8', [x, 0.07, z]);
-        put(new CylinderGeometry(0.025, 0.03, 0.62, 6), '#a0582e', [x, 0.42, z]);
-        addTimber(put, '#a0582e', [x - 0.04, 0.68, z], [x + 0.24, 0.68, z], 0.035);
-        put(new ConeGeometry(0.04, 0.07, 5), '#f0d08a', [x + 0.2, 0.61, z]);
-    }
+    for (const side of [-0.2, 0.2])
+        put(new BoxGeometry(0.04, 0.05, 0.04), '#fff4e0', [side, 1.65, 0.19], undefined, WALL.neon);
 }
 
 export function addAirfield(pieces: Pieces): void {
     addHangar(pieces);
     addLookout(pieces);
-    addLogLamps(pieces.group(0, 0));
+    addAirfieldEntry(pieces);
 }
 
 export const airfieldFootprints = (): readonly Flat[] => [
@@ -143,7 +132,7 @@ export const airfieldFootprints = (): readonly Flat[] => [
         [0.28, 0.28],
         [-0.28, 0.28],
     ]),
-    ...LANTERNS.map(([x, z]) => circle(x, z, 0.1)),
+    ...entryFootprints(),
     // The yellow aeroplane, which is a prop
     circle(-14.9, 9.8, 0.58),
 ];
