@@ -1665,6 +1665,10 @@ button[aria-disabled='true'] {
     .park-view h1 {
         font-size: 2rem;
     }
+
+    .park-view header p {
+        max-width: 16rem;
+    }
 }
 
 /* The logo, the title and both buttons share one line on a phone. */
