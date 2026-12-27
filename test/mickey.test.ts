@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { idle, type Act } from '../page/scene/mickey/acts';
+import { conduct, idle, type Act } from '../page/scene/mickey/acts';
 import { SHEET } from '../page/scene/mickey/drawing';
 import { mickeyParts } from '../page/scene/mickey/figure';
 import { headStrokes } from '../page/scene/mickey/head';
@@ -98,14 +98,13 @@ describe('Mickey performing', () => {
 
     it('stays on his sheet, baton and all', () => {
         for (const pose of ACTS.flatMap((act) => perform([act], 20, 90))) {
-            const palm = pose.far.angle * Math.PI * 2;
-            const points = pose.baton * Math.PI * 2;
-            const tip: Point = [
-                20 + pose.far.at[0] + Math.cos(palm) * 18 + Math.cos(points) * 74,
-                pose.far.at[1] + Math.sin(palm) * 18 + Math.sin(points) * 74,
-            ];
-            expect(tip[0]).toBeLessThan(SHEET.width - 4);
-            expect(tip[1]).toBeGreaterThan(4);
+            const stick = mickeyParts(pose)[3]!;
+            for (const end of [-20, 74]) {
+                const x = 20 + stick.at[0] + end * Math.cos(stick.angle);
+                const y = stick.at[1] + end * Math.sin(stick.angle);
+                expect(x).toBeLessThan(SHEET.width - 5);
+                expect(y).toBeGreaterThan(5);
+            }
             expect(pose.near.at[0]).toBeGreaterThan(36);
             expect(pose.head[1]).toBeGreaterThan(112);
         }
@@ -132,4 +131,39 @@ describe('Mickey performing', () => {
             expect(drawn.join()).not.toMatch(/NaN|Infinity|undefined/);
         }
     });
+});
+
+it('throws the baton twice around its centre and catches it at the release point', () => {
+    const toss = (frame: number) => conduct(frame / 24, frame / 12);
+    const centre = (frame: number) => {
+        const { at, angle } = mickeyParts(toss(frame))[3]!;
+        return [at[0] + 27 * Math.cos(angle), at[1] + 27 * Math.sin(angle)] as const;
+    };
+    expect(centre(18)).toEqual(centre(40));
+    expect(toss(18).far.grip).toBe('fist');
+    expect(toss(29).far.grip).toBe('open');
+    expect(toss(40).far.grip).toBe('fist');
+    expect(centre(29)[1]).toBeCloseTo(centre(18)[1] - 82);
+    for (let frame = 19; frame < 40; frame++) {
+        expect(centre(frame)[0]).toBeCloseTo(centre(18)[0]);
+        expect(centre(frame)[1]).toBeCloseTo(centre(58 - frame)[1]);
+        expect(toss(frame).spin).toBeCloseTo((frame - 18) / 11);
+    }
+});
+
+it('finishes an airborne spin before changing acts', () => {
+    const actor = createPerformer();
+    let pose = idle(0);
+    for (let i = 0; i < 29; i++)
+        pose = actor.move(1 / 24, { act: 'conduct', average: 20, calm: false });
+    expect(pose.spin).toBeCloseTo(1);
+    for (let i = 0; i < 10; i++) {
+        const next = actor.move(1 / 24, { act: 'greet', average: 20, calm: false });
+        expect(next.spin).toBeGreaterThan(pose.spin!);
+        pose = next;
+    }
+    for (let i = 0; i < 16; i++)
+        pose = actor.move(1 / 24, { act: 'greet', average: 20, calm: false });
+    expect(pose.spin).toBeUndefined();
+    expect(pose.turn).toBe(1);
 });

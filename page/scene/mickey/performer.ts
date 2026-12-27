@@ -32,7 +32,8 @@ export function createPerformer() {
     return {
         move(step: number, direction: Direction): Pose {
             if (direction.calm) return STILL;
-            if (direction.act !== act) {
+            // Finish a throw already in the air, even if an answer arrives mid-spin.
+            if (direction.act !== act && shown.spin === undefined) {
                 act = direction.act;
                 left = shown;
                 since = beats = changing = 0;

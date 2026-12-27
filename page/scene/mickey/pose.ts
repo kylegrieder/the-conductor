@@ -32,6 +32,9 @@ export interface Pose {
     readonly far: Hand;
     // Which way the baton in his far hand points, in turns clockwise from the right.
     readonly baton: number;
+    readonly flight?: Point;
+    readonly spin?: number;
+    readonly surprise?: number;
     readonly nearFoot: Foot;
     readonly farFoot: Foot;
     readonly tail: number;
@@ -44,7 +47,7 @@ export const between = (a: Point, b: Point, share: number): Point => [
 ];
 const hand = (a: Hand, b: Hand, share: number): Hand => ({
     at: between(a.at, b.at, share),
-    angle: mix(a.angle, b.angle, share),
+    angle: mix(a.angle, b.angle - Math.round(b.angle - a.angle), share),
     bow: mix(a.bow, b.bow, share),
     grip: share < 0.5 ? a.grip : b.grip,
 });
@@ -68,6 +71,9 @@ export function blend(a: Pose, b: Pose, share: number): Pose {
         lids: number('lids'),
         mouth: number('mouth'),
         baton: number('baton'),
+        flight: between(a.flight ?? [0, 0], b.flight ?? [0, 0], share),
+
+        surprise: mix(a.surprise ?? 0, b.surprise ?? 0, share),
         tail: number('tail'),
         near: hand(a.near, b.near, share),
         far: hand(a.far, b.far, share),

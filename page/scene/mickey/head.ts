@@ -17,16 +17,16 @@ function eye(
     if (shut < 0.3)
         return [
             {
-                path: `M${n(x - rx - 2)} ${n(y + 6)}Q${n(x)} ${n(y + 12)} ${n(x + rx + 2)} ${n(y + 6)}`,
+                path: `M${n(x - rx - 2)} ${n(y + 8)}Q${n(x)} ${n(y + 15)} ${n(x + rx + 2)} ${n(y + 8)}`,
                 line: INK,
                 width: 3,
             },
         ];
-    const [dx, dy] = [lookX * 3, lookY * 3];
+    const [dx, dy] = [lookX * 2, lookY * 2.4];
     const tall = ry * shut;
     const low = y + (ry - tall) * 0.7;
     // It narrows to nothing as he looks across, so that it never flips from side to side.
-    const away = Math.min(Math.max((lookX + 0.3) * 8, -1), 1);
+    const away = Math.min(Math.max((lookX + 0.8) * 4, -1), 1);
     const [cx, cy] = [x + dx, low + dy];
     return [
         { path: oval(cx, cy, rx, tall), fill: INK },
@@ -37,47 +37,77 @@ function eye(
     ];
 }
 
-function mouthStrokes(open: number, x: number): readonly Stroke[] {
-    const smile = `M${n(x - 21)} 18C${n(x - 12)} 40 ${n(x + 24)} 51 ${n(x + 66)} 34`;
+// The smile starts above the cheek. Its far corner disappears under the muzzle in profile.
+function mouthStrokes(open: number, turn: number, pucker: number): readonly Stroke[] {
+    const left = -30 - turn * 5;
+    const right = 57 - turn * 16;
+    const lip = 10 - turn * 9;
+    const bottom = 42 + open * 24;
+    const smile = `M${left} ${5 + turn * 14} C${left + 5} 32 ${lip} 58 ${right} ${32 - 12 * turn}`;
     const cheek: Stroke = {
-        path: `M${n(x - 27)} 21Q${n(x - 21)} 17 ${n(x - 16)} 13`,
+        path: `M${left - 6} ${10 + 14 * turn} Q${left - 4} ${3 + 14 * turn} ${left + 7} ${5 + 14 * turn}`,
         line: INK,
-        width: 3,
+        width: 3.3,
     };
-    if (open < 0.06) return [{ path: smile, line: INK, width: 3 }, cheek];
-    const drop = open * 27;
-    const inside = `${smile}C${n(x + 52)} ${n(42 + drop)} ${n(x + 26)} ${n(50 + drop)} ${n(x + 8)} ${n(46 + drop * 0.8)}C${n(x - 8)} ${n(42 + drop * 0.5)} ${n(x - 18)} 30 ${n(x - 21)} 18Z`;
-    const [ty, tall] = [45 + drop * 0.72, drop * 0.34];
+    if (pucker > 0.35)
+        return [{ path: oval(lip + 11, 38, 6 + pucker * 3, 5 + pucker * 4), fill: INK }];
+    if (open < 0.12) return [{ path: smile, line: INK, width: 3.7 }, cheek];
+    const tongue = lip - 5;
     return [
-        { path: inside, fill: INK, line: INK, width: 3 },
-        { path: oval(x + 24, ty, 17, Math.max(tall, 0.5)), fill: TONGUE },
-        cheek,
-    ];
-}
-
-// His head about the middle of its skull. The ears are always round, whichever way he faces.
-export function headStrokes({ turn, look, lids, mouth }: Pose): readonly Stroke[] {
-    const x = -turn * 11;
-    const chin = 58 + mouth * 22;
-    const face = `M${n(x - 27)} 34C${n(x - 42)} 20 ${n(x - 34)} 2 ${n(x - 17)} 5C${n(x - 26)} -40 ${n(x - 2)} -53 ${n(x + 12)} -42C${n(x + 18)} -37 ${n(x + 21)} -28 ${n(x + 22)} -21C${n(x + 25)} -39 ${n(x + 39)} -38 ${n(x + 43)} -18C${n(x + 45)} -8 ${n(x + 50)} -1 ${n(x + 60)} 1C${n(x + 84)} 2 ${n(x + 92)} 26 ${n(x + 72)} 40C${n(x + 60)} ${n(chin - 6)} ${n(x + 34)} ${n(chin + 2)} ${n(x + 14)} ${n(chin)}C${n(x - 4)} ${n(chin - 3)} ${n(x - 18)} 46 ${n(x - 27)} 34Z`;
-    return [
-        { path: oval(-60 - turn * 2, -30, 40, 40), fill: INK, line: INK, width: 1 },
-        { path: oval(24 - turn * 2, -66, 40, 40), fill: INK, line: INK, width: 1 },
-        { path: oval(0, 0, 51, 50), fill: INK, line: INK, width: 1 },
-        { path: face, fill: CREAM, line: INK, width: LINE },
-        ...eye([x + 5, -15], [6.8, 17], look, lids),
-        ...eye([x + 33, -13], [5.6, 15], look, lids),
-        ...mouthStrokes(mouth, x),
-        // The bridge of his nose, and the nose on the end of it
         {
-            path: `M${n(x + 20)} 8C${n(x + 32)} -3 ${n(x + 48)} -3 ${n(x + 58)} 2`,
+            path: `${smile} C${right - 9} 42 ${lip + 17} ${bottom} ${lip} ${bottom} C${lip - 24} ${bottom} ${left + 4} 29 ${left} ${5 + turn * 14}Z`,
+            fill: INK,
             line: INK,
             width: 3,
         },
+        cheek,
+        ...(open > 0.28
+            ? [
+                  {
+                      path: `M${tongue - 10} ${bottom - 6} Q${tongue - 7} ${bottom - 15} ${tongue + 2} ${bottom - 9} Q${tongue + 10} ${bottom - 13} ${tongue + 17} ${bottom - 4} Q${tongue + 5} ${bottom + 2} ${tongue - 10} ${bottom - 6}`,
+                      fill: TONGUE,
+                  },
+              ]
+            : []),
+    ];
+}
+
+export function headStrokes({ turn, look, lids, mouth, surprise = 0 }: Pose): readonly Stroke[] {
+    const x = 19 - turn * 19;
+    const jaw = 54 + mouth * 23 + surprise * 2;
+    const nose = 71 - 69 * turn ** 1.55;
+    const high = -6 + turn * 27;
+    const slant = 6 * (1 - turn);
+    const brow = x + 5;
+    const far = 48 - turn * 13;
+    const cheek = -44 - turn * 9;
+    const end = 80 - turn * 26;
+    const face = `M${cheek} 24 C${cheek - 11} 2 ${cheek + 3} -13 ${x - 38} 0
+C${x - 46} -39 ${x - 19} -66 ${brow} -32
+C${brow + 12} -55 ${far - 3} -33 ${far} -5
+Q${far + 4} ${-2 - turn * 12} ${end - 14 + turn * 9} ${-turn * 7}
+C${end + 6} 2 ${end + 6} 35 ${end - 20} 39
+C${end - 26 + turn * 12} ${44 + turn * 6} ${x + 18 + turn * 4} ${jaw} ${x - 4 + turn * 4} ${jaw}
+C${x - 27 + turn * 6} ${jaw} ${cheek + 6} 39 ${cheek} 24Z`;
+    return [
+        { path: oval(-72 + turn * 13, -34 - turn * 25, 40, 40), fill: INK },
+        { path: oval(26 + turn * 35, -68 + turn * 9, 40, 40), fill: INK },
+        { path: oval(-6, -1, 60, 58), fill: INK },
+        { path: face, fill: CREAM, line: INK, width: LINE },
+        ...eye([x - 11, -9], [7.8, 18 + surprise], look, lids),
+        ...eye([x + 13, -12], [6.2 + turn * 1.6, 16 + turn * 2], look, lids),
+        ...mouthStrokes(mouth, turn, surprise),
+        { path: `M${x - 36} 6 Q${x - 39} -1 ${x - 38} -7`, line: INK, width: 2.7 },
         {
-            path: `M${n(x + 58)} -4C${n(x + 66)} -15 ${n(x + 88)} -14 ${n(x + 91)} -2C${n(x + 92)} 9 ${n(x + 74)} 13 ${n(x + 64)} 8C${n(x + 58)} 5 ${n(x + 55)} 1 ${n(x + 58)} -4Z`,
+            path: `M${x + 3 - turn * 22} 18 Q${x + 18 - turn * 18} ${-1 + turn * 8} ${nose + 2 + turn * 18} ${2 + turn * 15}`,
+            line: INK,
+            width: 3.3,
+        },
+
+        {
+            path: `M${nose - 16} ${high + slant} C${nose - 20} ${high - 15 + slant} ${nose + 17} ${high - 15 - slant} ${nose + 16} ${high - slant} C${nose + 15} ${high + 14 - slant} ${nose - 13} ${high + 15 + slant} ${nose - 16} ${high + slant}Z`,
             fill: INK,
         },
-        { path: oval(x + 73, -6, 5, 2.4), fill: CREAM },
+        { path: oval(nose - 3, high - 5, 4, 1.6), fill: CREAM },
     ];
 }

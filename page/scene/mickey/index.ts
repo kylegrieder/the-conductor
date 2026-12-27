@@ -18,6 +18,8 @@ export function createMickey(spot: HTMLElement): Mickey {
     spot.replaceChildren(canvas);
     const performer = createPerformer();
     let shown: Pose | undefined;
+    let exposure = 0;
+    let lastAct: Direction['act'] | undefined;
 
     return {
         resize(width, height) {
@@ -29,7 +31,18 @@ export function createMickey(spot: HTMLElement): Mickey {
         },
         move(step, direction, filmed) {
             canvas.classList.toggle('filmed', filmed);
-            const pose = performer.move(step, direction);
+            // Hold each drawing for two film frames at rest, one during the toss.
+            const rate = direction.act === 'idle' ? 12 : 24;
+            exposure += step;
+            if (shown && lastAct === direction.act && !direction.calm && exposure < 1 / rate)
+                return;
+            const elapsed =
+                lastAct !== direction.act || !shown || direction.calm
+                    ? exposure
+                    : Math.floor(exposure * rate) / rate;
+            exposure -= elapsed;
+            lastAct = direction.act;
+            const pose = performer.move(elapsed, direction);
             if (pose === shown) return;
             shown = pose;
             const scale = Math.min(canvas.width / SHEET.width, canvas.height / SHEET.height);
