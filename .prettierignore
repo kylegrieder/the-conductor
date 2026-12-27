@@ -4,3 +4,6 @@ package-lock.json
 *.md
 page/map/resort.json
 page/map/queues.json
+studies/encore/review.html
+studies/encore/build.mjs
+studies/encore/timing.json
