@@ -106,7 +106,9 @@ function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
                 gl_FragColor = vec4(colour, 1.);
             }`,
     });
-    return new Mesh(waterGeometry(map), material);
+    const water = new Mesh(waterGeometry(map), material);
+    water.name = 'water';
+    return water;
 }
 
 export function createGround(

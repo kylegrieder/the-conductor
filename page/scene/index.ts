@@ -27,6 +27,7 @@ import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createMeter, type Figures } from './meter';
 import { createMickey } from './mickey';
+import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
 import { governorFor, LEVELS, type LevelSettings } from './quality';
@@ -102,6 +103,10 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
         fireworks.object,
         route.object,
     );
+    crowd.object.name = 'guests';
+    cars.object.name = 'cars';
+    buses.object.name = 'buses';
+    planting.object.name = 'trees';
     return {
         scene,
         uniforms,
@@ -153,9 +158,10 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
     return near ?? viewOf(park);
 }
 
-export function startPark(options: ParkOptions): { stop(): void } {
+export function startPark(options: ParkOptions): Stage {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
+    let overrides: Overrides = {};
     const governor = governorFor(window.location.search, small);
     let level = governor.level();
     const park = buildPark(options.map, small, calm, LEVELS[level].people);
@@ -166,7 +172,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const stillness = createStillness(calm);
     const toPark = () => canvas.focus({ preventScroll: true });
     const markers = createClipMarkers(options.windows, options.clips, toPark);
-    const viewer = createViewer(canvas, calm, stillness.wake, markers.inUse);
+    const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
+    const viewer = createViewer(canvas, calm, stillness.wake, held);
     const mickey = createMickey(options.spot);
     const film = createFilm(calm, options.cardShownFor);
     const choose = (ride: string) => {
@@ -196,7 +203,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (!width || !height) return;
         const settings = LEVELS[level];
         canvas.dataset.quality = level;
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
+        const pixelRatio =
+            overrides.pixelRatio?.() ?? Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
         park.setDetail(settings);
         uniforms.coarse.value = renderer.resize(width, height, pixelRatio, settings) ? 1 : 0;
         uniforms.pointSize.value = height * pixelRatio * 1.45;
@@ -237,11 +245,13 @@ export function startPark(options: ParkOptions): { stop(): void } {
             raise,
             calm,
         };
-        mickey.move(step, direction, wave < REACHES_MICKEY);
+        mickey.move(step * (overrides.mickeyPace?.() ?? 1), direction, wave < REACHES_MICKEY);
     }
 
     function govern(ms: number): void {
-        const next = governor.frame(ms);
+        const locked = overrides.level?.();
+        const judged = locked === undefined || governor.timing() ? governor.frame(ms) : level;
+        const next = locked ?? judged;
         if (next === level) return;
         level = next;
         resize();
@@ -257,26 +267,31 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
         govern(elapsed);
+        overrides.frame?.(elapsed);
+        const clock = overrides.skyTime?.();
+        if (clock) stillness.wake();
         if (shown.panel === 'hood') report(elapsed);
         if (governor.timing() || !stillness.due(at)) return;
         const frame = film.move(step, shown);
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
+        const now = clock?.ms ?? shown.at ?? Date.now();
         if (!calm) {
-            uniforms.time.value += step;
-            park.cars.move(step);
+            const paced = step * (overrides.pace?.() ?? 1);
+            uniforms.time.value += paced;
+            park.cars.move(paced);
             park.buses.move(uniforms.time.value);
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
-        if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, shown.at ?? Date.now()));
+        if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
         viewer.move(step);
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
         const { exposure, night } = lighting.update(
-            shown.at ?? Date.now(),
+            now,
             current.cloud,
             viewer.pullBack(),
-            shown.playing !== undefined,
+            shown.playing !== undefined || clock?.hurried === true,
         );
         if (onStage) moveMickey(step, frame);
         const xrayed = shown.panel === 'hood';
@@ -344,7 +359,8 @@ export function startPark(options: ParkOptions): { stop(): void } {
     }
 
     function showWaits({ snapshot, now, at }: AppState): void {
-        current = parkNow(snapshot, now, at);
+        const real = parkNow(snapshot, now, at);
+        current = overrides.park?.(real) ?? real;
         park.show(current);
         labels.show(current.rides);
     }
@@ -365,6 +381,12 @@ export function startPark(options: ParkOptions): { stop(): void } {
         );
         mickey.dispose();
         renderer.dispose();
+    }
+
+    function refresh(): void {
+        governor.restart();
+        resize();
+        showWaits(shown);
     }
 
     function fail(): void {
@@ -402,5 +424,16 @@ export function startPark(options: ParkOptions): { stop(): void } {
     showParts(shown);
     viewer.flyTo(viewOf(shown.park));
     run();
-    return { stop };
+    return {
+        scene,
+        uniforms,
+        viewer,
+        fireworks,
+        feet: park.feet,
+        override: (next) => (overrides = next),
+        refresh,
+        watch,
+        drawn: () => ({ ...renderer.drawn(), level }),
+        stop,
+    };
 }

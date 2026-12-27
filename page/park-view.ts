@@ -85,13 +85,17 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     let ride: { stop(): void } | undefined;
     let greeting: { stop(): void } | undefined;
     let bubble: { stop(): void } | undefined;
+    let devTools: { stop(): void } | undefined;
+    let gone = false;
     // Asked before anything is taken away, because removing a control drops its focus.
     let wasFocused = false;
     const noteFocus = () => {
         wasFocused ||= focusInPark();
     };
     const giveUp = () => {
+        gone = true;
         noteFocus();
+        devTools?.stop();
         controls.stop();
         stopSound();
         timeline?.stop();
@@ -126,7 +130,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             greeting = startGreeting(store, () =>
                 byId('brief', HTMLElement).contains(document.activeElement),
             );
-            startPark({
+            const stage = startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),
                 windows: byId('windows', HTMLElement),
@@ -140,6 +144,12 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 onLost: giveUp,
                 onFigures: hood.show,
             });
+            // Only previews and local runs set this, and elsewhere the build drops the tools.
+            if (import.meta.env.VITE_DEV_TOOLS) {
+                void import('./dev/dev-tools').then(({ startDevTools }) => {
+                    if (!gone) devTools = startDevTools(store, stage, map);
+                });
+            }
         },
         fallBack: giveUp,
     });
