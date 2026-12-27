@@ -1,6 +1,8 @@
 export type Level = 'high' | 'medium' | 'low' | 'lowest';
 
 export interface LevelSettings {
+    readonly pixels: number;
+    readonly groundScale: number;
     readonly pixelRatio: number;
     // Samples per pixel, where 0 softens the edges of the finished picture instead.
     readonly smoothing: 0 | 4;
@@ -14,6 +16,8 @@ export interface LevelSettings {
 export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
     high: {
         pixelRatio: 1.75,
+        pixels: 3000000,
+        groundScale: 24,
         smoothing: 4,
         shadowSize: 4096,
         plantShare: 1,
@@ -23,6 +27,8 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
     },
     medium: {
         pixelRatio: 1.25,
+        pixels: 1800000,
+        groundScale: 16,
         smoothing: 0,
         shadowSize: 2048,
         plantShare: 0.7,
@@ -32,6 +38,8 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
     },
     low: {
         pixelRatio: 1,
+        pixels: 1000000,
+        groundScale: 10,
         smoothing: 0,
         shadowSize: 1024,
         plantShare: 0.35,
@@ -41,6 +49,8 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
     },
     lowest: {
         pixelRatio: 0.7,
+        pixels: 600000,
+        groundScale: 7,
         smoothing: 0,
         shadowSize: 1024,
         plantShare: 0.15,
@@ -117,11 +127,13 @@ export function createGovernor(start: Level, phone: boolean): Governor {
     const recent = createWindow();
     let level = start;
     let settling = SETTLING_MS;
+    let severe = 0;
     let slowBefore = false;
     let pausedBefore = false;
     let paused = false;
 
     function restart(): void {
+        severe = 0;
         recent.clear();
         settling = SETTLING_MS;
         slowBefore = false;
@@ -138,6 +150,15 @@ export function createGovernor(start: Level, phone: boolean): Governor {
         if (level === 'lowest' || lonePause) return;
         if (settling > 0) {
             settling -= ms;
+            return;
+        }
+        severe =
+            ms > Math.max(50, (ascending(screen)[SCREEN_FRAMES >> 1] ?? 0) * 1.5)
+                ? severe + Math.min(ms, 200)
+                : 0;
+        if (severe >= 1000) {
+            level = ms > 83 ? 'lowest' : LOWER[level];
+            restart();
             return;
         }
         const usual = recent.add(ms);
@@ -166,10 +187,38 @@ export function createGovernor(start: Level, phone: boolean): Governor {
     };
 }
 
-export function governorFor(search: string, phone: boolean): Governor {
+export function renderRatio(width: number, height: number, dpr: number, settings: LevelSettings) {
+    return Math.min(dpr, settings.pixelRatio, Math.sqrt(settings.pixels / (width * height)));
+}
+export function initialQuality(phone: boolean, cores?: number, memory?: number): Level {
+    return phone || (cores && cores <= 4) || (memory && memory <= 4) ? 'low' : 'medium';
+}
+const KEY = 'park-quality-v1';
+export function remember(level: Level) {
+    try {
+        localStorage.setItem(KEY, JSON.stringify({ level, until: Date.now() + 86400000 }));
+    } catch {
+        /* Storage is optional. */
+    }
+}
+function previous(start: Level): Level {
+    try {
+        const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+        if (saved?.until > Date.now() && (saved.level === 'lowest' || saved.level === 'low'))
+            return saved.level;
+    } catch {
+        /* Storage is optional. */
+    }
+    return start;
+}
+export function governorFor(
+    search: string,
+    phone: boolean,
+    start: Level = initialQuality(phone),
+): Governor {
     const wanted = new URLSearchParams(search).get('quality');
     const fixed = (['high', 'medium', 'low', 'lowest'] as const).find((level) => level === wanted);
-    if (!fixed) return createGovernor(phone ? 'medium' : 'high', phone);
+    if (!fixed) return createGovernor(previous(start), phone);
     return {
         level: () => fixed,
         frame: () => fixed,

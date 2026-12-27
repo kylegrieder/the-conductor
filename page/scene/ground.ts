@@ -114,9 +114,10 @@ export function createGround(
     uniforms: Uniforms,
     random: Random,
     small: boolean,
+    scale = small ? 10 : 16,
 ): Object3D {
     const zones = createZones(map);
-    uniforms.groundMap.value = paintGround(map, zones, random, small);
+    uniforms.groundMap.value = paintGround(map, zones, random, small, scale);
     uniforms.shadeMap.value = paintShade(map);
     uniforms.lampMap.value = paintLamplight(map, zones);
     const land = new Mesh(

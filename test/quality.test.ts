@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    initialQuality,
+    renderRatio,
     createGovernor,
     governorFor,
     LEVELS,
@@ -109,9 +111,9 @@ describe('governorFor', () => {
         expect(run(governor, 60, 100)).toBe('high');
     });
 
-    it('starts computers at high and phones at medium', () => {
-        expect(governorFor('?view=park', false).level()).toBe('high');
-        expect(governorFor('?quality=toString', true).level()).toBe('medium');
+    it('starts conservatively', () => {
+        expect(governorFor('?view=park', false).level()).toBe('medium');
+        expect(governorFor('?quality=toString', true).level()).toBe('low');
     });
 });
 
@@ -130,4 +132,15 @@ describe('LEVELS', () => {
             expect(medium[key]).toBeGreaterThanOrEqual(low[key]);
         }
     });
+});
+it('limits large screens even at high device pixel ratios', () => {
+    expect(initialQuality(false, 4, 8)).toBe('low');
+    expect(initialQuality(false, 8, 4)).toBe('low');
+    for (const settings of Object.values(LEVELS))
+        expect(renderRatio(2560, 1600, 3, settings) ** 2 * 2560 * 1600).toBeLessThanOrEqual(
+            settings.pixels + 0.01,
+        );
+});
+it('escapes sustained severe stalls after settling', () => {
+    expect(run(timed('high'), 2.2, 100)).toBe('lowest');
 });

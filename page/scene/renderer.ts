@@ -67,6 +67,7 @@ export interface Picture {
 }
 
 export interface SceneRenderer {
+    readonly maxTextureSize: number;
     setStage(box: Box): void;
     // Tells whether the picture is kept in packed floats.
     resize(width: number, height: number, pixelRatio: number, detail: Detail): boolean;
@@ -213,6 +214,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     }
 
     return {
+        maxTextureSize: gl.capabilities.maxTextureSize,
         setStage({ x, y, width, height }) {
             const { clientWidth, clientHeight } = canvas;
             const ratio = gl.getPixelRatio();

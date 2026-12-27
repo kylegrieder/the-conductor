@@ -1,4 +1,4 @@
-import { Vector3, type PerspectiveCamera } from 'three';
+import { Matrix4, Vector3, type PerspectiveCamera } from 'three';
 
 import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
@@ -169,13 +169,19 @@ export function createLabels(
 ): Labels {
     const labels = map.rides.map(({ id, x, z }) => createLabel(id, x, z, onChoose));
     const at = new Vector3();
+    const lastView = new Matrix4();
+    let focus: Element | null = null;
+    let dirty = true;
+    const heights = new Float64Array(labels.length);
     let keepClear: readonly Area[] = [];
     host.replaceChildren(...labels.map(({ node }) => node));
     return {
         measure() {
+            dirty = true;
             keepClear = textAreas();
         },
         show(looks) {
+            dirty = true;
             const known = new Map(looks.map((look) => [look.id, look]));
             const open = openParks(looks);
             for (const label of labels) {
@@ -193,6 +199,19 @@ export function createLabels(
             }
         },
         place(camera, topOf) {
+            if (
+                !dirty &&
+                focus === document.activeElement &&
+                lastView.equals(camera.matrixWorldInverse) &&
+                labels.every(({ id }, i) => heights[i] === topOf(id))
+            )
+                return;
+            dirty = false;
+            focus = document.activeElement;
+            lastView.copy(camera.matrixWorldInverse);
+            labels.forEach(({ id }, i) => {
+                heights[i] = topOf(id);
+            });
             const { clientWidth: width, clientHeight: height } = host;
             const boxes = labels.flatMap(({ id, foot, node, width: wide, priority, shown }) => {
                 if (priority === null) return [];

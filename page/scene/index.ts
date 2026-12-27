@@ -27,7 +27,14 @@ import { createMeter, type Figures } from './meter';
 import { createMickey } from './mickey';
 import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
-import { governorFor, LEVELS, type LevelSettings } from './quality';
+import {
+    governorFor,
+    initialQuality,
+    remember,
+    renderRatio,
+    LEVELS,
+    type LevelSettings,
+} from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
@@ -55,7 +62,7 @@ const LONGEST_STEP = 0.05;
 const WATCHES_FLIGHT = 1.6;
 const PLAYED_VOLLEY = 9;
 
-function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
+function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number, scale: number) {
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
@@ -66,7 +73,7 @@ function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms, createRandom(11));
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
-    const ground = createGround(map, uniforms, random, small);
+    const ground = createGround(map, uniforms, random, small, scale);
     const cars = createCars(map, uniforms, createRandom(23));
     const planting = createPlanting(map, uniforms, random);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
@@ -138,11 +145,23 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
 export function startPark(options: ParkOptions): { stop(): void } {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
-    const governor = governorFor(window.location.search, small);
+    const start = initialQuality(
+        small,
+        navigator.hardwareConcurrency,
+        (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+    );
+    const governor = governorFor(window.location.search, small, start);
     let level = governor.level();
-    const park = buildPark(options.map, small, calm, LEVELS[level].people);
-    const { scene, uniforms, lighting, columns, fireworks } = park;
+
     const renderer = createRenderer(canvas);
+    const park = buildPark(
+        options.map,
+        small,
+        calm,
+        LEVELS[level].people,
+        Math.min(LEVELS[level].groundScale, Math.floor(renderer.maxTextureSize / 150)),
+    );
+    const { scene, uniforms, lighting, columns, fireworks } = park;
     const xray = createXray(scene);
     const meter = createMeter();
     const stillness = createStillness(calm);
@@ -177,7 +196,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (!width || !height) return;
         const settings = LEVELS[level];
         canvas.dataset.quality = level;
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
+        const pixelRatio = renderRatio(width, height, window.devicePixelRatio || 1, settings);
         park.setDetail(settings);
         uniforms.coarse.value = renderer.resize(width, height, pixelRatio, settings) ? 1 : 0;
         uniforms.pointSize.value = height * pixelRatio * 1.45;
@@ -223,6 +242,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const next = governor.frame(ms);
         if (next === level) return;
         level = next;
+        remember(level);
         resize();
     }
 

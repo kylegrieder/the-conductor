@@ -138,9 +138,15 @@ function paintRoute66(brush: Brush): void {
     brush.restore();
 }
 
-export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
+export function paintGround(
+    map: ResortMap,
+    zones: Zones,
+    random: Random,
+    small: boolean,
+    scale: number,
+): Texture {
     const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
-    const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
+    const texture = paint(scale, '#8f8a72', (brush) => {
         fill(brush, AUTOPIA, '#a3a39d');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
         map.parking.forEach((outline) => paintParking(brush, outline));
@@ -163,8 +169,13 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         });
         paintOverLawns(brush);
         fill(brush, BEACH, '#cdb894');
-        paintSpeckles(brush, small ? 9_000 : 34_000, random);
+        const total = small ? 9000 : 34000;
+        const count = Math.min(total, 45 * scale * scale);
+        paintSpeckles(brush, count, random);
+        // Keep the planting seed stable across quality settings.
+        for (let i = count; i < total; i++) for (let j = 0; j < 5; j++) random();
     });
+    texture.anisotropy = scale <= 7 ? 1 : scale <= 10 ? 2 : 4;
     texture.colorSpace = SRGBColorSpace;
     return texture;
 }
