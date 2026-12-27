@@ -64,9 +64,13 @@ header p {
     opacity: 0.85;
 }
 
+/* Its outline would fall outside the window. */
+#home:focus-visible {
+    outline-offset: -3px;
+}
+
 @media (max-height: 480px) {
     #home {
-        height: 20px;
         padding-top: 3px;
     }
 }

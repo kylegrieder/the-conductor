@@ -109,7 +109,7 @@ const poseTop = (
 };
 
 function swingsTop(put: Put): void {
-    put(new CylinderGeometry(0.25, 0.25, 0.62, 14), '#2f5fa0', [0, -0.28, 0]);
+    put(new CylinderGeometry(0.25, 0.18, 0.62, 14), '#2f5fa0', [0, -0.28, 0]);
     put(new CylinderGeometry(0.86, 0.27, 0.16, 24), '#24406e', [0, 0.06, 0]);
     put(new CylinderGeometry(0.88, 0.88, 0.07, 24, 1, true), '#c23a36', [0, 0.16, 0]);
     put(new CylinderGeometry(0.89, 0.89, 0.018, 24, 1, true), GOLD, [0, 0.2, 0]);
@@ -278,6 +278,7 @@ function critter(put: Put): void {
         put(new BoxGeometry(0.01, 0.045, 0.012), '#d8c8b8', [0.055, 0.075, side]);
     put(new BoxGeometry(0.035, 0.05, 0.05), '#b0a090', [0.03, -0.045, 0]);
     put(new BoxGeometry(0.035, 0.05, 0.05), '#b0a090', [-0.035, -0.045, 0]);
+    put(new CylinderGeometry(0.005, 0.005, 0.5, 4), '#d8c8b8', [0, 0.1, 0]);
 }
 
 const critters: Whirl = {

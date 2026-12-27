@@ -19,17 +19,17 @@ export const PADS: readonly (readonly [x: number, z: number, radius: number])[] 
     [0.12, 28.95, 0.64],
     [-0.2, 29.72, 0.62],
 ];
-const CROSSING: readonly Spot[] = [
+export const CROSSING: readonly Spot[] = [
     [-2.2, 29.16],
     [-1.94, 28.7],
-    [-1.5, 28.96],
+    [-1.34, 28.98],
     [-1.8, 29.42],
 ];
-const SHED: readonly Spot[] = [
-    [-1.36, 28.82],
+export const SHED: readonly Spot[] = [
+    [-1.12, 28.81],
     [-0.62, 28.78],
     [-0.6, 29.26],
-    [-1.36, 29.28],
+    [-1.12, 29.28],
 ];
 
 function addJamboree(put: Put): void {

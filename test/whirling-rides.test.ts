@@ -2,8 +2,11 @@ import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { RIDES } from '../shared/rides';
+import { CROSSING, SHED } from '../page/scene/cars-rides';
 import { CARS_WHIRLS, DANCERS } from '../page/scene/cars-whirls';
+import { HORSE_ROWS } from '../page/scene/fantasyland-rides';
 import { createUniforms } from '../page/scene/materials';
+import { contains, ring } from '../page/scene/outline';
 import { createWhirls, type Whirl, type Whirls } from '../page/scene/whirl';
 import { WHIRLS } from '../page/scene/whirling-rides';
 
@@ -78,9 +81,17 @@ describe('the rides that spin', () => {
     );
 });
 
+describe('King Arthur Carrousel', () => {
+    it('has all 68 horses, none of them nose to tail', () => {
+        expect(HORSE_ROWS.reduce((sum, { count }) => sum + count, 0)).toBe(68);
+        for (const { count, out } of HORSE_ROWS)
+            expect(2 * out * Math.sin(Math.PI / count)).toBeGreaterThan(0.247);
+    });
+});
+
 describe('the vehicles in Cars Land', () => {
     const built = new Map<Whirl, Whirls>();
-    const middles = (whirl: Whirl, part: string, seconds: number) => {
+    const placesOf = (whirl: Whirl, part: string, seconds: number) => {
         const rides = built.get(whirl) ?? createWhirls([whirl], createUniforms());
         built.set(whirl, rides);
         rides.move(seconds);
@@ -89,9 +100,11 @@ describe('the vehicles in Cars Land', () => {
         const matrix = new Matrix4();
         return Array.from({ length: mesh.count }, (_, i) => {
             mesh.getMatrixAt(i, matrix);
-            return new Vector3().setFromMatrixPosition(matrix);
+            return matrix.clone();
         });
     };
+    const middles = (...asked: Parameters<typeof placesOf>) =>
+        placesOf(...asked).map((place) => new Vector3().setFromMatrixPosition(place));
     const closest = (places: readonly Vector3[]) =>
         Math.min(...places.flatMap((a, i) => places.slice(i + 1).map((b) => a.distanceTo(b))));
 
@@ -103,6 +116,43 @@ describe('the vehicles in Cars Land', () => {
                 expect(closest(middles(whirl, part, at)), `at ${at}`).toBeGreaterThan(0.17);
         },
     );
+
+    it.each([0, 1])('keeps the trailers of track %i clear of the shed and the posts', (track) => {
+        const whirl = CARS_WHIRLS[track];
+        if (!whirl) throw new Error('No track');
+        const corners = [-0.17, -0.1, -0.03].flatMap((x) =>
+            [-0.0575, 0.0575].map((z) => new Vector3(x, 0, z)),
+        );
+        const shed = ring(SHED.flat());
+        for (let at = 0; at < 90; at += 0.25) {
+            for (const place of placesOf(whirl, 'trailers', at)) {
+                for (const corner of corners) {
+                    const { x, z } = corner.clone().applyMatrix4(place);
+                    const [px, pz] = [x + whirl.at[0], z + whirl.at[1]];
+                    expect(contains(shed, px, pz), `shed at ${at}`).toBe(false);
+                    for (const [postX, postZ] of CROSSING)
+                        expect(Math.hypot(px - postX, pz - postZ)).toBeGreaterThan(0.015);
+                }
+            }
+        }
+    });
+
+    it.each([0, 1])('swings the trailers of track %i without a snap', (track) => {
+        const whirl = CARS_WHIRLS[track];
+        if (!whirl) throw new Error('No track');
+        const ways = (at: number) =>
+            placesOf(whirl, 'trailers', at).map((place) =>
+                new Vector3(1, 0, 0).transformDirection(place),
+            );
+        let before = ways(20);
+        for (let at = 20 + 1 / 60; at < 50; at += 1 / 60) {
+            const after = ways(at);
+            expect(Math.max(...after.map((way, i) => way.angleTo(before[i] ?? way)))).toBeLessThan(
+                0.09,
+            );
+            before = after;
+        }
+    });
 
     it('fills Luigi’s floor with cars', () => {
         expect(DANCERS).toBe(20);
