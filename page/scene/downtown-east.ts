@@ -255,7 +255,7 @@ function addJazzKitchen(pieces: Pieces): void {
     }
 }
 
-// The site where two restaurants are going up: bare steel behind boards in many colours.
+// The site where two restaurants are going up: new posts on a bare slab behind boards in many colours.
 export const SITE: readonly Spot[] = [
     [-44.6, -6],
     [-41.6, -6],
@@ -280,13 +280,19 @@ function addSite(pieces: Pieces): void {
         addBox(put, WHITE, [-half, half], [0, 0.31], [-0.008, 0.008]);
     });
     const put = pieces.group(0, 0);
-    addBox(put, '#b3aea3', [-44.3, -42.8], [0, 0.03], [-5.7, -1.7]);
-    for (const x of [-44.2, -43.5, -42.9]) {
-        for (const z of [-5.5, -4.2, -2.9, -1.9]) {
-            addBox(put, '#8c3b34', [x - 0.03, x + 0.03], [0, 1.05], [z - 0.03, z + 0.03]);
-        }
-        addBox(put, '#7f3630', [x - 0.02, x + 0.02], [0.96, 1.02], [-5.5, -1.9]);
+    addBox(put, '#b3aea3', [-44.35, -42.85], [0, 0.03], [-5.75, -1.55]);
+    for (let z = -5.5; z < -1.7; z += 0.48) {
+        addBox(put, '#d0b04a', [-44.2, -43], [0.03, 0.045], [z - 0.02, z + 0.02]);
     }
+    for (const x of [-44.1, -43.5, -42.95]) {
+        for (const z of [-5, -3.9, -2.8, -1.9]) {
+            addBox(put, '#8c3b34', [x - 0.025, x + 0.025], [0, 0.62], [z - 0.025, z + 0.025]);
+        }
+    }
+    // The old restaurant's stair tower still stands, before a dark screen along the back
+    addBox(put, '#a39d90', [-44.05, -43.65], [0, 0.72], [-5.62, -5.2]);
+    addBox(put, '#4f7ea6', [-44.07, -43.63], [0.72, 0.8], [-5.64, -5.18]);
+    addBox(put, BLACK, [-44.52, -42.4], [0, 0.55], [-5.93, -5.88]);
 }
 
 function addSplitsvilleSigns(pieces: Pieces): void {
