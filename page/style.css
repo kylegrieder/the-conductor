@@ -41,6 +41,36 @@ header p {
     color: var(--dim);
 }
 
+/* The room around the logo makes it easy to tap. */
+#home {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: -6px;
+    border-radius: 4px;
+}
+
+#home img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    opacity: 0.85;
+}
+
+#home:is(:hover, :focus-visible) img {
+    opacity: 1;
+}
+
+.park-view #home {
+    margin-right: -14px;
+}
+
+.park-view header > div:first-of-type {
+    margin-right: auto;
+}
+
 #status,
 #busiest {
     margin: 8px 0;
@@ -1496,6 +1526,13 @@ button[aria-disabled='true'] {
     }
 }
 
+@media (min-width: 641px) and (max-width: 900px) and (min-height: 481px) {
+    .park-view #home {
+        align-self: start;
+        margin-top: -8px;
+    }
+}
+
 /* Tablets held upright have just enough room for one row of buttons. */
 @media (min-width: 731px) and (max-width: 900px) and (min-height: 481px) {
     .park-view h1 {
@@ -1509,6 +1546,10 @@ button[aria-disabled='true'] {
 
     .park-view header {
         gap: 12px;
+    }
+
+    .park-view #home {
+        margin-right: -6px;
     }
 
     .park-view header > #controls {
@@ -1616,5 +1657,28 @@ button[aria-disabled='true'] {
     #controls {
         grid-template-columns: 1fr 1fr;
         width: min(42rem, 100%);
+    }
+}
+
+/* Makes room for the logo without pushing the buttons onto a second row. */
+@media (min-width: 901px) and (max-width: 1080px) and (min-height: 481px) {
+    .park-view h1 {
+        font-size: 2rem;
+    }
+}
+
+/* The logo, the title and both buttons share one line on a phone. */
+@media (max-width: 480px) {
+    .park-view header {
+        gap: 8px;
+    }
+
+    .park-view #home {
+        margin-right: 0;
+    }
+
+    .park-view h1 {
+        font-size: min(1.625rem, 6vw);
+        white-space: nowrap;
     }
 }
