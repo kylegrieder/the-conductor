@@ -52,7 +52,6 @@ vec3 finished() {
 
 // His spot on the screen: a warm light on him at night, and a shadow under him by day.
 const STAGE = `
-uniform sampler2D stage;
 uniform vec4 stageBox;
 uniform bool staged;
 vec2 onStage() { return (vUv - stageBox.xy) / stageBox.zw; }
@@ -63,12 +62,7 @@ vec3 stageLit(vec3 colour) {
     colour += vec3(1., .72, .36) * exp(-dot(middle, middle) * 7.) * .3 * night;
     return colour * (1. - .45 * (1. - night) * exp(-shadow * shadow));
 }
-vec3 stageOver(vec3 colour) {
-    vec2 at = onStage();
-    if (any(lessThan(at, vec2(0.))) || any(greaterThan(at, vec2(1.)))) return colour;
-    vec4 actor = texture2D(stage, at);
-    return colour * (1. - actor.a) + actor.rgb;
-}`;
+`;
 
 // Black and white film with grain, dust and a flickering lamp, run at 18 pictures a second.
 const FILM = `
@@ -104,7 +98,6 @@ void main() {
     if (staged) colour = stageLit(colour);
     float opened = length((vUv - vec2(.5, .56)) * vec2(aspect, 1.));
     colour *= 1. - smoothstep(iris - .012, iris, opened);
-    if (staged) colour = stageOver(colour);
     if (wave < 8.) colour = waveOver(colour);
     gl_FragColor = vec4(colour, 1.);
 }`;

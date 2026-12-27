@@ -63,7 +63,7 @@ export interface Picture {
     readonly night: number;
     readonly time: number;
     readonly film: FilmFrame;
-    readonly stage: Texture | undefined;
+    readonly staged: boolean;
 }
 
 export interface SceneRenderer {
@@ -88,7 +88,6 @@ function createPasses() {
         night: { value: 0 },
         texel: { value: new Vector2() },
         toned: { value: null as Texture | null },
-        stage: { value: null as Texture | null },
         stageBox: { value: new Vector4(0, 0, 1, 1) },
         staged: { value: false },
         time: { value: 0 },
@@ -202,11 +201,6 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         draw(softening ? passes.softFinish : passes.finish, null);
     }
 
-    function drawStage({ stage: actor }: Picture): void {
-        passes.finishing.staged.value = actor !== undefined;
-        passes.finishing.stage.value = actor ?? null;
-    }
-
     return {
         setStage({ x, y, width, height }) {
             const { clientWidth, clientHeight } = canvas;
@@ -242,7 +236,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         render(picture) {
             const { scene, camera, exposure, night, time, film } = picture;
             gl.info.reset();
-            drawStage(picture);
+            passes.finishing.staged.value = picture.staged;
             drawScene(scene, camera, light);
             if (glowing) spread(night);
             passes.finishing.source.value = light.texture;

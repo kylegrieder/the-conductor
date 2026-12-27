@@ -207,6 +207,17 @@ footer {
     pointer-events: auto;
 }
 
+#mickey canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: filter 0.3s;
+}
+
+#mickey canvas.filmed {
+    filter: grayscale(1) sepia(0.12);
+}
+
 .no-mickey #mickey {
     display: none;
 }

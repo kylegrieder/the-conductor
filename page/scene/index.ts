@@ -58,6 +58,8 @@ export interface ParkOptions {
 }
 
 const LONGEST_STEP = 0.05;
+// How far the wave of colour, which starts from Mickey, has gone once it has crossed him.
+const REACHES_MICKEY = 0.15;
 const WATCHES_FLIGHT = 1.6;
 const TELLS_FACT = 4;
 const PLAYED_VOLLEY = 9;
@@ -161,7 +163,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     const toPark = () => canvas.focus({ preventScroll: true });
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const viewer = createViewer(canvas, calm, stillness.wake, markers.inUse);
-    const mickey = createMickey();
+    const mickey = createMickey(options.spot);
     const film = createFilm(calm, options.cardShownFor);
     const choose = (ride: string) => {
         const { intro, bare } = store.get();
@@ -203,8 +205,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         onStage = box.width > 0;
         if (onStage) {
             renderer.setStage(box);
-            const ratio = Math.min(window.devicePixelRatio || 1, LEVELS[level].pixelRatio);
-            mickey.resize(box.width * ratio, box.height * ratio);
+            mickey.resize(box.width, box.height);
         }
         labels.measure();
         stillness.wake();
@@ -232,7 +233,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             raise,
             calm,
         };
-        mickey.move(step, direction);
+        mickey.move(step, direction, wave < REACHES_MICKEY);
     }
 
     function govern(ms: number): void {
@@ -281,7 +282,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
             night: xrayed ? 1 : night,
             time: uniforms.time.value,
             film: frame,
-            stage: onStage ? mickey.picture : undefined,
+            staged: onStage,
         });
         if (frames++ % 2 === 0)
             markers.place(viewer.camera, labels.place(viewer.camera, columns.topOf));
