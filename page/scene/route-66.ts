@@ -30,7 +30,7 @@ const [[X0, Z0], [X1, Z1]] = ROUTE_66;
 const LENGTH = Math.hypot(X1 - X0, Z1 - Z0);
 const AHEAD: Spot = [(X1 - X0) / LENGTH, (Z1 - Z0) / LENGTH];
 
-const besideStreet = (along: number, out: number): Spot => [
+export const besideStreet = (along: number, out: number): Spot => [
     X0 + AHEAD[0] * along + AHEAD[1] * out,
     Z0 + AHEAD[1] * along - AHEAD[0] * out,
 ];

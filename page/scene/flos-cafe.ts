@@ -4,6 +4,7 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
 import { circle } from './outline';
+import { addNeon } from './neon';
 import { around, type Pieces, type Put } from './pieces';
 import { band } from './shapes';
 import { addTimber } from './timber';
@@ -12,6 +13,7 @@ type Spot = readonly [x: number, z: number];
 
 const [CREAM, TEAL, PINK] = ['#e9dca8', '#3f8f8a', '#e2688f'];
 const [GREY, SILVER, DISC] = ['#a9aba6', '#b9bdbd', '#d5d6d2'];
+const [TUBE, AMBER] = ['#2fe6d6', '#ffc46a'];
 const DRUM = { x: -0.16, z: 39.95, turn: 2.263 } as const;
 
 const WINGS: readonly Block[] = [
@@ -129,6 +131,14 @@ function addDrum(pieces: Pieces): void {
         );
     });
     put(new CylinderGeometry(0.17, 0.19, 0.03, 14), '#b9bab4', [0, 0.82, 0]);
+    for (const [radius, y, colour] of [
+        [0.845, 0.72, TUBE],
+        [0.765, 0.4, '#2f7bff'],
+        [0.66, 0.45, AMBER],
+    ] as const) {
+        const hoop = new TorusGeometry(radius, 0.011, 4, 32).rotateX(Math.PI / 2);
+        put(hoop, colour, [0, y, 0], undefined, WALL.neon);
+    }
     put(new BoxGeometry(0.34, 0.24, 0.05), '#2c3436', [0, 0.12, 0.71]);
     addSign(put);
 }
@@ -137,16 +147,21 @@ function addDrum(pieces: Pieces): void {
 function addSign(put: Put): void {
     for (const side of [-1, 1]) {
         addTimber(put, PINK, [side * 0.01, 0.4, 0.86], [side * 0.17, 1.26, 0.88], 0.05, 0.035);
-        addTimber(put, '#f3a9bf', [side * 0.01, 0.46, 0.89], [side * 0.15, 1.18, 0.91], 0.014);
+        const stroke = [
+            [side * 0.01, 0.46, 0.89],
+            [side * 0.15, 1.18, 0.91],
+        ] as const;
+        addNeon(put, '#ff3f8a', stroke, 0.02);
         put(new BoxGeometry(0.34, 0.1, 0.03), '#39a99f', [side * 0.42, 0.93, 0.62]);
-        put(new BoxGeometry(0.24, 0.025, 0.035), '#d8f1ea', [side * 0.42, 0.93, 0.62]);
+        const script = new BoxGeometry(0.24, 0.025, 0.035);
+        put(script, '#c9fff4', [side * 0.42, 0.93, 0.62], undefined, WALL.neon);
         addTimber(put, SILVER, [side * 0.42, 0.74, 0.6], [side * 0.42, 0.9, 0.6], 0.02);
     }
     for (const [y, radius] of [
         [1.02, 0.07],
         [1.17, 0.06],
     ] as const) {
-        put(new TorusGeometry(radius, 0.022, 5, 12), PINK, [0, y, 0.93]);
+        put(new TorusGeometry(radius, 0.022, 5, 12), PINK, [0, y, 0.93], undefined, WALL.neon);
     }
     addTimber(put, SILVER, [0, 0.74, 0.7], [0, 1.05, 0.88], 0.025);
 }
@@ -186,6 +201,7 @@ function addCanopy(put: Put, canopy: (typeof CANOPIES)[number]): void {
         put(band(line(side, 0.58), middle(0.52)), '#3a3f46', [0, 0, 0]);
         put(band(line(side, 0.53), middle(0.47)), '#c9cbc6', [0, 0, 0]);
         put(band(line(side, 0.6), line(side, 0.52)), '#58aaa4', [0, 0, 0]);
+        addNeon(put, TUBE, line(side, 0.606), 0.018);
         // The ribs of the roof, and a thin line of light along its edge
         const [a, b] = line(side, 0.565).map(([x, y, z], i) => {
             const [mx, mz] = i ? canopy.to : canopy.from;
@@ -211,7 +227,18 @@ export function addFlosCafe(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     WINGS.forEach((wing) => addBlockHouse(put, wing));
     addTimber(put, '#f1f1ee', [-1.68, 0.76, 40.28], [-1.78, 0.76, 41.4], 0.13, 0.14);
-    addTimber(put, '#e2688f', [-1.68, 0.84, 40.28], [-1.78, 0.84, 41.4], 0.03, 0.03);
+    const spine = [
+        [-1.68, 0.84, 40.28],
+        [-1.78, 0.84, 41.4],
+    ] as const;
+    addNeon(put, '#ff3f8a', spine, 0.03);
+    // Along the eaves of the dining hall, on the side of the street
+    const eaves = [
+        [-0.5, 0.625, 36.63],
+        [-0.29, 0.625, 36.61],
+        [0.45, 0.625, 37.6],
+    ] as const;
+    addNeon(put, TUBE, eaves, 0.02);
     addDrum(pieces);
     CANOPIES.forEach((canopy) => addCanopy(put, canopy));
 }

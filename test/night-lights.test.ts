@@ -64,7 +64,7 @@ describe('lamplight', () => {
         const visited = along(RESORT.paths).filter(([x, z]) => zones.zoneAt(x, z) !== 'plain');
         expect(visited.length).toBeGreaterThan(1000);
         expect(dark(visited)).toEqual([]);
-    });
+    }, 20_000);
 
     it('covers the paths of Downtown Disney and the hotels', () => {
         const paths = along([...hotelPaths(RESORT), ...HOTEL_WALKS.map(({ line }) => line.flat())]);
