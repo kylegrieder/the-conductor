@@ -29,7 +29,7 @@ import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
 import { createMeter, type Figures } from './meter';
-import { createMickey } from './mickey';
+import { createMickey, type Mickey } from './mickey';
 import { createAttention } from './mickey/attention';
 import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
@@ -56,6 +56,7 @@ import { vehiclesRunAt } from './street-route';
 import { createLampDress } from './lamp-dress';
 import { createStreetVehicles } from './street-vehicles';
 import { createSurroundings } from './surroundings';
+import { createConductor, wantsTopper } from './topper/conductor';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
@@ -175,6 +176,13 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     };
 }
 
+function createOnPodium(spot: HTMLElement, redraw: () => void): Mickey {
+    const mickey = createMickey(spot);
+    if (!wantsTopper(window.location.search)) return mickey;
+    const load = async () => (await import('./topper')).loadTopper(spot);
+    return createConductor(mickey, load, redraw);
+}
+
 function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
     scene.traverse((object) => {
         if (!(object instanceof Mesh || object instanceof Points)) return;
@@ -223,7 +231,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
     const viewer = createViewer(canvas, calm, stillness.wake, held);
-    const mickey = createMickey(options.spot);
+    const mickey = createOnPodium(options.spot, redraw);
     const film = createFilm(calm, options.cardShownFor());
     const choose = (ride: string) => {
         const { intro, bare } = store.get();

@@ -4,3 +4,5 @@ package-lock.json
 *.md
 page/map/resort.json
 page/map/queues.json
+studies/topper/review.html
+studies/topper/review.template
