@@ -7,7 +7,6 @@ import {
     choose,
     describeTime,
     fireworksAt,
-    marksFor,
     pressTimeline,
     rangeOf,
 } from '../page/timeline';
@@ -135,43 +134,5 @@ describe('day names', () => {
     it('follow the calendar, even just after midnight', () => {
         expect(detail(at('15:00'), at('02:00'))).toBe('Earlier today');
         expect(detail(at('01:00'), at('01:00') - 2 * HOUR)).toBe('Yesterday');
-    });
-});
-
-describe('scheduled shows', () => {
-    it('marks past fireworks, and every show still to come', () => {
-        const show = (name: string, hours: number, kind: 'fireworks' | 'show') =>
-            ({ name, park: 'dl', at: NOW + hours * HOUR, kind }) as const;
-        const shows = [
-            show('Fantasmic!', -4, 'show'),
-            show('Holiday fireworks', -3, 'fireworks'),
-            show('Fantasmic!', 1, 'show'),
-            show('Holiday fireworks', 2, 'fireworks'),
-            show('Fantasmic!', 9, 'show'),
-        ];
-        expect(marksFor({ ...snapshot, shows }, rangeOf(snapshot, NOW))).toEqual([
-            { at: NOW - 3 * HOUR, text: 'Fireworks' },
-            { at: NOW + HOUR, text: 'Fantasmic!' },
-            { at: NOW + 2 * HOUR, text: 'Fireworks' },
-        ]);
-    });
-
-    it('marks World of Color once it has been, unlike the shows that are not drawn', () => {
-        const at = NOW - 4 * HOUR;
-        const listed = (name: string) => ({ name, park: 'dca', at, kind: 'show' }) as const;
-        const shows = [listed('World of Color'), listed('Fantasmic!')];
-        expect(marksFor({ ...snapshot, shows }, rangeOf(snapshot, NOW))).toEqual([
-            { at, text: 'World of Color' },
-        ]);
-    });
-
-    it('marks the parades that have been, because they can be watched again', () => {
-        const at = NOW - 4 * HOUR;
-        const shows = [
-            { name: 'A Christmas Fantasy Parade', park: 'dl', at, kind: 'parade' },
-        ] as const;
-        expect(marksFor({ ...snapshot, shows }, rangeOf(snapshot, NOW))).toEqual([
-            { at, text: 'A Christmas Fantasy Parade' },
-        ]);
     });
 });

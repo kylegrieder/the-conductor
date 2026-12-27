@@ -2,14 +2,13 @@ import { Group } from 'three';
 
 import type { Show } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
-import { WORLD_OF_COLOR } from '../timeline';
+import { WORLD_OF_COLOR, WORLD_OF_COLOR_LASTS } from '../shows';
 import { fetchLater } from './fetch-later';
 import type { Uniforms } from './materials';
 import type { WaterShow } from './world-of-color-show';
 
 const SECOND = 1000;
-// The longer of its two versions, whose last minute is dark.
-export const LASTS_SECONDS = 25 * 60;
+export const LASTS_SECONDS = WORLD_OF_COLOR_LASTS / SECOND;
 // Guests start to gather by the water about this long before.
 const GATHER_SECONDS = 30 * 60;
 
@@ -50,7 +49,7 @@ function createLeaps(): (seconds: number) => boolean {
 
 export interface WorldOfColor {
     readonly object: Group;
-    move(shows: readonly Show[], now: number, holidays: boolean, pace: Pace): void;
+    move(shows: readonly Show[], now: number, holidays: boolean, pace: Pace, quick?: boolean): void;
     stop(): void;
 }
 
@@ -68,7 +67,7 @@ export function createWorldOfColor(
     let show: WaterShow | undefined;
     return {
         object,
-        move(shows, now, holidays, pace) {
+        move(shows, now, holidays, pace, quick = false) {
             const seconds = showTime(shows, now);
             object.visible = seconds !== undefined;
             if (seconds === undefined) return;
@@ -80,7 +79,7 @@ export function createWorldOfColor(
             const share = Math.min(1 + seconds / GATHER_SECONDS, 1);
             const steady = leaping(seconds) ? 'held' : pace;
             const time = uniforms.time.value;
-            show?.move({ seconds, gathered: share, holidays, pace: steady, time });
+            show?.move({ seconds, gathered: share, holidays, pace: steady, quick, time });
         },
         stop: later.stop,
     };

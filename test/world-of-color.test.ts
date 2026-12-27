@@ -122,7 +122,15 @@ describe('the show as it is drawn', () => {
     const named = (name: string) => object.getObjectByName(name) as Mesh<never, ShaderMaterial>;
     // Everything the shaders are given, as plain numbers.
     const drawn = (seconds: number, over: Partial<Now> = {}) => {
-        move({ seconds, gathered: 1, holidays: true, pace: 'live', time: 0, ...over });
+        move({
+            seconds,
+            gathered: 1,
+            holidays: true,
+            pace: 'live',
+            quick: false,
+            time: seconds,
+            ...over,
+        });
         const flat = (value: unknown): number[] => {
             if (typeof value === 'number') return [value];
             if (value instanceof Color) return value.toArray();
@@ -147,6 +155,26 @@ describe('the show as it is drawn', () => {
         expect(drawn(100, still)).not.toEqual(drawn(300, still));
         expect(drawn(100)).not.toEqual(drawn(130));
     });
+
+    it('dances no faster when the show is played through quickly', () => {
+        const [slow, quick] = [drawn(400, { time: 10 }), drawn(412, { time: 10, quick: true })];
+        for (const name of ['mist seconds', 'wheel lights seconds', 'fountains play'])
+            expect(quick.get(name), name).toEqual(slow.get(name));
+    });
+
+    it('still melts from one scene to the next when played quickly', () => {
+        // A frame at twelve times the real speed, on a slow device.
+        const step = 0.4;
+        const quick = { quick: true, time: 0 } as const;
+        for (const holidays of [true, false])
+            for (let at = step; at < 24 * 60; at += step) {
+                const [now, next] = [at, at + step].map((s) =>
+                    drawn(s, { ...quick, holidays }).get('shine colour'),
+                );
+                const jumps = (next ?? []).map((value, i) => Math.abs(value - (now?.[i] ?? 0)));
+                expect(Math.max(...jumps), `at ${at}`).toBeLessThan(0.05);
+            }
+    }, 20_000);
 
     it('holds a single picture from beginning to end while the day flies past', () => {
         for (const holidays of [true, false]) {
@@ -298,7 +326,9 @@ describe('fetching the show', () => {
         const dragged = [3, 6, 9, 12, 15].map(mist);
         expect(new Set(dragged).size).toBe(1);
         now.mockReturnValue(101_000);
-        expect(mist(15)).toBeCloseTo(900);
+        uniforms.time.value = 50;
+        expect(mist(15)).toBeCloseTo(50);
+        uniforms.time.value = 0;
         now.mockRestore();
     });
 

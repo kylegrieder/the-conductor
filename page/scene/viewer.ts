@@ -15,6 +15,13 @@ import {
 } from './camera';
 
 const CAMERA_SPEED = 2.3;
+// Where motion is reduced the camera changes place now and then instead of gliding along.
+const CALM_STRIDE = 7;
+
+export interface Spot {
+    readonly x: number;
+    readonly z: number;
+}
 
 export interface Viewer {
     readonly camera: PerspectiveCamera;
@@ -24,6 +31,8 @@ export interface Viewer {
     resize(aspect: number): void;
     move(step: number): void;
     flyTo(view: Orbit): void;
+    // Keeps up with something that moves, from wherever the visitor has turned the camera.
+    follow(spot: Spot | undefined): void;
     // Starts low and close, so the opening shot rises over the park.
     swoop(): void;
     stop(): void;
@@ -42,8 +51,11 @@ export function createViewer(
     let goal = WHOLE_RESORT;
     let shown = goal;
     let untouchedFor = 0;
+    let followed: Spot | undefined;
+    let letGo = false;
     const stop = listenForMoves(canvas, (change) => {
         goal = moved(goal, change, pullBack());
+        if (change.kind === 'home') letGo = true;
         untouchedFor = 0;
         onMove();
     });
@@ -55,6 +67,19 @@ export function createViewer(
         flyTo(view) {
             goal = view;
             untouchedFor = 0;
+            followed = undefined;
+            letGo = false;
+        },
+        follow(spot) {
+            const from = followed;
+            if (!spot || !from || letGo) {
+                followed = spot;
+                return;
+            }
+            const [dx, dz] = [spot.x - from.x, spot.z - from.z];
+            if (calm && Math.hypot(dx, dz) < CALM_STRIDE) return;
+            goal = { ...goal, x: goal.x + dx, z: goal.z + dz };
+            followed = spot;
         },
         swoop() {
             goal = WHOLE_RESORT;
