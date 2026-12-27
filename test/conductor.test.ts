@@ -1,75 +1,77 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
-import { createConductor, type Direction } from '../page/scene/mickey/conductor';
+import { createConductor, DRAWINGS, ORDER, type Direction } from '../page/scene/mickey/conductor';
+import { LAYERS, packReel, unpackReel, type Drawing } from '../page/scene/mickey/reel';
 
 const CALM: Direction = { average: 20, watching: false, talking: false, raise: 1, calm: false };
-const conduct = (seconds: number, change: Partial<Direction> = {}) => {
+const conduct = (seconds: number, change: Partial<Direction> = {}, fps = 60) => {
     const conductor = createConductor();
-    return Array.from({ length: seconds * 60 }, () =>
-        conductor.move(1 / 60, { ...CALM, ...change }),
+    return Array.from({ length: seconds * fps }, () =>
+        conductor.move(1 / fps, { ...CALM, ...change }),
     );
 };
-const swings = (change: Partial<Direction>) => {
-    const heights = conduct(20, change).map(({ baton }) => baton[1]);
-    return heights.filter((y, i) => y < (heights[i - 1] ?? 0) && y <= (heights[i + 1] ?? 999))
-        .length;
-};
+const changes = (shown: readonly number[]) =>
+    shown.filter((index, i) => i > 0 && index !== shown[i - 1]).length;
 
 describe('the conductor', () => {
-    it('beats faster when the waits are longer', () => {
-        expect(swings({ average: 60 })).toBeGreaterThan(swings({ average: 5 }));
+    it('shows the drawings in the order and at about the speed of the film', () => {
+        const shown = conduct(10).filter((index, i, all) => index !== all[i - 1]);
+        expect(shown.slice(0, 100)).toEqual(ORDER.slice(0, 100));
+        expect(changes(conduct(10)) / 10).toBeGreaterThan(20);
     });
 
-    it('keeps his hands within reach, and on the sheet', () => {
-        for (const { baton, free } of conduct(40)) {
-            expect(Math.hypot(baton[0] - 486, baton[1] - 548)).toBeLessThan(400);
-            expect(Math.hypot(free[0] - 336, free[1] - 530)).toBeLessThan(300);
-            expect(baton[0]).toBeLessThan(820);
-            expect(free[0]).toBeGreaterThan(60);
-        }
-    });
-
-    it('moves a little in every frame, never in jumps', () => {
-        const poses = conduct(40, { average: 60 });
-        poses.slice(1).forEach(({ baton, free }, i) => {
-            const before = poses[i];
-            if (!before) return;
-            const moved = (a: typeof baton, b: typeof baton) =>
-                Math.hypot(a[0] - b[0], a[1] - b[1]);
-            expect(moved(baton, before.baton)).toBeLessThan(22);
-            expect(moved(free, before.free)).toBeLessThan(22);
-        });
-        const stuck = poses.filter(({ baton }, i) => baton[1] === poses[i - 1]?.baton[1]);
-        expect(stuck.length).toBeLessThan(5);
-    });
-
-    it('looks up at the park while time moves', () => {
-        const looks = (change: Partial<Direction>) => conduct(12, change).slice(120);
-        expect(Math.min(...looks({}).map(({ look }) => look[0]))).toBeLessThan(0);
-        expect(Math.min(...looks({ watching: true }).map(({ look }) => look[0]))).toBeGreaterThan(
-            0.9,
+    it('dances faster when the waits are longer', () => {
+        expect(changes(conduct(10, { average: 70 }))).toBeGreaterThan(
+            changes(conduct(10, { average: 5 })),
         );
     });
 
-    it('moves his mouth while he talks', () => {
-        const spread = (change: Partial<Direction>) => {
-            const mouths = conduct(3, change).map(({ mouth }) => mouth);
-            return Math.max(...mouths) - Math.min(...mouths);
-        };
-        expect(spread({ talking: true })).toBeGreaterThan(spread({}) * 2);
+    it('keeps time on slow and fast screens alike', () => {
+        expect(conduct(8, {}, 20).at(-1)).toBe(conduct(8, {}, 120).at(-1));
     });
 
-    it('stands still when motion is reduced', () => {
-        const poses = conduct(6, { calm: true }).slice(180);
-        const spread = (value: (pose: (typeof poses)[number]) => number) =>
-            Math.max(...poses.map(value)) - Math.min(...poses.map(value));
-        expect(spread(({ baton }) => baton[1])).toBeLessThan(0.01);
-        expect(spread(({ look }) => look[0])).toBeLessThan(0.01);
-        expect(spread(({ blink }) => blink)).toBe(0);
+    it('goes on singing for as long as he talks', () => {
+        const late = conduct(30, { talking: true }).slice(6 * 60);
+        expect(new Set(late)).toEqual(new Set(ORDER.slice(64, 96)));
     });
 
-    it('lowers his arms before the music starts', () => {
-        const [resting, raised] = [conduct(3, { raise: 0 }).at(-1), conduct(3).at(-1)];
-        expect(resting?.baton[1] ?? 0).toBeGreaterThan((raised?.baton[1] ?? 999) + 40);
+    it('waits for his cue on one drawing, and stands still for calm visitors', () => {
+        expect(new Set(conduct(3, { raise: 0 }))).toEqual(new Set([ORDER[0]]));
+        expect(new Set(conduct(3, { calm: true })).size).toBe(1);
+    });
+});
+
+describe('the reel', () => {
+    const packed = readFileSync('page/scene/mickey/dance.bin');
+    const reel = unpackReel(new Uint8Array(packed).buffer);
+
+    it('gives back what was packed, near and far', () => {
+        const outline = [
+            [1, 2.25],
+            [300, 4],
+            [299.5, 5],
+            [172, 5],
+        ] as const;
+        const drawing: Drawing = Array.from({ length: LAYERS }, (_, i) => (i % 2 ? [] : [outline]));
+        expect(unpackReel(packReel([drawing, drawing]).buffer)).toEqual([drawing, drawing]);
+    });
+
+    it('holds every drawing that the dance calls for, and no other', () => {
+        expect(reel).toHaveLength(DRAWINGS);
+        expect(new Set(ORDER).size).toBe(DRAWINGS);
+    });
+
+    it('gives him ink, a face, shorts and shoes in every drawing', () => {
+        for (const [ink, face, shorts, , shoes] of reel) {
+            for (const layer of [ink, face, shorts, shoes]) {
+                expect(layer?.length).toBeGreaterThan(0);
+            }
+        }
+    });
+
+    it('is a small download', () => {
+        expect(packed.length).toBeLessThan(150_000);
     });
 });

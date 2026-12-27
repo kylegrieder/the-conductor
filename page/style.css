@@ -202,7 +202,7 @@ footer {
     border: 0;
     border-radius: 12px;
     background: none;
-    aspect-ratio: 0.78;
+    aspect-ratio: 0.909;
     pointer-events: auto;
 }
 
@@ -265,19 +265,22 @@ footer {
 }
 
 #bubble p {
-    margin: 2px 0 8px;
-}
-
-#bubble > div:last-child {
-    display: flex;
-    gap: 8px;
+    margin: 2px 0 4px;
 }
 
 #bubble button {
-    border-color: #17151b;
-    border-radius: 4px;
+    float: right;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    margin: -12px -14px 0 0;
+    padding: 0;
+    border: 0;
     background: none;
     color: inherit;
+    font:
+        700 1.5rem/1 Arial,
+        sans-serif;
 }
 
 #timeline {
@@ -469,6 +472,19 @@ button[aria-disabled='true'] {
     display: block;
     max-width: 22rem;
     font-size: 0.875rem;
+}
+
+/* A double tap on the map would otherwise paint the whole park as selected text. */
+.park-view {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.park-view :is(input, textarea, #ask-log, #ride, #credits, #bubble p) {
+    -webkit-user-select: text;
+    user-select: text;
 }
 
 #park {

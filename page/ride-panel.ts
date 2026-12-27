@@ -67,7 +67,7 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         const roomy = window.innerHeight > SHORT_SCREEN;
         parts.video.hidden = !youtube || !roomy;
         if (!youtube || !roomy) return parts.video.replaceChildren();
-        const video = { ...youtube, title: `Video of ${fullName}`, controls: true, plays: false };
+        const video = { ...youtube, title: `Video of ${fullName}` };
         parts.video.replaceChildren(createPlayer(video));
     }
 

@@ -16,11 +16,12 @@ describe('the clips', () => {
         expect(CLIPS.every(({ id }) => /^[\w-]{11}$/.test(id))).toBe(true);
     });
 
-    it('play muted from where the video reaches the area, on the host the page may frame', () => {
+    it('wait to be pressed, then play from where the video reaches the area', () => {
         const [clip] = CLIPS;
         if (!clip) throw new Error('There are no clips');
-        const url = new URL(playerUrl({ ...clip, plays: true }));
-        expect(url.searchParams.get('mute')).toBe('1');
+        const url = new URL(playerUrl(clip));
+        expect(url.searchParams.get('autoplay')).toBe('0');
+        expect(url.searchParams.get('controls')).toBe('1');
         expect(url.searchParams.get('start')).toBe(String(clip.start));
         expect(readFileSync('firebase.json', 'utf8')).toMatch(
             new RegExp(`frame-src [^;]*${url.origin}`),

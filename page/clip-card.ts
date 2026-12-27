@@ -83,9 +83,7 @@ function fillCard(card: HTMLElement, clip: Clip, marker: HTMLElement): void {
     find('clip-title').textContent = clip.area;
     link.textContent = `${clip.channel} on YouTube`;
     link.href = `https://www.youtube.com/watch?v=${clip.id}&t=${clip.start}s`;
-    find('clip-screen').replaceChildren(
-        createPlayer({ ...clip, title: `Video of ${clip.area}`, plays: true }),
-    );
+    find('clip-screen').replaceChildren(createPlayer({ ...clip, title: `Video of ${clip.area}` }));
     card.hidden = false;
     placeCard(card, marker);
 }

@@ -2,21 +2,12 @@ export interface Video {
     readonly id: string;
     readonly title: string;
     readonly start?: number;
-    readonly controls?: boolean;
-    // Whether it starts by itself, which browsers allow only without sound.
-    readonly plays: boolean;
 }
 
-export function playerUrl({
-    id,
-    start = 0,
-    controls = false,
-    plays,
-}: Omit<Video, 'title'>): string {
+export function playerUrl({ id, start = 0 }: Omit<Video, 'title'>): string {
     const wanted = new URLSearchParams({
-        autoplay: plays ? '1' : '0',
-        mute: plays ? '1' : '0',
-        controls: controls ? '1' : '0',
+        autoplay: '0',
+        controls: '1',
         enablejsapi: '1',
         playsinline: '1',
         rel: '0',

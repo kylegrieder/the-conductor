@@ -245,14 +245,9 @@
             ></button>
             <p id="bubble-spoken" class="spoken" role="status"></p>
             <section id="bubble" aria-label="Mickey says" hidden>
-                <div>
-                    <b id="bubble-title"></b>
-                    <p id="bubble-fact"></p>
-                </div>
-                <div>
-                    <button type="button" data-press="fact">Another</button>
-                    <button type="button" data-press="hush">Close</button>
-                </div>
+                <button type="button" data-press="hush" aria-label="Close">&times;</button>
+                <b id="bubble-title"></b>
+                <p id="bubble-fact"></p>
             </section>
             <section id="timeline" aria-label="Timeline" hidden>
                 <p id="moment-now">
