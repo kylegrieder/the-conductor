@@ -1,14 +1,9 @@
 import {
-    BufferGeometry,
-    Color,
-    Float32BufferAttribute,
     Group,
     InstancedMesh,
     MathUtils,
     Matrix4,
-    Points,
     Quaternion,
-    ShaderMaterial,
     Vector3,
     type Object3D,
 } from 'three';
@@ -21,9 +16,9 @@ import type { Uniforms } from './materials';
 import { FLOATS, type FloatName } from './parade-floats';
 import { WALKERS, type Costume } from './parade-figures';
 import type { ParadeName, Programme, Running } from './parade-route';
-import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
 import { createPieces } from './pieces';
-import { createRandom, pick } from './random';
+import { createRandom } from './random';
+import { createWatchers, type Watcher } from './watchers';
 
 interface Walk {
     readonly walk: readonly Costume[];
@@ -135,117 +130,92 @@ export interface Cast {
 }
 
 const STAND = 0.42;
-const VERTEX = `
-attribute vec4 place;
-attribute vec3 color;
-varying vec3 vColour;
-uniform float time, pointSize;
-uniform vec2 watched;
-${PERSON_LIGHT}
-void main() {
-    // Gathered from a while before the front arrives until the last float has gone by
-    float here = smoothstep(watched.x, watched.x + .5, place.x)
-        * (1. - smoothstep(watched.y, watched.y + .5, place.x));
-    vec3 world = position + vec3(0., .01 * abs(sin(time * 3. + place.y * 40.)), 0.);
-    vec4 view = modelViewMatrix * vec4(world, 1.);
-    vColour = personLight(color, world);
-    gl_Position = here > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, 9.) * here;
-}`;
-
 // Guests who line both sides of the way to watch.
-function createWatchers({ curve }: Programme, map: ResortMap, uniforms: Uniforms) {
+function lineTheWay({ curve }: Programme, map: ResortMap): readonly Watcher[] {
     const random = createRandom(67);
     const clear = clearWalks(map);
-    const [long, colour] = [curve.getLength(), new Color()];
-    const [places, colours, alongs]: [number[], number[], number[]] = [[], [], []];
+    const long = curve.getLength();
+    const guests: Watcher[] = [];
     for (let along = ENDS; along < long - ENDS; along += 0.045) {
+        const [at, ahead] = [curve.getPointAt(along / long), curve.getTangentAt(along / long)];
         for (const side of [-1, 1]) {
-            const at = curve.getPointAt(along / long);
-            const ahead = curve.getTangentAt(along / long);
             const out = side * (STAND + random() * 0.14);
             const spot = [at.x + ahead.z * out, at.z - ahead.x * out] as const;
-            const { r, g, b } = colour.set(pick(random, CLOTHES));
             if (random() < 0.25 || !clear(spot, spot)) continue;
-            places.push(spot[0], 0.12, spot[1]);
-            colours.push(r, g, b);
-            alongs.push(along, random(), 0, 0);
+            guests.push({ x: spot[0], z: spot[1], order: along });
         }
     }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(places, 3));
-    geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
-    geometry.setAttribute('place', new Float32BufferAttribute(alongs, 4));
-    const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
-    const watched = { value: [0, 0] };
-    const material = new ShaderMaterial({
-        uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, watched },
-        vertexShader: VERTEX,
-        fragmentShader: PERSON_DOT,
-    });
-    const object = new Points(geometry, material);
-    object.name = 'watchers';
-    object.frustumCulled = false;
-    return { object, watched };
+    return guests;
+}
+
+interface Stood {
+    readonly at: Vector3;
+    readonly ahead: Vector3;
+    readonly size: number;
+}
+// The place of a point of the parade, or nothing before it has set out and after it has left.
+function stand(
+    { behind, aside }: Placed,
+    length: number,
+    { programme: { curve }, head, back }: Running,
+): Stood | undefined {
+    const [along, way] = [head - behind, curve.getLength()];
+    const size = Math.min(along / ENDS, (way - along) / ENDS, 1);
+    if (size <= 0) return undefined;
+    const point = (metres: number) => {
+        const share = Math.min(Math.max((along + metres) / way, 0), 1);
+        return curve.getPointAt(back ? 1 - share : share);
+    };
+    const [front, rear] = [point(length * 0.35 + 0.01), point(-length * 0.35 - 0.01)];
+    const ahead = front.clone().sub(rear).normalize();
+    const at = front.add(rear).multiplyScalar(0.5);
+    // Up over the bridge, whose deck stands a little above the ground
+    at.y = BRIDGE.high * (1 - MathUtils.smoothstep(at.distanceTo(BRIDGE.at), 0.5, 1.3));
+    at.x += ahead.z * aside;
+    at.z -= ahead.x * aside;
+    return { at, ahead, size };
+}
+
+const [TURN, MATRIX, SCALE] = [new Quaternion(), new Matrix4(), new Vector3()];
+// Where one performer is at this step, in time with the music.
+function stepTo({ at, ahead, size }: Stood, { phase }: Placed, time: number): Matrix4 {
+    const beat = time * 5 + phase * 2;
+    const sway = Math.sin(beat) * 0.3;
+    at.y += Math.abs(Math.sin(beat)) * 0.014;
+    ahead.set(ahead.x + ahead.z * sway, 0, ahead.z - ahead.x * sway);
+    face(TURN, ahead.normalize());
+    return MATRIX.compose(at, TURN, SCALE.setScalar(size));
 }
 
 export function buildCast(programme: Programme, map: ResortMap, uniforms: Uniforms): Cast {
     const { curve, long } = programme;
     const [companies, way] = [companiesOf(programme, uniforms), curve.getLength()];
-    const watchers = createWatchers(programme, map, uniforms);
+    const watchers = createWatchers(lineTheWay(programme, map), uniforms, createRandom(68));
     const object = new Group().add(watchers.object, ...companies.map((company) => company.object));
     object.name = `parade ${programme.name}`;
     // The shadows are drawn less often than the parade moves
     object.traverse((part) => (part.castShadow = false));
-    const [turn, matrix, scale] = [new Quaternion(), new Matrix4(), new Vector3()];
-
-    // The place of a point of the parade, or nothing before it has set out and after it has left.
-    function stand({ behind, aside }: Placed, length: number, { head, back }: Running) {
-        const along = head - behind;
-        const size = Math.min(along / ENDS, (way - along) / ENDS, 1);
-        if (size <= 0) return undefined;
-        const point = (metres: number) => {
-            const share = Math.min(Math.max((along + metres) / way, 0), 1);
-            return curve.getPointAt(back ? 1 - share : share);
-        };
-        const [front, rear] = [point(length * 0.35 + 0.01), point(-length * 0.35 - 0.01)];
-        const ahead = front.clone().sub(rear).normalize();
-        const at = front.add(rear).multiplyScalar(0.5);
-        // Up over the bridge, whose deck stands a little above the ground
-        at.y = BRIDGE.high * (1 - MathUtils.smoothstep(at.distanceTo(BRIDGE.at), 0.5, 1.3));
-        at.x += ahead.z * aside;
-        at.z -= ahead.x * aside;
-        return { at, ahead, size };
-    }
 
     return {
         object,
         move(running, time) {
             // Word spreads down the way faster than the parade comes
             const [from, to] = [running.head - long, running.head * 4];
-            watchers.watched.value = running.back ? [way - to, way - from] : [from, to];
+            if (running.back) watchers.show(way - to, way - from);
+            else watchers.show(from, to);
             for (const { places, instances, object: piece, long: length } of companies) {
                 places.forEach((placed, i) => {
                     const stood = stand(placed, length, running);
-                    if (!instances) piece.visible = stood !== undefined;
-                    if (!stood) {
-                        instances?.setMatrixAt(i, matrix.makeScale(0, 0, 0));
+                    if (instances) {
+                        const gone = MATRIX.makeScale(0, 0, 0);
+                        instances.setMatrixAt(i, stood ? stepTo(stood, placed, time) : gone);
                         return;
                     }
-                    const { at, ahead, size } = stood;
-                    if (!instances) {
-                        piece.position.copy(at);
-                        face(piece.quaternion, ahead);
-                        piece.scale.setScalar(size);
-                        return;
-                    }
-                    // A step and a sway in time with the music
-                    const beat = time * 5 + placed.phase * 2;
-                    at.y += Math.abs(Math.sin(beat)) * 0.014;
-                    const sway = Math.sin(beat) * 0.3;
-                    ahead.set(ahead.x + ahead.z * sway, 0, ahead.z - ahead.x * sway);
-                    face(turn, ahead.normalize());
-                    instances.setMatrixAt(i, matrix.compose(at, turn, scale.setScalar(size)));
+                    piece.visible = stood !== undefined;
+                    if (!stood) return;
+                    piece.position.copy(stood.at);
+                    face(piece.quaternion, stood.ahead);
+                    piece.scale.setScalar(stood.size);
                 });
                 if (instances) instances.instanceMatrix.needsUpdate = true;
             }

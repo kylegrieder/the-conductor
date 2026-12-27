@@ -223,7 +223,7 @@ export function walkers(map: ResortMap, random: Random, count: number): readonly
 // Added to a stop's crowding when the walk that starts there keeps to the ground below a deck.
 const UNDER = 2;
 
-const VERTEX = `
+export const CROWD_VERTEX = `
 attribute vec4 gait;
 attribute vec3 color;
 varying vec3 vColour;
@@ -339,14 +339,15 @@ export function createCrowd(
     const table = new Float32Array(stops.length * STOPS * 4);
     const texture = new DataTexture(table, STOPS, stops.length, RGBAFormat, FloatType);
     const geometry = crowdGeometry(outing, random);
-    const { time, pointSize, ambient, sunColour, lampMap, night, lamps, vehicles, stretches } =
-        uniforms;
+    const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const { vehicles, stretches, ropes } = uniforms;
     const material = new ShaderMaterial({
         uniforms: {
-            ...{ time, pointSize, ambient, sunColour, lampMap, night, lamps, vehicles, stretches },
+            ...{ time, pointSize, ambient, sunColour, lampMap, night, lamps },
+            ...{ vehicles, stretches, ropes },
             trips: { value: texture },
         },
-        vertexShader: VERTEX,
+        vertexShader: CROWD_VERTEX,
         fragmentShader: PERSON_DOT,
     });
     material.addEventListener('dispose', () => texture.dispose());

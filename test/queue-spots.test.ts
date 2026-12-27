@@ -4,7 +4,8 @@ import { dryLand } from '../page/scene/dry-land';
 import { villageFootprints } from '../page/scene/fantasyland';
 import { contains, ring } from '../page/scene/outline';
 import { queueLines } from '../page/scene/queue-lines';
-import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
+import { PARADE_WAY } from '../page/scene/parade-route';
+import { LONGEST_QUEUE, OFF_PARADE, queueSpots } from '../page/scene/queue-spots';
 import { peopleMoverPylons } from '../page/scene/tomorrowland';
 import { RESORT } from './map-fixture';
 
@@ -66,6 +67,15 @@ describe('queueSpots', () => {
             people.some(([px, pz]) => pylons.some(([x, z]) => Math.hypot(px - x, pz - z) < 0.12)),
         );
         expect(inside.map(({ id }) => id)).toEqual([]);
+    });
+
+    it('keeps every line off the parades’ way', () => {
+        const stood = lines.filter(({ people }) =>
+            people.some(([px, pz]) =>
+                PARADE_WAY.some(([x, z]) => Math.hypot(px - x, pz - z) < OFF_PARADE - 0.05),
+            ),
+        );
+        expect(stood.map(({ id }) => id)).toEqual([]);
     });
 
     it('gives every moved queue its own place', () => {

@@ -3,6 +3,7 @@ import { dryLand } from './dry-land';
 import { villageFootprints } from './fantasyland';
 import { coveredGround } from './land-footprints';
 import { circle, contains, extent, ring, segments, type Ring } from './outline';
+import { PARADE_WAY } from './parade-route';
 import { peopleMoverPylons } from './tomorrowland';
 
 type Spot = readonly [x: number, z: number];
@@ -15,6 +16,11 @@ const TIGHT = 1.5;
 // How far from its ride's spot a line may reach.
 const FARTHEST = 12;
 const SAMPLED = Array.from({ length: 15 }, (_, i) => i * 3);
+
+// Far enough from the middle of a parade's way for its floats to pass.
+export const OFF_PARADE = 0.4;
+const onParadeWay = (x: number, z: number): boolean =>
+    PARADE_WAY.some(([px, pz]) => Math.hypot(px - x, pz - z) < OFF_PARADE);
 
 export const LONGEST_QUEUE = 90;
 
@@ -103,7 +109,7 @@ export function standingRoom(map: ResortMap): (spot: Spot) => Free {
                 x0 < x + FARTHEST && x1 > x - FARTHEST && z0 < z + FARTHEST && z1 > z - FARTHEST,
         );
         const blocked = blockedIn(near, map);
-        return (px, pz) => !blocked(px, pz) && dry(px, pz);
+        return (px, pz) => !blocked(px, pz) && dry(px, pz) && !onParadeWay(px, pz);
     };
 }
 

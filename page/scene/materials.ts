@@ -8,6 +8,7 @@ import {
     Vector4,
     type ColorRepresentation,
 } from 'three';
+
 import { noStretches } from './make-way';
 import { litLateShader } from './resort-grounds';
 
@@ -24,8 +25,9 @@ export function createUniforms() {
         night: { value: 0 },
         lamps: { value: 1 },
         // Where each vehicle on Main Street is and which way it faces, for guests to step aside
-        stretches: { value: noStretches() },
         vehicles: { value: Array.from({ length: 4 }, () => new Vector4(0, 9999, 0, 1)) },
+        stretches: { value: noStretches() },
+        ropes: { value: new Vector3() },
         pointSize: { value: 1 },
         ambient: { value: new Color() },
         sunColour: { value: new Color() },

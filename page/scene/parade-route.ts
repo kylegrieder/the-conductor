@@ -23,17 +23,17 @@ const DOWN_THE_PARK = curveOf([
     [15.4, -58.1],
     [13.5, -58],
     [11, -57.9],
-    [9.4, -57.2],
-    [8.5, -55.7],
-    [8.5, -54],
-    [9.1, -52.2],
+    [9.8, -57.2],
+    [9.4, -55.7],
+    [9.3, -54],
+    [9.25, -52.2],
     [9.1, -50.4],
     [8.65, -48.9],
     [8.05, -47.5],
     [7.58, -46.4],
-    [7.62, -45.4],
-    [7.2, -44.5],
-    [6.7, -43.5],
+    [7.45, -45.4],
+    [6.96, -44.55],
+    [6.6, -43.5],
     [6.55, -42],
     [6.55, -40.6],
     [6.3, -39.4],
@@ -60,10 +60,10 @@ const DOWN_THE_PARK = curveOf([
 ]);
 // The terrace in front of Paradise Gardens.
 const TERRACE = curveOf([
-    [-17.4, 34.9],
-    [-20, 34.95],
-    [-22.5, 34.95],
-    [-25.2, 34.95],
+    [-17.4, 34],
+    [-19.5, 34],
+    [-22, 34],
+    [-25, 34],
 ]);
 
 export interface Programme {
@@ -106,7 +106,12 @@ export interface Running {
     // How far along its way the first of it has come, which runs on past the end for the rest.
     readonly head: number;
     readonly back: boolean;
+    // How far guests have been moved off its way, from 0 to 1.
+    readonly closed: number;
 }
+
+// The way is roped off over the minute before a parade, and opened over the one after it.
+export const ROPES_MS = MINUTE_MS;
 
 const pace = ({ curve, crossesMs }: Programme) => curve.getLength() / crossesMs;
 export const lastsMs = (programme: Programme): number =>
@@ -121,15 +126,19 @@ function headAt(programme: Programme, sinceMs: number): number {
 }
 
 // Where the parades are is worked out from the clock alone, so any moment of the day can be shown.
-export function paradesAt(shows: readonly Show[], now: number): readonly Running[] {
+export function paradesAt(shows: readonly Show[], now: number, marginMs = 0): readonly Running[] {
     return PROGRAMMES.flatMap((programme) => {
+        const lasts = lastsMs(programme);
         const all = shows.filter(({ name }) => name === programme.listed);
-        const show = all.find(({ at }) => now >= at && now < at + lastsMs(programme));
+        const show = all.find(({ at }) => now >= at - marginMs && now < at + lasts + marginMs);
         if (!show) return [];
         const today = all.filter(({ at }) => calendarDay(at) === calendarDay(show.at));
         const nth = new Set(today.map(({ at }) => at).filter((at) => at < show.at)).size;
         const back = programme.alternates && nth % 2 === 1;
-        return [{ programme, head: headAt(programme, now - show.at), back }];
+        const since = now - show.at;
+        const head = headAt(programme, Math.min(Math.max(since, 0), lasts));
+        const closed = Math.min(1 + since / ROPES_MS, 1 + (lasts - since) / ROPES_MS, 1);
+        return [{ programme, head, back, closed }];
     });
 }
 

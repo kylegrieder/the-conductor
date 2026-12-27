@@ -213,7 +213,6 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const streetVehicles = createStreetVehicles(uniforms, redraw);
     uniforms.vehicles.value = [...streetVehicles.places];
     const parades = createParades(options.map, uniforms, redraw);
-    uniforms.stretches.value = parades.stretches;
     scene.add(streetVehicles.object, parades.object);
     scene.add(decorations.object);
     const meter = createMeter();

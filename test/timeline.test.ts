@@ -155,4 +155,14 @@ describe('scheduled shows', () => {
             { at: NOW + 2 * HOUR, text: 'Fireworks' },
         ]);
     });
+
+    it('marks the parades that have been, because they can be watched again', () => {
+        const at = NOW - 4 * HOUR;
+        const shows = [
+            { name: 'A Christmas Fantasy Parade', park: 'dl', at, kind: 'parade' },
+        ] as const;
+        expect(marksFor({ ...snapshot, shows }, rangeOf(snapshot, NOW))).toEqual([
+            { at, text: 'A Christmas Fantasy Parade' },
+        ]);
+    });
 });

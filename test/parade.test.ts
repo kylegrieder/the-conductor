@@ -1,4 +1,15 @@
-import { Box3, DoubleSide, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
+import {
+    Box3,
+    DoubleSide,
+    InstancedMesh,
+    Line3,
+    Matrix4,
+    Mesh,
+    MeshBasicMaterial,
+    Object3D,
+    ShaderMaterial,
+    Vector3,
+} from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { Show } from '../shared/contract';
@@ -6,7 +17,9 @@ import { createBridges } from '../page/scene/bridges';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { buildingParts } from '../page/scene/buildings';
 import { dressForWinter } from '../page/scene/decor/winter';
+import { clearWalks, CROWD_VERTEX } from '../page/scene/crowd';
 import { createLandmarks } from '../page/scene/landmarks';
+import { KEEPS_OFF, NARROWS, noStretches, ropeOff, STRETCHES } from '../page/scene/make-way';
 import { createUniforms } from '../page/scene/materials';
 import { createParades } from '../page/scene/parade';
 import { buildCast, type Cast } from '../page/scene/parade-cast';
@@ -19,6 +32,7 @@ import {
 } from '../page/scene/parade-route';
 import { createProps } from '../page/scene/props';
 import { createRandom } from '../page/scene/random';
+import { createTracks } from '../page/scene/tracks';
 import { toGeometry } from '../page/scene/triangle-list';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
@@ -88,6 +102,7 @@ describe('the floats and performers', () => {
             createProps(RESORT, uniforms),
             mapped,
             createBridges(RESORT, uniforms),
+            createTracks(RESORT, uniforms).object,
         ];
         const near = (x: number, z: number) =>
             (x > -5 && x < 18 && z > -62 && z < -10) || (x > -27 && x < -13 && z > 32 && z < 38);
@@ -106,7 +121,7 @@ describe('the floats and performers', () => {
             // A step of about the width of a float
             for (let head = 0; head < way + programme.long; head += 0.35) {
                 for (const back of programme.alternates ? [false, true] : [false]) {
-                    move({ programme, head, back }, 0);
+                    move({ programme, head, back, closed: 1 }, 0);
                     for (const float of object.children) {
                         if (!(float.type === 'Group') || !float.visible) continue;
                         if (float.scale.x < 0.6) continue;
@@ -141,6 +156,17 @@ describe('the floats and performers', () => {
         }
     });
 
+    it('keep to the paving, but for one narrow verge by the moat', () => {
+        const planted = insideAny(RESORT.green.map(({ outline }) => outline));
+        for (const { curve } of PROGRAMMES) {
+            const strayed = curve
+                .getSpacedPoints(Math.round(curve.getLength() * 10))
+                .filter(({ x, z }) => planted(x, z));
+            expect(strayed.length).toBeLessThan(6);
+            expect(strayed.filter(({ z }) => z < -37.3 || z > -36.6)).toEqual([]);
+        }
+    });
+
     it('are light enough for a small screen', () => {
         for (const { object } of casts.values()) {
             let [triangles, draws] = [0, 0];
@@ -169,6 +195,90 @@ describe('the floats and performers', () => {
         }
     });
 
+    const CASES = PROGRAMMES.flatMap((programme) =>
+        (programme.alternates ? [false, true] : [false]).map((back) => ({
+            name: `${programme.name}${back ? ' on its way back' : ''}`,
+            programme,
+            back,
+        })),
+    );
+    const castOf = (programme: Programme) => casts.get(programme) ?? raise('no such cast');
+    const raise = (what: string): never => {
+        throw new Error(what);
+    };
+
+    it.each(CASES)('face the way they go: $name', ({ programme, back }) => {
+        const { object, move } = castOf(programme);
+        const halfway = programme.curve.getLength() / 2;
+        const placesAt = (head: number) => {
+            move({ programme, head, back, closed: 1 }, 0);
+            return object.children.flatMap((part) => {
+                if (part instanceof InstancedMesh) {
+                    const matrix = new Matrix4();
+                    part.getMatrixAt(0, matrix);
+                    const ahead = new Vector3(0, 0, 1).transformDirection(matrix);
+                    return [{ at: new Vector3().setFromMatrixPosition(matrix), ahead }];
+                }
+                if (part.type !== 'Group') return [];
+                const ahead = new Vector3(0, 0, 1).applyQuaternion(part.quaternion);
+                return [{ at: part.position.clone(), ahead }];
+            });
+        };
+        const [before, after] = [placesAt(halfway), placesAt(halfway + 0.1)];
+        const going = before.flatMap(({ at, ahead }, i) => {
+            const moved = after[i]?.at.clone().sub(at).setY(0);
+            return moved && moved.length() > 0.05 ? [moved.normalize().dot(ahead)] : [];
+        });
+        expect(going.length).toBeGreaterThan(2);
+        expect(Math.min(...going)).toBeGreaterThan(0.7);
+    });
+
+    it('set out from the small world, and from Town Square on the way back', () => {
+        const christmas = PROGRAMMES.find(({ alternates }) => alternates) ?? raise('no parade');
+        const { object, move } = castOf(christmas);
+        const first = (back: boolean) => {
+            move({ programme: christmas, head: 3, back, closed: 1 }, 0);
+            return object.getObjectByName('opening')?.position.z;
+        };
+        expect(first(false)).toBeLessThan(-50);
+        expect(first(true)).toBeGreaterThan(-25);
+    });
+
+    it.each(CASES)('are roped off and watched all along: $name', ({ programme, back }) => {
+        const { object, move } = castOf(programme);
+        const way = programme.curve.getLength();
+        for (const share of [0.3, 0.5, 0.8]) {
+            const running = { programme, head: way * share, back, closed: 1 };
+            move(running, 0);
+            const rope = { stretches: noStretches(), ropes: new Vector3() };
+            ropeOff(rope, [running]);
+            const lines = rope.stretches.map(
+                ({ x, y, z, w }) => new Line3(new Vector3(x, 0, y), new Vector3(z, 0, w)),
+            );
+            const floats = object.children.filter((part) => part.type === 'Group' && part.visible);
+            expect(floats.length).toBeGreaterThan(0);
+            const watchers = object.getObjectByName('watchers');
+            const material = watchers && 'material' in watchers ? watchers.material : undefined;
+            const [from, to] = (material as ShaderMaterial).uniforms.watched?.value as number[];
+            for (const { position } of floats) {
+                const at = position.clone().setY(0);
+                const gaps = lines.map((line) =>
+                    line.closestPointToPoint(at, true, new Vector3()).distanceTo(at),
+                );
+                expect(Math.min(...gaps)).toBeLessThan(0.1);
+                const spots = programme.curve.getSpacedPoints(400);
+                const nearest = spots.reduce(
+                    (best, spot, i) =>
+                        spot.distanceTo(at) < (spots[best]?.distanceTo(at) ?? Infinity) ? i : best,
+                    0,
+                );
+                const along = (nearest / 400) * way;
+                expect(along).toBeGreaterThan((from ?? 0) - 0.3);
+                expect(along).toBeLessThan((to ?? 0) + 0.5);
+            }
+        }
+    });
+
     const boxes = new Map<Object3D, Box3>();
     function boxOf(float: Object3D): Box3 {
         const box = new Box3();
@@ -181,12 +291,72 @@ describe('the floats and performers', () => {
     }
 });
 
+describe('the guests in the way', () => {
+    it('are moved off it by the crowd’s own shader', () => {
+        expect(CROWD_VERTEX).toContain('makeWay(aside.xy)');
+    });
+
+    it('move aside over a minute, and not all at once', () => {
+        const closedAt = (at: number) => paradesAt(shows, at, MINUTE)[0]?.closed ?? 0;
+        const all = Array.from({ length: 121 }, (_, i) => closedAt(FIRST - 80_000 + i * 1000));
+        expect(all[0]).toBe(0);
+        expect(Math.max(...all)).toBe(1);
+        all.slice(1).forEach((closed, i) =>
+            expect(Math.abs(closed - (all[i] ?? 0))).toBeLessThan(0.02),
+        );
+        const end = FIRST + Math.max(...PROGRAMMES.map(lastsMs));
+        expect(closedAt(end + MINUTE / 2)).toBeCloseTo(0.5, 1);
+    });
+
+    it('are kept off every bend, with pieces to spare when both parades are out', () => {
+        const rope = { stretches: noStretches(), ropes: new Vector3() };
+        const both = PROGRAMMES.map((programme) => ({
+            programme,
+            head: programme.curve.getLength() * 0.7,
+            back: false,
+            closed: 1,
+        }));
+        const whole = PROGRAMMES.reduce(
+            (sum, { curve, long }) => sum + Math.min(curve.getLength(), long + 1.4),
+            0,
+        );
+        expect(whole / 0.75 + 2).toBeLessThan(STRETCHES);
+        ropeOff(rope, both);
+        expect(rope.stretches.at(-1)?.y).toBe(9999);
+        expect(rope.ropes.y).toBe(KEEPS_OFF);
+        expect(rope.ropes.z).toBe(KEEPS_OFF);
+    });
+
+    it('end up somewhere they can stand, or leave', () => {
+        const clear = clearWalks(RESORT);
+        const lost: string[] = [];
+        for (const { curve } of PROGRAMMES) {
+            const count = Math.round(curve.getLength() * 6);
+            for (let i = 0; i <= count; i++) {
+                const [at, ahead] = [curve.getPointAt(i / count), curve.getTangentAt(i / count)];
+                for (const side of [-1, 1]) {
+                    const spot = (out: number) =>
+                        [at.x + ahead.z * out * side, at.z - ahead.x * out * side] as const;
+                    const [stood, moved] = [spot(0.2), spot(KEEPS_OFF)];
+                    if (!clear(stood, stood) || clear(moved, moved)) continue;
+                    const leaves = NARROWS.some(
+                        ([x, z, r]) => Math.hypot(stood[0] - x, stood[1] - z) < r * 0.85,
+                    );
+                    if (!leaves) lost.push(moved.map((n) => n.toFixed(1)).join(','));
+                }
+            }
+        }
+        expect(lost).toEqual([]);
+    });
+});
+
 describe('fetching the parade', () => {
     const settle = () => new Promise((resolve) => setTimeout(resolve));
 
     it('waits until there is one, and asks once', async () => {
         const load = vi.fn(async () => buildCast);
-        const { object, stretches, move } = createParades(RESORT, uniforms, undefined, load);
+        const { object, move } = createParades(RESORT, uniforms, undefined, load);
+        const stretches = uniforms.stretches.value;
         move(shows, FIRST - MINUTE, 0);
         expect(load).not.toHaveBeenCalled();
         move(shows, FIRST + 10 * MINUTE, 0);
@@ -200,6 +370,24 @@ describe('fetching the parade', () => {
         move(shows, FIRST + 80 * MINUTE, 0);
         expect(object.children[0]?.visible).toBe(false);
         expect(stretches.some(({ y }) => y < 9000)).toBe(false);
+    });
+
+    it('asks again a minute after a download that failed', async () => {
+        const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+        const load = vi.fn(async () => Promise.reject(new Error('offline')));
+        const { move } = createParades(RESORT, uniforms, undefined, load);
+        const during = FIRST + 10 * MINUTE;
+        move(shows, during, 0);
+        await settle();
+        move(shows, during, 0);
+        expect(load).toHaveBeenCalledTimes(1);
+        now.mockReturnValue(61_000);
+        move(shows, during, 0);
+        expect(load).toHaveBeenCalledTimes(2);
+        await settle();
+        now.mockRestore();
+        warned.mockRestore();
     });
 
     it('builds nothing once the park has gone', async () => {

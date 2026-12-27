@@ -1,22 +1,19 @@
-import { Group, type Vector4 } from 'three';
+import { Group } from 'three';
 
+import type { Show } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
-import { noStretches, ropeOff } from './make-way';
+import { fetchLater } from './fetch-later';
+import { ropeOff } from './make-way';
 import type { Uniforms } from './materials';
 import type { Cast } from './parade-cast';
-import { paradesAt, type ParadeName, type Programme } from './parade-route';
-import type { Show } from '../../shared/contract';
+import { paradesAt, ROPES_MS, type ParadeName, type Programme } from './parade-route';
 
 type Build = (programme: Programme, map: ResortMap, uniforms: Uniforms) => Cast;
-type Load = () => Promise<Build>;
 // A download of its own, because a parade is only out for an hour or two of the day.
-const LOAD: Load = async () => (await import('./parade-cast')).buildCast;
-const RETRY_MS = 60_000;
+const LOAD = async (): Promise<Build> => (await import('./parade-cast')).buildCast;
 
 export interface Parades {
     readonly object: Group;
-    // Where guests have to keep off, for the crowd to go round.
-    readonly stretches: Vector4[];
     move(shows: readonly Show[], now: number, time: number): void;
     stop(): void;
 }
@@ -29,28 +26,14 @@ export function createParades(
 ): Parades {
     const object = new Group();
     object.name = 'parades';
-    const stretches = noStretches();
     const casts = new Map<ParadeName, Cast>();
-    let build: Build | undefined;
-    let [asked, stopped, roped] = [-Infinity, false, false];
-
-    async function fetchCast(): Promise<void> {
-        asked = Infinity;
-        try {
-            const arrived = await load();
-            if (stopped) return;
-            build = arrived;
-            onArrive();
-        } catch (error) {
-            // The park is worth seeing without them, and they are asked for again before long.
-            asked = performance.now();
-            console.warn('The parade did not arrive', error);
-        }
-    }
+    const later = fetchLater('The parade', load, onArrive);
+    let roped = false;
 
     function castOf(programme: Programme): Cast | undefined {
         const known = casts.get(programme.name);
-        if (known || !build) return known;
+        const build = known ? undefined : later.get();
+        if (!build) return known;
         const cast = build(programme, map, uniforms);
         casts.set(programme.name, cast);
         object.add(cast.object);
@@ -60,20 +43,16 @@ export function createParades(
 
     return {
         object,
-        stretches,
         move(shows, now, time) {
             const running = paradesAt(shows, now);
-            if (running.length && !build && performance.now() - asked > RETRY_MS) void fetchCast();
-            const out = build ? running : [];
             for (const [name, cast] of casts)
-                cast.object.visible = out.some(({ programme }) => programme.name === name);
-            for (const parade of out) castOf(parade.programme)?.move(parade, time);
-            if (!out.length && !roped) return;
-            ropeOff(stretches, out);
-            roped = out.length > 0;
+                cast.object.visible = running.some(({ programme }) => programme.name === name);
+            for (const parade of running) castOf(parade.programme)?.move(parade, time);
+            const closing = paradesAt(shows, now, ROPES_MS);
+            if (!closing.length && !roped) return;
+            ropeOff({ stretches: uniforms.stretches.value, ropes: uniforms.ropes.value }, closing);
+            roped = closing.length > 0;
         },
-        stop() {
-            stopped = true;
-        },
+        stop: later.stop,
     };
 }
