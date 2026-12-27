@@ -7,8 +7,6 @@ export interface Mickey {
     dispose(): void;
 }
 
-// Cartoons of the time were drawn "on twos": twelve pictures for each second of film.
-const PICTURE_LASTS = 1 / 12;
 const SHARPEST = 2;
 
 // He has a sheet of his own over the park, so his ink stays sharp when the park is drawn small.
@@ -18,8 +16,6 @@ export function createMickey(spot: HTMLElement): Mickey {
     if (!ctx) throw new Error('This browser cannot draw Mickey');
     spot.replaceChildren(canvas);
     const conductor = createConductor();
-    // Enough to draw him at once, before the first picture has had its time.
-    let waited = PICTURE_LASTS;
 
     return {
         resize(width, height) {
@@ -27,13 +23,9 @@ export function createMickey(spot: HTMLElement): Mickey {
             const [wide, high] = [Math.round(width * ratio), Math.round(height * ratio)];
             if (canvas.width === wide && canvas.height === high) return;
             [canvas.width, canvas.height] = [wide, high];
-            waited = PICTURE_LASTS;
         },
         move(step, direction, filmed) {
-            waited += step;
-            if (waited < PICTURE_LASTS && !direction.calm) return;
-            const pose = conductor.move(Math.min(waited, 0.25), direction);
-            waited = 0;
+            const pose = conductor.move(step, direction);
             canvas.classList.toggle('filmed', filmed);
             const scale = Math.min(canvas.width / SHEET.width, canvas.height / SHEET.height);
             ctx.setTransform(1, 0, 0, 1, 0, 0);

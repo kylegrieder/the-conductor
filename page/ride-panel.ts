@@ -33,7 +33,7 @@ function write(node: HTMLElement, text = ''): void {
     node.hidden = text === '';
 }
 
-export function showRide(store: Store<AppState>, calm: boolean): { stop(): void } {
+export function showRide(store: Store<AppState>): { stop(): void } {
     const panel = find<HTMLElement>('#ride');
     const title = find<HTMLElement>('#ride-title');
     const park = find<HTMLElement>('#park');
@@ -67,8 +67,7 @@ export function showRide(store: Store<AppState>, calm: boolean): { stop(): void 
         const roomy = window.innerHeight > SHORT_SCREEN;
         parts.video.hidden = !youtube || !roomy;
         if (!youtube || !roomy) return parts.video.replaceChildren();
-        // Visitors who asked for less motion start the video themselves.
-        const video = { ...youtube, title: `Video of ${fullName}`, controls: true, plays: !calm };
+        const video = { ...youtube, title: `Video of ${fullName}`, controls: true, plays: false };
         parts.video.replaceChildren(createPlayer(video));
     }
 

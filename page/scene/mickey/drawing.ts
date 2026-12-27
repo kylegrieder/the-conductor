@@ -1,127 +1,108 @@
-import { cel, closed, flat, hose, INK, oval, stick, type Point } from './cel';
+import { box, brush, cel, flat, hose, INK, filled, oval, turned, type Point } from './cel';
 import type { Pose } from './conductor';
+import { drawBatonHand, drawOpenHand } from './hands';
 import { drawHead } from './head';
 
-export const SHEET = { width: 312, height: 400 } as const;
-const [RED, YELLOW, WHITE, GOLD, WINE] = ['#e2231a', '#f2b522', '#ffffff', '#f2b522', '#a31d1d'];
-const MIDDLE = 158;
-const FLOOR = 350;
+export const SHEET = { width: 1092, height: 1400 } as const;
+// Where the drawing starts on the sheet, leaving room for the baton above and beside him.
+const MARGIN: Point = [96, 124];
+const [RED, SHOE, CREAM] = ['#df1f26', '#f3b71f', '#fff6e4'];
+const [RIM, DRUM, GOLD] = ['#df1f26', '#9d1a20', '#f3b71f'];
+const FLOOR = 1112;
+const LIMB = 56;
 
 function drawPodium(ctx: CanvasRenderingContext2D): void {
-    const box = (left: number, top: number, wide: number, high: number) =>
-        closed((path) => path.rect(left, top, wide, high));
-    cel(ctx, WINE, box(MIDDLE - 74, FLOOR + 8, 148, 36));
-    cel(ctx, RED, box(MIDDLE - 84, FLOOR - 2, 168, 13));
-    flat(ctx, GOLD, box(MIDDLE - 74, FLOOR + 20, 148, 4), box(MIDDLE - 74, FLOOR + 34, 148, 3));
+    cel(ctx, DRUM, box(176, FLOOR + 30, 560, 108));
+    flat(ctx, GOLD, box(176, FLOOR + 58, 560, 12), box(176, FLOOR + 110, 560, 10));
+    cel(ctx, RIM, box(142, FLOOR, 628, 34));
 }
 
-function drawShoe(ctx: CanvasRenderingContext2D, side: 1 | -1, lift: number): void {
-    ctx.save();
-    ctx.translate(MIDDLE + side * 30, FLOOR - 4 - lift * 60);
-    ctx.rotate(side * lift * -1.4);
-    cel(
-        ctx,
-        YELLOW,
-        oval([side * 16, -14], 28, 17, side * 0.05),
-        oval([side * -5, -14], 15, 15),
-        oval([side * -4, -29], 12, 6),
-    );
-    flat(ctx, INK, stick([side * -15, -2], [side * 38, -2], 3));
-    ctx.restore();
+function drawTail(ctx: CanvasRenderingContext2D, { dip, tail }: Pose): void {
+    const root: Point = [270, 772 + dip];
+    const far: Point = [-20 - tail * 34, 890 - tail * 60];
+    const near: Point = [4 + tail * 40, 1078];
+    flat(ctx, INK, hose([root, far, near, [176 + tail * 26, 1040 - tail * 22]], 12));
 }
 
-function drawLegs(ctx: CanvasRenderingContext2D, { steps, sway }: Pose): void {
-    for (const side of [-1, 1] as const) {
-        const lift = steps[side < 0 ? 0 : 1];
-        const foot: Point = [MIDDLE + side * 27, FLOOR - 32 - lift * 60];
-        const hip: Point = [MIDDLE + side * 17 + sway, 268];
-        const knee: Point = [MIDDLE + side * (22 + lift * 60), (hip[1] + foot[1]) / 2];
-        flat(ctx, INK, hose(hip, knee, knee, foot, 11));
-        drawShoe(ctx, side, lift);
-    }
+function drawShoe(ctx: CanvasRenderingContext2D, [x, y]: Point, toe: number): void {
+    // Tapping lifts the toe, and the heel stays where it is.
+    turned(ctx, [x - 40, y + 112], -toe, () => {
+        ctx.translate(40, -112);
+        const upper = filled(
+            'M-70 0 C-82 40 -86 80 -80 110 C20 114 150 114 252 110 C262 30 206 -36 146 -38 C96 -38 66 -10 40 6 C0 20 -50 16 -70 0 Z',
+        );
+        cel(ctx, SHOE, upper);
+        cel(ctx, SHOE, oval([-4, 0], 68, 19, 0.06));
+        flat(
+            ctx,
+            INK,
+            brush([-82, 84, 0, 96, 160, 94, 256, 84], 9),
+            brush([70, 26, 82, 2, 104, -16, 132, -24], 10),
+        );
+    });
 }
 
-function drawTail(ctx: CanvasRenderingContext2D, tail: number): void {
-    const end: Point = [MIDDLE - 88 + tail * 14, 222 - tail * 18];
-    const bend: Point = [MIDDLE - 96, 300 + tail * 10];
-    flat(ctx, INK, hose([MIDDLE - 18, 250], [MIDDLE - 58, 286], bend, end, 4.5));
+function drawLegs(ctx: CanvasRenderingContext2D, { sway, dip, toes }: Pose): void {
+    const leg = (hip: Point, ankle: Point, bow: number, toe: number) => {
+        drawShoe(ctx, ankle, toe);
+        const middle = (hip[1] + ankle[1]) / 2;
+        const knee: Point = [(hip[0] + ankle[0]) / 2 + bow, middle];
+        flat(ctx, INK, hose([hip, knee, knee, ankle], LIMB));
+    };
+    leg([314 + sway * 0.6, 800 + dip], [264, 986], -8 + dip * 0.5, toes[0]);
+    leg([462 + sway * 0.6, 800 + dip], [488, 1000], 26 + dip * 0.9, toes[1]);
 }
 
 function drawBody(ctx: CanvasRenderingContext2D): void {
-    const shorts = closed((path) => {
-        path.moveTo(-30, 56);
-        path.bezierCurveTo(-16, 62, 16, 62, 30, 56);
-        path.bezierCurveTo(40, 72, 43, 86, 42, 102);
-        path.quadraticCurveTo(24, 110, 6, 103);
-        path.quadraticCurveTo(0, 96, -6, 103);
-        path.quadraticCurveTo(-24, 110, -42, 102);
-        path.bezierCurveTo(-43, 86, -40, 72, -30, 56);
-    });
-    const chest = closed((path) => {
-        path.moveTo(-15, 0);
-        path.bezierCurveTo(-28, 14, -34, 40, -32, 64);
-        path.lineTo(32, 64);
-        path.bezierCurveTo(34, 40, 28, 14, 15, 0);
-    });
-    cel(ctx, INK, chest);
+    const chest = filled(
+        'M326 470 C312 560 296 640 330 700 C420 730 520 710 558 668 C556 610 536 550 500 480 C440 460 380 460 326 470 Z',
+    );
+    flat(ctx, INK, chest);
+    const shorts = filled(
+        'M322 572 C342 640 400 672 470 670 C512 670 540 662 555 652 C572 708 560 756 522 787 C526 800 530 812 533 826 C492 840 446 849 394 850 C332 846 284 830 246 803 C250 790 254 776 257 762 C236 700 254 632 322 572 Z',
+    );
     cel(ctx, RED, shorts);
-    cel(ctx, WHITE, oval([-14, 76], 6, 8.5), oval([14, 76], 6, 8.5));
+    cel(ctx, CREAM, oval([411, 727], 26, 39, 0.16), oval([521, 722], 20, 38, 0.2));
+    flat(
+        ctx,
+        INK,
+        brush([338, 814, 400, 838, 482, 832, 524, 786], 9),
+        brush([253, 756, 262, 776, 280, 789, 302, 796], 9),
+        brush([394, 824, 394, 832, 396, 842, 396, 852], 9),
+    );
 }
 
-// Drawn with the wrist at the origin and the fingers pointing up.
-function drawGlove(ctx: CanvasRenderingContext2D, side: 1 | -1, holding: boolean): void {
-    if (holding) {
-        cel(ctx, WHITE, stick([0, -18], [-6, -92], 2.4));
-        cel(ctx, WHITE, oval([0, -16], 16, 14), stick([side * 9, -20], [side * -7, -25], 9));
-        cel(ctx, WHITE, stick([-9, -17], [-5, -13], 9), stick([0, -18], [3, -13], 9));
-    } else {
-        const fingers = [-1, 0, 1].map((i) => {
-            return stick([i * 7, -20], [i * 15, -38 + Math.abs(i) * 4], 11.5);
-        });
-        const thumb = stick([side * -8, -12], [side * -23, -19], 11);
-        cel(ctx, WHITE, oval([0, -15], 15, 14), ...fingers, thumb);
-        flat(ctx, INK, ...[-5, 0, 5].map((x) => stick([x, -19], [x * 0.8, -11], 1.9)));
-    }
-    cel(ctx, WHITE, stick([-8, 0], [8, 0], 9));
+function drawArm(ctx: CanvasRenderingContext2D, from: Point, to: Point, bend: Point): void {
+    const near = (a: number, b: number) => a + (b - a) * 0.4;
+    const start: Point = [near(from[0], bend[0]), near(from[1], bend[1])];
+    flat(ctx, INK, hose([from, start, bend, to], LIMB - 6));
 }
 
-function drawArm(ctx: CanvasRenderingContext2D, side: 1 | -1, [x, y]: Point): void {
-    const shoulder: Point = [MIDDLE + side * 21, 186];
-    // A lowered arm hangs from the shoulder, and a raised one swings up from below the hand.
-    const elbow: Point = [x + side * 6, y > 200 ? y - 24 : Math.max(y + 58, 176)];
-    flat(ctx, INK, hose(shoulder, [MIDDLE + side * 52, 202], elbow, [x, y], 10));
-}
-
-function drawHand(ctx: CanvasRenderingContext2D, side: 1 | -1, [x, y]: Point, wrist: number): void {
+// Leans and squashes everything above his hips, so his feet stay where they stand.
+function aboveHips(ctx: CanvasRenderingContext2D, pose: Pose, draw: () => void): void {
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(wrist);
-    drawGlove(ctx, side, side < 0);
+    ctx.translate(400 + pose.sway * 0.6, 800 + pose.dip);
+    ctx.rotate(pose.lean);
+    ctx.scale(1 / Math.sqrt(pose.squash), pose.squash);
+    ctx.translate(-400, -800);
+    draw();
     ctx.restore();
 }
 
 export function drawMickey(ctx: CanvasRenderingContext2D, pose: Pose): void {
+    const { baton, free, wrists, elbows, spread, thumb, grip } = pose;
+    ctx.save();
+    ctx.translate(...MARGIN);
     drawPodium(ctx);
-    ctx.save();
-    // Squashing him from the floor up keeps his feet where they stand.
-    ctx.translate(MIDDLE, FLOOR);
-    ctx.scale(1 / Math.sqrt(pose.squash), pose.squash);
-    ctx.translate(-MIDDLE, -FLOOR);
-    drawTail(ctx, pose.tail);
+    drawTail(ctx, pose);
     drawLegs(ctx, pose);
-    ctx.save();
-    ctx.translate(MIDDLE + pose.sway, 168);
-    ctx.rotate(pose.lean);
-    drawBody(ctx);
-    ctx.restore();
-    drawArm(ctx, -1, pose.right);
-    drawArm(ctx, 1, pose.left);
-    ctx.save();
-    ctx.translate(MIDDLE + pose.sway * 1.6, 128 + pose.nod);
-    ctx.rotate(pose.roll);
-    drawHead(ctx, pose);
-    ctx.restore();
-    drawHand(ctx, -1, pose.right, pose.wrists[0]);
-    drawHand(ctx, 1, pose.left, pose.wrists[1]);
+    aboveHips(ctx, pose, () => {
+        drawArm(ctx, [486, 548], baton, elbows[0]);
+        drawBody(ctx);
+        drawArm(ctx, [336, 530], free, elbows[1]);
+        drawHead(ctx, pose);
+        drawOpenHand(ctx, free, wrists[1], spread, thumb);
+        drawBatonHand(ctx, baton, wrists[0], grip);
+    });
     ctx.restore();
 }
