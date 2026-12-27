@@ -1,5 +1,6 @@
 import { Group, Vector4, type Object3D } from 'three';
 
+import type { Season } from '../../shared/seasons';
 import { face } from './facing';
 import type { Uniforms } from './materials';
 import type { Fleet } from './street-fleet';
@@ -15,6 +16,7 @@ export interface StreetVehicles {
     // Where each one is and which way it faces, for guests to step out of the way of.
     readonly places: readonly Vector4[];
     move(time: number, step: number, running: boolean): void;
+    wear(season: Season | undefined): void;
     stop(): void;
 }
 
@@ -32,7 +34,8 @@ export function createStreetVehicles(
     object.visible = false;
     const places = STREET_VEHICLES.map(() => new Vector4(0, 9999, 0, 1));
     let fleet: Fleet | undefined;
-    let [asked, stopped, shown] = [-Infinity, false, 0];
+    let [asked, stopped, shown, festive] = [-Infinity, false, 0, false];
+    const trim = () => fleet?.trimmings.forEach((piece) => (piece.visible = festive));
 
     async function fetchFleet(): Promise<void> {
         asked = performance.now();
@@ -41,6 +44,7 @@ export function createStreetVehicles(
             if (stopped) return;
             fleet = build(uniforms);
             asked = Infinity;
+            trim();
             object.add(...fleet.bodies, fleet.horse.object);
             onArrive();
         } catch (error) {
@@ -83,6 +87,10 @@ export function createStreetVehicles(
             else
                 for (const [i, vehicle] of STREET_VEHICLES.entries())
                     place(fleet, vehicle, i, time);
+        },
+        wear(season) {
+            festive = season === 'winter';
+            trim();
         },
         stop() {
             stopped = true;

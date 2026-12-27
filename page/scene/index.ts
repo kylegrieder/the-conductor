@@ -51,6 +51,7 @@ import { createRoute } from './route';
 import { createStreets } from './streets';
 import { createStillness } from './stillness';
 import { vehiclesRunAt } from './street-route';
+import { createLampDress } from './lamp-dress';
 import { createStreetVehicles } from './street-vehicles';
 import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
@@ -206,6 +207,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         { map: options.map, uniforms, sources: standing },
         redraw,
     );
+    const lampDress = createLampDress(options.map, uniforms);
     const streetVehicles = createStreetVehicles(uniforms, redraw);
     uniforms.vehicles.value = [...streetVehicles.places];
     scene.add(streetVehicles.object);
@@ -258,7 +260,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (hour === dressedFor) return;
         dressedFor = hour;
         const usual = dressAt(now);
-        decorations.wear(overrides.dress?.(usual) ?? usual);
+        const worn = overrides.dress?.(usual) ?? usual;
+        decorations.wear(worn);
+        lampDress.wear(worn.season);
+        streetVehicles.wear(worn.season);
     }
 
     function resize(): void {
@@ -438,6 +443,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         markers.stop();
         decorations.stop();
         streetVehicles.stop();
+        lampDress.dispose();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);
         dispose(

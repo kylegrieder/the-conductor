@@ -11,6 +11,7 @@ import {
 import { LAMPS as BUENA_LAMPS } from '../buena-furniture';
 import { around } from '../pieces';
 import type { Point } from '../timber';
+import { hauntLands } from './halloween-lands';
 import { createDecor, type Decor, type Site } from './kit';
 import { BUNTING_ALONG, buntingAt, facesGuests, TOWN_TREE } from './places';
 import { alongEdges, eavesOf, roofsIn, type Region } from './surfaces';
@@ -145,5 +146,5 @@ export function dressForHalloween(site: Site): Object3D {
     addMarquee(decor);
     addCarsLand(site, decor);
     addBuenaVista(decor);
-    return new Group().add(decor.build());
+    return new Group().add(decor.build(), hauntLands(site));
 }

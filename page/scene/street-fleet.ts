@@ -4,6 +4,7 @@ import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
 import { addHorse, addHorseLeg, BODIES, HIP_HEIGHT, HORSE_HIPS } from './street-models';
 import { STREET_VEHICLES } from './street-route';
+import { TRIMMINGS } from './street-trimmings';
 
 const STRIDE = 0.17;
 // A horse walks faster than the park's clock would have it cover the ground.
@@ -39,10 +40,19 @@ function createHorse(uniforms: Uniforms) {
 
 export interface Fleet {
     readonly bodies: readonly Object3D[];
+    // Shown for the holidays, and carried by the bodies
+    readonly trimmings: readonly Object3D[];
     readonly horse: { readonly object: Object3D; walk(metres: number): void };
 }
 
-export const buildFleet = (uniforms: Uniforms): Fleet => ({
-    bodies: STREET_VEHICLES.map(({ name }) => model(uniforms, BODIES[name])),
-    horse: createHorse(uniforms),
-});
+export function buildFleet(uniforms: Uniforms): Fleet {
+    const bodies = STREET_VEHICLES.map(({ name }) => model(uniforms, BODIES[name]));
+    const trimmings = STREET_VEHICLES.flatMap(({ name }, i) => {
+        const draw = TRIMMINGS[name];
+        if (!draw) return [];
+        const trimming = model(uniforms, draw);
+        bodies[i]?.add(trimming);
+        return [trimming];
+    });
+    return { bodies, trimmings, horse: createHorse(uniforms) };
+}

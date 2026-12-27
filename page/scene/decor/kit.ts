@@ -68,12 +68,21 @@ const patchy = (x: number, y: number, z: number): boolean =>
 
 export type Decor = ReturnType<typeof createDecor>;
 
-interface Frame {
+export interface Frame {
     readonly x: number;
     readonly z: number;
     readonly turn: number;
 }
 const WORLD: Frame = { x: 0, z: 0, turn: 0 };
+
+// Where a point measured from a building stands in the park.
+export const placeIn =
+    ({ x, z, turn }: Frame) =>
+    ([ax, y, az]: Point): Point => [
+        x + ax * Math.cos(turn) + az * Math.sin(turn),
+        y,
+        z - ax * Math.sin(turn) + az * Math.cos(turn),
+    ];
 
 // Gathers decorations into one mesh and one cloud of lights, measured from any frame.
 export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {

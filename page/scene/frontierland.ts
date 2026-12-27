@@ -30,7 +30,7 @@ type Spot = readonly [x: number, z: number];
 
 // The Golden Horseshoe's walls on the street, its corner and its west side, walked with the
 // saloon on the left.
-const HORSESHOE: readonly (readonly [from: Spot, to: Spot])[] = [
+export const HORSESHOE: readonly (readonly [from: Spot, to: Spot])[] = [
     [
         [-10.55, -33.06],
         [-11.86, -33.06],
@@ -122,7 +122,7 @@ function addHorseshoeSign(put: Put): void {
     put(new BoxGeometry(0.5, 0.045, 0.02), '#8a5a34', [0, VERANDA + 0.05, 0.256]);
 }
 
-const PIONEER: Site = { x: -8.95, z: -33.17, turn: Math.PI };
+export const PIONEER: Site = { x: -8.95, z: -33.17, turn: Math.PI };
 const [LOGS, SHINGLE, DARK] = ['#8e7a62', '#6b5f52', '#5a4a3c'];
 
 // Pioneer Mercantile, a log cabin with a gable, a shingled porch and a green sign.
@@ -193,8 +193,8 @@ function addPorch(
     }
 }
 
-const WESTWARD_HO: Site = { x: -6.77, z: -34.47, turn: -0.71 };
-const SHOOTING: Site = { x: -7.45, z: -35.16, turn: -0.604 };
+export const WESTWARD_HO: Site = { x: -6.77, z: -34.47, turn: -0.71 };
+export const SHOOTING: Site = { x: -7.45, z: -35.16, turn: -0.604 };
 
 function addWestwardHo(put: Put): void {
     put(new BoxGeometry(0.68, 0.46, 0.7), '#8a6a4a', [0, 0.23, 0], undefined, WALL.planks);

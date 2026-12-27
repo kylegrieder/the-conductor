@@ -4,6 +4,7 @@ import type { Put } from '../pieces';
 import { smallworld } from '../small-world';
 import type { Point } from '../timber';
 import { createDecor, WARM, type Site } from './kit';
+import { createProjections, screenAt } from './projections';
 
 const PINK = '#ff4058';
 const COLOURS = [PINK, '#ff9d2e', PINK, '#4fe06a', PINK, '#ffe9d0'] as const;
@@ -33,7 +34,10 @@ function outline(shape: BufferGeometry, place: Matrix4, colour: string, bulb: Bu
 export function dressSmallWorld(site: Site): Object3D {
     const at = site.map.props.find(({ kind }) => kind === 'smallworld');
     if (!at) return new Object3D();
-    const decor = createDecor(site, 11, at);
+    const { uniforms } = site;
+    // Its bulbs dim while pictures are thrown on the wall, and no other lamp does
+    const bulbs = { value: 1 };
+    const decor = createDecor({ ...site, uniforms: { ...uniforms, lamps: bulbs } }, 11, at);
     let count = 0;
     const string: Put = (shape, _colour, [x, y, z], adjust) => {
         const piece = new Object3D();
@@ -45,7 +49,15 @@ export function dressSmallWorld(site: Site): Object3D {
     };
     smallworld(string);
     addHat(decor);
-    return decor.build();
+    const picture = createProjections(at, uniforms);
+    const { screen } = picture.material.uniforms;
+    // Read as the frame is drawn, so that the timeline and the pause for calm both hold
+    picture.onBeforeRender = () => {
+        const shown = screenAt(uniforms.time.value);
+        if (screen) screen.value = shown;
+        bulbs.value = uniforms.lamps.value * (1 - shown * 0.88);
+    };
+    return decor.build().add(picture);
 }
 
 // A Santa hat, pulled down over one side of the clock.

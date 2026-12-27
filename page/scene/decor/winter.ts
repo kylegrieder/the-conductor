@@ -16,7 +16,9 @@ import {
     STREET,
     TOWN_TREE,
 } from './places';
+import { createSnowfall } from './snowfall';
 import { alongEdges, eavesOf, roofsIn, type Region } from './surfaces';
+import { dressLands } from './winter-lands';
 
 const CASTLE: Region = [
     [-4.5, 0.5, -44.5],
@@ -182,5 +184,5 @@ export async function dressForWinter(site: Site): Promise<Object3D> {
         group.add(decor.build());
         await breathe();
     }
-    return group;
+    return group.add(dressLands(site), createSnowfall(site.uniforms));
 }
