@@ -10,7 +10,7 @@ import { addUmbrella } from './umbrellas';
 const [PALE, TAN, PLUM] = ['#d5d5d0', '#c8ac88', '#8e2f3a'];
 
 const BLOCKS: readonly Block[] = [
-    // The test kitchen: a tall pale box over a long glass front
+    // The test kitchen: a tall pale box behind a long low front
     {
         outline: rectangle([9.72, 13.38], [23.6, 25.02]),
         high: 1.4,
@@ -103,13 +103,6 @@ const UMBRELLAS: readonly (readonly [x: number, z: number, colour: string])[] = 
 export function addCampusHalls(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     for (const block of BLOCKS) addBlockHouse(put, block);
-    // Dark glass between pale piers along the front of the test kitchen
-    addBox(put, '#39454c', [10.05, 13.97], [0.04, 0.46], [26.2, 26.295]);
-    for (let x = 10; x < 14.1; x += 0.5)
-        addBox(put, '#e6e6e2', [x - 0.03, x + 0.03], [0, 0.6], [26.19, 26.32]);
-    addBox(put, '#e6e6e2', [11.55, 12.5], [0.44, 0.52], [26.2, 26.5]);
-    for (const x of [11.6, 12.45])
-        addBox(put, '#e6e6e2', [x - 0.02, x + 0.02], [0, 0.46], [26.45, 26.49]);
     for (const [x, wide, y] of [
         [10.6, 0.55, 1.12],
         [12.1, 0.7, 1.12],
@@ -132,11 +125,8 @@ export function addCampusHalls(pieces: Pieces): void {
 
 export const hallFootprints = (): readonly Flat[] => [
     ...BLOCKS.map(({ outline }) => flatOf(outline)),
-    flatOf(rectangle([9.96, 14.06], [26.2, 26.33])),
-    ...[11.6, 12.45].map((x) => flatOf(rectangle([x - 0.03, x + 0.03], [26.44, 26.5]))),
     ...UMBRELLAS.map(([x, z]) => flatOf(rectangle([x - 0.08, x + 0.08], [z - 0.08, z + 0.08]))),
 ];
 export const hallRoofs = (): readonly Flat[] => [
-    flatOf(rectangle([11.55, 12.5], [26.2, 26.5])),
     ...UMBRELLAS.map(([x, z]) => flatOf(rectangle([x - 0.16, x + 0.16], [z - 0.16, z + 0.16]))),
 ];

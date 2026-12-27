@@ -4,6 +4,7 @@ import type { Flat, ResortMap } from '../map/types';
 import { AUTOPIA_ROADS, HALF_ROAD } from './autopia-road';
 import { thunderRockFootprints } from './big-thunder-rocks';
 import { visibleTrack } from './big-thunder-track';
+import { HEADQUARTERS } from './campus-headquarters';
 import { HOTEL_TOWERS } from './disneyland-hotel';
 import { TOWER } from './guardians-tower';
 import { FALLS } from './jungle-cruise';
@@ -195,6 +196,17 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         flood(-37, -52.6, 5, '#8fd08a', 0.3, 0.6),
         ...smallWorld.map(({ x, z }) => flood(x, z, 4.5, '#ffe2c0', 0.5, 0.9)),
         flood(TOWER.x, TOWER.z, 4, '#ff5a3c', 0.6, 1),
+        // Headquarters in blue and the workshop's corner in red
+        flood(HEADQUARTERS.x, HEADQUARTERS.z, 2.4, '#2a62ff', 0.8, 0.9),
+        flood(5, 27.9, 1.6, '#ff3a34', 0.6, 0.8),
+        // Route 66: the café, the paint shop, the curios, the garage and the tie-dyed dome
+        flood(0.1, 38.9, 2.2, '#2fe6d6', 0.6, 0.7),
+        flood(2.6, 40.9, 2, '#35e08a', 0.55, 0.8),
+        flood(3.5, 37.6, 1.5, '#ffb54a', 0.45, 0.7),
+        flood(4.7, 39.2, 1.4, '#ffe0b0', 0.4, 0.6),
+        ...props
+            .filter(({ kind }) => kind === 'geodesic')
+            .map(({ x, z }) => flood(x, z, 1.5, '#d850d0', 0.6, 0.7)),
         // Tiana's hill
         flood(-34.4, -32.6, 5, '#7d8cff', 0.5, 0.75),
     ];

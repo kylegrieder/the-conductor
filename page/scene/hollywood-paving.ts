@@ -91,6 +91,12 @@ const SITE: Spots = [
     [11.8, 31],
 ];
 
+// From the round floor to the doors of the test kitchen.
+const KITCHEN_WALK: Spots = [
+    [12.02, 26.3],
+    [12.02, 27.1],
+    [11.5, 28.6],
+];
 export const PLAZA = { x: 11.1, z: 29.2, radius: 0.76 } as const;
 
 function trace(brush: Brush, spots: Spots): void {
@@ -136,21 +142,37 @@ function paintStripes(brush: Brush): void {
     brush.restore();
 }
 
-// Plain rings, at the middle of the campus.
+const ARROWHEAD: Spots = [
+    [0.62, 0],
+    [-0.42, 0.4],
+    [-0.42, 0.2],
+    [-0.14, 0],
+    [-0.42, -0.2],
+    [-0.42, -0.4],
+];
+// The round floor at the middle of the campus.
 function paintPlaza(brush: Brush): void {
     for (const [share, colour] of [
-        [1, '#d9d6cc'],
-        [0.86, '#7f9db4'],
-        [0.8, '#d9d6cc'],
-        [0.6, '#6f757a'],
-        [0.42, '#d9d6cc'],
-        [0.2, '#7f9db4'],
+        [1, '#dcdddb'],
+        [0.88, '#8fa0ad'],
+        [0.76, '#dcdddb'],
+        [0.7, '#5f656b'],
     ] as const) {
         brush.beginPath();
         brush.arc(PLAZA.x, PLAZA.z, PLAZA.radius * share, 0, 7);
         brush.fillStyle = colour;
         brush.fill();
     }
+    // A pale arrowhead of our own, where the real floor has the team's emblem
+    const { x, z, radius } = PLAZA;
+    fill(
+        brush,
+        ARROWHEAD.map(([along, out]) => [
+            x + (along * 0.67 + out * 0.74) * radius,
+            z + (along * 0.74 - out * 0.67) * -radius,
+        ]),
+        '#dcdddb',
+    );
 }
 
 // The walks that cross lawns on the map: through the stone gateway and the pile of doors.
@@ -202,6 +224,11 @@ export function paintHollywood(brush: Brush): void {
     fill(brush, SITE, EARTH);
     fill(brush, AVENUE, PALE);
     paintStripes(brush);
+    for (const [width, colour] of [
+        [0.44, '#9c4a3e'],
+        [0.3, '#cbb08c'],
+    ] as const)
+        stroke(brush, KITCHEN_WALK, width, colour);
     fill(brush, COURT, YARD);
     paintPlaza(brush);
 }

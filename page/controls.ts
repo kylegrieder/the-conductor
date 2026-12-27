@@ -69,6 +69,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                 telling: false,
                 at: undefined,
                 playing: undefined,
+                watching: undefined,
             };
         case 'skip':
             return { intro: 'none' };
@@ -313,6 +314,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
                 telling: false,
                 at: undefined,
                 playing: undefined,
+                watching: undefined,
                 panel: undefined,
                 menu: undefined,
                 ...UNFLOWN,

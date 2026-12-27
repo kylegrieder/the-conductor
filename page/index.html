@@ -276,7 +276,7 @@
                     <b id="clock"></b> <span>Anaheim time</span> <span id="moment"></span>
                 </p>
                 <div id="day">
-                    <div id="marks" aria-hidden="true"></div>
+                    <div id="marks" role="group" aria-label="Parades and shows to watch"></div>
                     <svg
                         id="chart"
                         viewBox="0 0 100 100"
@@ -302,6 +302,7 @@
                     <button type="button" data-time="rest" aria-pressed="false" hidden>
                         Rest of today
                     </button>
+                    <button type="button" data-time="show" hidden>Pause show</button>
                     <button type="button" data-time="now">Now</button>
                 </div>
             </section>

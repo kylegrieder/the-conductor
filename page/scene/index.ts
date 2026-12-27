@@ -6,12 +6,13 @@ import { parkNow, type ParkNow } from '../../shared/park-now';
 import { dressAt } from '../../shared/seasons';
 import { chooseRide } from '../controls';
 import type { AppState, Store } from '../store';
+import { isFollowing, isWatching } from '../shows';
 import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
 import { createBridges } from './bridges';
 import { createBreather } from './breather';
 import { buildingParts } from './buildings';
-import { rideView, viewOf } from './camera';
+import { rideView, viewOf, type Move } from './camera';
 import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
@@ -59,6 +60,7 @@ import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
+import { lifted as liftedShow, paradeSpot, showView } from './show-view';
 import { createWorldOfColor, paceOf } from './world-of-color';
 
 export interface ParkOptions {
@@ -186,11 +188,16 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
 }
 
 function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppState) {
-    const { ride, park, panel } = state;
+    const { ride, park, panel, watching, at, snapshot } = state;
     // On small screens the panel is a sheet over the middle of the park.
-    const lifted = panel !== undefined && window.innerWidth <= SMALL_SCREEN;
+    const small = window.innerWidth <= SMALL_SCREEN;
+    const lifted = panel !== undefined && small;
     const near = ride ? rideView(map, ride, feet.get(ride), lifted) : undefined;
-    return near ?? viewOf(park);
+    const show =
+        isFollowing(state) && watching && at !== undefined
+            ? showView(map, snapshot?.shows ?? [], watching, at)
+            : undefined;
+    return near ?? (show && small ? liftedShow(show) : show) ?? viewOf(park);
 }
 
 export async function startPark(options: ParkOptions): Promise<Stage> {
@@ -221,8 +228,12 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const stillness = createStillness(calm);
     const toPark = () => canvas.focus({ preventScroll: true });
     const markers = createClipMarkers(options.windows, options.clips, toPark);
+    const moveCamera = ({ kind }: Move) => {
+        if (kind === 'home') store.set({ seated: false });
+        stillness.wake();
+    };
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
-    const viewer = createViewer(canvas, calm, stillness.wake, held);
+    const viewer = createViewer(canvas, calm, moveCamera, held);
     const mickey = createMickey(options.spot);
     const film = createFilm(calm, options.cardShownFor());
     const choose = (ride: string) => {
@@ -360,14 +371,29 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);
         streetVehicles.move(uniforms.time.value, calm ? 1 : step, driving);
         parades.move(shows, now, uniforms.time.value);
-        const hurried = shown.playing !== undefined || clock?.hurried === true;
-        water.move(shows, now, holidays, paceOf(calm, hurried));
+        const watched = isWatching(shown);
+        const rushed = shown.playing !== undefined && shown.playing !== 'show';
+        const hurried = rushed || clock?.hurried === true;
+        water.move(
+            shows,
+            now,
+            holidays,
+            paceOf(calm, hurried),
+            watched ? shown.watching : undefined,
+        );
         if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
+        const name = isFollowing(shown) ? shown.watching?.name : undefined;
+        viewer.follow(name === undefined ? undefined : paradeSpot(shows, name, now));
         viewer.move(step);
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
-        const { exposure, night } = lighting.update(now, current.cloud, viewer.pullBack(), hurried);
+        const { exposure, night } = lighting.update(
+            now,
+            current.cloud,
+            viewer.pullBack(),
+            hurried || watched,
+        );
         if (onStage) moveMickey(step, frame);
         const xrayed = shown.panel === 'hood';
         renderer.render({
@@ -418,7 +444,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (state.at !== before.at) {
             const passed = fireworksAt(state.snapshot, state.at ?? state.now);
             // Playback crosses a whole show in a moment, so its bursts are queued.
-            if (state.playing && passed) fireworks.launch(PLAYED_VOLLEY);
+            if (state.playing && state.playing !== 'show' && passed)
+                fireworks.launch(PLAYED_VOLLEY);
         }
         const step = ({ at }: AppState) => at && Math.floor(at / STEP_MS);
         const fresh = state.snapshot !== before.snapshot || state.now !== before.now;
@@ -427,10 +454,12 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         stillness.wake();
     }
 
-    function showParts({ towers, labels: names, clips, bare }: AppState): void {
-        columns.setShown(towers && !bare);
-        labels.setShown(names && !bare);
-        markers.setShown(clips && !bare);
+    function showParts(state: AppState): void {
+        // The towers and names would stand in the way of a show.
+        const clear = state.bare || isFollowing(state);
+        columns.setShown(state.towers && !clear);
+        labels.setShown(state.labels && !clear);
+        markers.setShown(state.clips && !clear);
     }
 
     function showWaits({ snapshot, now, at }: AppState): void {
@@ -446,6 +475,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         viewer.stop();
         stopTaps();
         stopUpdates();
+        panels.disconnect();
         labels.stop();
         markers.stop();
         decorations.stop();
@@ -487,6 +517,9 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         resize();
     };
     const stopUpdates = store.subscribe(update);
+    // These show themselves after the park has heard, and the names must keep clear of them.
+    const panels = new ResizeObserver(measure);
+    document.querySelectorAll('#ride, #bubble').forEach((panel) => panels.observe(panel));
     canvas.addEventListener('webglcontextlost', fail, { signal });
     window.addEventListener('resize', reshape, { signal });
     canvas.addEventListener(

@@ -501,15 +501,115 @@ footer {
     stroke-width: 1.5;
 }
 
-:is(#marks, #hours) {
+#hours {
     position: relative;
     height: 18px;
 }
 
-:is(#marks, #hours) span {
+#marks {
+    position: relative;
+    height: 44px;
+}
+
+#hours span {
     position: absolute;
     translate: -50%;
     white-space: nowrap;
+}
+
+.point {
+    --dot: #ff8a78;
+
+    position: absolute;
+    bottom: 0;
+    width: 26px;
+    height: 26px;
+    min-height: 0;
+    padding: 0;
+    translate: -50%;
+}
+
+.point,
+.point[aria-pressed='true'] {
+    border: 0;
+    background: none;
+    color: var(--ink);
+}
+
+.point[aria-pressed='true']::after {
+    content: none;
+}
+
+.point.water {
+    --dot: #6fd0ff;
+}
+
+.point.fireworks {
+    --dot: var(--amber);
+}
+
+.point::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 2px solid #0a1130;
+    border-radius: 50%;
+    background: var(--dot);
+    box-shadow: 0 0 0 1px var(--dot);
+}
+
+.point:is(:hover, .chosen)::before {
+    inset: 3px;
+}
+
+.point.chosen::before {
+    box-shadow: 0 0 0 2px var(--ink);
+}
+
+.point:focus-visible {
+    position: absolute;
+    outline-offset: -1px;
+}
+
+.point span {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    line-height: 18px;
+    white-space: nowrap;
+    pointer-events: none;
+    translate: calc(-50% + var(--shift, 0px));
+}
+
+.point.unnamed span {
+    visibility: hidden;
+}
+
+@media (pointer: coarse) {
+    .point {
+        width: 34px;
+        height: 34px;
+    }
+
+    .point::before {
+        inset: 10px;
+    }
+
+    .point:is(:hover, .chosen)::before {
+        inset: 7px;
+    }
+}
+
+.point:is(:hover, :focus-visible, .chosen) {
+    z-index: 1;
+}
+
+.point:is(:hover, :focus-visible, .chosen) span {
+    visibility: visible;
+    background: #0a1130;
 }
 
 #hours .present {
@@ -926,12 +1026,20 @@ button[aria-disabled='true'] {
         font-size: 1.5rem;
     }
 
-    .park-view :is(header p, #help, #mickey, #bubble, #marks, #hours) {
+    .park-view :is(header p, #help, #mickey, #bubble, #hours, #ahead) {
         display: none;
     }
 
     .park-view :is(main, footer) p {
         margin: 4px 0;
+    }
+
+    #marks {
+        height: 34px;
+    }
+
+    .point span {
+        display: none;
     }
 
     #chart {
@@ -1002,6 +1110,11 @@ button[aria-disabled='true'] {
     }
 
     #marks {
+        height: 38px;
+    }
+
+    /* The line above already says which show is playing. */
+    .point span {
         display: none;
     }
 

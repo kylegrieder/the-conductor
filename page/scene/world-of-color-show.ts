@@ -245,6 +245,8 @@ export interface Now {
     readonly gathered: number;
     readonly holidays: boolean;
     readonly pace: Pace;
+    // Whether the show is being played through faster than it runs.
+    readonly quick: boolean;
     // The clock that the park's rides move by.
     readonly time: number;
 }
@@ -257,6 +259,8 @@ export interface WaterShow {
 const SETTLED = 6;
 // The one picture that stands for the whole show while the day flies past.
 const HELD = 81;
+// Scenes still melt into one another when they are played quickly, but in no more than the shortest.
+const QUICK_CHANGE = 20;
 
 function heldAt(scenes: readonly Scene[], seconds: number, pace: Pace): number {
     if (pace === 'live' || seconds < 0) return seconds;
@@ -272,20 +276,26 @@ export function buildShow(map: ResortMap, uniforms: Uniforms): WaterShow {
     const object = new Group().add(playing, watchers.object);
     return {
         object,
-        move({ seconds, gathered, holidays, pace, time }) {
+        move({ seconds, gathered, holidays, pace, quick, time }) {
             const scenes = holidays ? SEASON_OF_LIGHT : ORIGINAL;
             const over = scenes.at(-1)?.from ?? LASTS_SECONDS;
             const left = Math.max((seconds - over) / (LASTS_SECONDS - over), 0);
             watchers.show(left * 2 - 1, gathered * 1.5 - 0.5);
             const at = heldAt(scenes, seconds, pace);
-            const moment = momentOf(scenes, at);
+            const moment = momentOf(
+                scenes,
+                at,
+                quick && pace === 'live' ? QUICK_CHANGE : undefined,
+            );
             playing.visible = moment !== undefined;
             if (!moment) return;
             const look = lookAt(moment);
-            water.move(moment, at);
-            mist.move(look, at);
+            // The water dances by a clock of its own, or it would flicker when played quickly
+            const beat = pace === 'live' ? time : at;
+            water.move(moment, beat);
+            mist.move(look, beat);
             shine.move(look);
-            wheel.move(look, at, time);
+            wheel.move(look, beat, time);
         },
     };
 }

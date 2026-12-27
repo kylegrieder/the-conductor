@@ -92,7 +92,9 @@ if (pattern == 14) {
 // where it would otherwise shimmer.
 const WALL = `
 int pattern = int(vWall.y + .5);
-if (pattern > 13) {
+if (pattern == 16) {
+    totalEmissiveRadiance += diffuseColor.rgb * night * (.15 + .85 * on) * 2.2;
+} else if (pattern > 13) {
     ${LIT_GLASS}
 } else if (pattern > 0) {
     vec2 at = vec2(vWall.x, vWorld.y);

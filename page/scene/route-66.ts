@@ -30,14 +30,14 @@ const [[X0, Z0], [X1, Z1]] = ROUTE_66;
 const LENGTH = Math.hypot(X1 - X0, Z1 - Z0);
 const AHEAD: Spot = [(X1 - X0) / LENGTH, (Z1 - Z0) / LENGTH];
 
-const besideStreet = (along: number, out: number): Spot => [
+export const besideStreet = (along: number, out: number): Spot => [
     X0 + AHEAD[0] * along + AHEAD[1] * out,
     Z0 + AHEAD[1] * along - AHEAD[0] * out,
 ];
 
 const KERBSIDE = ROUTE_WIDTH / 2 + 0.1;
 // How far along the street its poles stand, on the side of the cones and then of the café.
-const EAST_POLES = [1.2, 2.9, 6.3, 7.8, 9.2, 10.6].map((along) => besideStreet(along, KERBSIDE));
+const EAST_POLES = [1.2, 2.9, 6.3, 9, 10.6].map((along) => besideStreet(along, KERBSIDE));
 const WEST_POLES = [2.1, 4.1, 5.9, 8.1, 9.95, 13.2].map((along) => besideStreet(along, -KERBSIDE));
 const TALL = 1;
 const WOOD = '#7a5236';

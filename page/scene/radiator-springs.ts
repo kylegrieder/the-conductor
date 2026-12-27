@@ -3,14 +3,17 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, TorusGeometry } from 'thre
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
+import { addNeon } from './neon';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
+import { addTyreFinial } from './route-66-signs';
 import { addFence, addTimber } from './timber';
 
 type Spot = readonly [x: number, z: number];
 
 const STUCCO = '#e6d6b4';
 const GREEN = '#3e8a72';
+const NEON_GREEN = '#35e08a';
 
 const square = ([x, z]: Spot, half: number, turn: number): readonly Spot[] =>
     [0, 1, 2, 3].map((i) => {
@@ -65,11 +68,21 @@ const RAMONES: readonly Block[] = [
     })),
 ];
 
+// Tubes round the eaves of both halls, which turn the whole shop green at night.
+function addRamonesNeon(put: Put): void {
+    for (const { outline, high } of RAMONES) {
+        const [first] = outline;
+        if (!first) continue;
+        const rim = [...outline, first].map(([x, z]) => [x, high + 0.012, z] as const);
+        addNeon(put, NEON_GREEN, rim, 0.02);
+    }
+}
+
 // Stepped drums and a slim fin over the corner of Ramone's.
 function addRamonesTower(put: Put): void {
     const [x, z] = [2.7, 40.86];
     const steps = [
-        [0.27, 0.72, 0.92, STUCCO],
+        [0.27, 0.7, 0.92, STUCCO],
         [0.21, 0.92, 1.12, '#efe4c6'],
         [0.15, 1.12, 1.36, STUCCO],
         [0.1, 1.36, 1.56, '#efe4c6'],
@@ -77,13 +90,16 @@ function addRamonesTower(put: Put): void {
     for (const [radius, from, to, colour] of steps) {
         put(new CylinderGeometry(radius, radius, to - from, 16), colour, [x, (from + to) / 2, z]);
         put(new CylinderGeometry(radius + 0.015, radius + 0.015, 0.025, 16), GREEN, [x, to, z]);
+        const hoop = new TorusGeometry(radius + 0.018, 0.01, 4, 20).rotateX(Math.PI / 2);
+        put(hoop, NEON_GREEN, [x, to, z], undefined, WALL.neon);
     }
     const across = [Math.sin(0.69), Math.cos(0.69)] as const;
     const facing = (piece: { rotation: { y: number } }) => {
         piece.rotation.y = -0.88;
     };
     put(new BoxGeometry(0.05, 1.3, 0.16), GREEN, [x - 0.2, 1.05, z - 0.16], facing);
-    put(new BoxGeometry(0.065, 1.16, 0.06), '#f3ecd8', [x - 0.21, 1.06, z - 0.17], facing);
+    const letters = new BoxGeometry(0.065, 1.16, 0.06);
+    put(letters, '#b83ae0', [x - 0.21, 1.06, z - 0.17], facing, WALL.neon);
     put(new ConeGeometry(0.035, 0.66, 6), GREEN, [x, 1.9, z]);
     for (const side of [-1, 1]) {
         put(
@@ -95,6 +111,7 @@ function addRamonesTower(put: Put): void {
     }
 }
 
+const [IVORY, TILE, TEAL] = ['#eee3c2', '#a8503a', '#2f8a72'];
 const LUIGIS: readonly Block[] = [
     {
         outline: [
@@ -105,10 +122,10 @@ const LUIGIS: readonly Block[] = [
             [4.94, 39.55],
         ],
         high: 0.55,
-        wall: '#e8d3a0',
+        wall: IVORY,
         roof: '#c5c3b8',
         windows: WALL.arcade,
-        rim: '#b4583a',
+        rim: TILE,
     },
     {
         outline: [
@@ -119,10 +136,10 @@ const LUIGIS: readonly Block[] = [
             [5.8, 41.36],
         ],
         high: 0.72,
-        wall: '#e8d3a0',
+        wall: IVORY,
         roof: '#b9b8ae',
         windows: WALL.arcade,
-        rim: '#b4583a',
+        rim: TILE,
     },
 ];
 // The covered way behind the garage, which runs down to the dance floor.
@@ -143,17 +160,44 @@ function addLuigis(put: Put): void {
         roof: '#d9b8a8',
     });
     for (const [x, z] of LUIGIS_WALK) addTimber(put, '#a89878', [x, 0, z], [x, 0.46, z], 0.04);
-    // The stepped gable over the garage doors
+    addGarageFront(put);
+}
+
+const LINE_OF_TYRES: readonly Spot[] = [
+    [4.72, 38.66],
+    [4.94, 39.55],
+    [4.72, 40.06],
+    [5.8, 41.36],
+    [5.26, 40.71],
+];
+
+// The curved gable, awning and doors where cars roll in from the street.
+function addGarageFront(put: Put): void {
     const [x, z] = [4.86, 39.2];
     const facing = (piece: { rotation: { y: number } }) => {
         piece.rotation.y = -1.18;
     };
-    put(new BoxGeometry(0.5, 0.24, 0.06), '#e8d3a0', [x, 0.66, z], facing);
-    put(new BoxGeometry(0.56, 0.035, 0.1), '#b4583a', [x, 0.79, z], facing);
-    put(new BoxGeometry(0.36, 0.1, 0.075), '#b23a34', [x, 0.67, z], facing);
+    const beyond = (out: number): Spot => [x + Math.sin(-1.18) * out, z + Math.cos(-1.18) * out];
+    put(new BoxGeometry(0.5, 0.2, 0.06), IVORY, [x, 0.64, z], facing);
+    const arch = (radius: number, thick: number) =>
+        new CylinderGeometry(radius, radius, thick, 16, 1, false, 0, Math.PI)
+            .rotateZ(Math.PI / 2)
+            .rotateY(Math.PI / 2);
+    put(arch(0.2, 0.06), IVORY, [x, 0.74, z], facing);
+    put(arch(0.225, 0.04), TILE, [x, 0.74, z], facing);
+    const [sx, sz] = beyond(0.036);
+    put(new BoxGeometry(0.34, 0.06, 0.02), '#3fd08a', [sx, 0.7, sz], facing, WALL.neon);
+    const [ax, az] = beyond(0.15);
+    const awning = new BoxGeometry(0.62, 0.025, 0.24).rotateX(0.4);
+    put(awning, TEAL, [ax, 0.42, az], facing);
+    const [dx, dz] = beyond(0.09);
+    put(new BoxGeometry(0.5, 0.3, 0.02), TEAL, [dx, 0.15, dz], facing);
+    put(new BoxGeometry(0.42, 0.1, 0.03), '#33505c', [dx, 0.22, dz], facing);
+    for (const [tx, tz] of LINE_OF_TYRES) addTyreFinial(put, tx, tz > 39.8 ? 0.72 : 0.55, tz);
 }
 
 const CURIOS = { x: 3.52, z: 37.3, turn: -0.88 } as const;
+const ROAD_SIGNS = ['#c23a34', '#f1ede2', '#e6cf3a', '#f1ede2', '#2f5fae'];
 const PUMPS = [
     [0.36, '#c23a34'],
     [0.5, '#2f5fae'],
@@ -164,7 +208,7 @@ const PUMPS = [
 function addCurios(pieces: Pieces): void {
     const { x, z, turn } = CURIOS;
     const put = pieces.group(x, z, 1, { turn });
-    const [board, sign] = ['#8a5a3c', '#a9c3a0'];
+    const [board, sign] = ['#7d5a40', '#c8a067'];
     put(new BoxGeometry(1.16, 0.46, 0.92), board, [0, 0.23, 0], undefined, WALL.planks);
     put(new BoxGeometry(1.2, 0.03, 0.96), '#cfcbc0', [0, 0.475, 0]);
     put(new BoxGeometry(1.24, 0.03, 0.24), '#6f4a34', [0, 0.38, 0.56]);
@@ -181,15 +225,27 @@ function addCurios(pieces: Pieces): void {
         put(new BoxGeometry(wide, high, 0.03), colour, [at, 0.56 + high / 2, 0.42]);
         for (const row of [0.35, 0.65]) {
             const strip = new BoxGeometry(wide * 0.7, 0.03, 0.035);
-            put(strip, '#8c3a3a', [at, 0.56 + high * row, 0.42]);
+            put(strip, '#b8401f', [at, 0.56 + high * row, 0.42], undefined, WALL.neon);
         }
         addTimber(put, '#5d4030', [at, 0.5, 0.22], [at, 0.5 + high, 0.4], 0.02);
     }
     put(new BoxGeometry(0.8, 0.09, 0.03), '#b7c79c', [0, 0.52, 0.66]);
+    for (const side of [-0.32, 0.32])
+        addTimber(put, '#5d4030', [side, 0.38, 0.66], [side, 0.5, 0.66], 0.02);
     for (const [i, colour] of ['#e8e4da', '#d8542f', '#e6cf3a', '#e8e4da', '#3f7d5a'].entries()) {
         const cap = new CylinderGeometry(0.04, 0.04, 0.02, 8).rotateX(Math.PI / 2);
         put(cap, colour, [-0.48 + i * 0.24, 0.42, 0.69]);
     }
+    // Old road signs nailed all over the front, left blank
+    for (let i = 0; i < 14; i++) {
+        const plate = new CylinderGeometry(0.036, 0.036, 0.014, i % 3 ? 8 : 4).rotateX(Math.PI / 2);
+        const colour = ROAD_SIGNS[i % ROAD_SIGNS.length] ?? '#f1ede2';
+        put(plate, colour, [-0.53 + (i % 7) * 0.176, 0.13 + (i % 2) * 0.13, 0.468]);
+    }
+    addNeon(put, '#ffb54a', [
+        [-0.62, 0.4, 0.68],
+        [0.62, 0.4, 0.68],
+    ]);
     put(new BoxGeometry(0.12, 0.4, 0.14), '#7a5a48', [0.42, 0.62, -0.2]);
     for (const [at, colour] of PUMPS) {
         put(new CylinderGeometry(0.03, 0.04, 0.22, 7), colour, [at, 0.11, 0.86]);
@@ -217,9 +273,8 @@ const PARASOLS: readonly Spot[] = [
     [3.62, 34.74],
     [3.72, 35.3],
 ];
-const MOTEL_SIGN = { x: 0.92, z: 35.32, turn: 2.26 } as const;
 
-// The white awning, small cones and arrow sign in front of the Cozy Cone Motel.
+// The white awning and small cones in front of the Cozy Cone Motel.
 function addForecourt(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addBlockHouse(put, { outline: TENT, from: 0.4, high: 0.44, wall: '#e6e4dc', roof: '#f4f4f0' });
@@ -233,21 +288,6 @@ function addForecourt(pieces: Pieces): void {
         put(new CylinderGeometry(0.01, 0.01, 0.3, 4), '#8a7a66', [x, 0.15, z]);
         put(new ConeGeometry(0.15, 0.09, 8), ORANGE, [x, 0.33, z]);
     }
-    const { x, z, turn } = MOTEL_SIGN;
-    const sign = pieces.group(x, z, 1, { turn });
-    sign(new BoxGeometry(0.05, 1.15, 0.05), '#7a4a34', [0, 0.57, 0]);
-    sign(new BoxGeometry(0.5, 0.3, 0.05), '#f4eee4', [0.14, 0.98, 0]);
-    sign(new BoxGeometry(0.4, 0.06, 0.06), ORANGE, [0.14, 1.04, 0]);
-    sign(new BoxGeometry(0.4, 0.05, 0.06), '#3f8f8a', [0.14, 0.93, 0]);
-    sign(new ConeGeometry(0.1, 0.24, 9), '#f0813c', [0.14, 1.25, 0]);
-    sign(
-        new TorusGeometry(0.3, 0.02, 4, 10, Math.PI * 0.8),
-        '#e2b13a',
-        [0.08, 0.86, 0],
-        (piece) => {
-            piece.rotation.z = Math.PI * 0.55;
-        },
-    );
 }
 
 const PICKETS = [
@@ -265,6 +305,7 @@ export function addRadiatorSprings(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     RAMONES.forEach((block) => addBlockHouse(put, block));
     addRamonesTower(put);
+    addRamonesNeon(put);
     addLuigis(put);
     addCurios(pieces);
     addForecourt(pieces);
@@ -298,7 +339,6 @@ export const springsFootprints = (): readonly Flat[] => [
     ...[...TENT, ...LUIGIS_WALK].map(([x, z]) => circle(x, z, 0.04)),
     ...SMALL_CONES.map(([x, z]) => circle(x, z, 0.14)),
     ...PARASOLS.map(([x, z]) => circle(x, z, 0.03)),
-    circle(MOTEL_SIGN.x, MOTEL_SIGN.z, 0.05),
     ...PICKETS.map((line) => aroundLine(line, 0.03)),
 ];
 
