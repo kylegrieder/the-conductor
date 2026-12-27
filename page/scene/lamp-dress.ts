@@ -13,8 +13,8 @@ const HAUNTED = ['#7a35ff', '#1fe07a', '#7a35ff', '#ff6a1a', '#1fb8c9'] as const
 
 function haunted(pool: Pool, i: number): Pool {
     const { x, z, strength } = pool;
-    if (Math.hypot(x - TOWER.x, z - TOWER.z) < 0.1)
-        return { ...pool, colour: '#3fe08a', strength: 0.8 };
+    if (Math.hypot(x - TOWER.x, z - TOWER.z) < 2.6)
+        return { ...pool, colour: '#3fe08a', strength: Math.max(strength, 0.45) };
     if (!onCarsLand(x, z)) return pool;
     // In patches, so that neighbouring floodlights do not mix into white
     const patch = Math.abs(Math.floor(x / 3.4) + Math.floor(z / 3.4) * 2 + (i % 11 === 0 ? 1 : 0));

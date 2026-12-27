@@ -13,14 +13,16 @@ const SWING = 0.42;
 function model(uniforms: Uniforms, draw: (put: Put) => void) {
     const pieces = createPieces();
     draw(pieces.group(0, 0));
-    return pieces.build(uniforms);
+    const mesh = pieces.build(uniforms);
+    // The shadows are drawn less often than the vehicles move
+    mesh.castShadow = false;
+    return mesh;
 }
 
 function createHorse(uniforms: Uniforms) {
     const object = new Group().add(model(uniforms, addHorse));
     const leg = model(uniforms, addHorseLeg);
     const legs = new InstancedMesh(leg.geometry, leg.material, HORSE_HIPS.length);
-    legs.castShadow = true;
     legs.frustumCulled = false;
     object.add(legs);
     const [turn, matrix, at] = [new Quaternion(), new Matrix4(), new Vector3()];

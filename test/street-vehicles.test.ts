@@ -1,9 +1,22 @@
-import { DoubleSide, Mesh, MeshBasicMaterial, Vector2, Vector3 } from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import {
+    Box3,
+    DoubleSide,
+    MathUtils,
+    Mesh,
+    MeshBasicMaterial,
+    Object3D,
+    Vector2,
+    Vector3,
+    Vector4,
+} from 'three';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh } from '../page/scene/building-mesh';
+import { buildingParts } from '../page/scene/buildings';
+import { dressForHalloween } from '../page/scene/decor/halloween';
 import { TOWN_TREE } from '../page/scene/decor/places';
+import { dressForWinter } from '../page/scene/decor/winter';
 import { createLandmarks } from '../page/scene/landmarks';
 import { createUniforms } from '../page/scene/materials';
 import { createProps } from '../page/scene/props';
@@ -18,9 +31,11 @@ import {
     type StreetVehicle,
 } from '../page/scene/street-route';
 import { buildFleet } from '../page/scene/street-fleet';
+import { FADES_AT, MOVES_AT, ROOMS } from '../page/scene/step-aside';
 import { createStreetVehicles } from '../page/scene/street-vehicles';
 import { toGeometry } from '../page/scene/triangle-list';
 import { RESORT } from './map-fixture';
+import { plantedOnPage } from './page-planting';
 import { sceneryOf, strikes } from './sweep';
 
 const uniforms = createUniforms();
@@ -55,29 +70,44 @@ describe("Main Street's vehicles", () => {
         expect(closest).toBeGreaterThan(0.03);
     });
 
-    it('drive through nothing that is drawn', () => {
+    it('drive through nothing that is drawn', async () => {
         const mapped = new Mesh(
             toGeometry(buildingMesh(RESORT, createRandom(3))),
             new MeshBasicMaterial({ side: DoubleSide }),
         );
-        const scenery = sceneryOf(
+        const near = (x: number, z: number) => x > -4 && x < 5 && z > -37 && z < -10;
+        const parts = buildingParts(RESORT, uniforms, createRandom(3)).map((build) => build());
+        const solid = [
+            ...parts,
             createLandmarks(RESORT, uniforms).solid,
             createProps(RESORT, uniforms),
             mapped,
             createBridges(RESORT, uniforms),
+        ];
+        const site = { map: RESORT, uniforms, sources: solid };
+        const scenery = sceneryOf(
+            ...solid,
+            ...plantedOnPage(RESORT, false, near),
+            ...plantedOnPage(RESORT, true, near),
+            await dressForWinter(site),
+            dressForHalloween(site),
         );
-        const struck = STREET_VEHICLES.flatMap((vehicle) =>
-            Array.from({ length: 500 }, (_, i) => i / 500).flatMap((share) => {
-                const { at, ahead } = placeOn(vehicle, share, 0, 0.1);
+        const { bodies } = buildFleet(uniforms);
+        const struck = STREET_VEHICLES.flatMap((vehicle, i) => {
+            const box = new Box3().setFromObject(bodies[i] ?? new Object3D());
+            const [size, middle] = [box.getSize(new Vector3()), box.getCenter(new Vector3())];
+            // Clear of the rails and kerbs that lie on the road
+            size.y -= 0.06;
+            return Array.from({ length: 350 }, (_, k) => k / 350).flatMap((share) => {
+                const { at, ahead } = placeOn(vehicle, share, 0, vehicle.length * 0.4);
                 const { x, z } = at;
-                at.y = 0.06 + vehicle.high / 2;
-                const size = new Vector3(vehicle.width, vehicle.high, 0.1);
+                at.addScaledVector(ahead, middle.z).setY(middle.y + 0.03);
                 const hit = strikes(scenery, at, ahead, size);
                 return hit ? [`${vehicle.name} ${x.toFixed(2)},${z.toFixed(2)}`] : [];
-            }),
-        );
+            });
+        });
         expect(struck).toEqual([]);
-    });
+    }, 40_000);
 
     it('drive round the bed of the Christmas tree', () => {
         for (const curve of [RAILS, CAR_LANE]) {
@@ -164,6 +194,27 @@ describe('the vehicles that the page draws', () => {
         warned.mockRestore();
     });
 
+    it('are never asked for twice at once, however slow the download is', () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+        const load = vi.fn(() => new Promise<typeof buildFleet>(() => undefined));
+        const { move } = createStreetVehicles(uniforms, undefined, load);
+        move(0, 1, true);
+        now.mockReturnValue(200_000);
+        move(1, 1, true);
+        expect(load).toHaveBeenCalledOnce();
+        now.mockRestore();
+    });
+
+    it('leave no shadow behind, because shadows are drawn less often than they move', () => {
+        const { bodies, horse } = buildFleet(uniforms);
+        const casting: string[] = [];
+        for (const piece of [...bodies, horse.object])
+            piece.traverse((part) => {
+                if (part.castShadow) casting.push(part.type);
+            });
+        expect(casting).toEqual([]);
+    });
+
     it('add nothing once the park has gone', async () => {
         const { object, move, stop } = createStreetVehicles(
             uniforms,
@@ -174,5 +225,81 @@ describe('the vehicles that the page draws', () => {
         stop();
         await settle();
         expect(object.children).toHaveLength(0);
+    });
+});
+
+describe('guests on Main Street', () => {
+    // The same sums as the shader, which no test can run.
+    function stepAside(x: number, z: number, vehicles: readonly Vector4[]) {
+        const at = new Vector2(x, z);
+        let size = 1;
+        const smooth = (low: number, high: number, value: number) =>
+            MathUtils.smoothstep(value, low, high);
+        const seenFrom = (vehicle: Vector4) => {
+            const ahead = new Vector2(vehicle.z, vehicle.w);
+            const from = at.clone().sub(new Vector2(vehicle.x, vehicle.y));
+            const right = new Vector2(-ahead.y, ahead.x);
+            return { right, across: from.dot(right), away: Math.abs(from.dot(ahead)) };
+        };
+        vehicles.forEach((vehicle, i) => {
+            const { half, room } = ROOMS[i] ?? { half: 0, room: 1 };
+            const { right, across, away } = seenFrom(vehicle);
+            const fading = 1 - smooth(half + MOVES_AT, half + FADES_AT, away);
+            const moving = 1 - smooth(half, half + MOVES_AT, away);
+            size *= 1 - fading * (1 - smooth(0.02, 0.3, Math.abs(across) / room));
+            const out = Math.max(room - Math.abs(across), 0) * moving * (across < 0 ? -1 : 1);
+            at.add(right.multiplyScalar(out));
+        });
+        vehicles.forEach((vehicle, i) => {
+            const { half, room } = ROOMS[i] ?? { half: 0, room: 1 };
+            const { across, away } = seenFrom(vehicle);
+            const inside = 1 - smooth(half - 0.02, half + 0.04, away);
+            size *= 1 - inside * (1 - smooth(0.55, 0.9, Math.abs(across) / room));
+        });
+        return { at, size };
+    }
+
+    const crossings = Array.from({ length: 40 }, (_, i) => -17 - i * 0.25);
+    const { places, move } = createStreetVehicles(uniforms, undefined, async () => buildFleet);
+    beforeAll(async () => {
+        move(0, 1, true);
+        await new Promise((resolve) => setTimeout(resolve));
+    });
+
+    it('step aside without a jump that anyone could see', () => {
+        let furthest = 0;
+        for (const z of crossings) {
+            let before = stepAside(-0.15, z, places);
+            for (let frame = 0; frame < 900; frame++) {
+                // Across the street at a walk, thirty frames a second
+                move(frame / 30 + z * 20 + 1000, 1, true);
+                const now = stepAside(-0.15 + (frame / 900) * 1.1, z, places);
+                if (Math.min(now.size, before.size) > 0.25)
+                    furthest = Math.max(furthest, now.at.distanceTo(before.at));
+                before = now;
+            }
+        }
+        expect(furthest).toBeLessThan(0.035);
+    });
+
+    it('are never seen inside a vehicle', () => {
+        const inside: string[] = [];
+        for (let time = 0; time < 2100; time += 1.7) {
+            move(time, 1, true);
+            for (const z of crossings) {
+                for (let x = -0.1; x < 0.9; x += 0.1) {
+                    const { at, size } = stepAside(x, z, places);
+                    if (size < 0.3) continue;
+                    STREET_VEHICLES.forEach(({ length, width, name }, i) => {
+                        const { x: vx = 0, y: vz = 0, z: ax = 0, w: az = 1 } = places[i] ?? {};
+                        const from = at.clone().sub(new Vector2(vx, vz));
+                        const along = Math.abs(from.dot(new Vector2(ax, az)));
+                        const across = Math.abs(from.dot(new Vector2(-az, ax)));
+                        if (along < length / 2 && across < width / 2) inside.push(name);
+                    });
+                }
+            }
+        }
+        expect(inside).toEqual([]);
     });
 });

@@ -242,14 +242,15 @@ void main() {
     vec4 to = texelFetch(trips, ivec2(min(stop + 1, ${STOPS - 1}), trip), 0);
     float share = clamp((along - from.z) / max(to.z - from.z, .00001), 0., 1.);
     vec2 at = mix(from.xy, to.xy, share);
-    at = stepAside(at);
+    vec3 aside = stepAside(at);
+    at = aside.xy;
     float under = step(${UNDER - 0.5}, from.w);
     float crowding = mix(from.w - under * ${UNDER}., to.w - step(${UNDER - 0.5}, to.w) * ${UNDER}., share);
     vec3 world = vec3(at.x, (1. - under) * raisedAt(at) + .12 + .03 * abs(sin(time * 5. + gait.x * 60.)), at.y);
     vec4 view = modelViewMatrix * vec4(world, 1.);
     // Guests shrink away where it empties and at the end of a trip, so nobody blinks out.
     float size = smoothstep(0., .01, along) * (1. - smoothstep(.99, 1., along))
-        * smoothstep(gait.z, gait.z + .03, crowding);
+        * smoothstep(gait.z, gait.z + .03, crowding) * aside.z;
     vColour = personLight(color, world);
     gl_Position = size > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
     gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, 9.) * size;

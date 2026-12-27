@@ -414,7 +414,8 @@ const CINEMA_BLOCK: readonly Row[] = [
     onRight(
         [1.74, -15.72],
         [1.15, -16.28],
-        [{ name: 'Disney Showcase, corner', width: 1, ...showcase, bays: 1 }],
+        // No awning on the corner, where the omnibus turns in from the square
+        [{ name: 'Disney Showcase, corner', width: 1, ...showcase, bays: 1, awning: undefined }],
     ),
     onRight(
         [1.15, -16.28],

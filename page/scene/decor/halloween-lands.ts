@@ -27,20 +27,25 @@ function addHalloweenTree({ put, bulb, pumpkin, random }: Decor, { map }: Site):
     const { x, y: z } = tree;
     put(new CylinderGeometry(0.05, 0.08, 0.6, 7), '#4a382c', [x, 0.3, z]);
     const leaves = ['#d8581c', '#e0641a', '#c4471a', '#e8822a'];
-    for (let i = 0; i < 17; i++) {
-        const up = i / 16;
-        const reach = 0.46 * Math.sin((0.25 + up * 0.7) * Math.PI);
+    for (let i = 0; i < 46; i++) {
+        const up = (i + 0.5) / 46;
+        const reach = (0.34 + random() * 0.24) * Math.sin((0.2 + up * 0.72) * Math.PI);
         const angle = i * 2.39996;
         const at: Point = [
             x + Math.sin(angle) * reach,
-            0.55 + up * 0.7,
+            0.5 + up * 0.78,
             z + Math.cos(angle) * reach,
         ];
-        put(new IcosahedronGeometry(0.3, 1), leaves[i % 4] ?? STONE, at);
+        const tuft = new IcosahedronGeometry(0.13 + random() * 0.08, 0);
+        put(tuft, leaves[Math.floor(random() * 4)] ?? STONE, at, (leaf) => {
+            leaf.rotation.set(i, i * 2, 0);
+        });
     }
+    // Enough to hide the green tree that grows here all year
+    put(new IcosahedronGeometry(0.42, 1), '#b8431a', [x, 0.86, z]);
     for (let i = 0; i < 190; i++) {
         const up = random();
-        const reach = 0.3 + 0.48 * Math.sin((0.15 + up * 0.75) * Math.PI);
+        const reach = 0.12 + 0.56 * Math.sin((0.15 + up * 0.75) * Math.PI);
         const angle = i * 2.39996;
         const at: Point = [
             x + Math.sin(angle) * reach,
