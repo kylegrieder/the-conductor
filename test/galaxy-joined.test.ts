@@ -13,6 +13,9 @@ import { flickering, floating, mappedParts, partsOf } from './parts';
 // The map draws the plain buildings that vents, parapets and banners are fixed to.
 const mapped = mappedParts([-30, -9.5], [-70, -54]);
 
+// Neighbours on the map share walls that no camera sees.
+const onTheMap = flickering(mapped, 0.02);
+
 const MODELS: readonly (readonly [string, (pieces: Pieces) => void])[] = [
     [
         'village, ship berth and rocks',
@@ -44,6 +47,7 @@ describe("the models of Galaxy's Edge", () => {
     });
 
     it.each(MODELS)('have no two colours in one plane: %s', (_, draw) => {
-        expect(flickering(partsOf(draw), 0.02)).toEqual([]);
+        const pairs = flickering([...partsOf(draw), ...mapped], 0.02);
+        expect(pairs.filter((pair) => !onTheMap.includes(pair))).toEqual([]);
     });
 });

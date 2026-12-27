@@ -93,7 +93,7 @@ function addCheckerTower(pieces: Pieces): void {
     addBox(put, FRAME, [-0.29, 0.29], [0.42, 0.6], [-0.09, 0.115]);
     addBox(put, CREAM, [-0.26, 0.26], [0.45, 0.57], [0.1, 0.125]);
     const [columns, rows, size] = [6, 3, 0.09];
-    addBox(put, CREAM, [-0.27, 0.27], [0.68, 0.95], [-0.1, 0.105]);
+    addBox(put, CREAM, [-0.27, 0.27], [0.684, 0.946], [-0.1, 0.105]);
     for (let i = 0; i < columns * rows; i++) {
         const [column, row] = [i % columns, Math.floor(i / columns)];
         if ((column + row) % 2) continue;

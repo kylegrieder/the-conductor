@@ -1,4 +1,12 @@
-import { BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
+import {
+    BoxGeometry,
+    type BufferGeometry,
+    CylinderGeometry,
+    ExtrudeGeometry,
+    Shape,
+    SphereGeometry,
+    TorusGeometry,
+} from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
@@ -22,6 +30,16 @@ function addPane(put: Put, [x, y, z]: Point, along: 'x' | 'z'): void {
     put(new BoxGeometry(inner, 0.14, out), PANE, [x, y, z]);
 }
 
+// Walls whose top slopes from one side to the other, to meet the roof above.
+function leanTo(
+    [from, to]: readonly [number, number],
+    [high, low]: readonly [number, number],
+    depth: number,
+): BufferGeometry {
+    const side = new Shape().moveTo(from, 0).lineTo(to, 0).lineTo(to, low).lineTo(from, high);
+    return new ExtrudeGeometry(side, { depth, bevelEnabled: false });
+}
+
 function addWalls(put: Put): void {
     put(new BoxGeometry(0.8, 1.2, 0.84), YELLOW, [0, 0.6, 0], undefined, WALL.ribs);
     put(wedge(0.94, 0.44, 0.96), TIN, [0, 1.2, 0]);
@@ -34,12 +52,13 @@ function addWalls(put: Put): void {
         for (const face of [-1, 1]) addPane(put, [x, y, face * (y > 1.2 ? 0.49 : 0.42)], 'z');
     }
     // The lower wing steps down from it, and a shed of shakes leans on the front of both
-    addBox(put, YELLOW, [0.39, 0.72], [0, 0.72], [-0.36, 0.36], WALL.ribs);
+    put(leanTo([0.39, 0.72], [0.839, 0.716], 0.72), YELLOW, [0, 0, -0.36], undefined, WALL.ribs);
     put(new BoxGeometry(0.42, 0.03, 0.8), TIN, [0.55, 0.79, 0], (roof) => {
         roof.rotation.z = -0.36;
     });
     for (const z of [-0.18, 0.18]) addPane(put, [0.72, 0.42, z], 'x');
-    addBox(put, SHAKES, [0.02, 0.62], [0, 0.4], [0.35, 0.68], WALL.planks);
+    const shed = leanTo([0.35, 0.68], [0.523, 0.383], 0.6).rotateY(-Math.PI / 2);
+    put(shed, SHAKES, [0.62, 0, 0], undefined, WALL.planks);
     put(new BoxGeometry(0.7, 0.03, 0.42), '#6a5a48', [0.32, 0.45, 0.55], (roof) => {
         roof.rotation.x = 0.4;
     });

@@ -69,7 +69,7 @@ function addCoveredBridge(put: Put): void {
 
 const LIFT_WIDTH = 0.4;
 
-// Bare lamps on poles beside the lift, by how far along its first length they stand.
+// Bare lamps on poles beside the lift, by how far along it they stand.
 const LIFT_LAMPS = [0.3, 0.6, 0.9] as const;
 function addLiftLamp(put: Put, share: number): void {
     const edge = mitred(LIFT, LIFT_WIDTH / 2);
