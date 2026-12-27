@@ -224,8 +224,8 @@ footer {
 #bubble {
     position: absolute;
     bottom: calc(100% + var(--mickey) * 0.42);
-    left: calc(var(--mickey) * 0.76);
-    width: min(19rem, 100% - var(--mickey) * 0.76);
+    left: calc(var(--mickey) * 0.84);
+    width: min(19rem, 100% - var(--mickey) * 0.84);
     padding: 12px 14px 10px;
     border: 3px solid #17151b;
     border-radius: 18px;
