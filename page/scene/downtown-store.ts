@@ -72,13 +72,14 @@ function addDoors(pieces: Pieces, from: Spot, to: Spot): void {
     addBox(put, '#2f3b4a', [-wide * 0.72, wide * 0.72], [0.55, 0.79], [0.02, 0.165]);
     const turn = Math.atan2(from[1] - to[1], to[0] - from[0]);
     const board = { x: (from[0] + to[0]) / 2, z: (from[1] + to[1]) / 2, turn, out: 0.174 };
+    // The narrower door has a smaller sign
+    const size = wide / 0.58;
     addWords(pieces, board, 'WORLD OF', {
-        gap: 0.075,
-        base: 0.69,
-        height: 0.07,
-        colour: '#e8483a',
+        ...{ gap: 0.075 * size, base: 0.69, height: 0.066 * size, colour: '#e8483a', glow: true },
     });
-    addWords(pieces, board, 'DISNEY', { gap: 0.1, base: 0.575, height: 0.09, colour: '#f2c230' });
+    addWords(pieces, board, 'DISNEY', {
+        ...{ gap: 0.1 * size, base: 0.575, height: 0.088 * size, colour: '#d8a020', glow: true },
+    });
     for (const side of [-1, 1]) {
         const [foot, tip] = [
             [side * wide * 0.8, 0.02, 0.05],

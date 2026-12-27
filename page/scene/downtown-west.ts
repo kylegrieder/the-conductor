@@ -330,7 +330,7 @@ function addHallCorner(pieces: Pieces, x: number, z: number, turn: number): void
     const shade = new CylinderGeometry(0.36, 0.36, 0.06, 16, 1, false, -Math.PI / 2, Math.PI);
     put(shade, '#55585e', [0, 0.5, -0.07]);
     const badge = new CylinderGeometry(0.11, 0.11, 0.05, 16).rotateX(Math.PI / 2);
-    put(badge, '#d31f2c', [0, 0.85, -0.045]);
+    put(badge, '#d31f2c', [0, 0.85, 0.005]);
 }
 
 // The trading post in its stepped temple of tan stone, half lost in creepers.
@@ -426,10 +426,10 @@ function addStationRoof(pieces: Pieces): void {
     }
     addBox(put, '#cfc8ba', [west - 0.02, west + 0.42], [0, 0.42], [-6.6, -0.8]);
     // The round-ended canopy over its gates
-    addOval(put, [-51.45, 0.7, -0.6], [0.52, 0.4], '#eef0f0');
-    addOval(put, [-51.45, 0.735, -0.6], [0.55, 0.43], '#2f5f96');
+    addOval(put, [-51.45, 0.7, -0.12], [0.52, 0.4], '#eef0f0');
+    addOval(put, [-51.45, 0.735, -0.12], [0.55, 0.43], '#2f5f96');
     for (const x of [-51.8, -51.1])
-        addBox(put, '#dfe4e8', [x - 0.03, x + 0.03], [0, 0.69], [-0.63, -0.57]);
+        addBox(put, '#dfe4e8', [x - 0.03, x + 0.03], [0, 0.69], [-0.15, -0.09]);
 }
 
 export const STAGE = { x: -56.25, z: 2.78, wide: 0.68, deep: 0.44 } as const;
@@ -462,7 +462,12 @@ function addStage(pieces: Pieces): void {
     }
     const wall = pieces.group(STAGE.x - 0.72, STAGE.z + 0.32);
     addScreen(wall, [-0.4, 0.05], [0, 0.42], SCREEN);
-    // The spire: two blades joined by rungs
+    addStageSpire(pieces);
+    addTorches(pieces);
+}
+
+// The spire: two blades joined by rungs.
+function addStageSpire(pieces: Pieces): void {
     const mast = pieces.group(STAGE.x + 0.55, STAGE.z - 0.3);
     addPipe(
         mast,
@@ -494,6 +499,9 @@ function addStage(pieces: Pieces): void {
             [-0.01, 0.01],
         );
     }
+}
+
+function addTorches(pieces: Pieces): void {
     const green = pieces.group(0, 0);
     for (const [x, z] of TORCHES) {
         addPipe(
@@ -506,7 +514,7 @@ function addStage(pieces: Pieces): void {
             0.018,
             5,
         );
-        put(new ConeGeometry(0.045, 0.12, 6), '#e9b64a', [x - STAGE.x, 0.95, z - STAGE.z]);
+        green(new ConeGeometry(0.045, 0.12, 6), '#e9b64a', [x, 0.95, z]);
     }
 }
 
@@ -560,6 +568,7 @@ export const downtownWestFootprints = (): readonly Flat[] => [
     boxFootprint(TEMPLE.x, TEMPLE.z),
     boxFootprint(TOWER.x, TOWER.z),
     boxFootprint([STATION.west, -51.9], [-6.6, -0.8]),
+    ...[-51.8, -51.1].map((x) => circle(x, -0.12, 0.05)),
     circle(DRUM.x, DRUM.z, DRUM.radius + 0.03),
     circle(HUT.x, HUT.z, 0.62),
     ...TORCHES.map(([x, z]) => circle(x, z, 0.045)),
@@ -588,6 +597,8 @@ export const downtownWestCovers = (): readonly Flat[] => [
         [STATION.west - 0.1, STATION.east + 0.3],
         [STATION.north - 0.35, STATION.south + 0.35],
     ),
+    // The canopy over the station's gates
+    boxFootprint([-52.05, -50.85], [-0.6, 0.36]),
     boxFootprint([TEMPLE.x[0] - 0.05, TEMPLE.x[1] + 0.05], [TEMPLE.z[0], TEMPLE.z[1] + 0.25]),
     boxFootprint([-60.95, -57.3], [3.55, 8.35]),
     circle(DRUM.x, DRUM.z, 1.15),

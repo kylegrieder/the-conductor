@@ -8,7 +8,7 @@ import { buildingMesh } from '../page/scene/building-mesh';
 import { inDowntown, walkers } from '../page/scene/crowd';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
-import { monorailCurve } from '../page/scene/monorail-line';
+import { monorailCurve, monorailPosts, POST_TOP } from '../page/scene/monorail-line';
 import { points, segments } from '../page/scene/outline';
 import { CAR_LENGTH, lanesOf } from '../page/scene/cars';
 import { streetLamps } from '../page/scene/street-furniture';
@@ -66,6 +66,16 @@ describe('Downtown Disney', () => {
                 expect(x > -65 && x < -27 && y > -9 && y < 6.2).toBe(true);
             }
         }
+    });
+
+    it('leaves the posts of the monorail clear', () => {
+        const met = monorailPosts(RESORT).flatMap(([x, z]) => {
+            if (x > -26 || z < -9 || z > 9) return [];
+            const middle = new Vector3(x, POST_TOP / 2, z);
+            const size = new Vector3(0.05, POST_TOP - 0.1, 0.05);
+            return strikes(scenery, middle, new Vector3(0, 0, 1), size) ? [round(middle)] : [];
+        });
+        expect(met).toEqual([]);
     });
 
     it('leaves the monorail room to pass', () => {

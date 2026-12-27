@@ -210,7 +210,7 @@ function addNaples(pieces: Pieces): void {
     addBox(put, '#c98a45', [0.98, 1.84], [0.45, 0.5], [side + 0.55, side + 0.82]);
     addBox(put, BLACK, [1.1, 1.72], [0.56, 0.7], [side + 0.58, side + 0.66]);
     const words = { across: 1.41, out: side + 0.668 };
-    const look = { gap: 0.09, base: 0.585, height: 0.09, colour: '#fff4e0' };
+    const look = { gap: 0.09, base: 0.585, height: 0.075, colour: '#d8ccb0', glow: true } as const;
     addWords(pieces, { x, z, turn, ...words }, 'NAPLES', look);
     for (let i = 0; i < 5; i++) {
         const at = -1.55 + i * 0.5;

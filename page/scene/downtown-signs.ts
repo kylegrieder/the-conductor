@@ -17,19 +17,19 @@ interface Sign {
     readonly height: number;
     readonly colour: string;
     readonly board?: string;
+    readonly unlit?: true;
 }
 
-const [IVORY, NAVY] = ['#fff4e0', '#1f2a3b'];
+const [IVORY, NAVY] = ['#d8ccb0', '#1f2a3b'];
 const SIGNS: readonly Sign[] = [
     {
         ...{
             words: 'SPLITSVILLE',
             from: [-39.4, -2.8],
             to: [-37.3, -3.39],
-            across: -0.27,
             out: 0.13,
         },
-        ...{ base: 0.57, gap: 0.14, height: 0.14, colour: '#e8352b', board: '#f3f1ec' },
+        ...{ base: 1.245, gap: 0.14, height: 0.14, colour: '#e8352b', board: '#f3f1ec' },
     },
     {
         ...{ words: 'JAZZ KITCHEN', from: [-41.8, 0.52], to: [-43.8, 0.52], out: 0.05 },
@@ -41,11 +41,11 @@ const SIGNS: readonly Sign[] = [
     },
     {
         ...{ words: 'BLACK TAP', from: [-35.9, -1.6], to: [-35.3, -1.1], out: 0.2 },
-        ...{ base: 0.43, gap: 0.072, height: 0.09, colour: IVORY, board: NAVY },
+        ...{ base: 0.43, gap: 0.074, height: 0.068, colour: IVORY, board: NAVY },
     },
     {
         ...{ words: 'PARKSIDE', from: [-53.85, 3.5], to: [-53.85, 5.42], across: 0.22, out: 0.26 },
-        ...{ base: 0.52, gap: 0.1, height: 0.12, colour: '#2cc4cf', board: '#2b2d31' },
+        ...{ base: 0.52, gap: 0.115, height: 0.105, colour: '#2cc4cf', board: '#2b2d31' },
     },
     {
         ...{ words: 'EARL OF SANDWICH', from: [-55, 9.05], to: [-57.1, 9.05], out: 0.07 },
@@ -53,7 +53,14 @@ const SIGNS: readonly Sign[] = [
     },
     {
         ...{ words: 'CARNABY', from: [-54, 8.95], to: [-54.95, 8.95], out: 0.06 },
-        ...{ base: 0.455, gap: 0.09, height: 0.075, colour: '#1d2450', board: '#f3f2ed' },
+        ...{
+            base: 0.455,
+            gap: 0.09,
+            height: 0.075,
+            colour: '#1d2450',
+            board: '#f3f2ed',
+            unlit: true,
+        },
     },
     {
         ...{ words: 'TRADING POST', from: [-55.35, -1.5], to: [-52.6, -1.5], out: 0.09 },
@@ -62,7 +69,7 @@ const SIGNS: readonly Sign[] = [
 ];
 
 function addSign(pieces: Pieces, sign: Sign): void {
-    const { words, from, to, across = 0, out, base, gap, height, colour, board } = sign;
+    const { words, from, to, across = 0, out, base, gap, height, colour, board, unlit } = sign;
     const { put } = alongWall(pieces, from, to);
     if (board) {
         const half = (words.length * gap) / 2 + 0.04;
@@ -71,7 +78,10 @@ function addSign(pieces: Pieces, sign: Sign): void {
     }
     const turn = Math.atan2(from[1] - to[1], to[0] - from[0]);
     const place = { x: (from[0] + to[0]) / 2, z: (from[1] + to[1]) / 2, turn, across };
-    addWords(pieces, { ...place, out: out + 0.008 }, words, { gap, base, colour, height });
+    addWords(pieces, { ...place, out: out + 0.008 }, words, {
+        ...{ gap, base, colour, height },
+        ...(!unlit && { glow: true }),
+    });
 }
 
 // Bulbs in rows along a gallery or an eave.

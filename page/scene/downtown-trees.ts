@@ -9,7 +9,7 @@ import { addTimber, type Point } from './timber';
 
 // The great figs of the promenade, their limbs wrapped in lights and their crowns hung with more.
 export const FIGS: readonly Spot[] = [
-    [-46.7, 3.4],
+    [-48.5, 1],
     [-41.4, -0.95],
     [-25, 2.7],
     [-23.3, 0.3],
