@@ -14,6 +14,7 @@ import { points } from '../page/scene/outline';
 import { createPieces } from '../page/scene/pieces';
 import { createRandom } from '../page/scene/random';
 import { BACKSTAGE_WAYS } from '../tools/building-looks';
+import { bigCrowd } from './big-crowd';
 import { RESORT } from './map-fixture';
 import { flickering, floating, partsOf } from './parts';
 import { insideAny, sceneryOf, strikes } from './sweep';
@@ -98,11 +99,8 @@ describe('guests around the hotel', () => {
     });
 
     it("reach the hotel's own gate from the trail at Grizzly Peak", () => {
-        // Few guests take this quiet way, so three crowds are too few to rely on
-        const many = Array.from({ length: 10 }, (_, seed) =>
-            walkers(RESORT, createRandom(seed + 1), 3500),
-        ).flat();
-        const near = many.filter(({ from, to }) =>
+        // Few guests take this quiet way, so the small crowds alone may hold none
+        const near = [...people, ...bigCrowd].filter(({ from, to }) =>
             [from, to].some(([x, z]) => x > -21.1 && x < -19.6 && z > 13.6 && z < 15),
         );
         expect(near.length).toBeGreaterThan(0);
