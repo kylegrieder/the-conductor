@@ -10,6 +10,7 @@ import { EXTRA_WALKS, raisedAt, raisedFootprints } from '../page/scene/raised-wa
 import { createRandom } from '../page/scene/random';
 import { HOTEL_PATH, PATH_WIDTH } from '../page/scene/walkways';
 import { createZones } from '../page/scene/zones';
+import { bigCrowd } from './big-crowd';
 import { RESORT } from './map-fixture';
 
 const people = walkers(RESORT, createRandom(3), 2000);
@@ -88,8 +89,10 @@ describe('walkers', () => {
     });
 
     it('fills Main Street and Town Square, which have no rides', () => {
-        const strolling = people.filter(({ from: [x, z] }) => Math.abs(x) < 4 && z > -28 && z < -8);
-        expect(strolling.length / people.length).toBeGreaterThan(0.03);
+        const strolling = bigCrowd.filter(
+            ({ from: [x, z] }) => Math.abs(x) < 4 && z > -28 && z < -8,
+        );
+        expect(strolling.length / bigCrowd.length).toBeGreaterThan(0.03);
     });
 
     it('sends guests round the hotels and the west of Downtown Disney', () => {
