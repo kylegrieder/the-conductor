@@ -44,7 +44,7 @@ describe('Downtown Disney', () => {
 
     it('stays within its share of the triangles', () => {
         const { index } = street.geometry;
-        expect((index?.count ?? 0) / 3).toBeLessThan(25_000);
+        expect((index?.count ?? 0) / 3).toBeLessThan(38_000);
     });
 
     it('stands on ground that is solid on the map or in its own outlines', () => {

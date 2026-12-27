@@ -8,7 +8,8 @@ import {
 } from 'three';
 
 import type { Flat } from '../map/types';
-import { addBox } from './boxes';
+import { WALL } from './architecture';
+import { addBox, type Span } from './boxes';
 import { boxFootprint, type Spot } from './downtown-fronts';
 import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
@@ -72,9 +73,18 @@ export const LAMPS: readonly Spot[] = [
     [-57.4, 7.6],
 ];
 
+// Green lanterns along the old street, and flat grey heads round the new square in the west.
 function addLamp(put: Put, [x, z]: Spot): void {
+    if (x < -53) {
+        put(new CylinderGeometry(0.012, 0.022, 0.56, 6), '#777b80', [x, 0.28, z]);
+        addBox(put, '#777b80', [x - 0.06, x + 0.06], [0.565, 0.59], [z - 0.06, z + 0.06]);
+        const under: Span = [0.548, 0.567];
+        addBox(put, '#ffe2a0', [x - 0.045, x + 0.045], under, [z - 0.045, z + 0.045], WALL.neon);
+        return;
+    }
     put(new CylinderGeometry(0.012, 0.022, 0.52, 6), GREEN, [x, 0.26, z]);
-    put(new CylinderGeometry(0.036, 0.022, 0.075, 6), '#f2e4b4', [x, 0.555, z]);
+    const lamp = new CylinderGeometry(0.036, 0.022, 0.075, 6);
+    put(lamp, '#ffe2a0', [x, 0.555, z], undefined, WALL.neon);
     put(new ConeGeometry(0.045, 0.045, 6), GREEN, [x, 0.612, z]);
 }
 

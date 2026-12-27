@@ -7,6 +7,9 @@ import { thunderRockFootprints } from './big-thunder-rocks';
 import { visibleTrack } from './big-thunder-track';
 import { HEADQUARTERS } from './campus-headquarters';
 import { HOTEL_TOWERS } from './disneyland-hotel';
+import { RING_BAR } from './downtown-east';
+import { FIGS } from './downtown-trees';
+import { STAGE } from './downtown-west';
 import { MILL } from './eureka-mill';
 import { TOWER as CONTROL } from './falcon-berth';
 import { TOWER } from './guardians-tower';
@@ -204,6 +207,29 @@ const toontownFloods = (): readonly Pool[] => [
     flood(7.2, -69.8, 1.4, '#ffb458', 0.55, 0.8),
 ];
 
+// Gold on the fluted fronts of Downtown Disney, violet on its stage and amber in its great trees.
+const downtownFloods = (): readonly Pool[] => [
+    flood(-37.4, -1.5, 1.4, '#ffbe5c', 0.6, 0.9),
+    flood(-34.8, -0.4, 1.3, '#ffbe5c', 0.55, 0.9),
+    flood(-35.3, 2.2, 1.3, '#ffbe5c', 0.6, 0.9),
+    flood(-38.5, 0.9, 1.1, '#ffbe5c', 0.5, 0.8),
+    flood(-38.6, -3.2, 1.3, '#ff9a8a', 0.4, 0.7),
+    flood(RING_BAR.x, RING_BAR.z, 1.2, '#ffb060', 0.45, 0.3),
+    flood(-42.8, 0.6, 1.7, '#ffc46a', 0.65, 0.7),
+    flood(-28.6, 1.9, 1.3, '#ffc080', 0.5, 0.7),
+    flood(STAGE.x, STAGE.z, 1, '#6a5cff', 0.9, 0.6),
+    flood(-58, 4.2, 1.3, '#ff9e3d', 0.6, 0.7),
+    flood(-53.9, 3.9, 1.2, '#ffe6c0', 0.45, 0.8),
+    flood(-53.9, 7.5, 1.7, '#bfe8f0', 0.4, 0.7),
+    flood(-55.4, 9, 1.4, '#ffe6c0', 0.5, 0.8),
+    flood(-49.8, 2.4, 1.4, '#ffe0b0', 0.35, 0.8),
+    flood(-55, -2, 1.4, '#ffb05a', 0.5, 0.9),
+    flood(-51.4, -1.6, 1.4, '#7fb0ff', 0.4, 0.8),
+    flood(-23.9, 5.8, 1.2, '#ffd890', 0.55, 0.7),
+    flood(-15, 3.8, 1.1, '#ffd890', 0.5, 0.7),
+    ...FIGS.map(([x, z]) => flood(x, z, 0.95, '#ff9a58', 0.5, 0.75)),
+];
+
 // Landmarks lit from the ground, each in the colours it is known for after dark.
 function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
     const { matterhorn, space, grizzly, castle } = landmarks;
@@ -261,6 +287,7 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         flood(-10.9, 12.6, 1.1, '#ffe8b0', 0.5, 0.7),
         flood(-16.9, 20.6, 1.1, '#ffd890', 0.45, 0.5),
         ...toontownFloods(),
+        ...downtownFloods(),
         // Tiana's hill
         flood(-34.4, -32.6, 5, '#7d8cff', 0.5, 0.75),
     ];

@@ -130,7 +130,7 @@ const PLANS: readonly RoofPlan[] = [
     },
     // The clothes shop's plant, the food hall and its kitchens
     {
-        high: 0.98,
+        high: 1.2,
         units: {
             dark: [[-51.76, 4.45, 0.42, 1.78, 0.03]],
             white: [
