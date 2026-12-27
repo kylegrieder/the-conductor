@@ -302,6 +302,27 @@ describe('fetching the show', () => {
         now.mockRestore();
     });
 
+    it('moves on through its scenes on a page that only wakes now and then', async () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(100_000);
+        const { object, move } = createWorldOfColor(
+            RESORT,
+            uniforms,
+            undefined,
+            async () => buildShow,
+        );
+        const wake = (minutes: number) => {
+            now.mockReturnValue(100_000 + minutes * MINUTE);
+            move(tonight, NINE + minutes * MINUTE, true, 'still');
+            const drawn = object.getObjectByName('wheel lights') as Mesh<never, ShaderMaterial>;
+            return drawn?.material.uniforms.seconds?.value as number;
+        };
+        wake(1);
+        await settle();
+        const seen = Array.from({ length: 20 }, (_, i) => wake(1.5 + i / 2));
+        expect(new Set(seen).size).toBeGreaterThan(4);
+        now.mockRestore();
+    });
+
     it('gathers its audience over the half hour before', () => {
         expect(showTime(tonight, NINE - 29 * MINUTE)).toBe(-29 * 60);
         expect(showTime(tonight, NINE - 31 * MINUTE)).toBeUndefined();

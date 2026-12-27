@@ -35,11 +35,16 @@ export const paceOf = (calm: boolean, hurried: boolean): Pace =>
 const [LEAP_SECONDS, STEADY_MS] = [5, 500];
 // Says whether the time shown is being dragged along, or was until a moment ago.
 function createLeaps(): (seconds: number) => boolean {
-    let [last, steadyFrom] = [0, -Infinity];
+    let offset: number | undefined;
+    let steadyFrom = -Infinity;
     return (seconds) => {
-        if (Math.abs(seconds - last) > LEAP_SECONDS) steadyFrom = performance.now() + STEADY_MS;
-        last = seconds;
-        return performance.now() < steadyFrom;
+        const now = performance.now();
+        // Measured against real time, because an idle page may go half a minute without a frame
+        const ahead = seconds - now / 1000;
+        const leapt = Math.abs(ahead - (offset ?? ahead)) > LEAP_SECONDS;
+        if (leapt) steadyFrom = now + STEADY_MS;
+        offset = ahead;
+        return now < steadyFrom;
     };
 }
 
