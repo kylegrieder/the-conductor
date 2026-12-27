@@ -111,6 +111,20 @@ function addJet(put: Put): void {
     addBox(put, DARK, [-0.012, 0.012], [ROOF_DECK - 0.01, y - 0.04], [-0.24, -0.2]);
 }
 
+// A plain bright ring over the edge of the roof in place of the emblem, with an arrowhead in it.
+function addRoofEmblem(put: Put): void {
+    const [x, y, z] = [-0.5, 0.97, 0.275];
+    const disc = new CylinderGeometry(0.19, 0.19, 0.12, 24).rotateX(Math.PI / 2);
+    put(disc, '#8f9aa3', [x, y, z - 0.05]);
+    put(new TorusGeometry(0.185, 0.028, 6, 24), WHITE, [x, y, z], undefined, WALL.neon);
+    const arrowhead = [
+        [x - 0.115, y + 0.015, z + 0.01],
+        [x + 0.09, y + 0.095, z + 0.01],
+        [x + 0.01, y - 0.115, z + 0.01],
+    ] as const;
+    addNeon(put, WHITE, arrowhead, 0.034);
+}
+
 function addRoof(put: Put): void {
     // Its sides slant outwards as they rise, and its front leans over the balcony
     const slab = [
@@ -131,18 +145,7 @@ function addRoof(put: Put): void {
         ],
         0.024,
     );
-    // A plain bright ring hangs over the edge of the roof in place of the emblem
-    const [x, y, z] = [-0.5, 0.97, 0.275];
-    const disc = new CylinderGeometry(0.19, 0.19, 0.12, 24).rotateX(Math.PI / 2);
-    put(disc, '#8f9aa3', [x, y, z - 0.05]);
-    put(new TorusGeometry(0.185, 0.028, 6, 24), WHITE, [x, y, z], undefined, WALL.neon);
-    // The same arrowhead as on the round floor below
-    const arrowhead = [
-        [x - 0.115, y + 0.015, z + 0.01],
-        [x + 0.09, y + 0.095, z + 0.01],
-        [x + 0.01, y - 0.115, z + 0.01],
-    ] as const;
-    addNeon(put, WHITE, arrowhead, 0.034);
+    addRoofEmblem(put);
     // The slanting panels that carry the front of the roof
     addTimber(put, PALE, [0.36, 0.56, -0.1], [0.88, 0.98, 0.02], 0.1, 0.14);
     addTimber(put, PALE, [-0.9, 0.98, 0.02], [-0.5, 0.56, -0.1], 0.1, 0.1);

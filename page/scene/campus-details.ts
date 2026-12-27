@@ -147,6 +147,8 @@ export function addWebMast(put: Put): void {
         ],
         0.018,
     );
+    const rim = half + 0.012;
+    addBox(put, BLUE, [x - rim, x + rim], [high - 0.012, high + 0.02], [z - rim, z + rim]);
     for (const [dx, up] of [
         [-0.05, 0.26],
         [0.05, 0.16],
@@ -174,7 +176,7 @@ function addClimber(put: Put, x: number, y: number, z: number): void {
 
 // A plain white hexagon crossed by rays, on the corner's southern face.
 export function addWebEmblem(put: Put): void {
-    const [x, y, z, reach] = [4.99, 0.6, 28.03, 0.19];
+    const [x, y, z, reach] = [4.99, 0.6, 28.01, 0.19];
     const turned = (piece: { rotation: { y: number } }) => {
         piece.rotation.y = 0.13;
     };
@@ -202,7 +204,7 @@ export function addRoofDucts(put: Put): void {
         const z = 24.15 + row * 0.42;
         const line = Array.from({ length: 6 }, (_, i) => {
             const x = 0.85 + row * 0.25 + i * 0.34;
-            return [x, 1.04, z + (i % 2 ? 0.2 : 0) + i * 0.06] as const;
+            return [x, 1.025, z + (i % 2 ? 0.2 : 0) + i * 0.06] as const;
         });
         addPipe(put, row % 2 ? '#b9c0c3' : '#a4acb0', line, 0.05);
     }

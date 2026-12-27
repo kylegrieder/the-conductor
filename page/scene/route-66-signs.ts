@@ -47,7 +47,9 @@ export function addMotelSign(pieces: Pieces): void {
         const angle = Math.PI * (0.55 + i * 0.14);
         return [-0.3 + Math.cos(angle) * 0.22, 0.94 + Math.sin(angle) * 0.3, 0] as const;
     });
-    addNeon(put, AMBER, bend, 0.03);
+    const tip = [-0.385, 0.75, 0] as const;
+    addNeon(put, AMBER, [...bend, tip], 0.03);
+    addNeon(put, AMBER, [[-0.47, 0.82, 0], tip, [-0.44, 0.66, 0]], 0.03);
 }
 
 // Where the lane between Luigi's and the curios shop meets the street.

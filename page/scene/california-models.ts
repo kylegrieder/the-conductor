@@ -55,7 +55,7 @@ export function quonset(put: Put): void {
         put(new BoxGeometry(0.13, 0.1, 0.1), '#a8392e', [side * 0.42, 0.05, 0.56]);
     }
     const olive = '#6d7a4a';
-    addTimber(put, olive, [-0.5, 0.3, 0.5], [-0.34, 0.74, 0.54], 0.06);
+    addTimber(put, olive, [-0.42, 0.26, 0.49], [-0.34, 0.74, 0.54], 0.06);
     addTimber(put, olive, [-0.34, 0.74, 0.54], [0.12, 0.84, 0.56], 0.055);
     addTimber(put, '#4a4a44', [0.1, 0.84, 0.56], [0.1, 0.72, 0.56], 0.012);
     put(new CylinderGeometry(0.1, 0.1, 0.03, 6).rotateX(Math.PI / 2), '#d9a93a', [0.1, 0.63, 0.56]);

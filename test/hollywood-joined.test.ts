@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { addCampusDetails } from '../page/scene/campus-details';
 import { addCampusHalls } from '../page/scene/campus-halls';
 import { addHeadquarters } from '../page/scene/campus-headquarters';
 import { addCampusWorks } from '../page/scene/campus-works';
@@ -27,6 +28,11 @@ const MODELS: readonly (readonly [string, (pieces: Pieces) => void])[] = [
     ['halls', addCampusHalls],
     ['stone court', addStoneCourt],
     ['building site', addCampusWorks],
+    [
+        'details on the campus walls',
+        (pieces) =>
+            [addWebWorkshop, addCampusHalls, addCampusDetails].forEach((add) => add(pieces)),
+    ],
 ];
 
 describe('the models of Hollywood Land and Avengers Campus', () => {

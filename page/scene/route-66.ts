@@ -37,7 +37,7 @@ export const besideStreet = (along: number, out: number): Spot => [
 
 const KERBSIDE = ROUTE_WIDTH / 2 + 0.1;
 // How far along the street its poles stand, on the side of the cones and then of the café.
-const EAST_POLES = [1.2, 2.9, 6.3, 7.8, 9.2, 10.6].map((along) => besideStreet(along, KERBSIDE));
+const EAST_POLES = [1.2, 2.9, 6.3, 9, 10.6].map((along) => besideStreet(along, KERBSIDE));
 const WEST_POLES = [2.1, 4.1, 5.9, 8.1, 9.95, 13.2].map((along) => besideStreet(along, -KERBSIDE));
 const TALL = 1;
 const WOOD = '#7a5236';

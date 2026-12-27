@@ -82,7 +82,7 @@ function addRamonesNeon(put: Put): void {
 function addRamonesTower(put: Put): void {
     const [x, z] = [2.7, 40.86];
     const steps = [
-        [0.27, 0.72, 0.92, STUCCO],
+        [0.27, 0.7, 0.92, STUCCO],
         [0.21, 0.92, 1.12, '#efe4c6'],
         [0.15, 1.12, 1.36, STUCCO],
         [0.1, 1.36, 1.56, '#efe4c6'],
@@ -185,9 +185,9 @@ function addGarageFront(put: Put): void {
             .rotateY(Math.PI / 2);
     put(arch(0.2, 0.06), IVORY, [x, 0.74, z], facing);
     put(arch(0.225, 0.04), TILE, [x, 0.74, z], facing);
-    const [sx, sz] = beyond(0.05);
+    const [sx, sz] = beyond(0.036);
     put(new BoxGeometry(0.34, 0.06, 0.02), '#3fd08a', [sx, 0.7, sz], facing, WALL.neon);
-    const [ax, az] = beyond(0.2);
+    const [ax, az] = beyond(0.15);
     const awning = new BoxGeometry(0.62, 0.025, 0.24).rotateX(0.4);
     put(awning, TEAL, [ax, 0.42, az], facing);
     const [dx, dz] = beyond(0.09);
@@ -230,6 +230,8 @@ function addCurios(pieces: Pieces): void {
         addTimber(put, '#5d4030', [at, 0.5, 0.22], [at, 0.5 + high, 0.4], 0.02);
     }
     put(new BoxGeometry(0.8, 0.09, 0.03), '#b7c79c', [0, 0.52, 0.66]);
+    for (const side of [-0.32, 0.32])
+        addTimber(put, '#5d4030', [side, 0.38, 0.66], [side, 0.5, 0.66], 0.02);
     for (const [i, colour] of ['#e8e4da', '#d8542f', '#e6cf3a', '#e8e4da', '#3f7d5a'].entries()) {
         const cap = new CylinderGeometry(0.04, 0.04, 0.02, 8).rotateX(Math.PI / 2);
         put(cap, colour, [-0.48 + i * 0.24, 0.42, 0.69]);
