@@ -46,3 +46,16 @@ describe('openPark', () => {
         expect(park.calls).toEqual(['show', 'start', 'fallBack']);
     });
 });
+it('falls back after an asynchronous construction error', async () => {
+    const park = stage(async () => 'map');
+    await expect(
+        openPark({
+            ...park,
+            start: async () => {
+                await Promise.resolve();
+                throw new Error('lost context');
+            },
+        }),
+    ).rejects.toThrow('The 3D park could not start');
+    expect(park.calls).toEqual(['show', 'fallBack']);
+});

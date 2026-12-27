@@ -57,8 +57,13 @@ const AUTOPIA: Flat = [
     -56.6, 22, -57.2, 17, -56.8, 15.4, -54, 13.6, -50.4,
 ];
 
-function paint(scale: number, background: string, draw: (brush: Brush) => void): Texture {
-    const canvas = document.createElement('canvas');
+function paint(
+    scale: number,
+    background: string,
+    draw: (brush: Brush) => void,
+    create = () => document.createElement('canvas'),
+): Texture {
+    const canvas = create();
     canvas.width = PAINTED.width * scale;
     canvas.height = PAINTED.depth * scale;
     // Chrome empties a canvas that is kept on the graphics chip when that chip's process restarts
@@ -181,43 +186,57 @@ export function paintGround(
 }
 
 // Darkens the ground beside walls and under trees, which the sun's shadows alone leave too clean.
-export function paintShade(map: ResortMap): Texture {
-    return paint(5, '#ffffff', (brush) => {
-        for (const { height, outline, holes = [] } of map.buildings) {
-            const strength = Math.min(0.8, 0.25 + height * 0.5);
-            brush.globalAlpha = strength;
-            fill(brush, outline, '#000000', holes);
-            brush.globalAlpha = strength * 0.6;
-            brush.closePath();
-            brush.lineWidth = 0.55;
-            brush.strokeStyle = '#000000';
-            brush.stroke();
-        }
-        brush.globalAlpha = 0.35;
-        for (const { x, y } of points(map.trees)) {
-            brush.beginPath();
-            brush.arc(x, y, 0.55, 0, 7);
-            brush.fill();
-        }
-    });
+export function paintShade(map: ResortMap, create?: () => HTMLCanvasElement): Texture {
+    return paint(
+        5,
+        '#ffffff',
+        (brush) => {
+            for (const { height, outline, holes = [] } of map.buildings) {
+                const strength = Math.min(0.8, 0.25 + height * 0.5);
+                brush.globalAlpha = strength;
+                fill(brush, outline, '#000000', holes);
+                brush.globalAlpha = strength * 0.6;
+                brush.closePath();
+                brush.lineWidth = 0.55;
+                brush.strokeStyle = '#000000';
+                brush.stroke();
+            }
+            brush.globalAlpha = 0.35;
+            for (const { x, y } of points(map.trees)) {
+                brush.beginPath();
+                brush.arc(x, y, 0.55, 0, 7);
+                brush.fill();
+            }
+        },
+        create,
+    );
 }
 
-export function paintLamplight(map: ResortMap, zones: Zones): Texture {
-    return paint(5, '#000000', (brush) => {
-        brush.globalCompositeOperation = 'lighter';
-        for (const path of map.paths) {
-            const near = zones.nearest(path[0] ?? 0, path[1] ?? 0).distance < 13;
-            stroke(brush, path, 1.5, near ? '#3a2410' : '#0d0a08');
-            stroke(brush, path, 0.6, near ? '#4a3016' : '#100c08');
-        }
-        map.plazas.forEach((plaza) => fill(brush, plaza, '#4a3218'));
-        for (const { x, z } of map.rides) {
-            const colour = new Color(landColour(zones.nearest(x, z).land)).getHexString();
-            const pool = brush.createRadialGradient(x, z, 0, x, z, 3.6);
-            pool.addColorStop(0, `#${colour}99`);
-            pool.addColorStop(1, `#${colour}00`);
-            brush.fillStyle = pool;
-            brush.fillRect(x - 4, z - 4, 8, 8);
-        }
-    });
+export function paintLamplight(
+    map: ResortMap,
+    zones: Zones,
+    create?: () => HTMLCanvasElement,
+): Texture {
+    return paint(
+        5,
+        '#000000',
+        (brush) => {
+            brush.globalCompositeOperation = 'lighter';
+            for (const path of map.paths) {
+                const near = zones.nearest(path[0] ?? 0, path[1] ?? 0).distance < 13;
+                stroke(brush, path, 1.5, near ? '#3a2410' : '#0d0a08');
+                stroke(brush, path, 0.6, near ? '#4a3016' : '#100c08');
+            }
+            map.plazas.forEach((plaza) => fill(brush, plaza, '#4a3218'));
+            for (const { x, z } of map.rides) {
+                const colour = new Color(landColour(zones.nearest(x, z).land)).getHexString();
+                const pool = brush.createRadialGradient(x, z, 0, x, z, 3.6);
+                pool.addColorStop(0, `#${colour}99`);
+                pool.addColorStop(1, `#${colour}00`);
+                brush.fillStyle = pool;
+                brush.fillRect(x - 4, z - 4, 8, 8);
+            }
+        },
+        create,
+    );
 }

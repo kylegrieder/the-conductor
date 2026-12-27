@@ -102,7 +102,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             showNote('');
             setParkVisible(true);
         },
-        start([{ startPark }, { showTimeline }, { showGuide }, { showRide }, map]) {
+        async start([{ startPark }, { showTimeline }, { showGuide }, { showRide }, map]) {
             timeline = showTimeline(store);
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
@@ -110,7 +110,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             greeting = startGreeting(store, () =>
                 byId('brief', HTMLElement).contains(document.activeElement),
             );
-            startPark({
+            await startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),
                 map,

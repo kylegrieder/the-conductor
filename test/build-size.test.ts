@@ -18,6 +18,11 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         expect(total).toBeLessThan(LIMIT);
     });
 
+    it('bounds the two baked lighting textures', () => {
+        const textures = files.filter((name) => name.endsWith('.webp'));
+        expect(textures).toHaveLength(2);
+        expect(textures.reduce((sum, name) => sum + read(name).length, 0)).toBeLessThan(100000);
+    });
     it('leaves the 3D code out of the list view', () => {
         const page = readFileSync('dist/index.html', 'utf8');
         const first = code.filter((file) => page.includes(file) && file.endsWith('.js'));

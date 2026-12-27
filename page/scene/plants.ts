@@ -1,4 +1,5 @@
 import type { GreenKind, ResortMap } from '../map/types';
+import { filedBoxes } from './filed-boxes';
 import { crownRoom } from './crown-room';
 import { onBank } from './embankment';
 import { coveredGround } from './land-footprints';
@@ -238,8 +239,9 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const solids = [...map.mesas.map(({ outline }) => outline), ...coveredGround(map)].map(
         (outline) => ({ corners: points(outline), box: extent(points(outline)) }),
     );
+    const nearby = filedBoxes(solids);
     const inside = (x: number, z: number) =>
-        solids.some(
+        nearby(x, x, z, z).some(
             ({ corners, box: { x0, x1, z0, z1 } }) =>
                 x >= x0 && x <= x1 && z >= z0 && z <= z1 && contains(corners, x, z),
         );

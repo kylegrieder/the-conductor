@@ -1,4 +1,5 @@
 import {
+    Texture,
     BufferGeometry,
     CircleGeometry,
     DoubleSide,
@@ -109,17 +110,44 @@ function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
     return new Mesh(waterGeometry(map), material);
 }
 
+// Vite fingerprints both images. Development and failed downloads use the same painters.
+const files = import.meta.glob<string>('../generated/{shade,lamps}.webp', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+});
+export function loadPaint() {
+    return Promise.all(
+        ['shade', 'lamps'].map(async (name) => {
+            const url = files['../generated/' + name + '.webp'];
+            if (!url || import.meta.env.DEV) return;
+            const image = new Image();
+            image.src = url;
+            try {
+                await image.decode();
+            } catch {
+                return;
+            }
+            const texture = new Texture(image);
+            texture.flipY = false;
+            texture.needsUpdate = true;
+            return texture;
+        }),
+    );
+}
+
 export function createGround(
     map: ResortMap,
     uniforms: Uniforms,
     random: Random,
     small: boolean,
     scale = small ? 10 : 16,
+    baked: readonly (Texture | undefined)[] = [],
 ): Object3D {
     const zones = createZones(map);
     uniforms.groundMap.value = paintGround(map, zones, random, small, scale);
-    uniforms.shadeMap.value = paintShade(map);
-    uniforms.lampMap.value = paintLamplight(map, zones);
+    uniforms.shadeMap.value = baked[0] ?? paintShade(map);
+    uniforms.lampMap.value = baked[1] ?? paintLamplight(map, zones);
     const land = new Mesh(
         new CircleGeometry(520, 72).rotateX(-Math.PI / 2),
         litMaterial(uniforms, { surface: 'ground' }),

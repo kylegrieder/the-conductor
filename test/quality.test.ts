@@ -4,6 +4,7 @@ import {
     initialQuality,
     renderRatio,
     createGovernor,
+    createResolution,
     governorFor,
     LEVELS,
     type Governor,
@@ -143,4 +144,14 @@ it('limits large screens even at high device pixel ratios', () => {
 });
 it('escapes sustained severe stalls after settling', () => {
     expect(run(timed('high'), 2.2, 100)).toBe('lowest');
+});
+it('reduces resolution for sustained stalls and restores it after prolonged headroom', () => {
+    const resolution = createResolution();
+    for (let i = 0; i < 29; i++) expect(resolution.frame(50)).toBe(false);
+    resolution.frame(0);
+    expect(resolution.frame(50)).toBe(false);
+    for (let i = 0; i < 29; i++) resolution.frame(50);
+    expect(resolution.scale()).toBe(0.8);
+    for (let i = 0; i < 500; i++) resolution.frame(20);
+    expect(resolution.scale()).toBe(1);
 });

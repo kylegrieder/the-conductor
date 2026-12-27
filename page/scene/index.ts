@@ -16,7 +16,7 @@ import { createCrowd, islandShare } from './crowd';
 import { createEmbankment } from './embankment';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
-import { createGround } from './ground';
+import { createGround, loadPaint } from './ground';
 import { createFilm, type FilmFrame } from './film';
 import { createLabels } from './labels';
 import { createLandmarks } from './landmarks';
@@ -28,6 +28,7 @@ import { createMickey } from './mickey';
 import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
 import {
+    createResolution,
     governorFor,
     initialQuality,
     remember,
@@ -62,20 +63,46 @@ const LONGEST_STEP = 0.15;
 const WATCHES_FLIGHT = 1.6;
 const PLAYED_VOLLEY = 9;
 
-function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number, scale: number) {
+// Give the browser a chance to paint controls and handle input between construction stages.
+const yieldTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+async function buildPark(
+    map: ResortMap,
+    small: boolean,
+    calm: boolean,
+    people: number,
+    scale: number,
+) {
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
+    const paint = loadPaint();
+    await yieldTask();
     const landmarks = createLandmarks(map, uniforms);
     const tracks = createTracks(map, uniforms);
+    await yieldTask();
     const buildings = createBuildings(map, uniforms, random);
     const feet = footings(map, [buildings, landmarks.solid]);
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms, createRandom(11));
+    await yieldTask();
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
-    const ground = createGround(map, uniforms, random, small, scale);
+    await yieldTask();
+    const ground = createGround(
+        map,
+        uniforms,
+        random,
+        small,
+        scale,
+        await Promise.race([
+            paint,
+            new Promise<[]>((resolve) => setTimeout(() => resolve([]), 150)),
+        ]),
+    );
     const cars = createCars(map, uniforms, createRandom(23));
+    await yieldTask();
     const planting = createPlanting(map, uniforms, random);
+    await yieldTask();
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
     const lighting = createLighting(scene, uniforms);
@@ -142,7 +169,7 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
     return near ?? viewOf(park);
 }
 
-export function startPark(options: ParkOptions): { stop(): void } {
+export async function startPark(options: ParkOptions): Promise<{ stop(): void }> {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
     const start = initialQuality(
@@ -160,18 +187,35 @@ export function startPark(options: ParkOptions): { stop(): void } {
     } catch {
         /* Storage is optional. */
     }
-    if (battery) battery.ariaPressed = String(saving);
+    if (battery) {
+        battery.disabled = true;
+        battery.ariaPressed = String(saving);
+    }
     let level = saving ? ('lowest' as const) : governor.level();
 
+    const initial = store.get();
+    const resolution = createResolution();
+    const automatic = governor.timing();
     const renderer = createRenderer(canvas);
-    const park = buildPark(
-        options.map,
-        small,
-        calm,
-        LEVELS[governor.level()].people,
-        Math.min(LEVELS[level].groundScale, Math.floor(renderer.maxTextureSize / 150)),
-    );
+    let park: Awaited<ReturnType<typeof buildPark>>;
+    try {
+        park = await buildPark(
+            options.map,
+            small,
+            calm,
+            LEVELS[governor.level()].people,
+            Math.min(LEVELS[level].groundScale, Math.floor(renderer.maxTextureSize / 150)),
+        );
+
+        if (renderer.lost()) {
+            throw new Error('Graphics context lost during construction');
+        }
+    } catch (error) {
+        renderer.dispose();
+        throw error;
+    }
     const { scene, uniforms, lighting, columns, fireworks } = park;
+    if (battery) battery.disabled = false;
     const xray = createXray(scene);
     const meter = createMeter();
     const stillness = createStillness(calm);
@@ -219,7 +263,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     );
     let frames = 0;
     let current = parkNow(undefined, 0);
-    let shown = store.get();
+    let shown = initial;
     let onStage = false;
     let watching = 0;
     let celebrated = false;
@@ -229,7 +273,9 @@ export function startPark(options: ParkOptions): { stop(): void } {
         if (!width || !height) return;
         const settings = LEVELS[level];
         canvas.dataset.quality = level;
-        const pixelRatio = renderRatio(width, height, window.devicePixelRatio || 1, settings);
+        const pixelRatio =
+            renderRatio(width, height, window.devicePixelRatio || 1, settings) *
+            (level === 'lowest' && !saving ? resolution.scale() : 1);
         park.setDetail(settings);
         uniforms.coarse.value = renderer.resize(width, height, pixelRatio, settings) ? 1 : 0;
         uniforms.pointSize.value = height * pixelRatio * 1.45;
@@ -294,6 +340,15 @@ export function startPark(options: ParkOptions): { stop(): void } {
         const idleRate = shown.panel ? 10 : level === 'low' || level === 'lowest' ? 15 : 30;
         const fps =
             shown.panel === 'hood' ? Infinity : active ? (saving ? 30 : Infinity) : idleRate;
+        const sample =
+            automatic &&
+            !calm &&
+            !saving &&
+            active &&
+            level === 'lowest' &&
+            shown.panel !== 'hood' &&
+            !governor.timing();
+        if (resolution.frame(sample ? elapsed : 0)) resize();
         if (governor.timing() || !stillness.due(at, fps)) return;
         const step = Math.min(Math.max(at - lastDraw, 0) / 1000, LONGEST_STEP);
         lastDraw = at;
@@ -426,6 +481,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
     void document.fonts.ready.then(() => signal.aborted || measure());
     showWaits(shown);
     viewer.flyTo(viewOf(shown.park));
+    if (store.get() !== shown) update(store.get());
     run();
     return { stop };
 }

@@ -227,3 +227,23 @@ export function governorFor(
         pause: () => {},
     };
 }
+
+// When detail cannot fall any further, trade a little resolution for responsiveness.
+// Judge only continuously rendered frames. Slow and fast thresholds are deliberately far apart.
+export function createResolution() {
+    let scale = 1;
+    let slow = 0,
+        fast = 0;
+    return {
+        scale: () => scale,
+        frame(ms: number) {
+            slow = ms > 45 && ms < 250 ? slow + ms : 0;
+            fast = ms > 0 && ms < 22 ? fast + ms : 0;
+            if (slow >= 1500 && scale > 0.8) scale = 0.8;
+            else if (fast >= 10000 && scale < 1) scale = 1;
+            else return false;
+            slow = fast = 0;
+            return true;
+        },
+    };
+}

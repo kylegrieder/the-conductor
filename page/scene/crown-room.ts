@@ -1,4 +1,5 @@
 import type { ResortMap } from '../map/types';
+import { filedBoxes } from './filed-boxes';
 import { nearBeam, onBuenaVista } from './buena-ground';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { CARS_LAND } from './cars-ground';
@@ -118,12 +119,24 @@ function palmFits(
 // Shrinks the trees of some lands until their crowns clear the trains and the models.
 export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     const [solids, trains] = [solidsOf(map), trainsOf(map)];
-    const low = trains.filter(({ y }) => y < TREETOPS);
+    const nearby = filedBoxes(solids);
+    const tracks = filedBoxes(
+        trains.map((at) => ({ ...at, box: { x0: at.x, x1: at.x, z0: at.z, z1: at.z } })),
+        (at) => at.half,
+    );
     const onGround = trains.filter(({ y, x, z }) => y < 0.1 && onLine(x, z));
     return (plant) => {
         const { x, z, size, kind } = plant;
         if (kind === 'palm') {
-            return !onModelled(x, z) || palmFits(plant, solids, trains) ? plant : null;
+            const r = PALM.spread * Math.max(size, 1);
+            return !onModelled(x, z) ||
+                palmFits(
+                    plant,
+                    nearby(x - r, x + r, z - r, z + r),
+                    tracks(x - r, x + r, z - r, z + r),
+                )
+                ? plant
+                : null;
         }
         if (kind === 'shrub') {
             return onGround.some((at) => aside(at, x, z) < SHRUB * size) ? null : plant;
@@ -131,12 +144,15 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
         const spread = SPREAD[kind];
         if (!spread || (!within(NORTH, x, z) && !onModelled(x, z))) return plant;
         const reach = spread * size;
-        const toModels = solids
+        const r = reach + EAVES;
+        const toModels = nearby(x - r, x + r, z - r, z + r)
             .filter(nearTo(x, z, reach + EAVES))
             .map(({ corners }) =>
                 contains(corners, x, z) ? 0 : edgeDistance(corners, x, z) - EAVES,
             );
-        const toTrains = low.map((at) => aside(at, x, z));
+        const toTrains = tracks(x - reach, x + reach, z - reach, z + reach)
+            .filter((at) => at.y < TREETOPS)
+            .map((at) => aside(at, x, z));
         const room = [...toModels, ...toTrains].reduce((a, b) => Math.min(a, b), reach);
         if (room >= reach) return plant;
         return room / spread < SMALLEST ? null : { ...plant, size: room / spread };

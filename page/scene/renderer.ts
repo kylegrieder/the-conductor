@@ -67,6 +67,7 @@ export interface Picture {
 }
 
 export interface SceneRenderer {
+    lost(): boolean;
     readonly maxTextureSize: number;
     setStage(box: Box): void;
     // Tells whether the picture is kept in packed floats.
@@ -214,6 +215,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     }
 
     return {
+        lost: () => context.isContextLost(),
         maxTextureSize: gl.capabilities.maxTextureSize,
         setStage({ x, y, width, height }) {
             const { clientWidth, clientHeight } = canvas;
