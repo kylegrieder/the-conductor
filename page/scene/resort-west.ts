@@ -2,9 +2,17 @@ import { Color, Group, type Object3D } from 'three';
 
 import type { Flat } from '../map/types';
 import { addDisneylandHotel, disneylandHotelFootprints } from './disneyland-hotel';
-import { addDowntownDisney, downtownDisneyFootprints } from './downtown-disney';
+import {
+    addDowntownDisney,
+    downtownDisneyCovers,
+    downtownDisneyFootprints,
+} from './downtown-disney';
 import { addEasternGateway, easternGatewayFootprints } from './eastern-gateway';
-import { addGrandCalifornian, grandCalifornianFootprints } from './grand-californian';
+import {
+    addGrandCalifornian,
+    grandCalifornianCovers,
+    grandCalifornianFootprints,
+} from './grand-californian';
 import { createPieces, type Pieces } from './pieces';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
@@ -50,4 +58,10 @@ export const resortWestFootprints = (): readonly Flat[] => [
     ...easternGatewayFootprints(),
     ...downtownDisneyFootprints(),
     ...grandCalifornianFootprints(),
+];
+
+// Eaves, cloths and pergolas that guests can walk under but nothing should grow into.
+export const resortWestRoofs = (): readonly Flat[] => [
+    ...downtownDisneyCovers(),
+    ...grandCalifornianCovers(),
 ];

@@ -1,6 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, type Vector2 } from 'three';
 
 import type { Flat, GreenKind, ResortMap } from '../map/types';
+import { DOWNTOWN_GROUNDS } from './downtown-paving';
 import { litMaterial, type Uniforms } from './materials';
 import { points, triangles } from './outline';
 import { beside, bridges, LANE } from './streets';
@@ -171,6 +172,9 @@ export function createSurroundingGround(map: ResortMap, uniforms: Uniforms): Mes
     plazas.forEach((outline) => sheet.area(outline, PLAZA));
     roads.forEach((line) => sheet.strip(points(line), -ROAD_WIDTH / 2, ROAD_WIDTH / 2, ROAD));
     paths.forEach((line) => sheet.strip(points(line), -PATH_WIDTH / 2, PATH_WIDTH / 2, PLAZA));
+    DOWNTOWN_GROUNDS.filter(([, outline]) => beyondPaint(outline)).forEach(([colour, outline]) =>
+        sheet.area(outline, colour),
+    );
     pools.forEach((outline) => sheet.area(outline, POOL));
     for (const { kind, lanes, oneWay, line } of map.streets) {
         if (kind === 'freeway') continue;

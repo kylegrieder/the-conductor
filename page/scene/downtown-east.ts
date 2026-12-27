@@ -4,9 +4,11 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBox } from './boxes';
 import { addFront, alongWall, GLASS, type Front, type Spot } from './downtown-fronts';
+import { addCourtyard } from './downtown-roofs';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
 import { circle, points } from './outline';
 import { around, type Pieces } from './pieces';
+import { trellisCover } from './roof-units';
 import { band, slopes, wedge } from './shapes';
 
 const [STUCCO, FLUTE, TAN, RUST] = ['#ddd7c8', '#c9c0ab', '#cfc7b4', '#a5392f'];
@@ -21,18 +23,22 @@ const CRESCENT = spots([
     -36.9, -1.7,
 ]);
 const PASEO = spots([
-    -38.9, 0.4, -40.4, 0.5, -40.3, 3.6, -36, 3.5, -36, 4, -35.1, 4, -35.1, 4.5, -35.3, 4.5, -35.3,
-    5.7, -34.6, 5.7, -34.6, 5.3, -32.9, 5.3, -33, 4, -34.4, 2.8, -34.7, 2.3, -35.4, 2.2, -36, 2.3,
-    -37.2, 2.2, -38, 1.5, -38.3, 0.8, -38.3, 0.4,
+    -38.9, 0.4, -40.4, 0.5, -40.3, 3.6, -36, 3.5, -36, 4, -34.6, 4, -34.7, 2.3, -35.4, 2.2, -36,
+    2.3, -37.2, 2.2, -38, 1.5, -38.3, 0.8, -38.3, 0.4,
 ]);
+const PASEO_EAST = spots([-34.68, 2.4, -34.6, 5.3, -32.9, 5.3, -33, 4, -34.4, 2.8]);
+const PASEO_SHED = spots([-35.3, 4, -35.3, 5.7, -34.6, 5.7, -34.6, 4]);
 const SPLITSVILLE = spots([
     -37, -8.2, -36.7, -7.2, -37, -3.7, -33.8, -4.5, -34.3, -6.1, -34.5, -6.1, -35.1, -8.3, -35.5,
     -8.4, -35.6, -8.6,
 ]);
-const LANES = spots([
-    -36.72, -7.18, -40.3, -6.4, -40.2, -5.6, -39.8, -3.7, -39.6, -3.8, -39.4, -2.8, -36.9, -3.5,
-    -37.02, -3.7,
-]);
+// Three roofs in steps, and the strip behind them where the machines stand.
+const LANES = [
+    [1.08, spots([-38.3, -6.83, -40.3, -6.4, -40.2, -5.6, -38.1, -6.1])],
+    [1.25, spots([-38.1, -6.1, -40.2, -5.6, -39.9, -4.2, -37.7, -4.8])],
+    [1.17, spots([-37.7, -4.8, -39.9, -4.2, -39.4, -2.8, -37.3, -3.39])],
+    [1.1, spots([-36.8, -7.15, -38.3, -6.83, -37.7, -4.8, -37.3, -3.39, -37.02, -3.47])],
+] as const;
 const PATIO: readonly Spot[] = [
     [-38.9, -2.7],
     [-38, -2.9],
@@ -44,7 +50,11 @@ const BLOCKS: readonly Block[] = [
     { outline: CRESCENT, high: 1.3, wall: STUCCO, roof: TAN, windows: WALL.deco, rim: FLUTE },
     { outline: PASEO, high: 1.22, wall: STUCCO, roof: '#d8d4c9', windows: WALL.deco, rim: FLUTE },
     { outline: SPLITSVILLE, high: 1.6, wall: '#d6d2c6', roof: WHITE, rim: '#bdb8aa' },
-    { outline: LANES, high: 1.25, wall: '#c98d5a', roof: WHITE, rim: '#e4e0d4' },
+    { outline: PASEO_EAST, high: 1.08, wall: STUCCO, roof: WHITE, windows: WALL.deco, rim: FLUTE },
+    { outline: PASEO_SHED, high: 0.92, wall: STUCCO, roof: '#a7a294', rim: FLUTE },
+    ...LANES.map(([high, outline], i) => ({
+        ...{ outline, high, wall: '#cfcabd', roof: i < 3 ? WHITE : '#d9d3c4', rim: '#b9b5a8' },
+    })),
     { outline: PATIO, from: 0.52, high: 0.57, wall: BLACK, roof: '#4b4d50' },
 ];
 
@@ -187,7 +197,7 @@ function addNaples(pieces: Pieces): void {
     const [half, side] = [long / 2, deep / 2];
     addBox(put, SAGE, [-half, half], [0, 0.95], [-side, side], WALL.grid);
     put(wedge(deep + 0.24, 0.36, 2.7).rotateY(Math.PI / 2), SLATE, [0.5, 0.95, 0]);
-    addBox(put, '#59564e', [-half - 0.04, -0.86], [0.95, 0.99], [-side - 0.05, side + 0.05]);
+    addBox(put, '#8b9a78', [-half - 0.04, -0.86], [0.95, 0.99], [-side - 0.05, side + 0.05]);
     for (let i = 0; i < 6; i++) {
         const at = -half + 0.05 + i * 0.18;
         addBox(put, '#b9bfa6', [at - 0.02, at + 0.02], [0.99, 1.03], [-side, side]);
@@ -233,9 +243,9 @@ function addJazzKitchen(pieces: Pieces): void {
             [-px, pz],
             [-px, -pz],
         ].map(([ax = 0, az = 0]) => [ax, y, az]);
-    put(band(loop(x + 0.1, z + 0.1, 1.02), loop(x - 0.55, z - 0.5, 1.34)), SLATE, [0, 0, 0]);
-    put(band(loop(x - 0.55, z - 0.5, 1.34), loop(x - 0.62, z - 0.57, 1.08)), SLATE, [0, 0, 0]);
-    addBox(put, '#8b8c88', [-x + 0.5, x - 0.5], [1, 1.08], [-z + 0.45, z - 0.45]);
+    put(band(loop(x + 0.1, z + 0.1, 1), loop(x + 0.1, z + 0.1, 1.06)), CREAM, [0, 0, 0]);
+    put(band(loop(x + 0.1, z + 0.1, 1.06), loop(1.06, 0.62, 1.31)), SLATE, [0, 0, 0]);
+    addCourtyard(put);
     // The gallery of two floors along the street
     const [near, far] = [-z - 0.38, -z + 0.02];
     addBox(put, CREAM, [-1, 1], [0.45, 0.5], [near, far]);
@@ -324,3 +334,7 @@ export const downtownEastFootprints = (): readonly Flat[] => [
     circle(RING_BAR.x, RING_BAR.z, RING_BAR.radius),
     ...TOWERS.map(({ x, z, wide }) => circle(x, z, wide * 0.86)),
 ];
+
+// The awnings over the shops' windows.
+export const downtownEastCovers = (): readonly Flat[] =>
+    FRONTS.flatMap(({ from, to }) => trellisCover({ line: [from, to], reach: 0.24 }));

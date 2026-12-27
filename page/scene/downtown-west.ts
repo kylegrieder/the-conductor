@@ -1,7 +1,6 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
-import { WALL } from './architecture';
 import { addBox, addPipe, type Span } from './boxes';
 import { addFront, addOval, alongWall, boxFootprint, GLASS, type Spot } from './downtown-fronts';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
@@ -26,8 +25,10 @@ function addBrickShop(pieces: Pieces): void {
         new CylinderGeometry(top, foot, tall, 36);
     put(ringOf(radius, radius, 0.86), WHITE, [0, 0.43, 0]);
     put(ringOf(1.1, 0.94, 0.14), '#a9acab', [0, 0.91, 0]);
-    put(ringOf(0.72, 0.76, 0.1), '#4e4b48', [0, 1.03, 0]);
-    put(new ConeGeometry(0.72, 0.07, 36), '#625d58', [0, 1.11, 0]);
+    put(ringOf(1.06, 1.08, 0.03), '#e6e6e1', [0, 0.985, 0]);
+    put(ringOf(0.78, 0.8, 0.06), '#cdbf9f', [0, 1.02, 0]);
+    put(ringOf(0.64, 0.66, 0.1), '#4c4f52', [0, 1.03, 0]);
+    put(new ConeGeometry(0.64, 0.05, 36), '#585c60', [0, 1.1, 0]);
     around(16, (angle, i) => {
         const turned = (box: BoxGeometry, colour: string, out: number, y: number) => {
             const at = [Math.sin(angle) * out, y, Math.cos(angle) * out] as const;
@@ -39,8 +40,6 @@ function addBrickShop(pieces: Pieces): void {
         turned(new BoxGeometry(0.27, 0.26, 0.05), panel, radius - 0.015, 0.58);
         turned(new BoxGeometry(0.03, 0.82, 0.05), PALE, radius - 0.03, 0.42);
     });
-    // The stock room behind it
-    addBox(put, PALE, [-0.45, 0.72], [0, 0.6], [0.7, 1.95], WALL.bare);
 }
 
 // Hanging eaves of timber that sweep up to a point over the corner door.
@@ -77,7 +76,8 @@ function addDumplingHouse(pieces: Pieces): void {
     put(band(closed(eaves), closed(lift)), '#d59a52', [0, 0, 0]);
     put(band(closed(lift), closed(inner)), '#dcdad3', [0, 0, 0]);
     addBox(put, '#c4c2ba', [-60.22, -58.38], [0.5, 0.75], [4.68, 7.72]);
-    addBox(put, '#6b6863', [-60.1, -58.9], [0.7, 0.83], [5.3, 7.5]);
+    addBox(put, '#5d4c40', [-60.1, -58.9], [0.7, 0.83], [5.3, 7.5]);
+    addOval(put, [-59.8, 0.6, 3.98], [0.72, 0.3], WHITE);
     addBox(put, WHITE, [-60.95, -58.7], [0, 0.58], [8.15, 9.3]);
     const [a, b, c, d] = [
         [west + 0.1, north + 0.1],
@@ -162,10 +162,11 @@ function addMarketFronts(pieces: Pieces): void {
     addBox(hall.put, TURQUOISE, [-1.5, -0.75], [0.56, 0.74], [0.02, 0.1]);
     addFront(pieces, { from: [-51.5, 2.6], to: [-52.62, 2.6], posts: YELLOW, shade: BRONZE });
     const put = pieces.group(0, 0);
-    addBox(put, '#6d7273', [-52.45, -52.05], [1, 1.14], [6.1, 8.8]);
-    for (const x of [-52.4, -52.05, -51.7]) {
-        put(new CylinderGeometry(0.008, 0.008, 0.26, 4), STEEL, [x, 0.75, 3.05]);
-        put(new ConeGeometry(0.17, 0.07, 4).rotateY(Math.PI / 4), '#dd7a2e', [x, 0.88, 3.05]);
+    for (const x of [-52.32, -51.96]) {
+        for (const z of [2.86, 3.2]) {
+            put(new CylinderGeometry(0.008, 0.008, 0.26, 4), STEEL, [x, 0.75, z]);
+            put(new ConeGeometry(0.2, 0.06, 4).rotateY(Math.PI / 4), '#dd6a2e', [x, 0.88, z]);
+        }
     }
 }
 
@@ -196,9 +197,6 @@ function addSportsHall(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     const [west, east, north, south] = [...HALL.x, ...HALL.z];
     addBox(put, '#e4e4de', [west, east], [0, 1.12], [north, south]);
-    // The rooftop court left from before
-    addBox(put, '#6d8a76', [west + 0.6, east - 0.6], [1.1, 1.15], [north + 0.5, south - 0.5]);
-    addBox(put, '#a4604f', [-62.1, -60.95], [1.14, 1.17], [-2.85, -1.65]);
     addBox(put, PALE, [-64.3, west + 0.02], [0, 0.6], [-2.7, -0.7]);
     const sides = [
         [
@@ -272,26 +270,32 @@ function addHallCorner(pieces: Pieces, x: number, z: number, turn: number): void
 
 // The trading post in its stepped temple of tan stone, half lost in creepers.
 export const TEMPLE = { x: [-55.35, -52.6], z: [-6.7, -1.5] } as const;
+const TOWER = { x: [-55.93, -55.23], z: [-2.95, -2.25] } as const;
 
 function addTemple(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    const [STONE, WORN, VINE] = ['#a98d69', '#c2a57e', '#50693a'];
+    const [STONE, VINE] = ['#a98d69', '#50693a'];
     for (const [x, z, low, high] of [
         [TEMPLE.x, TEMPLE.z, 0, 0.6],
-        [[-55.05, -52.8], [-6.5, -2.6], 0.58, 0.86],
-        [[-54.75, -53], [-6.1, -2.9], 0.84, 1.1],
-        [[-54.4, -53.3], [-5.3, -3.6], 1.08, 1.32],
-        [[-55.65, -54.95], [-2.95, -2.25], 0, 0.95],
-        [[-55.5, -55.1], [-2.8, -2.4], 0.93, 1.22],
+        [[-55.05, -52.8], [-6.5, -2.9], 0.58, 0.86],
+        [[-54.9, -53.1], [-4.98, -3.1], 0.84, 1.06],
+        [[-54.35, -53.6], [-4.7, -3.75], 1.04, 1.3],
+        [TOWER.x, TOWER.z, 0, 0.95],
+        [[-55.75, -55.4], [-2.78, -2.42], 0.93, 1.22],
     ] as const) {
         addBox(put, STONE, x, [low, high], z);
-        const lip = ([from, to]: Span): Span => [from - 0.03, to + 0.03];
-        addBox(put, WORN, lip(x), [high - 0.05, high + 0.015], lip(z));
     }
-    addBox(put, '#5b4632', [-55.2, -52.75], [0.6, 0.64], [-2.5, -1.35]);
-    for (let i = 0; i < 9; i++) {
-        const x = -55.15 + i * 0.29;
-        addBox(put, i % 3 ? '#6e543a' : VINE, [x - 0.04, x + 0.04], [0.63, 0.69], [-2.5, -1.3]);
+    // Two rows of dark beams over the terrace on its roof, half hidden by creepers
+    for (const z of [-2.72, -2.1, -1.4]) {
+        addBox(put, '#4a3a2c', [-55.25, -52.65], [0.78, 0.82], [z - 0.025, z + 0.025]);
+        for (const x of [-55.2, -53.95, -52.7]) {
+            addBox(put, '#4a3a2c', [x - 0.025, x + 0.025], [0.58, 0.8], [z - 0.02, z + 0.02]);
+        }
+    }
+    for (let i = 0; i < 17; i++) {
+        const x = -55.2 + i * 0.156;
+        const slat: Span = [x - 0.022, x + 0.022];
+        addBox(put, i % 5 ? '#5b4836' : VINE, slat, [0.81, 0.845], [-2.8, i % 2 ? -1.3 : -1.36]);
     }
     addFront(pieces, {
         ...{ from: [-55.35, -1.5], to: [-52.6, -1.5], posts: '#4f3d2c', shade: '#6a5a45' },
@@ -313,6 +317,12 @@ function addStationRoof(pieces: Pieces): void {
             const x = west + (east + reach - west) * share;
             return [x, 1.46 + lift + Math.sin(share * Math.PI) * 0.26, z] as const;
         });
+    // Each leaf but the first ends in a rounded tip on the side of the street
+    for (let i = 1; i < 7; i++) {
+        const z = north + (i + 0.36) * wide;
+        const tip = new CylinderGeometry(1, 1, 0.03, 12, 1, false, 0, Math.PI);
+        put(tip.scale(0.34, 1, wide * 0.36), LEAF, [east - 0.08, 1.5, z]);
+    }
     for (let i = 0; i < 7; i++) {
         const z = north + i * wide;
         put(band(bow(z + wide + 0.06, 0.1, 0.12), bow(z, 0.02, -0.04)), LEAF, [0, 0, 0]);
@@ -387,7 +397,6 @@ function addStage(pieces: Pieces): void {
         );
     }
     const green = pieces.group(0, 0);
-    addBox(green, '#6d9a42', LAWN.x, [0, 0.022], LAWN.z);
     for (const x of LAWN.x) {
         for (const z of [3.9, 6.6]) {
             addPipe(
@@ -413,7 +422,11 @@ function addOvals(pieces: Pieces): void {
     }
     const [hole] = OVALS;
     const put = pieces.group(hole.x, hole.z, 1, { turn: hole.turn });
-    addOval(put, [0.1, 0.585, 0], [0.3, 0.2], '#5c6b53');
+    addOval(put, [0.1, 0.57, 0], [0.34, 0.24], '#3f4a3e');
+    for (let i = 0; i < 7; i++) {
+        const [x, long] = [-0.14 + i * 0.08, 0.22 - Math.abs(i - 3) * 0.035];
+        addBox(put, '#dfded8', [x - 0.012, x + 0.012], [0.59, 0.625], [-long, long]);
+    }
 }
 
 // The round hut beside the walk to the bridge.
@@ -423,8 +436,9 @@ function addHut(pieces: Pieces): void {
     const put = pieces.group(HUT.x, HUT.z);
     put(new CylinderGeometry(HUT.radius, HUT.radius, 0.42, 14), '#c9a77a', [0, 0.21, 0]);
     put(new CylinderGeometry(HUT.radius + 0.01, HUT.radius + 0.01, 0.2, 14), GLASS, [0, 0.25, 0]);
-    put(new ConeGeometry(0.58, 0.2, 14), '#8f8a80', [0, 0.51, 0]);
-    put(new ConeGeometry(0.08, 0.14, 6), '#b9543c', [0, 0.64, 0]);
+    put(new CylinderGeometry(0.58, 0.6, 0.16, 14), '#d3b68d', [0, 0.08, 0]);
+    put(new ConeGeometry(0.5, 0.2, 14), '#6c727b', [0, 0.51, 0]);
+    put(new ConeGeometry(0.08, 0.14, 6), '#dd9a4e', [0, 0.64, 0]);
 }
 
 export function addDowntownWest(pieces: Pieces): void {
@@ -448,13 +462,29 @@ export const downtownWestFootprints = (): readonly Flat[] => [
     boxFootprint([-60.95, -58.7], [8.15, 9.3]),
     boxFootprint(HALL.x, HALL.z),
     boxFootprint(TEMPLE.x, TEMPLE.z),
-    boxFootprint([-55.65, -54.95], [-2.95, -2.25]),
+    boxFootprint(TOWER.x, TOWER.z),
     boxFootprint([STATION.west, -51.9], [-6.6, -0.8]),
     circle(DRUM.x, DRUM.z, DRUM.radius + 0.03),
-    boxFootprint([-50.25, -49.08], [3.05, 4.3]),
-    circle(HUT.x, HUT.z, HUT.radius + 0.02),
+    circle(HUT.x, HUT.z, 0.62),
     boxFootprint(
         [STAGE.x - STAGE.wide, STAGE.x + STAGE.wide],
         [STAGE.z - STAGE.deep, STAGE.z + STAGE.deep],
     ),
+];
+
+// Roofs on posts, and eaves that reach well beyond their walls.
+export const downtownWestCovers = (): readonly Flat[] => [
+    ...OVALS.map(({ x, z, wide, deep, turn }) =>
+        circle(0, 0, 1).map((_, i, unit) => {
+            const [across, along] = [
+                (unit[i - (i % 2)] ?? 0) * wide,
+                (unit[i - (i % 2) + 1] ?? 0) * deep,
+            ];
+            const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+            return i % 2 ? z - across * sin + along * cos : x + across * cos + along * sin;
+        }),
+    ),
+    boxFootprint([STATION.west - 0.1, STATION.east + 0.3], [STATION.north, STATION.south]),
+    boxFootprint([-60.95, -57.3], [3.55, 8.35]),
+    circle(DRUM.x, DRUM.z, 1.15),
 ];

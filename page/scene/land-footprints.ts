@@ -10,7 +10,7 @@ import { newOrleansFootprints } from './new-orleans';
 import { northFootprints, northRoofs } from './north-lands';
 import { circle } from './outline';
 import { raisedFootprints } from './raised-ways';
-import { resortWestFootprints } from './resort-west';
+import { resortWestFootprints, resortWestRoofs } from './resort-west';
 import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
 import { smallWorldFootprints } from './small-world-grounds';
 import { storybookFootprints } from './storybook';
@@ -54,4 +54,5 @@ export const coveredGround = (map: ResortMap): readonly Flat[] => [
     ...carsRoofs(),
     ...buenaRoofs(),
     ...hollywoodRoofs(),
+    ...resortWestRoofs(),
 ];
