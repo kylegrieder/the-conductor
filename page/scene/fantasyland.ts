@@ -10,6 +10,7 @@ import {
 import type { Flat, ResortMap } from '../map/types';
 import { WALL } from './architecture';
 import type { Uniforms } from './materials';
+import { addDumbo, addTeaParty, DUMBO, TEA_CUPS } from './fantasyland-rides';
 import { circle } from './outline';
 import { around, createPieces, type Put } from './pieces';
 import { addSmallWorldGrounds } from './small-world-grounds';
@@ -24,9 +25,6 @@ const PLASTER = '#e6d9a8';
 const STONE = '#a59a94';
 const BRICK = '#b5814f';
 const CREAM = '#efe6cf';
-const GOLD = '#d4af37';
-const DUMBO = [0.85, -50.7] as const;
-const TEA_CUPS = [6.7, -48.55] as const;
 const { halfTimber, brick, bare } = WALL;
 
 const cottage = { trim: TIMBER, pattern: halfTimber } as const;
@@ -453,45 +451,6 @@ function addRoyalTheatre(put: Put): void {
     put(new ConeGeometry(0.02, 0.25, 5), '#d4af37', [0, 1.44, 0]);
 }
 
-// Sixteen elephants fly around a brass hub with a balloon on top.
-function addDumbo(put: Put): void {
-    put(new CylinderGeometry(0.9, 0.92, 0.05, 24), '#7fb4d8', [0, 0.025, 0]);
-    put(new CylinderGeometry(0.24, 0.42, 0.34, 12), '#3b4ba0', [0, 0.2, 0]);
-    put(new CylinderGeometry(0.2, 0.26, 0.1, 12), '#c22f5a', [0, 0.42, 0]);
-    put(new CylinderGeometry(0.09, 0.16, 0.42, 10), '#b07a45', [0, 0.66, 0]);
-    put(new SphereGeometry(0.2, 12, 9), '#e2b64a', [0, 1.02, 0]);
-    put(new SphereGeometry(0.06, 8, 6), '#6e5a4a', [0, 1.26, 0]);
-    around(16, (angle, i) => {
-        const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        const y = 0.42 + 0.12 * Math.sin(angle * 2);
-        const turned = (piece: Object3D) => {
-            piece.rotation.y = angle + Math.PI / 2;
-        };
-        put(new BoxGeometry(0.6, 0.015, 0.02), '#b07a45', [x * 0.45, y - 0.04, z * 0.45], turned);
-        put(new SphereGeometry(0.075, 7, 5), '#7f8696', [x * 0.8, y, z * 0.8], (body) => {
-            turned(body);
-            body.scale.z = 1.3;
-        });
-        const hats = ['#c8372f', '#e2b64a', '#3f8f6a', '#7a62b0'];
-        put(new ConeGeometry(0.035, 0.07, 6), hats[i % 4] ?? GOLD, [x * 0.8, y + 0.1, z * 0.8]);
-    });
-}
-
-// Eighteen cups on three turntables.
-function addTeaCups(put: Put): void {
-    put(new CylinderGeometry(1.05, 1.05, 0.03, 28), '#b0305e', [0, 0.02, 0]);
-    const cups = ['#f3c6d4', '#bfe0d2', '#f4e3a6', '#c9bfe8', '#a9d3ec', '#f2b48c'];
-    around(3, (angle, table) => {
-        const [x, z] = [Math.sin(angle) * 0.54, Math.cos(angle) * 0.54];
-        put(new CylinderGeometry(0.44, 0.44, 0.03, 20), '#7e5aa0', [x, 0.04, z]);
-        around(6, (turn, i) => {
-            const at = [x + Math.sin(turn) * 0.3, 0.12, z + Math.cos(turn) * 0.3] as const;
-            put(new CylinderGeometry(0.1, 0.06, 0.12, 9), cups[(i + table) % 6] ?? CREAM, at);
-            put(new CylinderGeometry(0.03, 0.03, 0.02, 6), '#ffffff', [at[0], 0.19, at[2]]);
-        });
-    });
-}
-
 function addWishingWell(put: Put): void {
     put(new CylinderGeometry(0.1, 0.11, 0.09, 10), STONE, [0, 0.045, 0]);
     for (const x of [-0.09, 0.09]) {
@@ -504,7 +463,7 @@ function addWishingWell(put: Put): void {
 export function villageFootprints(): readonly Flat[] {
     const rows = VILLAGE.map(rowFootprint);
     const towers = TOWERS.map(({ x, z, radius }) => circle(x, z, radius));
-    return [...rows, ...towers, circle(...DUMBO, 0.95), circle(...TEA_CUPS, 1.05)];
+    return [...rows, ...towers, circle(...DUMBO, 1), circle(...TEA_CUPS, 1.14)];
 }
 
 export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
@@ -524,7 +483,7 @@ export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
     addBattlements(group);
     addRoyalTheatre(group(-4, -37.1));
     addDumbo(group(...DUMBO));
-    addTeaCups(group(...TEA_CUPS));
+    addTeaParty(group(...TEA_CUPS));
     addWishingWell(group(2.9, -40.8));
     addSmallWorldGrounds(pieces, map);
     addStorybook(pieces);

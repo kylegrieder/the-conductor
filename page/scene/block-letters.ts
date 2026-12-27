@@ -102,11 +102,13 @@ export interface Lettering {
     readonly colour: string;
     readonly height: number;
     readonly thick: number;
+    // From its front to its back, where that is not as thick as its strokes.
+    readonly deep?: number;
 }
 
 // One letter in the plane of its group, with its middle over the origin.
 export function addLetter(put: Put, letter: string, base: number, look: Lettering): void {
-    const { colour, height, thick } = look;
+    const { colour, height, thick, deep = thick } = look;
     const wide = height * 0.72;
     for (const [x0, y0, x1, y1] of STROKES[letter] ?? []) {
         const at = (x: number, y: number) =>
@@ -116,6 +118,8 @@ export function addLetter(put: Put, letter: string, base: number, look: Letterin
         const spare = thick / 2 / Math.hypot(b[0] - a[0], b[1] - a[1]);
         const past = (from: typeof a, to: typeof a) =>
             [to[0] + (to[0] - from[0]) * spare, to[1] + (to[1] - from[1]) * spare, 0] as const;
-        addTimber(put, colour, past(b, a), past(a, b), thick);
+        // An upright timber has its width across the letter, and any other has it through the letter
+        const [width, tall] = x0 === x1 ? [thick, deep] : [deep, thick];
+        addTimber(put, colour, past(b, a), past(a, b), width, tall);
     }
 }

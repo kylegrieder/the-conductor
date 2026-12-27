@@ -4,6 +4,7 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
+import { JELLY_TOWERS } from './pier-rides';
 import { addDeck, addPiles } from './raised-deck';
 import { slopes, wedge } from './shapes';
 import { addFence, addTimber } from './timber';
@@ -57,14 +58,9 @@ function addMermaid(pieces: Pieces): void {
     put(dome, BLUE, [DOME.x, 1.42, DOME.z]);
 }
 
-export const JELLY_TOWERS = [
-    [-34.62, 34.72],
-    [-33.62, 34.08],
-] as const;
-
 // Two towers wrapped in kelp, which lift riders under their jellyfish.
 function addJellyfish(pieces: Pieces): void {
-    JELLY_TOWERS.forEach(([x, z], tower) => {
+    JELLY_TOWERS.forEach(([x, z]) => {
         const put = pieces.group(x, z);
         put(new CylinderGeometry(0.32, 0.36, 0.1, 12), '#cdbfa4', [0, 0.05, 0]);
         put(new CylinderGeometry(0.06, 0.1, 2.1, 8), '#2e7a8c', [0, 1.1, 0]);
@@ -84,20 +80,6 @@ function addJellyfish(pieces: Pieces): void {
                     frond.rotation.set(Math.cos(angle) * 0.6, 0, -Math.sin(angle) * 0.6);
                 },
             );
-        });
-        const colours = ['#e86a2a', '#c83a78', '#c8303a'];
-        around(6, (angle, i) => {
-            const at = [Math.sin(angle) * 0.29, Math.cos(angle) * 0.29] as const;
-            const y = tower ? 1.35 : 0.75;
-            const bell = new SphereGeometry(0.11, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2);
-            put(bell, colours[i % 3] ?? '#e86a2a', [at[0], y, at[1]]);
-            put(new CylinderGeometry(0.105, 0.105, 0.01, 8), '#f2d8c0', [at[0], y, at[1]]);
-            put(new BoxGeometry(0.09, 0.05, 0.05), '#e8c84a', [at[0], y - 0.22, at[1]]);
-            put(new CylinderGeometry(0.006, 0.006, 0.2, 3, 1, true), '#e8e4d8', [
-                at[0],
-                y - 0.1,
-                at[1],
-            ]);
         });
     });
 }
