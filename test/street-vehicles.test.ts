@@ -1,5 +1,5 @@
 import { DoubleSide, Mesh, MeshBasicMaterial, Vector2, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh } from '../page/scene/building-mesh';
@@ -17,6 +17,7 @@ import {
     vehiclesRunAt,
     type StreetVehicle,
 } from '../page/scene/street-route';
+import { buildFleet } from '../page/scene/street-fleet';
 import { createStreetVehicles } from '../page/scene/street-vehicles';
 import { toGeometry } from '../page/scene/triangle-list';
 import { RESORT } from './map-fixture';
@@ -118,11 +119,21 @@ describe("Main Street's vehicles", () => {
 });
 
 describe('the vehicles that the page draws', () => {
-    it('are away until they run, and stand where guests are told to step aside', () => {
-        const { object, places, move } = createStreetVehicles(uniforms);
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+    it('are away until they run, and stand where guests are told to step aside', async () => {
+        const onArrive = vi.fn();
+        const { object, places, move } = createStreetVehicles(
+            uniforms,
+            onArrive,
+            async () => buildFleet,
+        );
         move(0, 1, false);
-        expect(object.visible).toBe(false);
-        expect(places.every(({ y }) => y > 1000)).toBe(true);
+        await settle();
+        expect(object.children).toHaveLength(0);
+        move(0, 1, true);
+        await settle();
+        expect(onArrive).toHaveBeenCalledOnce();
         move(0, 1, true);
         expect(object.visible).toBe(true);
         const [, omnibus] = object.children;
@@ -133,5 +144,35 @@ describe('the vehicles that the page draws', () => {
         expect(object.visible).toBe(true);
         move(2, 1, false);
         expect(object.visible).toBe(false);
+        expect(places.every(({ y }) => y > 1000)).toBe(true);
+    });
+
+    it('are asked for again a minute after a download that failed', async () => {
+        const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+        const load = vi.fn(async () => Promise.reject(new Error('offline')));
+        const { move } = createStreetVehicles(uniforms, undefined, load);
+        move(0, 1, true);
+        await settle();
+        move(1, 1, true);
+        expect(load).toHaveBeenCalledTimes(1);
+        now.mockReturnValue(61_000);
+        move(2, 1, true);
+        expect(load).toHaveBeenCalledTimes(2);
+        await settle();
+        now.mockRestore();
+        warned.mockRestore();
+    });
+
+    it('add nothing once the park has gone', async () => {
+        const { object, move, stop } = createStreetVehicles(
+            uniforms,
+            undefined,
+            async () => buildFleet,
+        );
+        move(0, 1, true);
+        stop();
+        await settle();
+        expect(object.children).toHaveLength(0);
     });
 });

@@ -5,6 +5,10 @@ import { describe, expect, it } from 'vitest';
 
 const ASSETS = 'dist/assets';
 const LIMIT = 570_000;
+// What only some visits fetch, by the day or the hour that the park shows.
+const OCCASIONAL =
+    /^(winter|halloween|mansion|small-world|kit|surfaces|street-fleet|parade|world-of-color)[-.]/;
+const OCCASIONAL_LIMIT = 40_000;
 
 // Needs a fresh build, which the ordinary test run does not make.
 describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
@@ -13,9 +17,14 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
     const read = (file: string) => readFileSync(`${ASSETS}/${file}`);
 
     it('keeps the park within its download budget', () => {
-        const total = code.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
-        expect(code.length).toBeGreaterThan(1);
-        expect(total).toBeLessThan(LIMIT);
+        const sizeOf = (some: readonly string[]) =>
+            some.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
+        const occasional = code.filter((file) => OCCASIONAL.test(file));
+        const always = code.filter((file) => !OCCASIONAL.test(file));
+        expect(occasional.length).toBeGreaterThan(3);
+        expect(always.length).toBeGreaterThan(1);
+        expect(sizeOf(always)).toBeLessThan(LIMIT);
+        expect(sizeOf(occasional)).toBeLessThan(OCCASIONAL_LIMIT);
     });
 
     it('leaves no trace of the developer tools', () => {

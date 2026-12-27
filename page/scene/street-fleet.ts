@@ -1,0 +1,48 @@
+import { Group, InstancedMesh, Matrix4, Quaternion, Vector3, type Object3D } from 'three';
+
+import type { Uniforms } from './materials';
+import { createPieces, type Put } from './pieces';
+import { addHorse, addHorseLeg, BODIES, HIP_HEIGHT, HORSE_HIPS } from './street-models';
+import { STREET_VEHICLES } from './street-route';
+
+const STRIDE = 0.17;
+// A horse walks faster than the park's clock would have it cover the ground.
+const SWING = 0.42;
+
+function model(uniforms: Uniforms, draw: (put: Put) => void) {
+    const pieces = createPieces();
+    draw(pieces.group(0, 0));
+    return pieces.build(uniforms);
+}
+
+function createHorse(uniforms: Uniforms) {
+    const object = new Group().add(model(uniforms, addHorse));
+    const leg = model(uniforms, addHorseLeg);
+    const legs = new InstancedMesh(leg.geometry, leg.material, HORSE_HIPS.length);
+    legs.castShadow = true;
+    legs.frustumCulled = false;
+    object.add(legs);
+    const [turn, matrix, at] = [new Quaternion(), new Matrix4(), new Vector3()];
+    const [side, one] = [new Vector3(1, 0, 0), new Vector3(1, 1, 1)];
+    return {
+        object,
+        walk(metres: number) {
+            HORSE_HIPS.forEach(([x, z, phase], i) => {
+                const swing = Math.sin((metres / STRIDE) * Math.PI * 2 + phase) * SWING;
+                turn.setFromAxisAngle(side, swing);
+                legs.setMatrixAt(i, matrix.compose(at.set(x, HIP_HEIGHT, z), turn, one));
+            });
+            legs.instanceMatrix.needsUpdate = true;
+        },
+    };
+}
+
+export interface Fleet {
+    readonly bodies: readonly Object3D[];
+    readonly horse: { readonly object: Object3D; walk(metres: number): void };
+}
+
+export const buildFleet = (uniforms: Uniforms): Fleet => ({
+    bodies: STREET_VEHICLES.map(({ name }) => model(uniforms, BODIES[name])),
+    horse: createHorse(uniforms),
+});
