@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const ASSETS = 'dist/assets';
 // The park itself takes about 537,000 of this, and Mickey's drawings the rest.
-const LIMIT = 690_000;
+const LIMIT = 570_000;
 
 // Needs a fresh build, which the ordinary test run does not make.
 describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
