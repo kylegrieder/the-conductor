@@ -35,8 +35,8 @@ interface Wall {
     readonly low?: true;
 }
 
-// How far from their middle people brush against things.
-const SHOULDER = 0.035;
+// How far from their middle people brush against things, measured to the corner of a turned body.
+const SHOULDER = 0.045;
 const [RAIL, TRACK] = [0.022, 0.12];
 // Hills bulge a little beyond their outlines.
 const SPREAD = 0.1;
