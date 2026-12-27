@@ -23,12 +23,14 @@ const changes = (shown: readonly number[]) =>
     shown.filter((index, i) => i > 0 && index !== shown[i - 1]).length;
 
 describe('the conductor', () => {
-    it('shows the drawings in the order and at about the speed of the film', () => {
+    it('shows the drawings in the order of the film, a little slower than it ran', () => {
         const shown = conduct(10).filter((index, i, all) => index !== all[i - 1]);
         const from = ORDER.indexOf(REST);
         const round = [...ORDER, ...ORDER].slice(from, from + 100);
+        const pace = changes(conduct(10)) / 10;
         expect(shown.slice(0, 100)).toEqual(round);
-        expect(changes(conduct(10)) / 10).toBeGreaterThan(20);
+        expect(pace).toBeGreaterThan(17);
+        expect(pace).toBeLessThan(20);
     });
 
     it('dances faster when the waits are longer', () => {

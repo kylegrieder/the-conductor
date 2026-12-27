@@ -26,7 +26,8 @@ export const ORDER: readonly number[] = [
 ];
 export const DRAWINGS = 67;
 
-const FILM_SPEED = 24;
+// The film ran at 24, which looks hurried on a page that he shares with the park.
+const SPEED = 21;
 // He sings from here, and the end of one round leads into the next.
 const [SONG_FROM, SONG_TO] = [64, 96];
 // He stands on both feet with his hands low here, as he does nowhere else in the dance.
@@ -34,7 +35,7 @@ export const REST = 35;
 const CUE = ORDER.indexOf(REST);
 const STOPS = [CUE, ORDER.lastIndexOf(REST)];
 
-// Quiet parks are conducted a little slower than the film ran, and busy ones a little faster.
+// Quiet parks are conducted a little slower, and busy ones a little faster.
 const tempo = (average: number) => Math.min(Math.max(0.82 + average / 200, 0.82), 1.2);
 
 export function createConductor() {
@@ -43,7 +44,7 @@ export function createConductor() {
 
     function dance(step: number, { average, talking, performing }: Direction): Pose {
         const before = at;
-        at += step * FILM_SPEED * tempo(average);
+        at += step * SPEED * tempo(average);
         if (!performing && STOPS.some((stop) => before <= stop && at >= stop)) {
             rested = 0;
             return { drawing: REST, rested };
