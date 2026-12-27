@@ -13,6 +13,7 @@ import {
     grandCalifornianCovers,
     grandCalifornianFootprints,
 } from './grand-californian';
+import { grown } from './outline';
 import { createPieces, type Pieces } from './pieces';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
@@ -60,8 +61,14 @@ export const resortWestFootprints = (): readonly Flat[] => [
     ...grandCalifornianFootprints(),
 ];
 
-// Eaves, cloths and pergolas that guests can walk under but nothing should grow into.
-export const resortWestRoofs = (): readonly Flat[] => [
-    ...downtownDisneyCovers(),
-    ...grandCalifornianCovers(),
-];
+// How far a plant spreads from where it stands.
+const PLANT = 0.15;
+
+// All that is built round Downtown Disney, with its eaves, cloths and pergolas, where nothing should grow.
+export const resortWestRoofs = (): readonly Flat[] =>
+    [
+        ...downtownDisneyFootprints(),
+        ...downtownDisneyCovers(),
+        ...grandCalifornianFootprints(),
+        ...grandCalifornianCovers(),
+    ].map((outline) => grown(outline, PLANT));

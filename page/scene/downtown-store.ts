@@ -1,8 +1,10 @@
 import { SphereGeometry } from 'three';
 
+import type { Flat } from '../map/types';
 import { addBox, addPipe } from './boxes';
 import { alongWall, GLASS, type Spot } from './downtown-fronts';
 import type { Pieces } from './pieces';
+import { trellisCover } from './roof-units';
 import { band } from './shapes';
 
 const [PLUM, SAND, SLATE, GOLD] = ['#7a4350', '#d6b273', '#54708c', '#d99a3e'];
@@ -87,3 +89,9 @@ export function addDisneyStore(pieces: Pieces): void {
     STORE_WALLS.forEach(([from, to]) => addWindows(pieces, from, to));
     STORE_DOORS.forEach(([from, to]) => addDoors(pieces, from, to));
 }
+
+// The awnings over the windows, and the eaves over the doors.
+export const disneyStoreCovers = (): readonly Flat[] => [
+    ...STORE_WALLS.flatMap((line) => trellisCover({ line, reach: 0.17 })),
+    ...STORE_DOORS.flatMap((line) => trellisCover({ line, reach: 0.28 })),
+];

@@ -250,7 +250,8 @@ const trellisPosts = (trellis: Trellis): readonly Flat[] =>
 
 // What the cloths and beams cover, where guests can walk but nothing should grow.
 export const downtownYardCovers = (): readonly Flat[] => [
-    ...TRELLISES.flatMap(trellisCover),
+    // The slats reach a little further than their beam
+    ...TRELLISES.flatMap(({ line, reach }) => trellisCover({ line, reach: reach + 0.09 })),
     ...SAILS.map(([x, z]) => circle(x, z, 0.3)),
     ...AWNING.map(([x, z]) => circle(x, z, 0.24)),
     boxAround(-55.5, -0.77, 0.7, 0.64),

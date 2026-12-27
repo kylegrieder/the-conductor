@@ -342,6 +342,8 @@ function addStationRoof(pieces: Pieces): void {
 
 export const STAGE = { x: -56.25, z: 2.78, wide: 0.68, deep: 0.44 } as const;
 export const LAWN = { x: [-57.15, -55.6], z: [3.4, 7.05] } as const;
+// The torches along both sides of the lawn.
+const TORCHES = LAWN.x.flatMap((x) => [3.9, 6.6].map((z): Spot => [x, z]));
 const OVALS = [
     { x: -54.88, z: 7.4, wide: 0.6, deep: 0.46, turn: 0.4, posts: [-0.35, 0.35] },
     { x: -58.95, z: 10.75, wide: 1.5, deep: 0.5, turn: -0.7, posts: [-0.95, -0.3, 0.35, 0.95] },
@@ -397,20 +399,18 @@ function addStage(pieces: Pieces): void {
         );
     }
     const green = pieces.group(0, 0);
-    for (const x of LAWN.x) {
-        for (const z of [3.9, 6.6]) {
-            addPipe(
-                green,
-                '#e9e8e2',
-                [
-                    [x, 0, z],
-                    [x, 0.91, z],
-                ],
-                0.018,
-                5,
-            );
-            put(new ConeGeometry(0.045, 0.12, 6), '#e9b64a', [x - STAGE.x, 0.95, z - STAGE.z]);
-        }
+    for (const [x, z] of TORCHES) {
+        addPipe(
+            green,
+            '#e9e8e2',
+            [
+                [x, 0, z],
+                [x, 0.91, z],
+            ],
+            0.018,
+            5,
+        );
+        put(new ConeGeometry(0.045, 0.12, 6), '#e9b64a', [x - STAGE.x, 0.95, z - STAGE.z]);
     }
 }
 
@@ -466,25 +466,40 @@ export const downtownWestFootprints = (): readonly Flat[] => [
     boxFootprint([STATION.west, -51.9], [-6.6, -0.8]),
     circle(DRUM.x, DRUM.z, DRUM.radius + 0.03),
     circle(HUT.x, HUT.z, 0.62),
+    ...TORCHES.map(([x, z]) => circle(x, z, 0.045)),
     boxFootprint(
         [STAGE.x - STAGE.wide, STAGE.x + STAGE.wide],
         [STAGE.z - STAGE.deep, STAGE.z + STAGE.deep],
     ),
 ];
 
+// A ring of twelve corners has to be this much wider to hold a true oval.
+const ROUND = 1.04;
+
 // Roofs on posts, and eaves that reach well beyond their walls.
 export const downtownWestCovers = (): readonly Flat[] => [
-    ...OVALS.map(({ x, z, wide, deep, turn }) =>
+    ...[...OVALS, { ...STAGE, wide: 0.82, deep: 0.6, turn: 0 }].map(({ x, z, wide, deep, turn }) =>
         circle(0, 0, 1).map((_, i, unit) => {
             const [across, along] = [
-                (unit[i - (i % 2)] ?? 0) * wide,
-                (unit[i - (i % 2) + 1] ?? 0) * deep,
+                (unit[i - (i % 2)] ?? 0) * wide * ROUND,
+                (unit[i - (i % 2) + 1] ?? 0) * deep * ROUND,
             ];
             const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
             return i % 2 ? z - across * sin + along * cos : x + across * cos + along * sin;
         }),
     ),
-    boxFootprint([STATION.west - 0.1, STATION.east + 0.3], [STATION.north, STATION.south]),
+    boxFootprint(
+        [STATION.west - 0.1, STATION.east + 0.3],
+        [STATION.north - 0.35, STATION.south + 0.35],
+    ),
+    boxFootprint([TEMPLE.x[0] - 0.05, TEMPLE.x[1] + 0.05], [TEMPLE.z[0], TEMPLE.z[1] + 0.25]),
     boxFootprint([-60.95, -57.3], [3.55, 8.35]),
     circle(DRUM.x, DRUM.z, 1.15),
+    boxFootprint([HALL.x[0], HALL.x[1] + 0.18], [HALL.z[0], HALL.z[1] + 0.18]),
+    boxFootprint([-52.62, -51.5], [2.38, 3.5]),
+    // The sports hall's corners and annexe, and the fronts of the shops and the pub
+    ...HALL.x.flatMap((x) => HALL.z.map((z) => circle(x, z, 0.62))),
+    boxFootprint([-64.3, HALL.x[0]], [-2.7, -0.7]),
+    boxFootprint([-54.15, -53.6], [3.5, 9.35]),
+    boxFootprint([-57.1, -54], [8.8, 9.1]),
 ];

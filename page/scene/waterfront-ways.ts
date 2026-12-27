@@ -220,7 +220,8 @@ export const QUAY_WALK: RaisedWay = {
 export const LOG_DECK: RaisedWay = {
     line: [
         [-22.62, 24.5],
-        [-24.2, 25.62],
+        // Clear of the rail of the rope bridge that starts beside it
+        [-24.06, 25.52],
     ],
     width: 0.3,
     rise: 0.4,

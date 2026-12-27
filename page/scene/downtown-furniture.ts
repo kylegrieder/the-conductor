@@ -247,6 +247,13 @@ export function addDowntownFurniture(pieces: Pieces): void {
     addShelter(put);
 }
 
+// What the cloths, fronds and shelter hang over.
+export const downtownFurnitureCovers = (): readonly Flat[] => [
+    ...CARTS.map(([x, z]) => circle(x, z, 0.26)),
+    ...PALMS.map(([x, z]) => circle(x, z, 0.46)),
+    boxFootprint(SHELTER.x, SHELTER.z),
+];
+
 export const downtownFurnitureFootprints = (): readonly Flat[] => [
     ...CARTS.map(([x, z]) => circle(x, z, 0.15)),
     ...LAMPS.map(([x, z]) => circle(x, z, 0.045)),
