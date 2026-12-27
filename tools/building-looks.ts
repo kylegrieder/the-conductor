@@ -80,6 +80,10 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [1254353988, 'drawn'],
     [200396309, 'drawn'],
     [49824680, 'seaside'],
+    // Rushin' River Outfitters, Humphrey's and the Smokejumpers Grill
+    [437242279, 'clapboard'],
+    [49824834, 'shed'],
+    [676908479, 'shed'],
 ]);
 
 // Main Street's blocks, whose shopfronts are drawn one by one in main-street.ts.
@@ -122,7 +126,7 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     // The Fantasyland Theatre, inside its own tent
     131936892,
     // San Fransokyo's gate house, and lower parts that share walls with their own blocks
-    108865270, 229747056, 122091407, 122091402, 122091412, 534139872,
+    108865270, 229747056, 122091407, 122091402, 122091411, 122091412, 534139872,
     // The base of the "it's a small world" clock tower
     135699826, 285388485,
     // The canopy of the Silly Symphony Swings

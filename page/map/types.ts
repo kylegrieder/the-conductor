@@ -19,6 +19,8 @@ export type BuildingStyle =
     | 'toonstage'
     | 'adobe'
     | 'seaside'
+    | 'clapboard'
+    | 'shed'
     // Drawn by hand elsewhere, and only kept on the map as something solid.
     | 'drawn';
 export type MesaKind = 'lagoon' | 'thunder' | 'bayou' | 'castlerock';

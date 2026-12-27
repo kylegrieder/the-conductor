@@ -1,6 +1,20 @@
-import { Box3, Color, Matrix4, Object3D, Ray, Triangle, Vector3, type BufferGeometry } from 'three';
+import {
+    Box3,
+    BufferGeometry,
+    Color,
+    Float32BufferAttribute,
+    Matrix4,
+    Object3D,
+    Ray,
+    Triangle,
+    Vector3,
+} from 'three';
 
+import { buildingMesh } from '../page/scene/building-mesh';
+import { extent, ring } from '../page/scene/outline';
 import { createPieces, type Pieces } from '../page/scene/pieces';
+import { createRandom } from '../page/scene/random';
+import { RESORT } from './map-fixture';
 
 const CLOSE = 0.006;
 
@@ -46,6 +60,31 @@ export function partsOf(draw: (pieces: Pieces) => void): readonly Part[] {
         },
     });
     return parts;
+}
+
+// The map's own buildings within some bounds, one part for each colour of each building.
+export function mappedParts(
+    [west, east]: readonly [number, number],
+    [north, south]: readonly [number, number],
+): readonly Part[] {
+    const near = RESORT.buildings.filter(({ outline }) => {
+        const { x0, x1, z0, z1 } = extent(ring(outline));
+        return x1 > west && x0 < east && z1 > north && z0 < south;
+    });
+    return near.flatMap((building) => {
+        const only = { ...RESORT, buildings: [building], rocks: [], mesas: [] };
+        const { positions, colours } = buildingMesh(only, createRandom(3));
+        const found = new Map<string, number[]>();
+        for (let i = 0; i < positions.length; i += 9) {
+            const tint = new Color().fromArray(colours, i).getHexString();
+            found.set(tint, [...(found.get(tint) ?? []), ...positions.slice(i, i + 9)]);
+        }
+        return [...found].map(([tint, corners]) => {
+            const geometry = new BufferGeometry();
+            geometry.setAttribute('position', new Float32BufferAttribute(corners, 3));
+            return partOf(geometry, tint);
+        });
+    });
 }
 
 const [spot, ray] = [new Vector3(), new Ray()];

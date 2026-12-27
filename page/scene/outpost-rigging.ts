@@ -5,10 +5,8 @@ import { DRUMS } from './black-spire-outpost';
 import { DOCK } from './docking-bay';
 import { TOWER } from './falcon-berth';
 import type { Pieces, Put } from './pieces';
-import { addTimber, type Line } from './timber';
+import { addTimber, alongLine, type Line, type Point } from './timber';
 import { GATE } from './village-gate';
-
-type Point = readonly [x: number, y: number, z: number];
 
 const [CABLE, IRON, RED, FLAME] = ['#2e2a28', '#5a5650', '#ff3a28', '#ffc46a'];
 const MAST = 0.5;
@@ -49,7 +47,7 @@ const cables = (): readonly (readonly [from: Point, to: Point, sag: number])[] =
     [mastTop(5), rimOf(3, 1.2), 0.24],
     [mastTop(6), dockRim(0.7), 0.1],
     [mastTop(6), rimOf(5, 0.8), 0.12],
-    [towerTop(), rimOf(1, -2.2), 0.3],
+    [towerTop(), rimOf(1, -2.2), 0.08],
     [towerTop(), rimOf(0, -1.6), 0.3],
 ];
 
@@ -62,11 +60,7 @@ const hanging = ([x0, y0, z0]: Point, [x1, y1, z1]: Point, sag: number): Line =>
 
 function addCables(put: Put): void {
     for (const [from, to, sag] of cables()) {
-        const line = hanging(from, to, sag);
-        line.slice(1).forEach((next, i) => {
-            const last = line[i];
-            if (last) addTimber(put, CABLE, last, next, 0.009);
-        });
+        alongLine(hanging(from, to, sag), (a, b) => addTimber(put, CABLE, a, b, 0.009));
     }
 }
 

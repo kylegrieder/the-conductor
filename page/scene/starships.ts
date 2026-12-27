@@ -23,26 +23,8 @@ function addCockpit(put: Put, y: number): void {
     put(lying(0.1, 0.1, 0.02, 12), HULL, [-1.32, y, 1.16]);
 }
 
-// The Millennium Falcon, whose cockpit is on its own right-hand side.
-export function falcon(put: Put): void {
-    const y = 0.6;
-    put(new CylinderGeometry(0.5, 1.25, 0.18, 32), HULL, [0, y + 0.14, 0]);
-    put(new CylinderGeometry(1.23, 1.23, 0.1, 32), WORKS, [0, y, 0]);
-    put(new CylinderGeometry(1.25, 0.6, 0.15, 32), HULL, [0, y - 0.125, 0]);
-    put(new CylinderGeometry(0.2, 0.26, 0.1, 14), HULL, [0, y + 0.26, 0]);
-    put(new CylinderGeometry(0.1, 0.1, 0.02, 10), DARK, [0, y + 0.32, 0]);
-    around(26, (angle, i) => {
-        const at = [Math.sin(angle) * 1.22, y, Math.cos(angle) * 1.22] as const;
-        put(
-            new BoxGeometry(0.08, 0.07 + (i % 3) * 0.012, 0.07),
-            i % 2 ? PANEL : HULL,
-            at,
-            (box) => {
-                box.rotation.y = angle;
-            },
-        );
-    });
-    // Worn panels and open works on the upper hull
+// Worn panels and open works on the upper hull.
+function addWornPanels(put: Put, y: number): void {
     for (const [angle, near, far, colour] of [
         [0, 0.34, 1.05, WORKS],
         [1.05, 0.62, 1, PANEL],
@@ -58,6 +40,10 @@ export function falcon(put: Put): void {
             panel.rotation.set(0.236, angle, 0, 'YXZ');
         });
     }
+}
+
+// The prongs, docking rings, legs and vents that both sides have.
+function addFalconSides(put: Put, y: number): void {
     for (const side of SIDES) {
         put(new BoxGeometry(0.44, 0.06, 1.15), HULL, [side * 0.34, y + 0.07, 1.28]);
         put(new BoxGeometry(0.4, 0.08, 1.12), WORKS, [side * 0.34, y, 1.28]);
@@ -87,6 +73,29 @@ export function falcon(put: Put): void {
             },
         );
     }
+}
+
+// The Millennium Falcon, whose cockpit is on its own right-hand side.
+export function falcon(put: Put): void {
+    const y = 0.6;
+    put(new CylinderGeometry(0.5, 1.25, 0.18, 32), HULL, [0, y + 0.14, 0]);
+    put(new CylinderGeometry(1.23, 1.23, 0.1, 32), WORKS, [0, y, 0]);
+    put(new CylinderGeometry(1.25, 0.6, 0.15, 32), HULL, [0, y - 0.125, 0]);
+    put(new CylinderGeometry(0.2, 0.26, 0.1, 14), HULL, [0, y + 0.26, 0]);
+    put(new CylinderGeometry(0.1, 0.1, 0.02, 10), DARK, [0, y + 0.32, 0]);
+    around(26, (angle, i) => {
+        const at = [Math.sin(angle) * 1.22, y, Math.cos(angle) * 1.22] as const;
+        put(
+            new BoxGeometry(0.08, 0.07 + (i % 3) * 0.012, 0.07),
+            i % 2 ? PANEL : HULL,
+            at,
+            (box) => {
+                box.rotation.y = angle;
+            },
+        );
+    });
+    addWornPanels(put, y);
+    addFalconSides(put, y);
     addTimber(put, WORKS, [0.1, 0.03, 0.35], [0.1, y - 0.15, -0.35], 0.26, 0.04);
     put(new BoxGeometry(1.5, 0.07, 0.1), '#b9d6e4', [0, y, -1.15]);
     // White lamps under the saucer

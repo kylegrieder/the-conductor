@@ -13,6 +13,7 @@ import {
     addFence,
     addPlanks,
     addTimber,
+    alongLine,
     mitred,
     raise,
     spaced,
@@ -95,10 +96,7 @@ function addCables(put: Put): void {
             sag(second, 0.99, [1.76, 0.28], 0.22),
         ]) {
             const line = cable.map(([share, y]) => at(share, y, side));
-            line.slice(1).forEach((to, i) => {
-                const from = line[i];
-                if (from) addTimber(put, VERMILION, from, to, 0.012);
-            });
+            alongLine(line, (from, to) => addTimber(put, VERMILION, from, to, 0.012));
             for (const [x, y, z] of spaced(line, 0.09)) {
                 const bulb = new OctahedronGeometry(0.014);
                 put(bulb, '#ffe2a0', [x, y - 0.014, z], undefined, WALL.neon);
@@ -168,8 +166,17 @@ function addWharf(pieces: Pieces): void {
         x: from[0] + ax * middle,
         z: from[2] + az * middle,
         turn: Math.atan2(-az, ax),
-        out: WHARF.width / 2 + 0.012,
+        out: WHARF.width / 2 + 0.078,
     };
+    // Two rails across the piles carry the letters
+    for (const y of [0.16, 0.225]) {
+        const [near, far] = [0, 2.4].map((along): Point => [
+            from[0] + ax * along - az * (board.out - 0.022),
+            y,
+            from[2] + az * along + ax * (board.out - 0.022),
+        ]);
+        if (near && far) addTimber(put, '#26292a', near, far, 0.014);
+    }
     const look = { gap: 0.105, base: 0.13, height: 0.13, colour: '#e8622c', glow: true } as const;
     addWords(pieces, board, 'PORT OF SAN FRANSOKYO', look);
 }

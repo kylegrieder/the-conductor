@@ -7,7 +7,7 @@ import { addBox } from './boxes';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { wedge } from './shapes';
-import { addTimber, type Line, type Point } from './timber';
+import { addTimber, alongLine, type Line, type Point } from './timber';
 
 const [CREAM, RED, BLUE] = ['#f4e8cc', '#c82a24', '#2a62c0'];
 const [BARN, ROOF, IRON, WOOD] = ['#9a2a22', '#8b9a9a', '#2a2a2a', '#6a5a48'];
@@ -99,10 +99,7 @@ const sagging = (high: number, sag: number, z: number): Line =>
     });
 
 function addWire(put: Put, line: Line): void {
-    line.slice(1).forEach((to, i) => {
-        const from = line[i];
-        if (from) addTimber(put, IRON, from, to, 0.006);
-    });
+    alongLine(line, (from, to) => addTimber(put, IRON, from, to, 0.006));
 }
 
 function addLantern(put: Put, [x, y, z]: Point, size: number, colour: string): void {
@@ -116,7 +113,7 @@ function addStreetLanterns(pieces: Pieces): void {
     const { x, z, turn } = GATE_HOUSE;
     const put = pieces.group(x, z, 1, { turn });
     const papers = [WHITE_LAMP, ORANGE_LAMP, WHITE_LAMP, RED_LAMP, ORANGE_LAMP];
-    [0.44, 0.72, 1, 1.28].forEach((along, row) => {
+    [0.57, 0.81, 1.05, 1.29].forEach((along, row) => {
         const line = sagging(1.34, 0.08, along);
         addWire(put, line);
         line.forEach((at, i) => {
@@ -124,7 +121,7 @@ function addStreetLanterns(pieces: Pieces): void {
             if (i % 2) addLantern(put, at, 0.045, paper);
         });
     });
-    [0.58, 0.86, 1.14].forEach((along) => {
+    [0.69, 0.93, 1.17].forEach((along) => {
         const line = sagging(1.37, 0.05, along);
         addWire(put, line);
         line.slice(1, -1).forEach(([px, y, pz], i) => {

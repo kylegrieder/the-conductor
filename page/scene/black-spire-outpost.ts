@@ -358,7 +358,7 @@ function addCourtThings(pieces: Pieces): void {
     addTimber(stall, CANVAS, [0, 0.47, -0.27], [0, 0.42, 0.29], 0.58, 0.025);
 }
 
-const BANNERS = { x: -12.79, z: -60.04, turn: -0.72 } as const;
+const BANNERS = { x: -12.73, z: -60.11, turn: -0.72 } as const;
 // The First Order's banner on the wall beside its shuttle.
 function addBanners(pieces: Pieces): void {
     const put = pieces.group(BANNERS.x, BANNERS.z, 1, { turn: BANNERS.turn });
@@ -406,8 +406,8 @@ export const outpostFootprints = (): readonly Flat[] => [
     ...MARKET.map(([, [x, z]]) => circle(x, z, 0.04)),
     circle(-12.5, -58.9, 0.85),
     placed(BANNERS, [
-        [-0.54, -0.05],
-        [0.54, -0.05],
+        [-0.54, 0.02],
+        [0.54, 0.02],
         [0.54, 0.07],
         [-0.54, 0.07],
     ]),
