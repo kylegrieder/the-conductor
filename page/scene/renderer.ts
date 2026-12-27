@@ -70,6 +70,8 @@ export interface SceneRenderer {
     setStage(box: Box): void;
     // Tells whether the picture is kept in packed floats.
     resize(width: number, height: number, pixelRatio: number, detail: Detail): boolean;
+    // Readies the materials without holding up the page, as drawing them at once would.
+    prepare(scene: Scene, camera: Camera): Promise<void>;
     render(picture: Picture): void;
     // What the last picture took to draw.
     drawn(): { readonly draws: number; readonly triangles: number };
@@ -114,6 +116,9 @@ function createPasses() {
         }),
     };
 }
+
+// A lost graphics card never reports that it is ready.
+const LONGEST_WAIT = 5000;
 
 const HALF_FLOATS = { type: HalfFloatType, format: RGBAFormat } as const;
 // Half the size, which spares slow memory, but slower when each pixel holds several samples.
@@ -232,6 +237,12 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             across.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
             glow.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
             return light.texture.type === PACKED.type;
+        },
+        async prepare(scene, camera) {
+            // Materials are made for the kind of target that they will be drawn on.
+            gl.setRenderTarget(light);
+            const late = new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT));
+            await Promise.race([gl.compileAsync(scene, camera), late]);
         },
         render(picture) {
             const { scene, camera, exposure, night, time, film } = picture;

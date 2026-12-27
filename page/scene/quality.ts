@@ -2,6 +2,8 @@ export type Level = 'high' | 'medium' | 'low' | 'lowest';
 
 export interface LevelSettings {
     readonly pixelRatio: number;
+    // The most pixels to draw, which only screens larger than Full HD ever reach.
+    readonly pixels: number;
     // Samples per pixel, where 0 softens the edges of the finished picture instead.
     readonly smoothing: 0 | 4;
     readonly shadowSize: number;
@@ -14,6 +16,7 @@ export interface LevelSettings {
 export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
     high: {
         pixelRatio: 1.75,
+        pixels: 6_500_000,
         smoothing: 4,
         shadowSize: 4096,
         plantShare: 1,
@@ -23,6 +26,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
     },
     medium: {
         pixelRatio: 1.25,
+        pixels: 3_300_000,
         smoothing: 0,
         shadowSize: 2048,
         plantShare: 0.7,
@@ -32,6 +36,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
     },
     low: {
         pixelRatio: 1,
+        pixels: 2_100_000,
         smoothing: 0,
         shadowSize: 1024,
         plantShare: 0.35,
@@ -41,6 +46,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
     },
     lowest: {
         pixelRatio: 0.7,
+        pixels: 1_100_000,
         smoothing: 0,
         shadowSize: 1024,
         plantShare: 0.15,
@@ -56,6 +62,22 @@ const LOWER: Readonly<Record<Level, Level>> = {
     low: 'lowest',
     lowest: 'lowest',
 };
+interface Size {
+    readonly width: number;
+    readonly height: number;
+}
+
+export const renderRatio = (
+    { width, height }: Size,
+    screen: number,
+    { pixelRatio, pixels }: LevelSettings,
+): number => Math.min(screen, pixelRatio, Math.sqrt(pixels / (width * height)));
+
+// Thirty frames a second, less some slack for screens whose own rate does not divide evenly.
+const SAVING_MS = 1000 / 30 - 4;
+export const isEarly = (ms: number, saving: boolean): boolean => saving && ms < SAVING_MS;
+export const savingLevel = (level: Level): Level => (level === 'lowest' ? level : 'low');
+
 const SCREEN_FRAMES = 12;
 const SCREEN_SLACK = 1.05;
 const SETTLING_MS = 1000;

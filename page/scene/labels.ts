@@ -4,6 +4,7 @@ import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../../shared/park-now';
+import { createLabelWatch } from './label-watch';
 import { pickRide, type Point, type Spot } from './pick';
 
 export interface LabelBox {
@@ -173,12 +174,16 @@ export function createLabels(
     const at = new Vector3();
     let keepClear: readonly Area[] = [];
     let visible = true;
+    const watch = createLabelWatch();
+    let covered: readonly Area[] = [];
     host.replaceChildren(...labels.map(({ node }) => node));
     return {
         measure() {
+            watch.reset();
             keepClear = textAreas();
         },
         show(looks) {
+            watch.reset();
             const known = new Map(looks.map((look) => [look.id, look]));
             const open = openParks(looks);
             for (const label of labels) {
@@ -197,8 +202,11 @@ export function createLabels(
         },
         setShown(next) {
             visible = next;
+            watch.reset();
         },
         place(camera, topOf) {
+            const heights = labels.map(({ id }) => topOf(id));
+            if (!watch.moved(camera, heights, document.activeElement)) return covered;
             const { clientWidth: width, clientHeight: height } = host;
             const boxes = labels.flatMap(({ id, foot, node, width: wide, priority, shown }) => {
                 if (priority === null || !visible) return [];
@@ -223,10 +231,11 @@ export function createLabels(
                 if (!label.shown || !box) continue;
                 label.node.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
             }
-            return [
+            covered = [
                 ...keepClear,
                 ...boxes.filter(({ id }) => chosen.has(id)).map((box) => areaOf(box)),
             ];
+            return covered;
         },
         pick(point, camera, topOf, exactly) {
             const { clientWidth: width, clientHeight: height } = host;

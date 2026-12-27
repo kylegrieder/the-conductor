@@ -1,4 +1,4 @@
-import { InstancedMesh, Mesh, Points, Scene } from 'three';
+import { Group, InstancedMesh, Mesh, Points, Scene } from 'three';
 
 import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
@@ -8,7 +8,8 @@ import type { AppState, Store } from '../store';
 import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
 import { createBridges } from './bridges';
-import { createBuildings } from './buildings';
+import { createBreather } from './breather';
+import { buildingParts } from './buildings';
 import { rideView, viewOf } from './camera';
 import { createBuses } from './buses';
 import { createCars } from './cars';
@@ -30,7 +31,14 @@ import { createMickey } from './mickey';
 import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createPlanting } from './planting';
-import { governorFor, LEVELS, type LevelSettings } from './quality';
+import {
+    governorFor,
+    isEarly,
+    LEVELS,
+    renderRatio,
+    savingLevel,
+    type LevelSettings,
+} from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
@@ -53,7 +61,7 @@ export interface ParkOptions {
     readonly calm: boolean;
     // Where Mickey stands, laid out by the page's own styles.
     readonly spot: HTMLElement;
-    readonly cardShownFor: number;
+    cardShownFor(): number;
     // Called while everything is still on the page.
     readonly onFailing: () => void;
     readonly onLost: () => void;
@@ -66,22 +74,33 @@ const REACHES_MICKEY = 0.15;
 const TELLS_FACT = 4;
 const PLAYED_VOLLEY = 9;
 
-function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
+async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
+    const breathe = createBreather();
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
     const landmarks = createLandmarks(map, uniforms);
+    await breathe();
     const tracks = createTracks(map, uniforms);
     const boats = createRideBoats(uniforms);
-    const buildings = createBuildings(map, uniforms, random);
+    const buildings = new Group();
+    for (const build of buildingParts(map, uniforms, random)) {
+        await breathe();
+        buildings.add(build());
+    }
+    await breathe();
     const feet = footings(map, [buildings, landmarks.solid]);
+    await breathe();
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms);
     const crowd = createCrowd(map, uniforms, createRandom(13), people);
+    await breathe();
     const ground = createGround(map, uniforms, random, small);
+    await breathe();
     const cars = createCars(map, uniforms, createRandom(23));
     const buses = createBuses(map, uniforms);
     const planting = createPlanting(map, uniforms, random);
+    await breathe();
     const surroundings = createSurroundings(map, uniforms);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
@@ -162,13 +181,15 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
     return near ?? viewOf(park);
 }
 
-export function startPark(options: ParkOptions): Stage {
+export async function startPark(options: ParkOptions): Promise<Stage> {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
     let overrides: Overrides = {};
     const governor = governorFor(window.location.search, small);
     let level = governor.level();
-    const park = buildPark(options.map, small, calm, LEVELS[level].people);
+    // Visitors can press things while the park is being built, and it catches up at the end.
+    const early = store.get();
+    const park = await buildPark(options.map, small, calm, LEVELS[level].people);
     const { scene, uniforms, lighting, columns, fireworks } = park;
     const renderer = createRenderer(canvas);
     const xray = createXray(scene);
@@ -179,7 +200,7 @@ export function startPark(options: ParkOptions): Stage {
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
     const viewer = createViewer(canvas, calm, stillness.wake, held);
     const mickey = createMickey(options.spot, stillness.wake);
-    const film = createFilm(calm, options.cardShownFor);
+    const film = createFilm(calm, options.cardShownFor());
     const choose = (ride: string) => {
         const { intro, bare } = store.get();
         if (intro === 'none' && !bare) store.set(chooseRide(store.get(), ride));
@@ -197,7 +218,7 @@ export function startPark(options: ParkOptions): Stage {
     let before = 0;
     let frames = 0;
     let current = parkNow(undefined, 0);
-    let shown = store.get();
+    let shown = early;
     let onStage = false;
     let talking = 0;
     let celebrated = false;
@@ -208,7 +229,8 @@ export function startPark(options: ParkOptions): Stage {
         const settings = LEVELS[level];
         canvas.dataset.quality = level;
         const pixelRatio =
-            overrides.pixelRatio?.() ?? Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
+            overrides.pixelRatio?.() ??
+            renderRatio({ width, height }, window.devicePixelRatio || 1, settings);
         park.setDetail(settings);
         uniforms.coarse.value = renderer.resize(width, height, pixelRatio, settings) ? 1 : 0;
         uniforms.pointSize.value = height * pixelRatio * 1.45;
@@ -246,8 +268,12 @@ export function startPark(options: ParkOptions): Stage {
 
     function govern(ms: number): void {
         const locked = overrides.level?.();
-        const judged = locked === undefined || governor.timing() ? governor.frame(ms) : level;
-        const next = locked ?? judged;
+        const timing = governor.timing();
+        const saving = shown.saver && !timing;
+        // Frames that are held back on purpose say nothing about how fast the device is.
+        const telling = timing || (locked === undefined && !saving);
+        const judged = telling ? governor.frame(ms) : governor.level();
+        const next = locked ?? (saving ? savingLevel(judged) : judged);
         if (next === level) return;
         level = next;
         resize();
@@ -260,6 +286,7 @@ export function startPark(options: ParkOptions): Stage {
 
     function draw(at: number): void {
         const elapsed = Math.max(at - before, 0);
+        if (isEarly(elapsed, shown.saver) && !governor.timing()) return;
         const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
         govern(elapsed);
@@ -316,6 +343,7 @@ export function startPark(options: ParkOptions): Stage {
         }
         showParts(state);
         if (state.facts !== before.facts) talking = TELLS_FACT;
+        if (state.saver !== before.saver) governor.restart();
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
             const lines = state.panel === 'hood';
@@ -417,7 +445,8 @@ export function startPark(options: ParkOptions): Stage {
     showWaits(shown);
     showParts(shown);
     viewer.flyTo(viewOf(shown.park));
-    run();
+    update(store.get());
+    void renderer.prepare(scene, viewer.camera).then(() => signal.aborted || run(), fail);
     return {
         scene,
         uniforms,

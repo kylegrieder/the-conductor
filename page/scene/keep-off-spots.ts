@@ -3,11 +3,11 @@ export type Round = readonly [x: number, z: number, radius: number];
 
 const CELL = 1;
 const STEP = 0.15;
-const cellOf = (x: number, z: number) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+const cellOf = (x: number, z: number) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
 
 // Tells whether a straight walk stays outside many small circles.
 export function keepsOffSpots(rounds: readonly Round[]): (from: Spot, to: Spot) => boolean {
-    const filed = new Map<string, Round[]>();
+    const filed = new Map<number, Round[]>();
     for (const round of rounds) {
         const [x, z, radius] = round;
         const corners = [-radius, radius].flatMap((dx) =>

@@ -1,8 +1,10 @@
 import type { Flat } from '../map/types';
 import { BUENA_WALKS } from './buena-walks';
 import { CARS_WALKS } from './cars-walks';
+import { filedBoxes } from './filed-boxes';
 import { HOTEL_WALKS } from './grand-californian-grounds';
 import { HOLLYWOOD_WALKS } from './hollywood-walks';
+import { extent, points } from './outline';
 import { WATERFRONT_WALKS, WATERFRONT_WAYS } from './waterfront-ways';
 
 type Spot = readonly [x: number, z: number];
@@ -358,16 +360,14 @@ const ELBOW = 0.045;
 // The same for somebody on the ground outside, where the rail's posts stand out.
 const BESIDE = 0.08;
 const REACH = 1;
-const BOXES = [
-    ...raisedFootprints().map((outline) => {
-        const xs = outline.filter((_, i) => i % 2 === 0);
-        const zs = outline.filter((_, i) => i % 2 === 1);
-        return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] as const;
-    }),
-];
+const boxesNear = filedBoxes(
+    raisedFootprints().map((outline) => ({ box: extent(points(outline)) })),
+    () => REACH,
+);
 const nearAny = (x: number, z: number) =>
-    BOXES.some(
-        ([x0, x1, z0, z1]) => x > x0 - REACH && x < x1 + REACH && z > z0 - REACH && z < z1 + REACH,
+    boxesNear(x, x, z, z).some(
+        ({ box: { x0, x1, z0, z1 } }) =>
+            x > x0 - REACH && x < x1 + REACH && z > z0 - REACH && z < z1 + REACH,
     );
 
 // Whether a point lies past one end of a bridge instead of beside it.
