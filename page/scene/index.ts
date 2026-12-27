@@ -343,7 +343,6 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         }
         showParts(state);
         if (state.facts !== before.facts) talking = TELLS_FACT;
-        if (state.saver !== before.saver) governor.restart();
         if (state.route !== before.route) park.route.show(state.route);
         if (state.panel !== before.panel) {
             const lines = state.panel === 'hood';
@@ -352,6 +351,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             governor.pause(lines);
             meter.reset();
         }
+        if (state.saver !== before.saver) governor.restart();
         const resized = state.panel !== before.panel || state.ride !== before.ride;
         const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
         const talked = state.telling !== before.telling;
