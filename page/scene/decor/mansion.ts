@@ -29,6 +29,8 @@ function addGarlands({ swag }: Decor): void {
 function addRoof({ put, pumpkin, bulb }: Decor): void {
     for (let i = 0; i <= 8; i++) {
         const x = -1.02 + i * 0.255;
+        // The gable over the porch hides whatever stands behind it
+        if (Math.abs(x) < 0.4) continue;
         if (i % 2) pumpkin([x, 1.4, 0.94], 0.052);
         else {
             put(new BoxGeometry(0.022, 0.15, 0.022), '#1a1a1e', [x, 1.48, 0.94]);

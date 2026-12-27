@@ -1,12 +1,21 @@
 import { CylinderGeometry, Group, type Object3D } from 'three';
 
+import { createBreather } from '../breather';
 import { LAMPS as BUENA_LAMPS, PLANTER } from '../buena-furniture';
 import { PLANTERS } from '../downtown-furniture';
 import { around } from '../pieces';
 import { ROUTE_66 } from '../route-66';
 import type { Point } from '../timber';
 import { createDecor, FIR, GOLD, MIXED, RED, SILVER, WARM, type Decor, type Site } from './kit';
-import { DOWNTOWN_TREE, facesGuests, STREET, TOWN_TREE } from './places';
+import {
+    DOWNTOWN_TREE,
+    facesGuests,
+    GARLANDS,
+    onRoute66,
+    POINSETTIAS,
+    STREET,
+    TOWN_TREE,
+} from './places';
 import { alongEdges, eavesOf, roofsIn, type Region } from './surfaces';
 
 const CASTLE: Region = [
@@ -44,8 +53,9 @@ function addTownTree({ tree, gift, put, random }: Decor): void {
 
 function addPoinsettias({ put }: Decor): void {
     around(18, (angle, i) => {
-        const out = 0.24 + (i % 2) * 0.09;
-        const at: Point = [0.35 + Math.sin(angle) * out, 0.05, -13.6 + Math.cos(angle) * out];
+        const { x, z, radius } = POINSETTIAS;
+        const out = radius - (i % 2) * 0.09;
+        const at: Point = [x + Math.sin(angle) * out, 0.05, z + Math.cos(angle) * out];
         put(new CylinderGeometry(0.05, 0.065, 0.06, 5), i % 3 ? '#c01820' : '#a3141c', at);
     });
 }
@@ -69,7 +79,7 @@ function addCastle(decor: Decor, { sources }: Site): void {
     const roofs = roofsIn(sources, CASTLE, 0.05);
     decor.snow(roofs);
     const eaves = eavesOf(roofs, 0.04);
-    for (const { x, y, z } of alongEdges(eaves, 0.055)) {
+    for (const { x, y, z } of alongEdges(eaves, 0.08)) {
         const long = 0.05 + decor.random() * 0.13;
         const icicle = new CylinderGeometry(0.009, 0.001, long, 3, 1, true);
         decor.put(icicle, '#cfe3f2', [x, y - long / 2, z]);
@@ -114,24 +124,14 @@ function addBuenaVista(decor: Decor): void {
 
 function addRoute66(decor: Decor): void {
     const [[x0, z0], [x1, z1]] = ROUTE_66;
-    const long = Math.hypot(x1 - x0, z1 - z0);
-    const [ahead, across] = [(x1 - x0) / long, (z1 - z0) / long];
-    const place = (along: number, out: number, y: number): Point => [
-        x0 + ahead * along + across * out,
-        y,
-        z0 + across * along - ahead * out,
-    ];
-    const turn = Math.atan2(ahead, across);
-    for (let along = 1.6; along < long - 1; along += 1.9) {
-        for (const side of [-0.72, 0.72]) {
-            const [x, , z] = place(along, side, 0);
+    const turn = Math.atan2(x1 - x0, z1 - z0);
+    for (const { along, posts } of GARLANDS) {
+        const [[ax, az], [bx, bz]] = posts;
+        for (const [x, z] of posts)
             decor.put(new CylinderGeometry(0.014, 0.018, 0.98, 5), '#5b4a3c', [x, 0.49, z]);
-        }
-        decor.swag(place(along, -0.72, 0.96), place(along, 0.72, 0.96), 0.17, {
-            bulbs: MIXED,
-            thick: 0.045,
-        });
-        decor.wreath(place(along, 0, 0.74), 0.085, turn, '#26262a');
+        decor.swag([ax, 0.96, az], [bx, 0.96, bz], 0.17, { bulbs: MIXED, thick: 0.045 });
+        const [x, z] = onRoute66(along, 0);
+        decor.wreath([x, 0.74, z], 0.085, turn, '#26262a');
     }
 }
 
@@ -163,16 +163,24 @@ function addDowntown(decor: Decor): void {
     });
 }
 
-export function dressForWinter(site: Site): Object3D {
-    const [park, castle, west] = [1, 2, 3].map((seed) => createDecor(site, seed));
-    if (!park || !castle || !west) return new Group();
-    addTownTree(park);
-    addPoinsettias(park);
-    addMainStreet(park, site);
-    addEntrance(park, site);
-    addCastle(castle, site);
-    addBuenaVista(west);
-    addRoute66(west);
-    addDowntown(west);
-    return new Group().add(park.build(), castle.build(), west.build());
+// Built a piece at a time, because the park is already moving by now.
+export async function dressForWinter(site: Site): Promise<Object3D> {
+    const breathe = createBreather();
+    const group = new Group();
+    const stages: readonly (readonly ((decor: Decor, site: Site) => void)[])[] = [
+        [addTownTree, addPoinsettias, addEntrance],
+        [addMainStreet],
+        [addCastle],
+        [addBuenaVista, addRoute66, addDowntown],
+    ];
+    for (const [i, stage] of stages.entries()) {
+        const decor = createDecor(site, i + 1);
+        for (const add of stage) {
+            add(decor, site);
+            await breathe();
+        }
+        group.add(decor.build());
+        await breathe();
+    }
+    return group;
 }

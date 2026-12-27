@@ -7,6 +7,14 @@ const on = (day: string) => dressAt(Date.parse(`${day}T20:00:00Z`));
 
 describe('what the resort wears', () => {
     it.each([
+        ['2024-08-22', undefined],
+        ['2024-08-23', 'halloween'],
+        ['2024-11-14', undefined],
+        ['2024-11-15', 'winter'],
+        ['2025-01-06', 'winter'],
+        ['2025-01-07', undefined],
+        ['2025-08-21', undefined],
+        ['2025-08-22', 'halloween'],
         ['2025-11-13', undefined],
         ['2025-11-14', 'winter'],
         ['2026-01-07', 'winter'],
@@ -36,16 +44,16 @@ describe('what the resort wears', () => {
     });
 
     it('dresses the Haunted Mansion from Halloween until just after the holidays', () => {
-        for (const day of ['2026-08-21', '2026-11-05', '2026-12-25', '2027-01-10'])
+        for (const day of ['2026-01-11', '2026-08-21', '2026-11-05', '2026-12-25', '2027-01-10'])
             expect(on(day).mansion, day).toBe(true);
-        for (const day of ['2026-08-20', '2027-01-11', '2027-05-01'])
+        for (const day of ['2026-01-12', '2026-08-20', '2027-01-11', '2027-05-01'])
             expect(on(day).mansion, day).toBe(false);
     });
 
     it("keeps “it's a small world” lit for a while after the holidays", () => {
-        for (const day of ['2026-11-13', '2027-01-06', '2027-01-24'])
+        for (const day of ['2026-01-25', '2026-11-13', '2027-01-06', '2027-01-24'])
             expect(on(day).smallWorld, day).toBe(true);
-        for (const day of ['2026-11-12', '2027-01-25', '2026-10-01'])
+        for (const day of ['2026-01-26', '2026-11-12', '2027-01-25', '2026-10-01'])
             expect(on(day).smallWorld, day).toBe(false);
     });
 

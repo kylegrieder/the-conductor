@@ -3,7 +3,7 @@ import { adventurelandFootprints } from './adventureland';
 import { AUTOPIA_PAD, autopiaFootprints } from './autopia';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
-import { TOWN_TREE } from './decor/places';
+import { decorFootprints } from './decor/places';
 import { mansionFootprint } from './haunted-mansion';
 import { onHollywood } from './hollywood-ground';
 import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
@@ -27,7 +27,7 @@ const beamFootprints = (map: ResortMap): readonly Flat[] =>
 // Everything solid that the map itself does not show.
 export function landFootprints(map: ResortMap): readonly Flat[] {
     return [
-        circle(TOWN_TREE.x, TOWN_TREE.z, TOWN_TREE.radius + 0.04),
+        ...decorFootprints(),
         ...newOrleansFootprints(),
         ...adventurelandFootprints(),
         ...riverFootprints(map),

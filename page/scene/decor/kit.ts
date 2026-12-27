@@ -127,7 +127,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
                 z + Math.cos(angle) * out,
             ] as const;
             if (i % 2 === 0) add(new OctahedronGeometry(0.026), pickOf(balls, i / 2), at);
-            else bulb(at, pickOf(bulbs, i), 0.9);
+            else bulb(at, pickOf(bulbs, (i - 1) / 2), 0.9);
         }
         if (shape.spiral) wind([x, base, z], tall, wide, shape.spiral);
         star([x, base + tall * 1.07, z], 0.05 + tall * 0.03, shape.star);
@@ -212,7 +212,7 @@ export function createDecor({ uniforms }: Site, seed: number, frame = WORLD) {
             const [a, b, c] = roof;
             up.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
             up.multiplyScalar(up.y < 0 ? -lift : lift);
-            for (const part of split(swollen(roof), 0.1)) {
+            for (const part of split(swollen(roof), 0.15)) {
                 const { x, y, z } = part[0].clone().add(part[1]).add(part[2]).divideScalar(3);
                 if (patchy(x, y, z)) continue;
                 for (const corner of part)

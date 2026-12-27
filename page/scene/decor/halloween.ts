@@ -12,7 +12,7 @@ import { LAMPS as BUENA_LAMPS } from '../buena-furniture';
 import { around } from '../pieces';
 import type { Point } from '../timber';
 import { createDecor, type Decor, type Site } from './kit';
-import { facesGuests, STREET, TOWN_TREE } from './places';
+import { BUNTING_ALONG, buntingAt, facesGuests, TOWN_TREE } from './places';
 import { alongEdges, eavesOf, roofsIn, type Region } from './surfaces';
 
 const [ORANGE, YELLOW, WINE, BLACK] = ['#e2611b', '#f2b21b', '#7a1f1c', '#16161c'];
@@ -44,17 +44,16 @@ function addBunting({ put, bulb }: Decor, { sources }: Site): void {
     const eaves = eavesOf(roofsIn(sources, MAIN_STREET), 0.08);
     for (const { x, y, z } of alongEdges(eaves, 0.14))
         if (facesGuests(x, z)) bulb([x, y + 0.01, z], '#ffb35a', 0.5);
-    for (const [wall, side] of [
-        [STREET.west, 1],
-        [STREET.east, -1],
-    ] as const) {
-        for (let along = -16.7; along > -25.6; along -= 0.42) {
+    for (const side of ['west', 'east'] as const) {
+        const outward = side === 'west' ? 1 : -1;
+        for (const along of BUNTING_ALONG) {
+            const wall = buntingAt(side, along);
+            if (wall === undefined) continue;
             [0.12, 0.085, 0.05].forEach((size, i) => {
                 const fan = new CircleGeometry(size, 9, Math.PI, Math.PI);
                 const colour = [ORANGE, YELLOW, WINE][i] ?? ORANGE;
-                const at: Point = [wall + side * (0.035 + i * 0.004), 0.62, along];
-                put(fan, colour, at, (piece) => {
-                    piece.rotation.y = (side * Math.PI) / 2;
+                put(fan, colour, [wall + outward * i * 0.004, 0.62, along], (piece) => {
+                    piece.rotation.y = (outward * Math.PI) / 2;
                 });
             });
         }
