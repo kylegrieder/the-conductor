@@ -22,6 +22,12 @@ addAlice((geometry, colour, at, pose) => {
 });
 ride.updateMatrixWorld(true);
 
+const land = new Group().add(
+    createFantasyland(RESORT, uniforms),
+    createBuildings(RESORT, uniforms, createRandom(1)),
+);
+land.updateMatrixWorld(true);
+
 const shown = ALICE_ROUTE.filter((place) => outOf(place) > 0.05);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) =>
     Math.hypot(a.x - b.x, a.z - b.z);
@@ -75,11 +81,6 @@ describe('the way that Alice’s caterpillars go', () => {
     });
 
     it('goes in and out by doors that can be seen from the front', () => {
-        const land = new Group().add(
-            createFantasyland(RESORT, uniforms),
-            createBuildings(RESORT, uniforms, createRandom(1)),
-        );
-        land.updateMatrixWorld(true);
         const ray = new Raycaster();
         const doors = ALICE_ROUTE.filter((place, i) => {
             const next = ALICE_ROUTE[(i + 1) % ALICE_ROUTE.length] ?? place;
