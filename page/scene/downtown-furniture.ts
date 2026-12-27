@@ -95,27 +95,35 @@ function addPlanter(put: Put, [x, z]: Spot, i: number): void {
 
 // Tables under parasols on the terraces, which guests walk round.
 export const TABLES: readonly (readonly [x: number, z: number, colour: string])[] = [
-    [-27.45, 2.75, TEAL],
-    [-27.05, 2.87, TEAL],
-    [-26.75, 3, TEAL],
-    [-27.3, 3.35, TEAL],
     ...[-3.6, -3.1, -4.9].map((z): [number, number, string] => [-40.98, z - 0.9, RED]),
     ...[-55, -54.5, -53.9].map((x): [number, number, string] => [x, -0.95, '#4f7a62']),
     [-61.15, 5.5, RED],
     [-61.15, 6, RED],
     [-61.15, 6.5, RED],
-    [-49.9, 8.1, GREEN],
-    [-49.9, 8.6, RED],
-    [-49.9, 9.1, RED],
+    ...[7.7, 8.1, 8.45].map((z): [number, number, string] => [-50.1, z, GREEN]),
+    ...[8.8, 9.15, 9.5].map((z): [number, number, string] => [-50.08, z, RED]),
+    [-50.85, 9.55, RED],
+    [-50.55, 9.75, RED],
+    [-51, 5.75, '#a87a52'],
+    [-50.68, 5.75, '#a87a52'],
+    // White cloths beside the bowling alley, and cream ones round the hut
+    [-39.4, -2.25, '#efece4'],
+    [-39.2, -1.85, '#efece4'],
+    [-39.45, -1.75, '#efece4'],
+    [-49.3, -1.12, '#e2c39a'],
+    [-48.98, -1.12, '#e2c39a'],
+    [-49.15, -0.72, '#e2c39a'],
+    [-54.6, -0.72, '#4f7a62'],
+    [-54.95, -0.55, '#4f7a62'],
     [-56.4, 8.6, ORANGE],
     [-55.6, 8.6, ORANGE],
 ];
 
 export const PALMS: readonly Spot[] = [
     [-57.35, 3.3],
-    [-55.35, 4.4],
-    [-55.35, 5.2],
-    [-55.35, 6.3],
+    [-54.85, 3.9],
+    [-55.3, 5.3],
+    [-55.85, 6.4],
     [-57.35, 5.4],
     [-57.35, 6.9],
     [-55.6, 7.7],
@@ -186,16 +194,6 @@ function addShelter(put: Put): void {
     }
 }
 
-// The pale stone square of the western end, laid where nobody is drawn walking.
-function addSquare(put: Put): void {
-    addBox(put, '#aeaba4', [-62.9, -53.95], [0, 0.017], [0.75, 3.35]);
-    addBox(put, '#aeaba4', [-57.55, -53.98], [0, 0.017], [3.36, 9]);
-    for (let i = 0; i < 12; i++) {
-        const x = -62.6 + i * 0.72;
-        addBox(put, '#97958f', [x - 0.012, x + 0.012], [0, 0.0195], [0.8, 3.3]);
-    }
-}
-
 // Planted walls where the avenue dives beneath the street, with a dark mouth for each road.
 function addUnderpass(put: Put): void {
     const { x, north, south, roads } = UNDERPASS;
@@ -237,7 +235,6 @@ function addUnderpass(put: Put): void {
 
 export function addDowntownFurniture(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    addSquare(put);
     addUnderpass(put);
     CARTS.forEach((cart, i) => addCart(put, cart, i));
     LAMPS.forEach((lamp) => addLamp(put, lamp));

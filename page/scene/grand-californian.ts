@@ -4,7 +4,7 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBox, type Span } from './boxes';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
-import { addGrounds, groundsFootprints } from './grand-californian-grounds';
+import { addGrounds, groundsCovers, groundsFootprints } from './grand-californian-grounds';
 import { placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { slopes, wedge } from './shapes';
@@ -272,7 +272,7 @@ const OFFICES: readonly Block[] = [
 function addOffices(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     OFFICES.forEach((block) => addBlockHouse(put, block));
-    put(slopes(4.7, 0.24, 4.7, 0.72), ROOF, [-39, 1.61, 6.6]);
+    put(wedge(3.1, 0.07, 5.52), ROOF, [-39, 1.49, 6.6]);
     for (let i = 0; i < 6; i++) {
         const z = 4.4 + i * 0.9;
         const [west, tall] = [z > 5.4 && z < 7.7 ? -41.65 : -41.98, 1.42];
@@ -299,6 +299,20 @@ function wingFootprints(wing: Wing): readonly Flat[] {
         ]),
     );
 }
+
+// The ground below its eaves, archways and porches, where nothing should grow.
+export const grandCalifornianCovers = (): readonly Flat[] => [
+    ...[...WINGS, LOBBY].map((wing) => {
+        const [half, side] = [wing.long / 2 + EAVES + 0.05, wing.deep / 2 + 0.36];
+        return placed(wing, [
+            [-half, -side],
+            [half, -side],
+            [half, side],
+            [-half, side],
+        ]);
+    }),
+    ...groundsCovers(),
+];
 
 export const grandCalifornianFootprints = (): readonly Flat[] => [
     ...[...WINGS, LOBBY].flatMap(wingFootprints),

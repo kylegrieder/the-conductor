@@ -281,6 +281,21 @@ export function addGrounds(pieces: Pieces): void {
     addRedwoods(pieces);
 }
 
+export const groundsCovers = (): readonly Flat[] => [
+    boxFootprint([PORCH.x[0] - 0.05, PORCH.x[1] + 0.05], [11.5, 16.6]),
+    boxFootprint([SIDE_PORCH.x[0] - 0.05, SIDE_PORCH.x[1] + 0.05], SIDE_PORCH.z),
+    boxFootprint(
+        [PARK_GATE.x - 0.72, PARK_GATE.x + 0.72],
+        [PARK_GATE.z - 0.76, PARK_GATE.z + 0.76],
+    ),
+    // The walk from the gate to the trail
+    [-20.1, 14.1, -19.3, 13.95, -19.3, 14.6, -20.1, 14.8],
+    boxFootprint([-15.1, -13.05], [4.35, 9]),
+    DECKING.flat(),
+    circle(-26.6, 21.4, 0.55),
+    ...REDWOODS.map(([x, z]) => circle(x, z, 0.44)),
+];
+
 export const groundsFootprints = (): readonly Flat[] => [
     ...POOLS.map((outline) => outline.flat()),
     ...PIERS.map(([x, z]) => circle(x, z, 0.12)),

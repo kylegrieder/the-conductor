@@ -515,6 +515,8 @@ export const RAISED_BRIDGES: ReadonlySet<number> = new Set([
     798249863, 119090423, 126153829, 119021056,
     // The rope bridges of the Redwood Creek Challenge Trail
     794583287, 794583288, 794583289,
+    // The landing inside the Grand Californian's own gate, drawn with its pergola
+    651354001,
 ]);
 
 // Bridges over water that are drawn one by one in river-bridges.ts.
