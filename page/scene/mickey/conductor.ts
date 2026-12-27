@@ -103,4 +103,3 @@ export function createConductor() {
         },
     };
 }
-export type Conductor = ReturnType<typeof createConductor>;

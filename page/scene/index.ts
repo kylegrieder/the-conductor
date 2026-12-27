@@ -385,7 +385,7 @@ export function startPark(options: ParkOptions): { stop(): void } {
         'pointermove',
         ({ pointerType, buttons, clientX: x, clientY: y }) => {
             if (pointerType !== 'mouse' || buttons) return;
-            canvas.style.cursor = rideAt({ x, y }) ? 'pointer' : '';
+            canvas.style.cursor = !shown.bare && rideAt({ x, y }) ? 'pointer' : '';
         },
         { signal },
     );

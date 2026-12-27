@@ -1,12 +1,25 @@
+import { createFade, type Fade } from './fade';
 import type { AppState, Store } from './store';
 import { createTeller, readingTime } from './trivia';
-
-const [FADE_MS, LINGER_MS] = [600, 4000];
 
 function find(selector: string): HTMLElement {
     const found = document.querySelector<HTMLElement>(selector);
     if (!found) throw new Error(`Missing ${selector} for Mickey's speech bubble`);
     return found;
+}
+
+function holdWhileUsed(bubble: HTMLElement, fade: Fade, signal: AbortSignal): void {
+    // A finger never hovers, and some browsers never say that it has left.
+    const point = (held: boolean) => (event: PointerEvent) => {
+        if (event.pointerType !== 'touch') fade.hold('pointer', held);
+    };
+    bubble.addEventListener('pointerenter', point(true), { signal });
+    bubble.addEventListener('pointerleave', point(false), { signal });
+    // A button keeps the focus after a click, which says nothing about who is still reading.
+    const focus = () => fade.hold('focus', bubble.querySelector(':focus-visible') !== null);
+    bubble.addEventListener('focusin', focus, { signal });
+    // The focus has only moved on once this event is over.
+    bubble.addEventListener('focusout', () => setTimeout(focus), { signal });
 }
 
 export function showBubble(store: Store<AppState>): { stop(): void } {
@@ -17,36 +30,12 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
     const spoken = find('#bubble-spoken');
     const tell = createTeller();
     let told = store.get().facts;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const listeners = new AbortController();
-    const { signal } = listeners;
-
-    function closeAfter(wait: number): void {
-        clearTimeout(timer);
-        bubble.classList.remove('fading');
-        timer = setTimeout(() => {
-            bubble.classList.add('fading');
-            timer = setTimeout(() => store.set({ telling: false }), FADE_MS);
-        }, wait);
-    }
-
-    // Nobody loses a fact they are pointing at, or a button they are about to press.
-    function hold(): void {
-        clearTimeout(timer);
-        bubble.classList.remove('fading');
-    }
-
-    function release(): void {
-        if (bubble.matches(':hover, :focus-within')) return;
-        if (!bubble.hidden) closeAfter(LINGER_MS);
-    }
-
-    for (const event of ['pointerenter', 'focusin']) {
-        bubble.addEventListener(event, hold, { signal });
-    }
-    bubble.addEventListener('pointerleave', release, { signal });
-    // The focus has only moved on once this event is over.
-    bubble.addEventListener('focusout', () => setTimeout(release), { signal });
+    const fade = createFade(
+        (fading) => bubble.classList.toggle('fading', fading),
+        () => store.set({ telling: false }),
+    );
+    holdWhileUsed(bubble, fade, listeners.signal);
 
     function show({ telling, facts }: AppState): void {
         // Closing a bubble that holds the focus would drop keyboard visitors at the top of the page.
@@ -54,7 +43,7 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
             mickey.focus({ preventScroll: true });
         bubble.hidden = !telling;
         mickey.ariaExpanded = String(telling);
-        if (!telling) clearTimeout(timer);
+        if (!telling) fade.stop();
         if (facts === told) return;
         told = facts;
         const next = tell();
@@ -62,8 +51,7 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
         fact.textContent = next.fact;
         // Screen readers only announce a change inside a line that is already showing.
         spoken.textContent = `${next.title}: ${next.fact}`;
-        // Somebody who asked for another is still pointing at the bubble, but has a new one to read.
-        closeAfter(readingTime(next));
+        fade.start(readingTime(next));
     }
 
     const stopUpdates = store.subscribe(show);
@@ -72,7 +60,7 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
         stop() {
             stopUpdates();
             listeners.abort();
-            clearTimeout(timer);
+            fade.stop();
             bubble.hidden = true;
             spoken.textContent = '';
         },

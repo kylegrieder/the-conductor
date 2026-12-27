@@ -1,5 +1,5 @@
 import type { Clip } from './clips';
-import { createPlayer } from './video-player';
+import { createPlayer, pausePlayers } from './video-player';
 
 const HOVER_MS = 220;
 const LEAVING_MS = 350;
@@ -70,6 +70,7 @@ function listenForDismissal(
 }
 
 function fillCard(card: HTMLElement, clip: Clip, marker: HTMLElement): void {
+    pausePlayers(find('ride-video'));
     const link = find<HTMLAnchorElement>('clip-link');
     find('clip-title').textContent = clip.area;
     link.textContent = `${clip.channel} on YouTube`;

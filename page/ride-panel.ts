@@ -5,6 +5,8 @@ import { RIDE_FACTS, type RideFacts } from './ride-facts';
 import { createPlayer } from './video-player';
 import type { AppState, Store } from './store';
 
+const SHORT_SCREEN = 480;
+
 function find<T extends Element>(selector: string): T {
     const found = document.querySelector<T>(selector);
     if (!found) throw new Error(`Missing ${selector} for the ride details`);
@@ -61,8 +63,10 @@ export function showRide(store: Store<AppState>, calm: boolean): { stop(): void 
 
     function showVideo(facts: RideFacts | undefined): void {
         const { youtube, fullName } = facts ?? {};
-        parts.video.hidden = !youtube;
-        if (!youtube) return parts.video.replaceChildren();
+        // A phone on its side has room for the waits or a video, and the card still links to one.
+        const roomy = window.innerHeight > SHORT_SCREEN;
+        parts.video.hidden = !youtube || !roomy;
+        if (!youtube || !roomy) return parts.video.replaceChildren();
         // Visitors who asked for less motion start the video themselves.
         const video = { ...youtube, title: `Video of ${fullName}`, controls: true, plays: !calm };
         parts.video.replaceChildren(createPlayer(video));

@@ -116,9 +116,18 @@ describe('the filters', () => {
     });
 
     it('hide everything but the park, closing whatever is open', () => {
-        const busy = { ...state, panel: 'hood', telling: true, menu: 'filters' } as const;
+        const busy = {
+            ...state,
+            intro: 'opening',
+            panel: 'ride',
+            ride: 'x',
+            telling: true,
+            menu: 'filters',
+        } as const;
         const bare = { ...busy, ...press(busy, 'bare') };
         expect(bare).toMatchObject({ bare: true, panel: undefined, telling: false });
+        // Forgetting the ride would fly the camera away from the view being kept
+        expect(bare).toMatchObject({ ride: 'x', intro: 'none' });
         // What was filtered before is still filtered when it all comes back
         expect(bare).toMatchObject({ towers: true, labels: true, clips: true, mickey: true });
         expect(press(bare, 'bare')).toMatchObject({ bare: false });

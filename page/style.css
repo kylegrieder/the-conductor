@@ -193,7 +193,6 @@ footer {
     --mickey: clamp(190px, min(40vh, 36vw), 420px);
 }
 
-/* Only an empty space, which the park draws Mickey into. */
 #mickey {
     position: absolute;
     bottom: 100%;
@@ -1188,10 +1187,14 @@ button[aria-disabled='true'] {
 }
 
 #ride-video {
+    --tall: max(200px, 28dvh);
+
     flex: none;
-    aspect-ratio: 16 / 9;
+    align-self: center;
+    width: min(100%, var(--tall) * 16 / 9);
     min-height: 200px;
     background: #000;
+    aspect-ratio: 16 / 9;
 }
 
 #ride-note {
@@ -1372,7 +1375,7 @@ button[aria-disabled='true'] {
     right: 16px;
     border-radius: 4px;
     animation: settle 5s;
-    opacity: 0.45;
+    opacity: 0.8;
 }
 
 #unbare:is(:hover, :focus-visible) {
@@ -1477,8 +1480,53 @@ button[aria-disabled='true'] {
     }
 }
 
+/* Tablets held upright have just enough room for one row of buttons. */
+@media (min-width: 731px) and (max-width: 900px) and (min-height: 481px) {
+    .park-view h1 {
+        font-size: 1.625rem;
+        white-space: nowrap;
+    }
+
+    .park-view header p {
+        max-width: 13rem;
+    }
+
+    .park-view header {
+        gap: 12px;
+    }
+
+    .park-view header > #controls {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    #controls > :is(button, [role='group']) {
+        flex: none;
+    }
+
+    #controls > button,
+    #controls > [role='group'] button {
+        padding-inline: 10px;
+        white-space: nowrap;
+    }
+
+    .park-view :is(#menu, #filter-button) {
+        width: 44px;
+        margin-left: -4px;
+        padding: 0;
+    }
+
+    #filter-button b {
+        display: none;
+    }
+
+    #filter-button svg {
+        margin: 0;
+    }
+}
+
 /* Phones, either way up: the park gets the screen, and every button folds into the menu. */
-@media (max-width: 640px), (max-height: 480px) {
+@media (max-width: 730px), (max-height: 480px) {
     .park-view header {
         align-items: center;
     }
