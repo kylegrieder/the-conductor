@@ -29,7 +29,8 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
     const fact = find('#bubble-fact');
     const spoken = find('#bubble-spoken');
     const tell = createTeller();
-    let told = store.get().facts;
+    // It may have been fetched because a fact was asked for, which is then still to be told
+    let told = store.get().telling ? undefined : store.get().facts;
     const listeners = new AbortController();
     const fade = createFade(
         (fading) => bubble.classList.toggle('fading', fading),
