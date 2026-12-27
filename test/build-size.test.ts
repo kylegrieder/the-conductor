@@ -4,11 +4,14 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 const ASSETS = 'dist/assets';
-const LIMIT = 570_000;
+const LIMIT = 560_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
     /^(winter|halloween|mansion|small-world|kit|surfaces|street-fleet|parade|world-of-color)[-.]/;
 const OCCASIONAL_LIMIT = 40_000;
+// What is fetched once a visitor opens a ride or asks Mickey for a fact.
+const OPENED = /^(ride-facts|ride-panel|mickey-bubble)[-.]/;
+const OPENED_LIMIT = 20_000;
 
 // Needs a fresh build, which the ordinary test run does not make.
 describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
@@ -20,11 +23,14 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         const sizeOf = (some: readonly string[]) =>
             some.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
         const occasional = code.filter((file) => OCCASIONAL.test(file));
-        const always = code.filter((file) => !OCCASIONAL.test(file));
+        const opened = code.filter((file) => OPENED.test(file));
+        const always = code.filter((file) => !OCCASIONAL.test(file) && !OPENED.test(file));
         expect(occasional.length).toBeGreaterThan(3);
+        expect(opened.length).toBe(3);
         expect(always.length).toBeGreaterThan(1);
         expect(sizeOf(always)).toBeLessThan(LIMIT);
         expect(sizeOf(occasional)).toBeLessThan(OCCASIONAL_LIMIT);
+        expect(sizeOf(opened)).toBeLessThan(OPENED_LIMIT);
     });
 
     it('leaves no trace of the developer tools', () => {

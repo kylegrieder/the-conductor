@@ -22,6 +22,10 @@ function holdWhileUsed(bubble: HTMLElement, fade: Fade, signal: AbortSignal): vo
     bubble.addEventListener('focusout', () => setTimeout(focus), { signal });
 }
 
+// It may have been fetched because a fact was asked for, which is then still to be told.
+export const toldAlready = ({ telling, facts }: AppState): number | undefined =>
+    telling ? undefined : facts;
+
 export function showBubble(store: Store<AppState>): { stop(): void } {
     const mickey = find('#mickey');
     const bubble = find('#bubble');
@@ -29,7 +33,7 @@ export function showBubble(store: Store<AppState>): { stop(): void } {
     const fact = find('#bubble-fact');
     const spoken = find('#bubble-spoken');
     const tell = createTeller();
-    let told = store.get().facts;
+    let told = toldAlready(store.get());
     const listeners = new AbortController();
     const fade = createFade(
         (fading) => bubble.classList.toggle('fading', fading),

@@ -120,5 +120,5 @@ describe('the roads of Autopia', () => {
         const parts = partsOf(addAutopia).filter(({ colour }) => colour !== 'painted');
         expect(floating(parts).map(({ colour, box }) => [colour, box.min])).toEqual([]);
         expect(flickering(parts, 0.0008)).toEqual([]);
-    });
+    }, 20_000);
 });

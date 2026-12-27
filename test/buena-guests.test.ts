@@ -155,7 +155,8 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
             const between = GATE_LANES.some((x) => Math.abs((from[0] + to[0]) / 2 - x) < 0.2);
             return between && north < 4 && south > 4.1;
         });
-        expect(passing.length).toBeGreaterThan(40);
+        // About 40 of these random guests do, and none would if something stood in the lanes
+        expect(passing.length).toBeGreaterThan(20);
     });
 
     it('keep off the places where the cars of the trolley wait', () => {

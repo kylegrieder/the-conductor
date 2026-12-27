@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, Vector3, type Object3D } from 'three';
 
 import type { Put } from './pieces';
 
@@ -29,12 +29,12 @@ export function addTimber(
     to: Point,
     width: number,
     height = width,
+    windows?: number,
 ): void {
     const [a, b] = [new Vector3(...from), new Vector3(...to)];
     const { x, y, z } = a.clone().lerp(b, 0.5);
-    put(stick(width, height, a.distanceTo(b)), colour, [x, y, z], (piece) => {
-        piece.lookAt(b);
-    });
+    const turn = (piece: Object3D) => piece.lookAt(b);
+    put(stick(width, height, a.distanceTo(b)), colour, [x, y, z], turn, windows);
 }
 
 // The line that runs a little to one side of another on the level.

@@ -1,19 +1,20 @@
 import { SMALL_SCREEN } from './view';
 import { STEP_MS } from '../shared/contract';
 import { skyAt } from './scene/astronomy';
+import { isWatching, showLasts } from './shows';
 import type { AppState, Store } from './store';
 import {
     advance,
     averages,
     choose,
     describeTime,
-    marksFor,
     pressTimeline,
     rangeOf,
     type Point,
     type Range,
     type TimelineButton,
 } from './timeline';
+import { createShowPoints } from './timeline-shows';
 import { clockAt } from '../shared/ride-rows';
 
 const MINUTE = 60_000;
@@ -85,7 +86,9 @@ function drawChart({ snapshot }: AppState, range: Range): void {
     const last = measured.at(-1);
     // Starts the forecast where the measured line ends, unless the parks were closed.
     const ahead = last?.wait == null ? forecast : [last, ...forecast];
-    const shows = snapshot ? marksFor(snapshot, range) : [];
+    const shows = (snapshot?.shows ?? []).filter(
+        (show) => showLasts(show) !== undefined && show.at > range.from && show.at < range.to,
+    );
     const now = placeIn(range, range.now);
     const upright = (x: number, name: string) =>
         shape('line', { x1: x, x2: x, y1: 0, y2: 100, class: name });
@@ -96,21 +99,6 @@ function drawChart({ snapshot }: AppState, range: Range): void {
         shape('path', { d: lineThrough(ahead, range, top), class: 'ahead' }),
         ...(range.to > range.now ? [upright(now, 'present')] : []),
     );
-    drawMarks(range, shows);
-}
-
-// Every show has its line, but a name is left out where it would run into the last one.
-function drawMarks(range: Range, shows: ReturnType<typeof marksFor>): void {
-    const row = byId('marks', HTMLElement);
-    row.replaceChildren();
-    let clear = 0;
-    for (const { at, text } of shows) {
-        const node = mark(range, at, text);
-        row.append(node);
-        const { left, right } = node.getBoundingClientRect();
-        if (left < clear) node.remove();
-        else clear = right + 8;
-    }
 }
 
 function drawAhead(range: Range): void {
@@ -146,21 +134,36 @@ function drawHours(range: Range): void {
     byId('hours', HTMLElement).replaceChildren(...labels, now);
 }
 
+function showPause(button: HTMLButtonElement, state: AppState): void {
+    const watching = isWatching(state);
+    // Hiding a focused button drops keyboard visitors at the top of the page.
+    if (!watching && document.activeElement === button) byId('time', HTMLInputElement).focus();
+    button.hidden = !watching;
+    const text = state.playing === 'show' ? 'Pause show' : 'Play show';
+    if (button.textContent !== text) button.textContent = text;
+}
+
 function showButtons(
     buttons: readonly HTMLButtonElement[],
-    { at, playing }: AppState,
+    state: AppState,
     { now, to }: Range,
 ): void {
+    const { at, playing } = state;
     for (const button of buttons) {
         const name = button.dataset.time;
-        if (name === 'rest') button.hidden = to === now;
+        // The show's own button takes its place, so that the chart keeps its width
+        if (name === 'rest') button.hidden = to === now || isWatching(state);
+        if (name === 'show') {
+            showPause(button, state);
+            continue;
+        }
         // Truly disabling it would drop keyboard focus the moment it is pressed.
         if (name === 'now') button.ariaDisabled = String(at === undefined);
         else button.ariaPressed = String(playing === name);
     }
 }
 
-export function showTimeline(store: Store<AppState>): { stop(): void } {
+export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): void } {
     const listeners = new AbortController();
     const { signal } = listeners;
     const slider = byId('time', HTMLInputElement);
@@ -168,6 +171,7 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
     const detail = byId('moment', HTMLElement);
     const traffic = byId('traffic-note', HTMLElement);
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-time]')];
+    const points = createShowPoints(byId('marks', HTMLElement), store, calm);
     let drawnFor: Pick<AppState, 'snapshot' | 'now'> | undefined;
     let range = rangeOf(undefined, store.get().now);
     let frame = 0;
@@ -187,6 +191,7 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
         drawChart(state, range);
         drawHours(range);
         drawAhead(range);
+        points.draw(state.snapshot?.shows ?? [], range);
         drawnFor = state;
     }
 
@@ -208,6 +213,7 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
             slider.setAttribute('aria-valuetext', `${text.clock} in Anaheim. ${text.detail}`);
         }
         showButtons(buttons, state, range);
+        points.mark(state);
         if ((frame !== 0) === (state.playing !== undefined)) return;
         cancelAnimationFrame(frame);
         before = performance.now();
@@ -216,7 +222,10 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
 
     slider.addEventListener(
         'input',
-        () => store.set(choose(range, range.from + Number(slider.value) * MINUTE)),
+        () =>
+            store.set(
+                choose(range, range.from + Number(slider.value) * MINUTE, store.get().watching),
+            ),
         { signal },
     );
     for (const button of buttons) {
@@ -227,13 +236,18 @@ export function showTimeline(store: Store<AppState>): { stop(): void } {
     const resize = () => {
         drawHours(range);
         drawAhead(range);
+        points.draw(store.get().snapshot?.shows ?? [], range);
     };
     window.addEventListener('resize', resize, { signal });
+    // The buttons beside it come and go, which changes its width without a resize of the page.
+    const width = new ResizeObserver(resize);
+    width.observe(byId('marks', HTMLElement));
     const stopUpdates = store.subscribe(show);
     show(store.get());
     return {
         stop() {
             listeners.abort();
+            width.disconnect();
             cancelAnimationFrame(frame);
             stopUpdates();
         },

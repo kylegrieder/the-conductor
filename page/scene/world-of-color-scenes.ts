@@ -238,11 +238,15 @@ export interface Moment {
     // How far the change from the scene before has come.
     readonly mix: number;
 }
-export function momentOf(scenes: readonly Scene[], seconds: number): Moment | undefined {
+export function momentOf(
+    scenes: readonly Scene[],
+    seconds: number,
+    changesOver = CHANGES_OVER,
+): Moment | undefined {
     const now = scenes.findLastIndex(({ from }) => seconds >= from);
     const scene = scenes[now];
     if (!scene) return undefined;
-    return { scene, before: scenes[now - 1], mix: ease(0, CHANGES_OVER, seconds - scene.from) };
+    return { scene, before: scenes[now - 1], mix: ease(0, changesOver, seconds - scene.from) };
 }
 
 export interface Look {

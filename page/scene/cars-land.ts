@@ -12,6 +12,7 @@ import { addRacersBridges, racersBridgeFootprints, racersBridgeRoofs } from './r
 import { addRacersTrack, trackFootprints, trackRoofs } from './racers-track';
 import { addRadiatorSprings, springsFootprints, springsRoofs } from './radiator-springs';
 import { addRoute66, route66Footprints } from './route-66';
+import { addRouteSigns, routeSignFootprints } from './route-66-signs';
 import { addShowBuildingRoof } from './racers-show-building';
 
 // Radiator Springs, its racers' road and the Cadillac Range, as one mesh.
@@ -27,6 +28,7 @@ export function createCarsLand(uniforms: Uniforms): Mesh {
     addRadiatorSprings(pieces);
     addCarsRides(pieces);
     addRoute66(pieces);
+    addRouteSigns(pieces);
     return pieces.build(uniforms);
 }
 
@@ -39,6 +41,7 @@ const FOOTPRINTS: readonly Flat[] = [
     ...springsFootprints(),
     ...carsRidesFootprints(),
     ...route66Footprints(),
+    ...routeSignFootprints(),
 ];
 
 // The land's own models that the map places: a radius, or half a width and how far back and front.
@@ -48,7 +51,7 @@ const SIZES: Readonly<
     cone: 0.42,
     tirestack: 0.24,
     geodesic: 0.62,
-    quonset: [0.92, 0.76, 0.76],
+    quonset: [0.58, 0.56, 0.6],
     courthouse: [0.74, 0.56, 0.74],
 };
 

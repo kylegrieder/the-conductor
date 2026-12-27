@@ -7,6 +7,7 @@ import { unpackMap } from './map/packed-map';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
+import { MICKEYS_FACTS, RIDE_DETAILS, showLater } from './show-later';
 import { startSound } from './sound';
 import type { AppState, Store } from './store';
 import { chooseView } from './view';
@@ -116,27 +117,18 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 import('./scene'),
                 import('./timeline-view'),
                 import('./guide-panel'),
-                import('./ride-panel'),
-                import('./mickey-bubble'),
                 loadMap(),
             ]),
         show() {
             showNote('');
             setParkVisible(true);
         },
-        async start([
-            { startPark },
-            { showTimeline },
-            { showGuide },
-            { showRide },
-            { showBubble },
-            map,
-        ]) {
-            timeline = showTimeline(store);
+        async start([{ startPark }, { showTimeline }, { showGuide }, map]) {
+            timeline = showTimeline(store, calm);
             // Before the park, so the panel is in place when labels are told to avoid it.
             guide = showGuide(store, calm);
-            ride = showRide(store);
-            bubble = showBubble(store);
+            ride = showLater(store, RIDE_DETAILS, showNote);
+            bubble = showLater(store, MICKEYS_FACTS, showNote);
             greeting = startGreeting(store, () =>
                 byId('brief', HTMLElement).contains(document.activeElement),
             );
