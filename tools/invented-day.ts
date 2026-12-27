@@ -7,6 +7,7 @@ import {
     type ForecastPoint,
     type ParkSnapshot,
     type WeatherHour,
+    type Show,
 } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 

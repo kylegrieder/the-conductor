@@ -33,6 +33,8 @@ import { createMickey } from './mickey';
 import { createAttention } from './mickey/attention';
 import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
+import { createParades } from './parade';
+import { streetIsClosed } from './parade-route';
 import { createPlanting } from './planting';
 import {
     createSavingGovernor,
@@ -210,7 +212,9 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const lampDress = createLampDress(options.map, uniforms);
     const streetVehicles = createStreetVehicles(uniforms, redraw);
     uniforms.vehicles.value = [...streetVehicles.places];
-    scene.add(streetVehicles.object);
+    const parades = createParades(options.map, uniforms, redraw);
+    uniforms.stretches.value = parades.stretches;
+    scene.add(streetVehicles.object, parades.object);
     scene.add(decorations.object);
     const meter = createMeter();
     const stillness = createStillness(calm);
@@ -349,7 +353,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             if (current.lamps > 0.1) park.move(uniforms.time.value);
         }
         // Where nothing may move, the vehicles stand in the street instead of driving up
-        streetVehicles.move(uniforms.time.value, calm ? 1 : step, vehiclesRunAt(now));
+        const shows = shown.snapshot?.shows ?? [];
+        const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);
+        streetVehicles.move(uniforms.time.value, calm ? 1 : step, driving);
+        parades.move(shows, now, uniforms.time.value);
         if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
         viewer.move(step);
         columns.move(step, frame.grow);
@@ -443,6 +450,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         markers.stop();
         decorations.stop();
         streetVehicles.stop();
+        parades.stop();
         lampDress.dispose();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);

@@ -107,9 +107,14 @@ function gingerbread(put: Put): void {
     for (const side of [-1, 1]) {
         const leg = new CylinderGeometry(0.018, 0.02, 0.09, 6);
         put(leg, cookie, [side * 0.026, 0.045, 0]);
-        put(new CylinderGeometry(0.014, 0.014, 0.075, 6), cookie, [side * 0.058, 0.15, 0], (arm) => {
-            arm.rotation.z = side * 1.1;
-        });
+        put(
+            new CylinderGeometry(0.014, 0.014, 0.075, 6),
+            cookie,
+            [side * 0.058, 0.15, 0],
+            (arm) => {
+                arm.rotation.z = side * 1.1;
+            },
+        );
     }
     put(new CylinderGeometry(0.042, 0.046, 0.1, 8), cookie, [0, 0.13, 0]);
     put(new SphereGeometry(0.044, 8, 6), cookie, [0, 0.215, 0]);
@@ -130,9 +135,14 @@ function reindeer(put: Put): void {
             [0.026, 0.238, 0.45],
             [0.038, 0.25, 1.1],
         ] as const)
-            put(new CylinderGeometry(0.003, 0.004, 0.05, 4), '#6b4a2a', [side * out, up, 0], (a) => {
-                a.rotation.z = -side * lean;
-            });
+            put(
+                new CylinderGeometry(0.003, 0.004, 0.05, 4),
+                '#6b4a2a',
+                [side * out, up, 0],
+                (a) => {
+                    a.rotation.z = -side * lean;
+                },
+            );
     }
 }
 
