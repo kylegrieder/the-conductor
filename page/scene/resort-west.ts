@@ -4,6 +4,7 @@ import type { Flat } from '../map/types';
 import { addDisneylandHotel, disneylandHotelFootprints } from './disneyland-hotel';
 import { addDowntownDisney, downtownDisneyFootprints } from './downtown-disney';
 import { addEasternGateway, easternGatewayFootprints } from './eastern-gateway';
+import { addGrandCalifornian, grandCalifornianFootprints } from './grand-californian';
 import { createPieces, type Pieces } from './pieces';
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
@@ -23,6 +24,7 @@ export function addResortWest(pieces: Pieces): void {
     addTramStations(pieces);
     addEasternGateway(pieces);
     addDowntownDisney(pieces);
+    addGrandCalifornian(pieces);
 }
 
 // The hotels and parking structures west of the parks, as one mesh with their parked cars.
@@ -47,4 +49,5 @@ export const resortWestFootprints = (): readonly Flat[] => [
     ...stationFootprints(),
     ...easternGatewayFootprints(),
     ...downtownDisneyFootprints(),
+    ...grandCalifornianFootprints(),
 ];

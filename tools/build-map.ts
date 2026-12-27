@@ -234,14 +234,12 @@ function findGroupedBuildings(
                 .map((inner) => closedOutline(inner, 0.07, 0.12))
                 .filter(isFlat);
             if (!outline) return [];
-            const timber = /Grand Californian Hotel/.test(tags.name ?? '') ? 'timber' : undefined;
-            const style = known ?? timber;
             return [
                 {
                     height,
                     outline,
                     ...(holes.length > 0 && { holes }),
-                    ...(style && { style }),
+                    ...(known && { style: known }),
                 },
             ];
         });
