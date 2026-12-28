@@ -1,0 +1,75 @@
+{
+ "step": 0.36,
+ "patches": [
+  {
+   "name": "riseSouth",
+   "x": -41.4,
+   "z": -63.3,
+   "columns": 43,
+   "heights": ".....................................xwm......................................AHEAxv4...................................vJGCAyyv...................................HJEABFEu...................................GEBxxvu...................................GGBAuu.....................................GFzv...................................yJxHGyw..................................BIJIIPEu..................................zyGGGFEB..................................HCxDDDDA........................AGCBBABA.vCCEEVPBy.......................DGGFAzwzABvvABABUNu........................EEEAyrtvyFFAxlwAvq.........................CCAxo..tuDyt..........................rzzzxBywm................................gwyCzAByn................................ostuvwtsln................................oqrrtvtnkn................................monllkehk.....................................chiiim.....................................giighm.....................................kcjkjk......................................gijj............................................................................."
+  },
+  {
+   "name": "riseRoof",
+   "x": -34.7,
+   "z": -61.1,
+   "columns": 8,
+   "heights": "..KKIF...HIHFCA..EECBvz."
+  },
+  {
+   "name": "riseWest",
+   "x": -32.6,
+   "z": -63.1,
+   "columns": 5,
+   "heights": ".z....PP..LNNN..JKK......"
+  },
+  {
+   "name": "riseCrest",
+   "x": -31.1,
+   "z": -64.5,
+   "columns": 7,
+   "heights": "..........LLJ....LRJ.QLSTQJ..RSRNA..MOMz........."
+  },
+  {
+   "name": "riseEast",
+   "x": -28.5,
+   "z": -65.4,
+   "columns": 4,
+   "heights": ".....LN.JYZ.HKH....."
+  },
+  {
+   "name": "queueWall",
+   "x": -31.0,
+   "z": -58.95,
+   "columns": 10,
+   "heights": "......55..pffhhfffe.9hgff.....6ged.......cc................."
+  },
+  {
+   "name": "falconNorth",
+   "x": -24.4,
+   "z": -68.9,
+   "columns": 15,
+   "heights": ".....uvwvu.........NLCFJIEEK.....KJHGHIIQLLK....rFFDEEENMEK....rEDqqAzAAD.....EDHxxxAzy....rDEByu.........ACBAt.........vwxwz........................."
+  },
+  {
+   "name": "falconEast",
+   "x": -20.2,
+   "z": -67.9,
+   "columns": 13,
+   "heights": "...qu.........qvZXq.......MZZKLF........ZZICDD.pCx...wHEzyGQEAws....sONFJJnts.....P...pprq...........op.............."
+  },
+  {
+   "name": "falconRidge",
+   "x": -17.4,
+   "z": -68.35,
+   "columns": 6,
+   "heights": "rrutl.qHCCE..qq..."
+  },
+  {
+   "name": "courtWest",
+   "x": -26.1,
+   "z": -65.3,
+   "columns": 9,
+   "heights": ".......r.......yu......Dy..wv..qEy..wxpADFw..tywBMA...8xzzzz....wyyw............."
+  }
+ ]
+}

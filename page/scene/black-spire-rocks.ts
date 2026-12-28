@@ -4,16 +4,10 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
-import { addBlock, addBoulder, addMass, rockStack, type RockPaint } from './rock-shapes';
+import { addBlock, addBoulder, rockStack, type RockPaint } from './rock-shapes';
+import { addSurveyedRock, rockStrips } from './surveyed-rock';
 
 type Spot = readonly [x: number, z: number];
-interface Rock {
-    readonly at: Spot;
-    readonly size: readonly [wide: number, deep: number];
-    readonly top: number;
-    // Whether it is cut more simply, because guests only see it from afar.
-    readonly plain?: true;
-}
 interface Pinnacle {
     readonly at: Spot;
     readonly radius: number;
@@ -23,144 +17,41 @@ interface Pinnacle {
 }
 
 const SPIRE: RockPaint = {
-    side: '#97938b',
-    ledge: '#b0aba1',
-    shade: '#6d6964',
-    streaks: ['#97938b', '#827f7a', '#a39e94', '#8a9490', '#86808a', '#a69c8a'],
+    side: '#737a83',
+    ledge: '#8f949a',
+    shade: '#4a4f58',
+    streaks: ['#737a83', '#626973', '#838a92', '#6c7a84', '#5a606b', '#8a8a86'],
 };
 export const CLIFF: RockPaint = {
-    side: '#9a8873',
-    ledge: '#b3a48d',
-    shade: '#6b5b4b',
-    streaks: ['#9a8873', '#8a7966', '#a69680', '#93897c', '#9c8468'],
+    side: '#7d6c5a',
+    ledge: '#93846f',
+    shade: '#54493d',
+    streaks: ['#7d6c5a', '#6e6153', '#8a7863', '#747069', '#806b55'],
 };
 export const RUIN: RockPaint = { side: '#a89a82', ledge: '#bcae95', shade: '#7c705d' };
 
-// Read off an aerial photograph; the pinnacles stand behind the Millennium Falcon.
+// Where the survey from the air found the tips, the tallest of them behind the Millennium Falcon.
 export const PINNACLES: readonly Pinnacle[] = [
-    { at: [-21.75, -68.1], radius: 0.96, top: 4.4 },
-    { at: [-19.25, -67.6], radius: 0.66, top: 3.75, collar: 0.62 },
-    { at: [-24.1, -67.6], radius: 0.36, top: 2.7 },
-    { at: [-23.05, -68.35], radius: 0.34, top: 3 },
-    { at: [-20.45, -68.55], radius: 0.36, top: 2.95 },
-    { at: [-18.1, -67.75], radius: 0.4, top: 3.1 },
-    { at: [-17, -67.35], radius: 0.34, top: 2.55 },
-];
-// The cliff that wraps the ship's berth, on the edge of the ride building behind it.
-export const FALCON_CLIFF: readonly Rock[] = [
-    { at: [-23.6, -65.75], size: [1.1, 1.2], top: 1.35 },
-    { at: [-23.6, -66.75], size: [1.6, 1.6], top: 1.6 },
-    { at: [-24.3, -67.45], size: [1.4, 1.3], top: 1.3, plain: true },
-    { at: [-22.75, -67.5], size: [1.7, 1.5], top: 1.95 },
-    { at: [-23.2, -68.35], size: [1.7, 1.3], top: 1.5, plain: true },
-    { at: [-21.7, -67.95], size: [1.9, 1.5], top: 2 },
-    { at: [-20.7, -68.45], size: [1.9, 1.4], top: 1.65, plain: true },
-    { at: [-20.55, -67.85], size: [1.6, 1.4], top: 1.8 },
-    { at: [-19.55, -67.3], size: [1.6, 1.3], top: 2.05 },
-    { at: [-19.1, -68], size: [1.8, 1.3], top: 1.55, plain: true },
-    { at: [-18.55, -66.85], size: [1.6, 1.4], top: 1.7 },
-    { at: [-17.75, -67.45], size: [1.7, 1.4], top: 1.75 },
-    { at: [-16.7, -67.1], size: [1.5, 1.2], top: 1.4 },
-];
-// The rock face that drops straight into the berth beside the hangar's wall.
-const FACE: readonly Spot[] = [
-    [-20.95, -67.08],
-    [-20.45, -66.82],
-    [-19.8, -66.4],
-    [-19.05, -65.96],
-    [-18.55, -65.98],
-    [-18.3, -66.5],
-    [-19, -67.3],
-    [-20.2, -67.9],
-    [-21, -67.7],
-];
-// The shelves that join the cliff's crags together above the building's roof.
-const SHELVES: readonly (readonly Spot[])[] = [
-    [
-        [-22.55, -65.3],
-        [-22.5, -66.15],
-        [-22.05, -66.85],
-        [-21.5, -67.15],
-        [-20.9, -67.3],
-        [-20.8, -68.9],
-        [-22.6, -69.1],
-        [-24.4, -68.2],
-        [-24.6, -66.6],
-        [-23.9, -65.3],
-    ],
-    [
-        [-20.9, -67.3],
-        [-19.4, -66.5],
-        [-18.4, -66],
-        [-16.6, -66.5],
-        [-16.1, -67.2],
-        [-17.6, -68.3],
-        [-19.6, -68.9],
-        [-21, -69],
-    ],
-];
-// Lower rock along the south side of Rise of the Resistance, and round its queue.
-const RISE_ROCKS: readonly Rock[] = [
-    { at: [-39.4, -57.75], size: [1.7, 1.4], top: 1.7 },
-    { at: [-40.65, -56.9], size: [1.6, 1.4], top: 1.45 },
-    { at: [-41.2, -55.7], size: [1.4, 1.5], top: 1.5 },
-    { at: [-41.4, -54.5], size: [1.1, 1.4], top: 1.15 },
-    { at: [-41.5, -53.2], size: [1.1, 1.5], top: 1.3 },
-    { at: [-41.05, -52.3], size: [1.2, 0.9], top: 0.95 },
-    { at: [-41.35, -51], size: [0.7, 0.9], top: 0.7 },
-    { at: [-38.3, -57.3], size: [1.5, 1.2], top: 1.9 },
-    { at: [-37.2, -57.65], size: [1.6, 1.2], top: 1.7 },
-    { at: [-36.1, -58.3], size: [1.5, 1.2], top: 2.05 },
-    { at: [-35, -59], size: [1.5, 1.1], top: 1.7 },
-    { at: [-33.8, -58.85], size: [1.6, 1], top: 1.95 },
-    { at: [-32.5, -59.2], size: [1.7, 1.1], top: 1.7 },
-    { at: [-31.2, -59.8], size: [1.7, 1.2], top: 2.15 },
-    { at: [-30, -60.5], size: [1.5, 1.2], top: 1.75 },
-    { at: [-28.9, -61.2], size: [1.4, 1.1], top: 1.55 },
-    // In front of the low white building
-    { at: [-33.15, -56.65], size: [0.9, 0.9], top: 1.05 },
-    { at: [-32.95, -56.25], size: [1, 0.62], top: 0.85 },
-    { at: [-32.1, -56.75], size: [1.1, 0.62], top: 1.1 },
-    { at: [-31.2, -57.25], size: [1, 0.62], top: 1.05 },
-    { at: [-30.45, -57.75], size: [0.8, 0.62], top: 1 },
+    { at: [-19.85, -67], radius: 1.02, top: 4.8, collar: 0.6 },
+    { at: [-19.15, -67.6], radius: 0.7, top: 4.15 },
+    { at: [-18.7, -65.98], radius: 0.62, top: 3.75, collar: 0.62 },
+    { at: [-24.05, -67.5], radius: 0.5, top: 3.65 },
+    { at: [-20.65, -68.15], radius: 0.6, top: 3.45 },
+    { at: [-17.7, -66.5], radius: 0.55, top: 3.3 },
+    { at: [-24.8, -63.55], radius: 0.55, top: 3.2 },
+    { at: [-22.75, -68.72], radius: 0.5, top: 3.15 },
+    { at: [-16.8, -67.95], radius: 0.45, top: 2.75 },
+    // On the roof and the walls of Rise of the Resistance
+    { at: [-27.85, -64.72], radius: 0.6, top: 4.1 },
+    { at: [-31.33, -59.2], radius: 0.55, top: 3.75 },
+    { at: [-32.15, -62.85], radius: 0.55, top: 3.6 },
+    { at: [-29.9, -63.45], radius: 0.55, top: 3.65 },
+    { at: [-29.95, -60.6], radius: 0.5, top: 3.3 },
+    { at: [-36.05, -59.12], radius: 0.5, top: 3.2 },
+    { at: [-32.65, -60.15], radius: 0.45, top: 3.1 },
 ];
 // The mouth of the cave that the queue walks into, under a fall of water.
 export const CAVE = { x: -40.02, z: -55.12, turn: 0.42 } as const;
-
-const CRAG = [
-    [0, 1.12],
-    [0.27, 1.02],
-    [0.31, 0.9],
-    [0.56, 0.86],
-    [0.6, 0.97],
-    [0.72, 0.88],
-    [0.76, 0.66],
-    [0.93, 0.58],
-    [1, 0.36],
-] as const;
-
-// A lump of cliff with ledges and overhangs, grown together from two or three stacks.
-function addCrag(put: Put, { at: [x, z], size: [wide, deep], top, plain }: Rock): void {
-    const seed = x * 6.3 + z * 4.9;
-    const lobes = [
-        [0, 1, 1],
-        [0.62, 0.62, 0.74],
-        [0.66, 0.56, 0.52],
-    ];
-    const [profile, sides] = plain ? [CRAG.filter((_, i) => i !== 2 && i !== 5), 8] : [CRAG, 9];
-    lobes.slice(0, plain ? 2 : 3).forEach(([out = 0, size = 1, share = 1], i) => {
-        const layers = profile.map(([up, reach]) => ({ y: up * top * share, radius: reach }));
-        const paint = i === 1 ? { ...CLIFF, side: '#8f8069' } : CLIFF;
-        const stack = rockStack(layers, { sides, seed: seed + i, rough: 0.42, paint });
-        const angle = seed + i * 2.6;
-        const spot = [
-            x + (Math.sin(angle) * out * wide) / 2,
-            z + (Math.cos(angle) * out * deep) / 2,
-        ];
-        const [px = x, pz = z] = spot;
-        put(stack.scale((wide * size) / 2, 1, (deep * size) / 2), 'painted', [px, 0, pz]);
-    });
-}
 
 // A fluted tower of grey rock with smaller ones grown into its sides.
 function addPinnacle(put: Put, { at: [x, z], radius, top, collar }: Pinnacle): void {
@@ -213,13 +104,21 @@ function addCaves(pieces: Pieces): void {
 export function addBlackSpireRocks(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     PINNACLES.forEach((pinnacle) => addPinnacle(put, pinnacle));
-    FALCON_CLIFF.forEach((rock) => addCrag(put, rock));
-    RISE_ROCKS.forEach((rock) => addCrag(put, { ...rock, plain: true }));
-    SHELVES.forEach((shelf) => addMass(put, shelf, 1.3, CLIFF));
-    addMass(put, FACE, 1.22, CLIFF);
+    addSurveyedRock(put, CLIFF, SPIRE, 2.75);
+    for (const { at, size } of ROOF_BLOCKS) {
+        put(new BoxGeometry(size[0], 3.05, size[1]), '#dcd8cd', [at[0], 1.525, at[1]], (block) => {
+            block.rotation.y = 0.54;
+        });
+    }
     addCaves(pieces);
     for (const [x, z, size] of BOULDERS) addBoulder(put, [x, z], size, CLIFF);
 }
+
+// The two white blocks that stand up through the roof of Rise of the Resistance.
+const ROOF_BLOCKS = [
+    { at: [-30.6, -63.7], size: [1, 0.85] },
+    { at: [-30.7, -61.85], size: [1.15, 1.1] },
+] as const;
 
 const BOULDERS = [
     [-40.05, -52.75, 0.22],
@@ -227,11 +126,14 @@ const BOULDERS = [
     [-29.9, -57.55, 0.18],
 ] as const;
 
+// How far the foot of a cliff can stand out from the heights above it.
+const ROUND = 0.31;
+
 export const blackSpireRockFootprints = (): readonly Flat[] => [
-    ...[...FALCON_CLIFF, ...RISE_ROCKS].map(({ at: [x, z], size: [wide, deep] }) =>
-        circle(x, z, Math.max(wide, deep) * 0.5),
-    ),
-    ...[FACE, ...SHELVES].map((outline) => outline.flat()),
+    ...rockStrips().map(([x, z, width]) => [
+        ...[x - ROUND, z - ROUND, x + width + ROUND, z - ROUND],
+        ...[x + width + ROUND, z + ROUND, x - ROUND, z + ROUND],
+    ]),
     ...BOULDERS.map(([x, z, size]) => circle(x, z, size)),
     circle(CAVE.x - 0.1, CAVE.z - 0.25, 0.4),
 ];

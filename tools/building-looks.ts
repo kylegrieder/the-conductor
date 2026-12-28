@@ -55,6 +55,10 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     // The ride buildings of the Millennium Falcon and Rise of the Resistance
     [515673763, 'backstage'],
     [607524502, 'backstage'],
+    // The halls of the yard behind the Millennium Falcon
+    [617512965, 'backstage'],
+    [515673760, 'backstage'],
+    [515673761, 'backstage'],
     [617512966, 'backstage'],
     // The Adventureland Bazaar
     [500610785, 'adobe'],
@@ -66,7 +70,6 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [49824685, 'backstage'],
     [263309755, 'backstage'],
     [336697424, 'backstage'],
-    [182136186, 'backstage'],
     [122763728, 'backstage'],
     [107526345, 'backstage'],
     [298051792, 'backstage'],
@@ -209,6 +212,8 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     361502506,
     // Sheds over the railroad's tunnel behind Tiana's Bayou Adventure
     107403736, 325930772,
+    // A red tunnel of the Incredicoaster, drawn with its track
+    182136186,
     // The Millennium Falcon's control tower and hangar, drawn in falcon-berth.ts
     991483090, 991488084, 991488085,
     // The domes, covered walks and stalls of Black Spire Outpost
@@ -216,7 +221,7 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     736697289, 736697292, 675354664, 1105425781, 675354663, 705316172, 706587447, 694322088,
     675685391, 617512967, 675355267, 675355266, 675355268,
     // The gun turret and rocks round the queue of Rise of the Resistance
-    704176364, 607524503, 700782181, 700782182, 700782183,
+    704176364, 607524503, 700782181, 700782182, 700782183, 700782929,
     // The houses of Mickey, Minnie and Goofy, and parts of Donald's boat
     186539115, 185253879, 49884532, 188307537, 152963094, 153146832, 587354380, 603527585, 15635319,
     // The depot of Mickey's Toontown, its coaster's station, and the front of the El CapiTOON
@@ -321,6 +326,8 @@ export const CUT_PONDS: ReadonlyMap<number, Flat> = new Map([
 
 // Outlines cut back to what is drawn as a plain block, as x, z, x, z.
 export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
+    // The hangar at the queue of Rise of the Resistance, without the rock on either side
+    [617512966, [[-34.4, -57.95, -33.45, -56.35, -30.95, -57.75, -31.5, -58.8]]],
     // The workshop inside the loop of Chip 'n' Dale's coaster, clear of its track
     [112306054, [[-3.3, -65.6, -3.3, -65.78, -2.45, -65.78, -2.6, -65.3]]],
     // Toy Story Midway Mania! and the arcade beside it, set back behind their seaside fronts
@@ -467,14 +474,14 @@ export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
             ],
         ],
     ],
-    // The ride building of Rise of the Resistance, without the rocks round its queue
+    // The ride building of Rise of the Resistance, back behind the face of the rock
     [
         607524502,
         [
             [
-                -41, -61.5, -39.2, -58.5, -38.5, -57.1, -35.7, -58.5, -35.1, -58.7, -33.7, -58.1,
-                -32.8, -58.6, -32.3, -58.6, -29.6, -60.1, -28.7, -60.7, -28.7, -61, -26.8, -62.2,
-                -26.7, -62.6, -27.1, -63.1, -27.4, -62.9, -30.3, -67.8,
+                -41, -61.5, -39.2, -58.5, -38.6, -57.55, -37.4, -57.55, -36.9, -58.65, -36, -59.3,
+                -34.5, -59.3, -33.4, -58.7, -32.4, -59.35, -31.3, -59.7, -30.9, -60.55, -29.5,
+                -60.65, -29.1, -61.6, -28.7, -62.7, -28, -63.1, -27.5, -63.1, -30.3, -67.8,
             ],
         ],
     ],

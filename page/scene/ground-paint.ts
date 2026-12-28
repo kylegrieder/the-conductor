@@ -15,7 +15,7 @@ import { paintBusBays } from './bus-paving';
 import { PLAZA_LIGHT, type Lamplight, type Pool } from './lamplight';
 import { BAY, bayPairs } from './lot-bays';
 import { LAMPED, PAINTED } from './materials';
-import { contains, points, ring } from './outline';
+import { contains, extent, points, ring } from './outline';
 import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
@@ -30,7 +30,7 @@ const PAVING: Readonly<Record<Zone, string>> = {
     orleans: '#b3a596',
     bayou: '#a08a6b',
     frontier: '#b98a5f',
-    galaxy: '#9c8568',
+    galaxy: '#8f8276',
     fantasy: '#c4a5a0',
     toon: '#d3a986',
     tomorrow: '#aeb4bd',
@@ -80,6 +80,12 @@ export const BEDS = '#56713c';
 // The wooded banks of Grizzly River Run, between its buildings and its channels.
 const GRIZZLY_WOODS: Flat = [
     -20, 19, -17, 12.5, -12, 11, -5.4, 15.5, -5, 21, -6, 25.5, -13, 27, -18.5, 25.6,
+];
+// The courts of Black Spire Outpost, up to the foot of every wall.
+const SPIRE_COURTS: Flat = [
+    -30.6, -57.4, -28.2, -58, -26, -61.9, -23.2, -64, -22, -67, -18.6, -66, -17.2, -64.6, -14.8,
+    -62.2, -12.4, -60.6, -11.4, -58.8, -12.5, -56.8, -14.2, -56, -19.5, -54.6, -23.5, -55, -28,
+    -56.6,
 ];
 // The desert floor under Big Thunder Mountain's track.
 const THUNDER_DESERT: Flat = [
@@ -181,6 +187,11 @@ function paintRoute66(brush: Brush): void {
     brush.restore();
 }
 
+function middle(outline: Flat): readonly [x: number, z: number] {
+    const { x0, x1, z0, z1 } = extent(ring(outline));
+    return [(x0 + x1) / 2, (z0 + z1) / 2];
+}
+
 export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
     const planted = ring(AUTOPIA);
     const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
@@ -194,6 +205,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             fill(brush, outline, paving(outline));
             stroke(brush, outline, 0.12, paving(outline));
         }
+        fill(brush, SPIRE_COURTS, PAVING.galaxy);
         fill(brush, THUNDER_DESERT, '#c3a377');
         fill(brush, GRIZZLY_WOODS, BEDS);
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
@@ -217,9 +229,11 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             const dry =
                 kind === 'scrub' && zones.zoneAt(outline[0] ?? 0, outline[1] ?? 0) === 'cars';
             const shades = dry ? DESERT : GREENS[kind];
-            fill(brush, outline, shades[i % shades.length] ?? '#5f8a3a');
             const [x = 0, z = 0] = outline;
-            if (kind === 'grass' && !contains(planted, x, z))
+            // Nothing on Batuu is mown
+            const wild = kind !== 'wood' && zones.zoneAt(...middle(outline)) === 'galaxy';
+            fill(brush, outline, wild ? '#4f5f3a' : (shades[i % shades.length] ?? '#5f8a3a'));
+            if (kind === 'grass' && !wild && !contains(planted, x, z))
                 stroke(brush, outline, 0.05, '#d6cdbd');
         });
         paintOverLawns(brush);
