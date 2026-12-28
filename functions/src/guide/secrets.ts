@@ -5,7 +5,8 @@ const METADATA =
 const Token = z.object({ access_token: z.string() });
 const Secret = z.object({ payload: z.object({ data: z.string() }) });
 
-export type SecretName = 'guide-turnstile-secret' | 'guide-session-secret' | 'parky-api-key';
+export type SecretName =
+    'guide-turnstile-secret' | 'guide-session-secret' | 'parky-api-key' | 'themeparks-api-key';
 
 async function fetchSecret(project: string, name: SecretName): Promise<string> {
     const signal = AbortSignal.timeout(8000);

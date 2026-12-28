@@ -45,21 +45,22 @@ export interface RideDataClient {
 export function createFeedClient(
     fetcher: typeof fetch = fetch,
     parkyKey: string | null = null,
+    themeparksKey: string | null = null,
 ): FeedClient & { readonly rideData: RideDataClient | null } {
     async function read(
         url: string,
-        key: string | null = null,
+        headers: Readonly<Record<string, string>> | null = null,
         orWithout = true,
     ): Promise<unknown> {
-        const { pathname } = new URL(url);
+        const { host, pathname } = new URL(url);
         try {
             const response = await fetcher(url, {
                 signal: AbortSignal.timeout(TIMEOUT_MS),
-                ...(key && { headers: { Authorization: `Bearer ${key}` } }),
+                ...(headers && { headers }),
             });
-            // Parky turns away a revoked key outright, but still answers without one.
-            if (key && orWithout && response.status === 401) {
-                log('warn', 'poll.parky_key_refused');
+            // A revoked key is turned away outright, where no key at all is still answered.
+            if (headers && orWithout && response.status === 401) {
+                log('warn', 'poll.key_refused', { host });
                 return await read(url);
             }
             if (!response.ok) throw new FeedError(`${response.status} from ${pathname}`);
@@ -70,8 +71,10 @@ export function createFeedClient(
         }
     }
 
-    const parky = (path: string) => read(`${PARKY}/parks/${path}`, parkyKey);
-    const withKey = (path: string) => read(`${PARKY}/${path}`, parkyKey, false);
+    const asParky = parkyKey ? { Authorization: `Bearer ${parkyKey}` } : null;
+    const asThemeparks = themeparksKey ? { 'X-API-Key': themeparksKey } : null;
+    const parky = (path: string) => read(`${PARKY}/parks/${path}`, asParky);
+    const withKey = (path: string) => read(`${PARKY}/${path}`, asParky, false);
     const rideData: RideDataClient = {
         bestTimes: (ride, date) => withKey(`rides/${ride}/best-times?date=${date}`),
         outages: (ride) => withKey(`rides/${ride}/outages?days=30`),
@@ -85,7 +88,8 @@ export function createFeedClient(
         parkyShows: (park) => parky(`${park}/showtimes`),
         parkyCrowds: (park) => parky(`${park}/crowds?days=${CROWD_DAYS}`),
         live: (park) => read(`${THEMEPARKS}/${PARK_IDS[park]}/live`),
-        history: (park, date) => read(`${THEMEPARKS}/${PARK_IDS[park]}/history?date=${date}`),
+        history: (park, date) =>
+            read(`${THEMEPARKS}/${PARK_IDS[park]}/history?date=${date}`, asThemeparks),
         weather: () => read(WEATHER),
         traffic: () => read(TRAFFIC),
         async knownGaps(park) {

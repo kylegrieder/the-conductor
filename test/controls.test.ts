@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseArea, chooseRide, keepsMenu, press, startsWithIntro } from '../page/controls';
-import { freshState } from '../page/store';
+import {
+    chooseArea,
+    chooseRide,
+    keepsMenu,
+    press,
+    startsWithIntro,
+    type Button,
+} from '../page/controls';
+import { freshState, PHONE_START, seesMickey, type AppState } from '../page/store';
 
 const state = freshState(0);
 
@@ -205,5 +212,39 @@ describe('choosing a ride', () => {
     it('closes the details when a park button flies away', () => {
         expect(press(chosen, 'dl')).toMatchObject({ panel: undefined, ride: undefined });
         expect(press({ ...chosen, panel: 'ask' }, 'dl')).not.toHaveProperty('panel');
+    });
+});
+
+describe('a phone', () => {
+    const phone = { ...freshState(0), ...PHONE_START };
+    const after = (state: AppState, button: Button) => ({ ...state, ...press(state, button) });
+
+    it('starts with the map clear, and the timeline as one line', () => {
+        expect(phone).toMatchObject({ details: false, greeted: true, slim: true });
+        expect(seesMickey(phone)).toBe(false);
+    });
+
+    it('brings Mickey out for as long as he is being asked something', () => {
+        const asking = after(phone, 'ask');
+        expect(seesMickey(asking)).toBe(true);
+        const talking = after(asking, 'fact');
+        expect(seesMickey(after(talking, 'ask'))).toBe(false);
+        expect(after(talking, 'ask').telling).toBe(false);
+    });
+
+    it('leaves Mickey to the visitor once they have shown or hidden him', () => {
+        const shown = after(phone, 'mickey');
+        expect(seesMickey(shown)).toBe(true);
+        expect(seesMickey(after(after(shown, 'mickey'), 'ask'))).toBe(false);
+    });
+
+    it('stays clear after the intro is replayed', () => {
+        expect(seesMickey(after(phone, 'intro'))).toBe(false);
+    });
+
+    it('unfolds the timeline and folds it again', () => {
+        const full = after(phone, 'slim');
+        expect(full.slim).toBe(false);
+        expect(after(full, 'slim').slim).toBe(true);
     });
 });

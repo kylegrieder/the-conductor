@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { packMap, unpackMap } from '../page/map/packed-map';
 import { contains, ring, ringArea } from '../page/scene/outline';
 import { RIDES } from '../shared/rides';
+import { stationOf } from '../page/scene/areas';
 import { RESORT } from './map-fixture';
 
 const file = readFileSync('page/map/resort.json');
@@ -33,8 +34,9 @@ describe('the resort map', () => {
         expect(packMap(RESORT)).toBe(file.toString().trim());
     });
 
-    it('places every ride exactly once', () => {
-        expect(rides.map(({ id }) => id).toSorted()).toEqual(RIDES.map(({ id }) => id).toSorted());
+    it('places every ride exactly once, but for one that is all stations', () => {
+        const placed = RIDES.filter(({ id }) => !stationOf(id)).map(({ id }) => id);
+        expect(rides.map(({ id }) => id).toSorted()).toEqual(placed.toSorted());
     });
 
     it('keeps every ride inside the map', () => {

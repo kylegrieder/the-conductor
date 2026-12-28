@@ -7,6 +7,8 @@ export interface RideFacts {
     readonly openedNote?: string;
     // Null when anyone can ride, and missing when nobody could confirm it.
     readonly minHeightInches?: number | null;
+    // Every place to board, for a ride that goes somewhere.
+    readonly stations?: readonly string[];
     readonly fact?: string;
     readonly wikipedia?: string;
     readonly wikipediaIsBroader?: boolean;
@@ -147,10 +149,31 @@ export const RIDE_FACTS: Readonly<Record<string, RideFacts>> = {
             channel: 'DocumentDisney',
         },
     },
+    'e2d460e9-2bef-4613-b126-092ab7cb37e5': {
+        fullName: 'Disneyland Railroad',
+        about: 'Circle the whole park behind a real steam engine, past dioramas of the Grand Canyon and a world of dinosaurs. A full loop takes about 18 minutes.',
+        kind: 'Steam train',
+        stations: [
+            'Main Street, U.S.A.',
+            'New Orleans Square',
+            "Mickey's Toontown",
+            'Tomorrowland',
+        ],
+        opened: 1955,
+        openedNote: 'Rerouted along the Rivers of America in 2017',
+        minHeightInches: null,
+        fact: 'Three of its five steam engines worked elsewhere before Disneyland, and the oldest was built in 1894 and hauled sugar cane in Louisiana.',
+        wikipedia: 'Disneyland Railroad',
+        youtube: {
+            id: '-azo7bPyrxQ',
+            channel: 'Theme Park Steve',
+        },
+    },
     '56d0bd6d-5106-4420-8f60-0005475c04c3': {
         fullName: 'Disneyland Monorail',
         about: 'Glide on an elevated beam above Tomorrowland, the lagoon and the resort, with a stop near Downtown Disney.',
         kind: 'Monorail',
+        stations: ['Tomorrowland', 'Downtown Disney'],
         opened: 1959,
         minHeightInches: null,
         fact: 'It began as a sightseeing loop with one station and became real transportation in 1961, when track reached the Disneyland Hotel.',

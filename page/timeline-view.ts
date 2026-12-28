@@ -196,6 +196,10 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
         drawChart(state, range, showings);
         drawHours(range);
         drawAhead(range);
+        byId('day', HTMLElement).style.setProperty(
+            '--now',
+            String(placeIn(range, range.now) / 100),
+        );
         points.draw(showings, range);
         drawnFor = state;
     }

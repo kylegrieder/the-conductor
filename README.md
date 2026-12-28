@@ -60,7 +60,7 @@ Merging to `main` runs the checks, deploys to Firebase and confirms the live dat
 
 Each pull request gets a comment linking a preview of its page, which uses the live site's data and server code. `tools/setup-previews.sh` is its one-time setup.
 
-The live data needs no keys. A free [Parky key](https://parkypass.com/developers/keys) raises its request limits: `tools/setup-parky.sh`, run by a project owner in Google Cloud Shell, checks the key and stores it in Secret Manager.
+The live data needs no keys. A free [Parky key](https://parkypass.com/developers/keys) raises its request limits: `tools/setup-parky.sh`, run by a project owner in Google Cloud Shell, checks the key and stores it in Secret Manager. `tools/setup-themeparks.sh` does the same for a free ThemeParks.wiki key, which lets the record book start 29 days back instead of 6.
 
 Previews and `npm run local` also have developer tools behind a **Dev** button, or the backquote key: time and date, weather, waits, layers, quality and camera. **Copy link** puts the settings in the address. A normal build leaves them out.
 

@@ -178,7 +178,7 @@ function textAreas(): Area[] {
     });
     const solid = [
         ...document.querySelectorAll(
-            "#mickey, #menu, #menu[aria-expanded='true'] ~ #controls, #tray, #filter-button, #filters, #bubble, #ask, #hood, #ride, #credits, #calendar",
+            "#mickey, #menu, #menu[aria-expanded='true'] ~ #controls, #tray, #filter-button, #filters, #bubble, #ask, #hood, #ride, #credits, #calendar, #records",
         ),
     ];
     return [...areas, ...solid.map((element) => element.getBoundingClientRect())];
