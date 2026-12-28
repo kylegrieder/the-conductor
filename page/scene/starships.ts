@@ -1,8 +1,8 @@
-import { BoxGeometry, CylinderGeometry, SphereGeometry, type Object3D } from 'three';
+import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three';
 
 import { WALL } from './architecture';
 import { around, type Put } from './pieces';
-import { ON_EDGE, prism } from './shapes';
+import { prism } from './shapes';
 import { addTimber } from './timber';
 
 const HULL = '#b9b5a7';
@@ -170,67 +170,4 @@ export function awing(put: Put): void {
         put(lying(0.05, 0.06, 0.16, 8), WORKS, [side * 0.12, y + 0.04, -0.42]);
         put(lying(0.01, 0.014, 0.26, 5), WORKS, [side * 0.25, y + 0.045, 0.02]);
     }
-}
-
-const LAMP = '#ff3030';
-
-// One tall wing of the shuttle, which leans in over the hull and carries guns on its front edge.
-function addEchelonWing(put: Put, side: number): void {
-    const [hull, panel] = ['#6e737c', '#2e3238'];
-    const wing = [
-        [-0.62, 0],
-        [0.34, 0],
-        [0.3, 0.4],
-        [0.02, 1.38],
-        [-0.2, 1.38],
-        [-0.56, 0.4],
-    ] as const;
-    const slab = (scale: number, thick: number) =>
-        prism(
-            wing.map(([z, y]) => [z * scale - 0.03, 0.62 + (y - 0.62) * scale] as const),
-            [-thick / 2, thick / 2],
-        ).applyMatrix4(ON_EDGE);
-    const lean = (piece: Object3D) => {
-        piece.rotation.z = side * 0.2;
-    };
-    const foot = [side * 0.52, 0.28, -0.04] as const;
-    put(slab(1, 0.05), hull, foot, lean);
-    put(slab(0.84, 0.075), panel, foot, lean);
-    for (const [y, z] of [
-        [0.42, 0.4],
-        [0.98, 0.2],
-    ] as const) {
-        const x = side * (0.52 - (y - 0.28) * 0.2);
-        put(lying(0.016, 0.024, 0.46, 6), '#8a7a6a', [x, y, z]);
-    }
-    const tip = [side * 0.25, 1.645, -0.13] as const;
-    put(new BoxGeometry(0.06, 0.05, 0.06), LAMP, tip, undefined, WALL.neon);
-}
-
-// The First Order's angular shuttle, under two tall wings that nearly meet above it.
-export function echelon(put: Put): void {
-    const [hull, panel] = ['#6e737c', '#2e3238'];
-    put(new BoxGeometry(1.5, 0.08, 1.3), '#85817a', [0, 0.04, 0]);
-    const [low, high] = [0.44, 0.62];
-    const body = [
-        [-0.2, 0.52],
-        [0.2, 0.52],
-        [0.36, 0.1],
-        [0.3, -0.5],
-        [-0.3, -0.5],
-        [-0.36, 0.1],
-    ] as const;
-    put(prism(body, [low, high], 0.78), hull, [0, 0, 0]);
-    put(prism(body, [high, high + 0.1]).scale(0.55, 1, 0.6), hull, [0, 0, -0.08]);
-    put(new BoxGeometry(0.26, 0.05, 0.03), panel, [0, 0.56, 0.51]);
-    for (const x of SIDES) {
-        for (const z of [0.2, -0.36]) {
-            addTimber(put, panel, [x * 0.3, 0.08, z], [x * 0.2, low + 0.04, z], 0.05);
-        }
-        addTimber(put, hull, [x * 0.28, 0.53, -0.1], [x * 0.5, 0.5, -0.1], 0.3, 0.09);
-        const strip = [x * 0.31, 0.52, 0.28] as const;
-        put(new BoxGeometry(0.02, 0.03, 0.3), LAMP, strip, undefined, WALL.neon);
-        addEchelonWing(put, x);
-    }
-    addTimber(put, hull, [0, 0.07, 0.54], [0, low + 0.06, 0.04], 0.2, 0.025);
 }

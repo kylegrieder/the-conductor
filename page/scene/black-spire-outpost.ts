@@ -4,12 +4,13 @@ import type { Flat, ResortMap } from '../map/types';
 import { WALL } from './architecture';
 import { HEIGHT_SCALE } from './building-mesh';
 import { addDockingBay, dockFootprints } from './docking-bay';
+import { STAGE } from './first-order-shuttle';
 import { circle, contains, edgeDistance, extent, placed, ring } from './outline';
 import { addBazaarLanterns, addOutpostRigging } from './outpost-rigging';
 import { around, type Pieces, type Put } from './pieces';
 import { createRandom } from './random';
 import { band, prism } from './shapes';
-import { addFence, addPlanks, addTimber, alongLine, beside, spaced, type Line } from './timber';
+import { addPlanks, addTimber, alongLine, beside, spaced, type Line } from './timber';
 import { addVillageGate, gateFootprints } from './village-gate';
 
 type Spot = readonly [x: number, z: number];
@@ -26,8 +27,8 @@ interface Drum {
     readonly door?: number;
 }
 
-const [DARK_DOME, SILVER, BROWN, GREY] = ['#6e6a64', '#9a9da0', '#8e7a62', '#82817d'];
-const [ADOBE, SAND, STAIN] = ['#bba582', '#ccb492', '#7a6044'];
+const [DARK_DOME, SILVER, BROWN, GREY] = ['#6e6a64', '#9a9da0', '#857666', '#82817d'];
+const [ADOBE, SAND, STAIN] = ['#b0a28b', '#c0b39d', '#75644f'];
 const [RUST, IRON, HOLLOW, CANVAS] = ['#7a4a32', '#55524c', '#2a241e', '#b8a888'];
 const WINE = '#7a2e33';
 
@@ -313,9 +314,9 @@ function addRoofThing(put: Put, [x, y, z]: readonly [number, number, number], ki
 }
 
 const TANKS = [
-    [-13.04, -58.47, 0.13, 0.5, '#c9bfa8'],
-    [-12.7, -58.36, 0.13, 0.5, '#c9bfa8'],
-    [-12.4, -58.1, 0.12, 0.44, '#b8a27c'],
+    [-13.36, -57.86, 0.13, 0.5, '#c9bfa8'],
+    [-13.06, -57.93, 0.13, 0.5, '#c9bfa8'],
+    [-12.78, -57.98, 0.12, 0.44, '#b8a27c'],
     [-21.72, -57.12, 0.13, 0.72, '#a9a294'],
     [-21.42, -57.02, 0.13, 0.72, '#a9a294'],
 ] as const;
@@ -367,21 +368,6 @@ function addBanners(pieces: Pieces): void {
     // Pairs of cylinders on brackets at either side
     for (const x of [-0.47, -0.39, 0.39, 0.47])
         put(new CylinderGeometry(0.03, 0.03, 0.24, 7), '#7a7e90', [x, 0.4, 0.035]);
-    const rail = pieces.group(-12.5, -58.9, 1, { turn: 0.3 });
-    // Red lamps along the edge of the shuttle's platform
-    for (const x of [-0.6, -0.3, 0, 0.3, 0.6])
-        rail(
-            new BoxGeometry(0.035, 0.03, 0.035),
-            '#ff3030',
-            [x, 0.128, 0.72],
-            undefined,
-            WALL.neon,
-        );
-    const front: Line = [
-        [-0.8, 0, 0.72],
-        [0.8, 0, 0.72],
-    ];
-    addFence(rail, front, { colour: IRON, height: 0.12, gap: 0.4 });
 }
 
 export function addBlackSpireOutpost(pieces: Pieces, map: ResortMap): void {
@@ -404,7 +390,7 @@ export const outpostFootprints = (): readonly Flat[] => [
     longRoofOutline().flat(),
     ...TANKS.map(([x, z, radius]) => circle(x, z, radius)),
     ...MARKET.map(([, [x, z]]) => circle(x, z, 0.04)),
-    circle(-12.5, -58.9, 0.85),
+    placed({ x: -12.5, z: -58.9, turn: -Math.PI / 2 }, STAGE),
     placed(BANNERS, [
         [-0.54, 0.02],
         [0.54, 0.02],

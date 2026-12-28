@@ -120,7 +120,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     ),
     // Sun-bleached domes with rusted metal and few openings.
     galaxy: kit(
-        ['#bda384', '#a98f70', '#ccb492'],
+        ['#b3a48e', '#a19581', '#c0b39d'],
         ['#c4bcab', '#b5ac9a', '#cdc6b6'],
         '#5c7f7c',
         WALL.outpost,
@@ -312,7 +312,6 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         roofs: ['#d3cfc3'],
         pattern: WALL.bare,
         largest: 0,
-        tallest: 0.8,
     },
     // North African mud brick around the Adventureland Bazaar.
     adobe: {

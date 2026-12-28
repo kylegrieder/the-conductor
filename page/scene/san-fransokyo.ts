@@ -263,6 +263,9 @@ export function addSanFransokyo(pieces: Pieces): void {
 }
 
 const { x: CX, z: CZ, turn: CTURN, w: CW, d: CD } = COCINA;
+// The letters along the terrace's rail hang out over the walk below it.
+const PORT_SIGN: Flat = [-12.6, 36.86, -12.64, 36.79, -14.78, 38.01, -14.7, 38.15];
+
 export const fransokyoFootprints = (): readonly Flat[] => [
     ...streetFootprints(),
     placed({ x: CX, z: CZ, turn: CTURN }, [
@@ -278,4 +281,5 @@ export const fransokyoFootprints = (): readonly Flat[] => [
         );
     }),
     ...TERRACE.map(([x, z]) => circle(x, z, 0.06)),
+    PORT_SIGN,
 ];
