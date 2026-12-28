@@ -1,5 +1,5 @@
 import { loadStatus } from './guide-client';
-import { hoodRows } from './hood-rows';
+import { fetchLater } from './scene/fetch-later';
 import type { Figures } from './scene/meter';
 import type { AppState, Store } from './store';
 
@@ -26,9 +26,16 @@ export function showHood(store: Store<AppState>, calm: boolean): HoodPanel {
     let guide: Awaited<ReturnType<typeof loadStatus>> = { open: false };
     let wasOpen = false;
 
+    const rows = fetchLater(
+        'The figures',
+        async () => (await import('./hood-rows')).hoodRows,
+        () => paint(store.get()),
+    );
+
     function paint(state: AppState): void {
-        if (!list) return;
-        for (const [label, value] of hoodRows(state, figures, guide, calm)) {
+        const rowsOf = rows.get();
+        if (!list || !rowsOf) return;
+        for (const [label, value] of rowsOf(state, figures, guide, calm)) {
             const cell = rowFor(list, label);
             if (cell.textContent !== value) cell.textContent = value;
         }
@@ -57,6 +64,7 @@ export function showHood(store: Store<AppState>, calm: boolean): HoodPanel {
         },
         stop() {
             stopUpdates();
+            rows.stop();
             panel.hidden = true;
         },
     };

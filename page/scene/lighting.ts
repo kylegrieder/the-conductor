@@ -13,6 +13,7 @@ import {
     type Scene,
 } from 'three';
 
+import type { Weather } from '../../shared/weather';
 import { skyAt, type Sky, type Vec3 } from './astronomy';
 import { lightAt, type Light } from './light';
 import type { Uniforms } from './materials';
@@ -75,13 +76,20 @@ function createSun(): DirectionalLight {
     return sun;
 }
 
+// Clouds take the blue out of a sky, and rain clouds some of its light.
+function overcast(colour: Color, cloud: number, rain: number): void {
+    const grey = colour.r * 0.3 + colour.g * 0.5 + colour.b * 0.2;
+    colour.lerp(new Color(grey, grey * 1.03, grey * 1.08), cloud * 0.8);
+    colour.multiplyScalar(1 - 0.3 * rain);
+}
+
 export interface Lighting {
     setShadowSize(size: number): void;
     // Off while the park is drawn as lines, which would cast shadows like wire.
     setShadows(on: boolean): void;
     update(
         ms: number,
-        cloud: number,
+        sky: Pick<Weather, 'cloud' | 'rain'>,
         pullBack: number,
         hurried: boolean,
     ): { readonly exposure: number; readonly night: number };
@@ -111,12 +119,12 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             shadows = on;
             if (on) sun.shadow.needsUpdate = true;
         },
-        update(ms, cloud, pullBack, hurried) {
+        update(ms, { cloud, rain }, pullBack, hurried) {
             const sky = skyAt(ms);
             const light = lightAt(sky.sun.altitude);
             const { direction, colour, strength } = brightestSource(sky, light, cloud);
             sun.color.copy(colour);
-            sun.intensity = strength;
+            sun.intensity = strength * (1 - 0.6 * rain);
             sun.position.copy(sun.target.position).addScaledVector(direction, 200);
             const turned = shadowsFrom.distanceTo(direction);
             if (shadows && turned > (hurried ? HURRIED_SHADOW_STEP : SHADOW_STEP)) {
@@ -129,14 +137,16 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             uniforms.night.value = light.night;
             uniforms.zenith.value.setRGB(...light.zenith);
             uniforms.horizon.value.setRGB(...light.horizon);
+            overcast(uniforms.zenith.value, cloud, rain);
+            overcast(uniforms.horizon.value, cloud * 0.7, rain);
             uniforms.ambient.value.copy(fill.color).multiplyScalar(fill.intensity * 0.8);
-            uniforms.sunColour.value.copy(colour).multiplyScalar(strength);
+            uniforms.sunColour.value.copy(colour).multiplyScalar(sun.intensity);
             uniforms.sunDirection.value.copy(direction);
             // Narrow screens stand further back, and would otherwise see the park through haze.
-            fog.near = FOG_FROM * pullBack;
-            fog.far = FOG_TO * pullBack;
+            fog.near = FOG_FROM * pullBack * (1 - 0.6 * rain);
+            fog.far = FOG_TO * pullBack * (1 - 0.35 * rain);
             fog.color.copy(uniforms.horizon.value).lerp(uniforms.zenith.value, 0.25);
-            dome.show(sky, light);
+            dome.show(sky, light, 1 - cloud);
             return { exposure: light.exposure, night: light.night };
         },
     };

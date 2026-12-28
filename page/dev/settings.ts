@@ -25,6 +25,7 @@ export interface DevSettings {
     rate?: number;
     pace?: number;
     cloud?: number;
+    rain?: number;
     level?: Level;
     ratio?: number;
     guests?: number;
@@ -103,6 +104,7 @@ const READERS: Readonly<Record<string, Reader>> = {
     r: (text) => ({ rate: oneOf<number>(RATES, within(text, 0, 3600)) }),
     p: (text) => ({ pace: within(text, 0, 8) }),
     c: (text) => ({ cloud: within(text, 0, 1) }),
+    rain: (text) => ({ rain: within(text, 0, 1) }),
     q: (text) => ({ level: oneOf(Object.keys(LEVELS) as Level[], text) }),
     x: (text) => ({ ratio: within(text, 0.25, 3) }),
     g: (text) => ({ guests: within(text, 0, 1) }),
@@ -145,6 +147,7 @@ export function encodeSettings(s: DevSettings): string {
         ['r', s.rate],
         ['p', s.pace],
         ['c', s.cloud],
+        ['rain', s.rain],
         ['q', s.level],
         ['x', s.ratio],
         ['g', s.guests],
@@ -183,10 +186,12 @@ export function tunedDress(usual: Dress, { season }: DevSettings): Dress {
 }
 
 export function tunedPark(now: ParkNow, settings: DevSettings): ParkNow {
-    const { waits, cloud, lamps, guests, cars } = settings;
+    const { waits, cloud, rain, lamps, guests, cars } = settings;
     return {
         ...now,
         ...(waits && { rides: tunedRides(waits) }),
+        // Rain falls from a covered sky, unless the clouds are set as well.
+        ...(rain !== undefined && { rain, wet: rain && 1, cloud: rain ? 1 : now.cloud }),
         ...(cloud !== undefined && { cloud }),
         ...(lamps && { lamps: lamps === 'on' ? 1 : 0 }),
         ...(guests !== undefined && {
