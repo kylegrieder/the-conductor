@@ -218,7 +218,7 @@ const VIEWS = [
     [3.1, 45, 0.9],
     [-4.2, 33.1, 1],
 ] as const;
-// The tall pines and cedars between the railroad and Mickey's Toontown, in metres by the survey.
+// The tall pines and cedars round Mickey's Toontown and Fantasyland, in metres by the survey.
 const PINES = [
     [0.35, -66.05, 23],
     [2.05, -65.35, 24],
@@ -230,6 +230,31 @@ const PINES = [
     [9.4, -64.8, 23],
     [8.8, -64.35, 23],
     [7.5, -64.35, 17],
+    [16.25, -61.75, 29],
+    [15.55, -60.65, 29],
+    [4.6, -60.6, 20],
+    [5.55, -60.6, 19],
+    [5.2, -58.85, 28],
+    [3.3, -58.6, 27],
+    [0, -58.3, 31],
+    [5.25, -57.9, 29],
+    [-1.5, -57.5, 23],
+    [6.85, -56.55, 24],
+    [2.25, -55.75, 18],
+    [-1.95, -55.95, 29],
+    [0.3, -55.8, 26],
+    [-1.1, -55.75, 26],
+    [-5, -55.75, 17],
+    [-6.05, -55.45, 18],
+    [-3.9, -55.4, 21],
+    [-6.25, -54.05, 17],
+    [-7.8, -50.55, 21],
+    [-7.65, -49, 31],
+    [-8.5, -47.8, 28],
+    [-7.7, -47.25, 27],
+    [-7.5, -46.2, 26],
+    [-8.4, -45.8, 25],
+    [-7.6, -45.4, 29],
 ] as const;
 // Drawn shorter than they grow, so that the land behind them stays in view.
 const PINE_SIZE = 0.036;

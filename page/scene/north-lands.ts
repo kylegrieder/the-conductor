@@ -10,6 +10,8 @@ import { createPieces } from './pieces';
 import { addResistanceForest, forestFootprints, forestRoofs } from './resistance-forest';
 import { boatFootprint } from './toontown-boat';
 import { addSpireYard, yardFootprints } from './spire-yard';
+import { pavilionRoofs } from './dumbo-pavilion';
+import { awningFootprints } from './fantasyland-roofs';
 import { addToontownDowntown, downtownFootprints, downtownRoofs } from './toontown-downtown';
 import { addToontownHills, hillFootprints } from './toontown-hills';
 import { addToontownHouses, houseFootprints } from './toontown-houses';
@@ -56,6 +58,8 @@ export const northFootprints = (map: ResortMap): readonly Flat[] => [
 
 // Roofs and bridges that guests walk under but nothing grows through.
 export const northRoofs = (map: ResortMap): readonly Flat[] => [
+    ...pavilionRoofs(),
+    ...awningFootprints(),
     ...falconRoofs(),
     ...outpostRoofs(),
     ...forestRoofs(),

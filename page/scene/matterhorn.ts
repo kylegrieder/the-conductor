@@ -5,6 +5,8 @@ import { createRandom } from './random';
 const HEIGHT = 5.65;
 const HALF_WIDTH = 2.85;
 const HALF_DEPTH = 3.65;
+// The rock stops short on the north side, where the queue and its awnings are.
+const NORTH_DEPTH = 3.35;
 const AROUND = 84;
 const LEVELS = 38;
 
@@ -71,7 +73,7 @@ function pointAt(angle: number, height: number): Vector3 {
     return new Vector3(
         Math.cos(angle) * reach * HALF_WIDTH + lean,
         height * HEIGHT,
-        Math.sin(angle) * reach * HALF_DEPTH,
+        Math.sin(angle) * reach * (Math.sin(angle) < 0 ? NORTH_DEPTH : HALF_DEPTH),
     );
 }
 

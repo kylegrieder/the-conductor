@@ -8,6 +8,7 @@ import {
     LITTLE_LINE,
     LITTLE_TRAIN,
     TENT_PEAKS,
+    UNDER,
     addStorybook,
     littleTrainBoxes,
     storybookFootprints,
@@ -38,28 +39,36 @@ describe('the little train', () => {
     const line = roadPoints(LITTLE_LINE, 0.1);
 
     it('runs on dry land, clear of every building and path', () => {
+        // The map's own buttes are left out, because the track tunnels through them
+        const standing = RESORT.buildings.filter(({ style }) => style !== 'drawn');
         const blocked = line.filter(
             ({ at }) =>
-                wet(at.x, at.z) ||
-                RESORT.buildings.some(({ outline }) => contains(ring(outline), at.x, at.z)),
+                // Bridges carry it over the canal, with room for the boats
+                (at.y < 0.3 && wet(at.x, at.z)) ||
+                (at.y < UNDER &&
+                    standing.some(({ outline }) => contains(ring(outline), at.x, at.z))),
         );
         expect(blocked).toEqual([]);
         const solid = insideAny(storybookFootprints());
         const walked = RESORT.paths
             .flatMap(segments)
             .flatMap(([a, b]) => [0, 0.5, 1].map((t) => a.clone().lerp(b, t)))
-            .filter(({ x, y }) => solid(x, y));
+            .filter(({ x, y }) => solid(x, y))
+            // The path out to Casey Jr.'s platform ends beside the train
+            .filter(({ x, y }) => Math.hypot(x + 2.7, y + 51.2) > 0.1);
         expect(walked).toEqual([]);
         const all = insideAny(landFootprints(RESORT));
-        expect(line.filter(({ at }) => !all(at.x, at.z))).toEqual([]);
+        const low = line.filter(({ at }) => at.y < UNDER - 0.05);
+        expect(low.filter(({ at }) => !all(at.x, at.z))).toEqual([]);
     });
 
     it('keeps its cars coupled without overlapping', () => {
         const offsets = [...new Set(littleTrainBoxes().map(({ offset }) => offset))];
-        expect(offsets).toHaveLength(LITTLE_TRAIN.cars);
-        const gaps = offsets
+        expect(offsets).toHaveLength(LITTLE_TRAIN.cars * 2);
+        const first = offsets.slice(0, LITTLE_TRAIN.cars);
+        const gaps = first
             .slice(1)
-            .map((offset, i) => (offset - (offsets[i] ?? 0)) * LITTLE_LINE.length);
+            .map((offset, i) => ((first[i] ?? 0) - offset) * LITTLE_LINE.length);
         expect(Math.min(...gaps)).toBeGreaterThan(LITTLE_TRAIN.length);
         expect(Math.max(...gaps)).toBeLessThan(LITTLE_TRAIN.length * 1.4);
     });
@@ -72,5 +81,20 @@ describe('the theatre’s tent', () => {
         );
         if (!tent) throw new Error('No tent on the map');
         expect(TENT_PEAKS.filter(([x, z]) => !contains(ring(tent.outline), x, z))).toEqual([]);
+    });
+});
+
+describe('Casey Jr.’s crossings', () => {
+    it('leave room for a train beneath the upper track', () => {
+        const line = roadPoints(LITTLE_LINE, 0.06);
+        const clashes = line.filter(({ at, along }) =>
+            line.some((other) => {
+                const apart = Math.abs(other.along - along);
+                const near = Math.hypot(other.at.x - at.x, other.at.z - at.z) < 0.12;
+                const rise = Math.abs(other.at.y - at.y);
+                return Math.min(apart, LITTLE_LINE.length - apart) > 1 && near && rise < 0.28;
+            }),
+        );
+        expect(clashes.map(({ at }) => [at.x, at.z])).toEqual([]);
     });
 });

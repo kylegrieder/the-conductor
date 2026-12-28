@@ -32,7 +32,7 @@ const PAVING: Readonly<Record<Zone, string>> = {
     bayou: '#a08a6b',
     frontier: '#b98a5f',
     galaxy: '#8f8276',
-    fantasy: '#c4a5a0',
+    fantasy: '#ab989a',
     toon: '#92908c',
     tomorrow: '#aeb4bd',
     buena: '#b7a392',
@@ -97,6 +97,12 @@ const TOON_BRICK: readonly Flat[] = [
         5.8, -67.6, 6.6, -67.75, 7.1, -68.2, 7.8, -68.1, 8.2, -67.5, 9.1, -66.9, 8.7, -66.5, 7.6,
         -67.4, 6.4, -67.5,
     ],
+];
+// The planted banks of Storybook Land, inside and between Casey Jr.'s tracks.
+const STORYBOOK_BANKS: Flat = [
+    -4.75, -53.9, -3.9, -54.85, -2, -55.35, 2.2, -55.4, 4.4, -55.35, 5.6, -54.7, 6.1, -53.6, 6,
+    -52.4, 5.2, -51.5, 3.9, -51.8, 3.2, -53, 2.6, -53.8, -1.9, -53.85, -2.3, -52.9, -3.3, -52.4,
+    -4.6, -52.8,
 ];
 const FOUNTAIN_RINGS = [
     [1.42, '#a7a39b'],
@@ -236,6 +242,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         fill(brush, GRIZZLY_WOODS, BEDS);
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
         fill(brush, FORECOURT, '#b9b6ac');
+        fill(brush, STORYBOOK_BANKS, GREENS.grass[0] ?? '#5f8a3a');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
         map.parking.forEach((outline) => paintParking(brush, outline));
         fill(brush, ORNAMENT_VALLEY, '#c69a72');

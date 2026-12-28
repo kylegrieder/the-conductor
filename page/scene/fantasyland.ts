@@ -5,6 +5,8 @@ import { WALL } from './architecture';
 import type { Uniforms } from './materials';
 import { addAlice, ALICE, aliceFootprints } from './alice';
 import { addCaseyStation, addDarkRides } from './dark-rides';
+import { addDumboPavilion } from './dumbo-pavilion';
+import { addFantasylandRoofs } from './fantasyland-roofs';
 import { addDumbo, addTeaParty, DUMBO, TEA_CUPS } from './fantasyland-rides';
 import { circle } from './outline';
 import { around, createPieces, type Put } from './pieces';
@@ -421,10 +423,14 @@ function addRoyalTheatre(put: Put): void {
         const at = [Math.sin(angle) * 0.78, 0.25, Math.cos(angle) * 0.78] as const;
         put(new CylinderGeometry(0.025, 0.025, 0.5, 5), '#8c5a8a', at);
     });
-    put(new CylinderGeometry(0.22, 0.98, 0.32, 16), '#dcc6a4', [0, 0.64, 0]);
-    put(new CylinderGeometry(0.99, 0.99, 0.05, 16), '#b0567a', [0, 0.49, 0]);
-    put(new CylinderGeometry(0.2, 0.2, 0.16, 10), '#5a63a8', [0, 0.86, 0]);
-    put(new ConeGeometry(0.27, 0.42, 10), '#6f4f98', [0, 1.14, 0]);
+    for (let i = 0; i < 16; i++) {
+        const [from, wide] = [(i / 16) * Math.PI * 2, Math.PI / 8];
+        const slice = new CylinderGeometry(0.22, 0.98, 0.32, 1, 1, true, from, wide);
+        put(slice, ['#2f62b8', '#3f8fd0', '#2f62b8', '#5cb8c4'][i % 4] ?? '#2f62b8', [0, 0.64, 0]);
+    }
+    put(new CylinderGeometry(0.99, 0.99, 0.05, 16), '#e2c27a', [0, 0.49, 0]);
+    put(new CylinderGeometry(0.2, 0.2, 0.16, 10), '#5cb8c4', [0, 0.86, 0]);
+    put(new ConeGeometry(0.27, 0.42, 10), '#2f62b8', [0, 1.14, 0]);
     put(new ConeGeometry(0.02, 0.25, 5), '#d4af37', [0, 1.44, 0]);
 }
 
@@ -470,6 +476,8 @@ export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
     addBattlements(group);
     addRoyalTheatre(group(-4, -37.1));
     addDumbo(group(...DUMBO));
+    addDumboPavilion(pieces);
+    addFantasylandRoofs(pieces);
     addTeaParty(group(...TEA_CUPS));
     addWishingWell(group(2.9, -40.8));
     addSmallWorldGrounds(pieces, map);
