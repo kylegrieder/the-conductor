@@ -2029,14 +2029,15 @@ button[aria-disabled='true'] {
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    display: grid;
-    gap: 10px;
-    width: min(20rem, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(16rem, 100%);
     /* The page itself never scrolls, and on its side a phone is shorter than this menu. */
     max-height: calc(100dvh - 88px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 10px 14px 14px;
+    padding: 10px 4px 8px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--panel);
@@ -2044,21 +2045,60 @@ button[aria-disabled='true'] {
     pointer-events: auto;
 }
 
-#filters [role='group'] {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+/* Both menus are plain lists, one thing to a row. */
+#filters [role='group'],
+#controls #more {
+    display: flex;
+    flex-flow: column;
+}
+
+#filters > * + * {
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
 }
 
 #filters span {
-    grid-column: 1 / -1;
+    padding: 0 10px 2px;
     color: var(--dim);
     font-size: 0.875rem;
 }
 
-#filters button {
-    padding-inline: 10px;
+#filters button,
+#controls #more > * {
+    display: flex;
+    flex: none;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 10px 0;
+    border: 0;
     border-radius: 4px;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    text-decoration: none;
+}
+
+#filters > button {
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+}
+
+#filters button:hover,
+#controls #more > :hover {
+    background: rgb(255 255 255 / 10%);
+}
+
+#filters button[aria-pressed]::after,
+#controls #more > [aria-pressed='true']::after {
+    margin: -4px 0 0 auto;
+    color: var(--amber);
+}
+
+#filters button[aria-pressed='true']::after {
+    content: '\2713' / '';
 }
 
 /* Nothing but the park, and one quiet way back. */
@@ -2146,30 +2186,12 @@ button[aria-disabled='true'] {
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    display: grid;
-    gap: 10px;
-    width: min(23rem, 100%);
-    padding: 10px 14px 14px;
+    width: min(16rem, 100%);
+    padding: 8px 4px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--panel);
     text-shadow: none;
-}
-
-#tray :is(button, a) {
-    flex: 1 0 auto;
-    padding-inline: 10px;
-}
-
-#more a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding-top: 4px;
-    border: 1px solid var(--line);
-    border-radius: 4px 0 0 4px;
-    text-decoration: none;
 }
 
 #home img {
@@ -2411,6 +2433,13 @@ button[aria-disabled='true'] {
         padding-inline: 10px;
     }
 
+    #controls > button {
+        justify-content: flex-start;
+        border: 0;
+        background: none;
+        color: var(--ink);
+    }
+
     #controls span {
         color: var(--dim);
     }
@@ -2432,13 +2461,6 @@ button[aria-disabled='true'] {
 
     #controls > #flights .rides button {
         min-height: 40px;
-    }
-}
-
-@media (max-height: 480px) and (min-width: 641px) {
-    #controls {
-        grid-template-columns: 1fr 1fr;
-        width: min(42rem, 100%);
     }
 }
 
