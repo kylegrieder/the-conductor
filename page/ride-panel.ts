@@ -63,7 +63,7 @@ export function showRide(store: Store<AppState>): { stop(): void } {
 
     function showVideo(facts: RideFacts | undefined): void {
         const { youtube, fullName } = facts ?? {};
-        // A phone on its side has room for the waits or a video, and the card still links to one.
+        // A phone on its side has room for the waits or a video, so there the card links to one instead.
         const roomy = window.innerHeight > SHORT_SCREEN;
         parts.video.hidden = !youtube || !roomy;
         if (!youtube || !roomy) return parts.video.replaceChildren();
@@ -80,7 +80,8 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         write(parts.about, facts?.about);
         write(parts.fact, facts?.fact);
         write(parts.note, facts?.openedNote);
-        const { links } = rideDetails(state, ride, facts);
+        const { links } = rideDetails(state, ride, facts, !parts.video.hidden);
+        parts.links.hidden = links.length === 0;
         parts.links.replaceChildren(...links.map(({ label, href }) => linkTo(label, href)));
         panel.scrollTop = 0;
         if (!panel.contains(document.activeElement)) opener = document.activeElement;
