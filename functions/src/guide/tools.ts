@@ -383,27 +383,35 @@ function planRides(input: z.infer<typeof PLAN>, context: ToolContext): ToolResul
     const day: PlanDay = input.day ?? (hasForecast(sources, rides, 'today') ? 'today' : 'tomorrow');
     const plan = planFor(sources, { ...input, rides, day });
     if (!plan?.stops.length) {
-        throw new ToolFailure(`There is no forecast to plan with for that part of ${day}.`);
+        const times = input.start || input.until ? ' between the times given' : '';
+        throw new ToolFailure(`No ride has both a forecast and enough time ${day}${times}.`);
     }
-    const looks = lookOf(context, now);
     const nameOf = (id: string) => RIDES_BY_ID.get(id)?.name ?? '';
-    const stops = plan.stops.map(({ ride, at, wait }) => {
+    const { end, left, from, troubles } = plan;
+    const order = plan.stops.map(({ ride, at, wait }) => {
         const text = `${nameOf(ride)} (forecast: about ${wait} min${timeWords(at, now)})`;
-        const isDown = day === 'today' && looks.get(ride)?.kind === 'down';
-        return { ref: references.add(text, nameOf(ride)), ...(isDown && { note: 'down now' }) };
+        const trouble = troubles[ride] && { right_now: troubles[ride] };
+        return { ref: references.add(text, nameOf(ride)), ...trouble };
     });
-    const { end, left } = plan;
+    const isLate = input.start !== undefined && day === 'today' && from === now;
     return {
         content: JSON.stringify({
             day,
-            order: stops,
+            order,
             finished: references.add(`about ${clockAt(end)}`, 'the end of the plan'),
             left_out: left.map(nameOf),
+            ...(isLate && { note: 'The start asked for has passed, so the plan begins now.' }),
             shown: 'The visitor now sees this whole plan as a list, and its route on the map.',
         }),
         step: { tool: 'plan_day', detail: `Tried every order of ${rides.length} rides for ${day}` },
         scene: { kind: 'route', rides: plan.stops.map(({ ride }) => ride) },
-        plan: { day, stops: plan.stops, end, left },
+        plan: {
+            ...{ day, end, left },
+            stops: plan.stops.map((stop) => {
+                const trouble = troubles[stop.ride];
+                return trouble ? { ...stop, trouble } : stop;
+            }),
+        },
     };
 }
 

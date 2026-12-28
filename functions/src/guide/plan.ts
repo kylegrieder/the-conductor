@@ -1,15 +1,16 @@
 import type { ParkSnapshot } from '../../../shared/contract';
 import { planDay, type DayPlan, type PlanRide } from '../../../shared/day-plan';
 import type { RideData } from '../../../shared/ride-data';
-import { parkNow } from '../../../shared/park-now';
+import { parkNow, type RideLook } from '../../../shared/park-now';
 import { calendarDay } from '../../../shared/ride-rows';
-import type { Ride } from '../../../shared/rides';
+import { RIDES, type Ride } from '../../../shared/rides';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 // A wait that was just posted says more than the forecast about the next half hour.
 const POSTED_HOLDS = 30 * MINUTE;
+const POSTED_LATE = 15 * MINUTE;
 
 export type PlanDay = 'today' | 'tomorrow';
 type Forecast = ReadonlyMap<number, number>;
@@ -72,29 +73,76 @@ export const hasForecast = (sources: PlanSources, rides: readonly Ride[], day: P
         [...forecastOf(sources, id, day).keys()].some((at) => at + HOUR > sources.now + HOUR / 2),
     );
 
-export function planFor(sources: PlanSources, wish: PlanWish): DayPlan | undefined {
+export type Trouble = 'down' | 'closed';
+export type FoundPlan = DayPlan & {
+    readonly from: number;
+    // Rides in the plan that are not running at the moment, though they are expected to.
+    readonly troubles: Readonly<Record<string, Trouble>>;
+};
+
+// Up to this hour a time belongs to the night before it.
+const NIGHT_ENDS = '05:00';
+
+function untilOf(date: string, until: string | undefined): number | undefined {
+    if (until === undefined) return undefined;
+    const at = momentOn(date, until);
+    return at !== undefined && until < NIGHT_ENDS ? at + DAY : at;
+}
+
+function troubleOf(look: RideLook | undefined, parkIsOpen: boolean): Trouble | undefined {
+    if (look?.kind === 'down') return 'down';
+    return look?.kind === 'closed' && parkIsOpen ? 'closed' : undefined;
+}
+
+function rideFor(
+    { id, park, land }: Ride,
+    hours: Forecast,
+    look: RideLook | undefined,
+    { snapshot, now }: PlanSources,
+): PlanRide {
+    const first = Math.min(...hours.keys());
+    const runsNow = look?.kind === 'wait' || look?.kind === 'open' || look?.kind === 'down';
+    // The live forecast starts at the next full hour, and that one speaks for the minutes until then.
+    const covered = runsNow && first - now <= HOUR;
+    const isFresh = now - snapshot.updatedAt < POSTED_LATE;
+    return {
+        ...{ id, park, land },
+        opensAt: covered ? undefined : first,
+        waitAt(at) {
+            if (!Number.isFinite(first)) return undefined;
+            if (look?.kind === 'wait' && isFresh && at - now < POSTED_HOLDS) return look.minutes;
+            const hour = [...hours.keys()].find((start) => at >= start && at < start + HOUR);
+            const wait = hours.get(hour ?? (covered && at < first ? first : NaN));
+            return wait === undefined ? undefined : roughly(wait);
+        },
+    };
+}
+
+export function planFor(sources: PlanSources, wish: PlanWish): FoundPlan | undefined {
     const { snapshot, now } = sources;
     const { day, rides } = wish;
-    const looks = new Map(parkNow(snapshot, now, now).rides.map((look) => [look.id, look]));
+    const isToday = day === 'today';
+    const looks = isToday ? parkNow(snapshot, now, now).rides : [];
+    const lookOf = (id: string) => looks.find((look) => look.id === id);
     const forecasts = rides.map((ride) => ({ ride, hours: forecastOf(sources, ride.id, day) }));
     const opens = Math.min(...forecasts.flatMap(({ hours }) => [...hours.keys()]));
     if (!Number.isFinite(opens)) return undefined;
     const date = dateOf(day, now);
-    const asked = wish.start === undefined ? opens : (momentOn(date, wish.start) ?? opens);
-    const from = Math.max(asked, opens, now);
-    const until = wish.until === undefined ? undefined : momentOn(date, wish.until);
-    const known = forecasts.map(({ ride, hours }): PlanRide => {
-        const { id, park, land } = ride;
-        const look = looks.get(id);
-        return {
-            ...{ id, park, land },
-            waitAt(at) {
-                if (look?.kind === 'wait' && at - now < POSTED_HOLDS) return look.minutes;
-                const hour = [...hours.keys()].find((start) => at >= start && at < start + HOUR);
-                const wait = hour === undefined ? undefined : hours.get(hour);
-                return wait === undefined ? undefined : roughly(wait);
-            },
-        };
+    const asked = wish.start === undefined ? undefined : momentOn(date, wish.start);
+    const from = isToday ? Math.max(asked ?? now, now) : (asked ?? opens);
+    const known = forecasts.map(({ ride, hours }) =>
+        rideFor(ride, hours, lookOf(ride.id), sources),
+    );
+    const plan = planDay(known, from, untilOf(date, wish.until));
+    const openParks = new Set(
+        looks.flatMap(({ id, kind }) =>
+            kind === 'wait' ? (RIDES.find((ride) => ride.id === id)?.park ?? []) : [],
+        ),
+    );
+    const troubles = plan.stops.flatMap(({ ride: id }) => {
+        const park = rides.find((ride) => ride.id === id)?.park;
+        const trouble = troubleOf(lookOf(id), park !== undefined && openParks.has(park));
+        return trouble ? [[id, trouble] as const] : [];
     });
-    return planDay(known, from, until);
+    return { ...plan, from, troubles: Object.fromEntries(troubles) };
 }

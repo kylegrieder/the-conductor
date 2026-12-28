@@ -65,12 +65,12 @@ function planList({ day, stops, end, left }: GuidePlan): HTMLElement {
     const node = element('div', 'ask-plan');
     const list = element('ol', '');
     list.append(
-        ...stops.map(({ ride, at, wait }) => {
+        ...stops.map(({ ride, at, wait, trouble }) => {
             const item = element('li', '');
             item.append(
                 element('b', '', clockAt(at)),
                 ' ',
-                element('span', '', rideName(ride)),
+                element('span', '', `${rideName(ride)}${trouble ? ` (${trouble} right now)` : ''}`),
                 ' ',
                 element('i', '', `about ${wait} min`),
             );

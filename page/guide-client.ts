@@ -37,10 +37,12 @@ function guidePlan(value: unknown): GuidePlan | undefined {
     if (!Array.isArray(stops) || !Array.isArray(left)) return undefined;
     if (!left.every((id) => typeof id === 'string')) return undefined;
     const read = stops.flatMap((stop) => {
-        const { ride, at, wait } = fieldsOf(stop);
+        const { ride, at, wait, trouble } = fieldsOf(stop);
         const isWhole =
             typeof ride === 'string' && typeof at === 'number' && typeof wait === 'number';
-        return isWhole ? [{ ride, at, wait }] : [];
+        const known: GuidePlan['stops'][number]['trouble'] =
+            trouble === 'down' || trouble === 'closed' ? trouble : undefined;
+        return isWhole ? [{ ride, at, wait, ...(known && { trouble: known }) }] : [];
     });
     return read.length === stops.length ? { day, stops: read, end, left } : undefined;
 }

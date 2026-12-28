@@ -11,6 +11,8 @@ export interface GuidePlan {
         readonly ride: string;
         readonly at: number;
         readonly wait: number;
+        // What is keeping it from running at the moment, if anything is.
+        readonly trouble?: 'down' | 'closed' | undefined;
     }[];
     // When the last ride is expected to be over.
     readonly end: number;
