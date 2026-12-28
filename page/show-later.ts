@@ -22,6 +22,11 @@ export const CROWD_CALENDAR: Part = {
     load: async () => (await import('./crowd-panel')).showCrowds,
     unwanted: { panel: undefined },
 };
+export const RECORD_BOOK: Part = {
+    isWanted: ({ panel }) => panel === 'records',
+    load: async () => (await import('./record-panel')).showRecords,
+    unwanted: { panel: undefined },
+};
 export const MICKEYS_FACTS: Part = {
     isWanted: ({ telling }) => telling,
     load: async () => (await import('./mickey-bubble')).showBubble,

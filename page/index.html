@@ -154,6 +154,14 @@
                         </button>
                         <button
                             type="button"
+                            data-press="records"
+                            aria-pressed="false"
+                            aria-controls="records"
+                        >
+                            Record book
+                        </button>
+                        <button
+                            type="button"
                             data-press="hood"
                             aria-pressed="false"
                             aria-controls="hood"
@@ -226,6 +234,16 @@
                     <a href="https://parkypass.com/">Crowd forecast by Parky</a>
                 </p>
                 <p>These are estimates, because the parks do not publish their attendance.</p>
+            </section>
+            <section id="records" aria-label="Record book" hidden>
+                <div class="panel-top">
+                    <h2 tabindex="-1">Record book</h2>
+                    <button type="button" data-press="records">Close</button>
+                </div>
+                <p id="records-note" role="status"></p>
+                <div id="records-body"></div>
+                <p>These are the waits that the parks post, not how long guests really stood.</p>
+                <p><a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a></p>
             </section>
             <section id="ride" aria-labelledby="ride-title" hidden>
                 <div class="panel-top">

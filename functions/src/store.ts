@@ -1,14 +1,18 @@
 import type { Firestore } from 'firebase-admin/firestore';
 
+import { EMPTY_BOOK, type RecordBook } from '../../shared/record-book';
 import { NO_RIDE_DATA, type RideData } from '../../shared/ride-data';
 
 import type { ParkState } from './park-state';
 import type { Store } from './poll';
+import type { RecordStore } from './records/update';
 
 const COLLECTION = 'park';
 const STATE = 'state-v1';
 const SNAPSHOT = 'snapshot-v1';
 const RIDE_DATA = 'rides-v1';
+const RECORDS = 'records-v1';
+const DAYS = 'days';
 
 // Firestore cannot hold arrays inside arrays, so each document holds one JSON string.
 export interface RideDataStore {
@@ -35,6 +39,29 @@ export function createRideDataStore(db: Firestore): RideDataStore {
                 .set({ json: JSON.stringify(data) });
         },
         snapshot: () => readJson(db, RIDE_DATA),
+    };
+}
+
+export function createRecordStore(db: Firestore): RecordStore {
+    const records = db.collection(COLLECTION).doc(RECORDS);
+    return {
+        async load() {
+            const saved = await records.get();
+            const { json, tried } = (saved.data() ?? {}) as { json?: string; tried?: string };
+            return {
+                book: json ? (JSON.parse(json) as RecordBook) : EMPTY_BOOK,
+                tried: tried ? (JSON.parse(tried) as Record<string, number>) : {},
+            };
+        },
+        async save({ book, tried }, added) {
+            const batch = db.batch();
+            batch.set(records, { json: JSON.stringify(book), tried: JSON.stringify(tried) });
+            if (added) {
+                batch.set(db.collection(DAYS).doc(added.date), { json: JSON.stringify(added) });
+            }
+            await batch.commit();
+        },
+        snapshot: () => readJson(db, RECORDS),
     };
 }
 

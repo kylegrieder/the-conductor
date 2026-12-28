@@ -40,20 +40,23 @@ export function rememberSnapshot(
     };
 }
 
+const API_PATHS = ['/api/park', '/api/rides', '/api/records'] as const;
+type ApiPath = (typeof API_PATHS)[number];
+const isApiPath = (path: string): path is ApiPath =>
+    (API_PATHS as readonly string[]).includes(path);
+
 export async function handleApi(
     request: { readonly method: string; readonly path: string; readonly hasQuery?: boolean },
-    park: Pick<Store, 'snapshot'>,
-    rideData: Pick<Store, 'snapshot'>,
+    stores: Readonly<Record<ApiPath, Pick<Store, 'snapshot'>>>,
 ): Promise<ApiResponse> {
     const { path } = request;
-    const store = path === '/api/park' ? park : path === '/api/rides' ? rideData : undefined;
-    if (!store) return failure(404, 'not_found');
+    if (!isApiPath(path)) return failure(404, 'not_found');
     if (request.method !== 'GET' && request.method !== 'HEAD') {
         return failure(405, 'method_not_allowed', { Allow: 'GET, HEAD' });
     }
     // Each new query string would miss the CDN and cost a database read.
     if (request.hasQuery) return failure(400, 'no_query_allowed');
-    const body = await store.snapshot();
+    const body = await stores[path].snapshot();
     if (body === null) return failure(503, 'warming_up', { 'Retry-After': '15' });
     const headers = { ...COMMON, 'Cache-Control': 'public, max-age=60, s-maxage=60' };
     return { status: 200, headers, body };
