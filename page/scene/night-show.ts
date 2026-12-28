@@ -34,6 +34,7 @@ const [LEAP_SECONDS, STEADY_MS] = [5, 500];
 // Says whether the time shown is being dragged along, or was until a moment ago.
 export function createLeaps(): (seconds: number, watched?: Show) => boolean {
     let offset: number | undefined;
+    let last: number | undefined;
     let steadyFrom = -Infinity;
     let known: Show | undefined;
     return (seconds, watched) => {
@@ -43,9 +44,10 @@ export function createLeaps(): (seconds: number, watched?: Show) => boolean {
         known = watched;
         // Measured against real time, because an idle page may go half a minute without a frame
         const ahead = seconds - now / 1000;
-        const leapt = Math.abs(ahead - (offset ?? ahead)) > LEAP_SECONDS;
+        // A time that stays where it was put is not being dragged, however long ago that was
+        const leapt = seconds !== last && Math.abs(ahead - (offset ?? ahead)) > LEAP_SECONDS;
         if (leapt) steadyFrom = now + STEADY_MS;
-        offset = ahead;
+        [offset, last] = [ahead, seconds];
         return now < steadyFrom;
     };
 }
@@ -85,12 +87,12 @@ export function createNightShow(
     { name, lasts, load }: About,
     map: ResortMap,
     uniforms: Uniforms,
-    onArrive?: () => void,
+    redraw?: () => void,
 ): NightShow {
     const object = new Group();
     object.name = name.toLowerCase();
     object.visible = false;
-    const later = fetchLater(name, load, onArrive);
+    const later = fetchLater(name, load, redraw);
     const leaping = createLeaps();
     let show: Production | undefined;
     return {
@@ -106,6 +108,8 @@ export function createNightShow(
             }
             // Asked every time, because it has to know where the time was before the show arrives
             const dragged = leaping(seconds, watched);
+            // A page that keeps still draws only when asked, and would stop on that picture
+            if (show && dragged) redraw?.();
             show?.move({
                 seconds,
                 gathered: Math.min(1 + seconds / GATHER_SECONDS, 1),

@@ -276,7 +276,7 @@ export const ACTS: readonly Act[] = [
     ...([-0.98, 0.98] as const).map((aside): Act => ({
         name: 'light tower',
         from: -60,
-        to: 1500,
+        to: 1495,
         draw: tower,
         at: [STAGE.x + aside, 0.02, STAGE.z - 0.35],
         grow: (seconds) => Math.min(rising(-60, 55)(seconds), 1 - rising(1465, 30)(seconds)),

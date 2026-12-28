@@ -89,29 +89,8 @@ function createShine() {
 }
 
 const EACH = 130;
-// Fans of sparks that pour for as long as they are lit, and rockets that burst now and then.
-function createSprays({ pointSize }: Uniforms) {
-    const random = createRandom(83);
-    const [seeds, which]: [number[], number[]] = [[], []];
-    SPRAYS.forEach((_, i) => {
-        for (let k = 0; k < EACH; k++) {
-            seeds.push(random(), random(), random());
-            which.push(i);
-        }
-    });
-    const geometry = new BufferGeometry()
-        .setAttribute('position', new Float32BufferAttribute(seeds, 3))
-        .setAttribute('which', new Float32BufferAttribute(which, 1));
-    const spots = SPRAYS.map(({ at: [x, y, z] }) => new Vector4(x, y, z, 0));
-    const kinds = SPRAYS.map(({ reach, wide, burst }) => new Vector3(reach, wide, burst ? 1 : 0));
-    const tints = SPRAYS.map(({ colour }) => new Color(colour));
-    const own = { seconds: { value: 0 }, spots: { value: spots } };
-    const material = new ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: AdditiveBlending,
-        uniforms: { ...own, pointSize, kinds: { value: kinds }, tints: { value: tints } },
-        vertexShader: `
+const SPARKS = {
+    vertexShader: `
             attribute float which;
             varying vec3 vTint;
             uniform float seconds, pointSize;
@@ -135,12 +114,36 @@ function createSprays({ pointSize }: Uniforms) {
                 gl_Position = spot.w > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
                 gl_PointSize = clamp((burst ? .2 : .09) * pointSize / -view.z, 1.4, 14.);
             }`,
-        fragmentShader: `
+    fragmentShader: `
             varying vec3 vTint;
             void main() {
                 float r = length(gl_PointCoord - .5) * 2.;
                 gl_FragColor = vec4(vTint * pow(max(1. - r, 0.), 1.4), 1.);
             }`,
+} as const;
+// Fans of sparks that pour for as long as they are lit, and rockets that burst now and then.
+function createSprays({ pointSize }: Uniforms) {
+    const random = createRandom(83);
+    const [seeds, which]: [number[], number[]] = [[], []];
+    SPRAYS.forEach((_, i) => {
+        for (let k = 0; k < EACH; k++) {
+            seeds.push(random(), random(), random());
+            which.push(i);
+        }
+    });
+    const geometry = new BufferGeometry()
+        .setAttribute('position', new Float32BufferAttribute(seeds, 3))
+        .setAttribute('which', new Float32BufferAttribute(which, 1));
+    const spots = SPRAYS.map(({ at: [x, y, z] }) => new Vector4(x, y, z, 0));
+    const kinds = SPRAYS.map(({ reach, wide, burst }) => new Vector3(reach, wide, burst ? 1 : 0));
+    const tints = SPRAYS.map(({ colour }) => new Color(colour));
+    const own = { seconds: { value: 0 }, spots: { value: spots } };
+    const material = new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        uniforms: { ...own, pointSize, kinds: { value: kinds }, tints: { value: tints } },
+        ...SPARKS,
     });
     const object = new Points(geometry, material);
     object.frustumCulled = false;
@@ -186,15 +189,16 @@ const place: Place = { at: new Vector3(), rotation: new Quaternion() };
 function pose(act: Act, object: Object3D, at: number, seconds: number): number {
     const { from, to, aboard, raft, lift, grow } = act;
     const shown = MathUtils.clamp(Math.min(at - from, to - at) / APPEARS, 0, 1);
-    if (shown === 0) return 0;
+    const tall = grow?.(at) ?? 1;
+    if (shown === 0 || tall === 0) return 0;
     const share = shown * shown * (3 - 2 * shown);
-    object.scale.set(share, share * (grow?.(at) ?? 1), share);
+    object.scale.set(share, share * tall, share);
     if (lift && act.at) object.position.y = act.at[1] + lift(at);
     if (aboard) {
         if (!sailPlace(aboard, seconds, place)) return 0;
         object.position.copy(place.at);
         object.quaternion.copy(place.rotation);
-        object.scale.setScalar(1);
+        object.scale.setScalar(share);
     }
     if (raft !== undefined) {
         const along = raftAlong(from, raft, at);
@@ -282,7 +286,8 @@ const QUICK_CHANGE = 20;
 function heldAt(seconds: number, pace: Pace): number {
     if (pace === 'live' || seconds < 0) return seconds;
     if (pace === 'held') return HELD;
-    return (momentOf(FANTASMIC_SCENES, seconds)?.scene.from ?? 0) + SETTLED;
+    const { from = 0, best = SETTLED } = momentOf(FANTASMIC_SCENES, seconds)?.scene ?? {};
+    return from + best;
 }
 
 export function buildFantasmic(map: ResortMap, uniforms: Uniforms): Production {

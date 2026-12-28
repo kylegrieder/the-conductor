@@ -22,6 +22,8 @@ export interface RiverScene extends Scene {
     // How the mill and the island behind the stage are lit.
     readonly pattern: CastlePattern;
     readonly lit: number;
+    // How long after its start it is at its best, for a page that keeps each scene still.
+    readonly best?: number;
 }
 
 type Rows = Partial<Pick<Scene, 'whip' | 'geyser' | 'lean' | 'laser' | 'flame'>>;
@@ -51,10 +53,13 @@ export const FANTASMIC_SCENES: readonly RiverScene[] = [
         lean: 'cross',
     }),
     scene(205, ['#306020', '#b03018', '#e0a030'], 'eye', ['patches', 0.4], ['wall', 0.1]),
-    scene(230, ['#5010a0', '#39ff5a', '#ff2fa8'], 'none', ['waves', 0.9], ['wall', 0.2], {
-        whip: ['wave', 0.6],
-        lean: 'cross',
-    }),
+    {
+        ...scene(230, ['#5010a0', '#39ff5a', '#ff2fa8'], 'none', ['waves', 0.9], ['wall', 0.2], {
+            whip: ['wave', 0.6],
+            lean: 'cross',
+        }),
+        best: 50,
+    },
     scene(310, ['#40107a', '#e060d0', '#d8d040'], 'elephants', ['windows', 0.6], ['wall', 0.1], {
         laser: true,
     }),
@@ -73,7 +78,10 @@ export const FANTASMIC_SCENES: readonly RiverScene[] = [
         lean: 'sway',
     }),
     scene(735, ['#6040a0', '#c070c0', '#e8f0ff'], 'clouds', ['patches', 0.7], ['wall', 0]),
-    scene(790, ['#30207a', '#d040a0', '#20c0d0'], 'none', ['stars', 0.3], ['wave', 0.25]),
+    {
+        ...scene(790, ['#30207a', '#d040a0', '#20c0d0'], 'none', ['stars', 0.3], ['wave', 0.25]),
+        best: 75,
+    },
     scene(920, ['#2020a0', '#b8d840', '#c08030'], 'mirror', ['patches', 0.6], ['wall', 0.12]),
     scene(1020, ['#1a5a20', '#e0c040', '#9040d0'], 'glare', ['flames', 0.8], ['wave', 0.4], {
         whip: ['sides', 0.6],
@@ -92,11 +100,14 @@ export const FANTASMIC_SCENES: readonly RiverScene[] = [
         whip: ['chase', 0.5],
         lean: 'sway',
     }),
-    scene(1395, ['#101a80', '#60ff90', '#ffd257'], 'none', ['waves', 0.9], ['wall', 0.7], {
-        whip: ['wall', 0.6],
-        lean: 'cross',
-        laser: true,
-    }),
+    {
+        ...scene(1395, ['#101a80', '#60ff90', '#ffd257'], 'none', ['waves', 0.9], ['wall', 0.7], {
+            whip: ['wall', 0.6],
+            lean: 'cross',
+            laser: true,
+        }),
+        best: 62,
+    },
     scene(1465, ['#0a1010', '#0a1010', '#0a1010'], 'none', ['patches', 0], ['wall', 0]),
 ];
 
