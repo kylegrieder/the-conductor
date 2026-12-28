@@ -20,6 +20,7 @@ import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
 import { paintMainStreet } from './street-paving';
+import { FOUNTAIN } from './toontown-park';
 import type { Zone, Zones } from './zones';
 
 type Brush = CanvasRenderingContext2D;
@@ -32,7 +33,7 @@ const PAVING: Readonly<Record<Zone, string>> = {
     frontier: '#b98a5f',
     galaxy: '#8f8276',
     fantasy: '#c4a5a0',
-    toon: '#d3a986',
+    toon: '#92908c',
     tomorrow: '#aeb4bd',
     buena: '#b7a392',
     hollywood: '#b9a7a2',
@@ -87,6 +88,21 @@ const SPIRE_COURTS: Flat = [
     -62.2, -12.4, -60.6, -11.4, -58.8, -12.5, -56.8, -14.2, -56, -19.5, -54.6, -23.5, -55, -28,
     -56.6,
 ];
+// The brick streets of Mickey's Toontown, on the aerial photograph.
+const TOON_BRICK: readonly Flat[] = [
+    [3, -71.9, 5, -71.9, 5.3, -71.3, 5, -70, 4.2, -69.7, 3.1, -69.2, 2.8, -69.7, 2.9, -71],
+    [3.3, -68.7, 4, -69.1, 4.05, -68.4, 4.9, -67.9, 4.4, -67.8, 3.8, -68.2],
+    [5.6, -69.9, 6.3, -70.3, 7, -70.2, 7.2, -69.6, 6.9, -69.5, 6.2, -69.7],
+    [
+        5.8, -67.6, 6.6, -67.75, 7.1, -68.2, 7.8, -68.1, 8.2, -67.5, 9.1, -66.9, 8.7, -66.5, 7.6,
+        -67.4, 6.4, -67.5,
+    ],
+];
+const FOUNTAIN_RINGS = [
+    [1.42, '#a7a39b'],
+    [0.86, '#a8583f'],
+    [0.76, '#b9a88e'],
+] as const;
 // The desert floor under Big Thunder Mountain's track.
 const THUNDER_DESERT: Flat = [
     -15.5, -50.5, -10, -51, -7.3, -49.3, -7.6, -42, -12, -41.5, -15.8, -43, -16.5, -46.5,
@@ -176,6 +192,16 @@ function paintSpeckles(brush: Brush, count: number, random: Random): void {
     }
 }
 
+function paintToontown(brush: Brush): void {
+    for (const outline of TOON_BRICK) fill(brush, outline, '#a86f62');
+    for (const [radius, colour] of FOUNTAIN_RINGS) {
+        brush.beginPath();
+        brush.arc(FOUNTAIN.x, FOUNTAIN.z, radius, 0, Math.PI * 2);
+        brush.fillStyle = colour;
+        brush.fill();
+    }
+}
+
 function paintRoute66(brush: Brush): void {
     stroke(brush, ROUTE_66.flat(), ROUTE_WIDTH + 0.14, '#b8aa98');
     stroke(brush, ARCH_ROAD.flat(), 0.62, '#55565a');
@@ -218,6 +244,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             fill(brush, plaza, paving(plaza));
             stroke(brush, plaza, 0.12, paving(plaza));
         }
+        paintToontown(brush);
         paintBusBays(brush);
         paintRoute66(brush);
         paintDowntown(brush);

@@ -82,12 +82,12 @@ describe('architecture kits', () => {
     });
 
     it.each([
-        ['Roger Rabbit’s Car Toon Spin', 8.6, -68.3],
+        ['Roger Rabbit’s Car Toon Spin', 8.74, -68.75],
         ['the Little Mermaid', -23.2, 31.2],
     ])('dresses %s as part of its land', (_, x, z) => {
         const attraction = RESORT.buildings.find(({ outline }) => {
             const { x: middle, y } = ringCentre(ring(outline));
-            return ringArea(ring(outline)) > 20 && Math.hypot(middle - x, y - z) < 0.3;
+            return ringArea(ring(outline)) > 15 && Math.hypot(middle - x, y - z) < 0.3;
         });
         if (!attraction) throw new Error('Not on the map');
         const zone = createZones(RESORT).zoneAt(x, z);

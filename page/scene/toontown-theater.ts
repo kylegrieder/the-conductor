@@ -2,6 +2,7 @@ import {
     BoxGeometry,
     CylinderGeometry,
     ExtrudeGeometry,
+    Path,
     Shape,
     SphereGeometry,
     TorusGeometry,
@@ -29,8 +30,15 @@ function bow(half: number, reach: number): Shape {
     return shape.lineTo(half, 0);
 }
 
+// Open to the sky in the middle, over the way in.
+function ring(half: number, reach: number): Shape {
+    const shape = bow(half, reach);
+    shape.holes.push(new Path().absellipse(0, 0.31, 0.34, 0.15, 0, Math.PI * 2, true));
+    return shape;
+}
+
 const slab = (half: number, reach: number, thick: number) =>
-    new ExtrudeGeometry(bow(half, reach), {
+    new ExtrudeGeometry(ring(half, reach), {
         depth: thick,
         bevelEnabled: false,
         curveSegments: 14,
@@ -75,7 +83,7 @@ function addMarqueeBulbs(put: Put): void {
         const { x, y } = edge.getPointAt(0.13 + (i / 20) * 0.74);
         bulb([x, 0.662, y]);
         bulb([x, 0.445, y]);
-        if (i % 2 === 0) bulb([x * 0.7, 0.415, y * 0.7]);
+        if (i % 2 === 0) bulb([x * 0.88, 0.415, y * 0.88]);
     }
 }
 const COLUMNS = [
@@ -225,6 +233,14 @@ const UMBRELLAS = [
     [3.15, -70.85, '#3a7fc0'],
     [3.6, -71.35, '#f0e2c4'],
     [1.35, -69.35, '#2f8f86'],
+    [3.75, -70.72, '#7cc6d8'],
+    [4.5, -70.8, '#7cc6d8'],
+    [4.3, -71.15, '#e6dfcf'],
+    [4.05, -71.62, '#3a7fc0'],
+    [4.42, -71.6, '#7cc6d8'],
+    [3.6, -70.05, '#b8323a'],
+    [4.2, -70.05, '#7cc6d8'],
+    [4.6, -70.05, '#e6dfcf'],
 ] as const;
 
 export function addToontownTheater(pieces: Pieces): void {

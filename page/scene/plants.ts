@@ -218,6 +218,23 @@ const VIEWS = [
     [3.1, 45, 0.9],
     [-4.2, 33.1, 1],
 ] as const;
+// The tall pines and cedars between the railroad and Mickey's Toontown, in metres by the survey.
+const PINES = [
+    [0.35, -66.05, 23],
+    [2.05, -65.35, 24],
+    [3.9, -65.45, 24],
+    [-1.8, -65.15, 23],
+    [4.6, -65.25, 21],
+    [1.2, -65.45, 29],
+    [-0.6, -65.4, 21],
+    [3, -65.15, 22],
+    [-2.7, -65.35, 13],
+    [9.4, -64.8, 23],
+    [8.8, -64.35, 23],
+    [7.5, -64.35, 17],
+] as const;
+// Drawn shorter than they grow, so that the land behind them stays in view.
+const PINE_SIZE = 0.036;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
 function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
@@ -294,8 +311,15 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     // Rolled apart from the rest, so that a new survey changes no tree that already stands
     const dice = createRandom(71);
     const surveyed = points(map.surveyedTrees).map((at) => planted(at, dice));
+    const pines = PINES.map(([x, z, metres]): Plant => ({
+        kind: 'conifer',
+        x,
+        z,
+        size: metres * PINE_SIZE,
+    }));
     return [
         ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
         ...growing(surveyed),
+        ...growing(pines),
     ];
 }
