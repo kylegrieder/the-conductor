@@ -24,6 +24,8 @@ export function createUniforms() {
         time: { value: 0 },
         night: { value: 0 },
         lamps: { value: 1 },
+        rain: { value: 0 },
+        wet: { value: 0 },
         // Where each vehicle on Main Street is and which way it faces, for guests to step aside
         vehicles: { value: Array.from({ length: 4 }, () => new Vector4(0, 9999, 0, 1)) },
         stretches: { value: noStretches() },
@@ -178,7 +180,23 @@ if (night > 0.) {
     float light = night * (.08 + .92 * on) * 1.5;
     ${surface === 'ground' ? '' : FADES_UPWARDS}
     ${/wall|plain/.test(surface) ? SPARES_ROOFS : ''}
-    totalEmissiveRadiance += diffuseColor.rgb * lamp.rgb * light;
+    totalEmissiveRadiance += (diffuseColor.rgb${surface === 'leaf' ? '' : ' + .22 * puddle'}) * lamp.rgb * light;
+}`;
+
+// Wet paving darkens, and shines with the sky where it is seen at a slant or lies in a puddle.
+const wetness = (surface: Surface): string => `
+float puddle = 0.;
+if (wet > 0.) {
+    ${
+        surface === 'ground' || surface === 'road'
+            ? 'float soaked = wet * (1. - .85 * smoothstep(.01, .05, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)));'
+            : 'float soaked = wet * .8 * smoothstep(.9, .99, abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y));'
+    }
+    float slant = pow(1. - max(normalize(cameraPosition - vWorld).y, 0.), 3.);
+    puddle = soaked * smoothstep(.5, .72, .6 * noise(vWorld.xz * 1.3) + .4 * noise(vWorld.xz * 5.1));
+    float shine = min(soaked * (.06 + .5 * slant) + puddle * (.12 + .3 * slant), .8);
+    diffuseColor.rgb *= (1. - .38 * soaked) * (1. - shine);
+    totalEmissiveRadiance += horizon * shine * .75;
 }`;
 
 // Painted lines, from each point's place across the road, along it, and the number of lanes.
@@ -244,7 +262,8 @@ function fragmentShader(source: string, surface: Surface): string {
             varying vec3 vWorld;
             ${DETAILED.has(surface) ? 'varying vec3 vWall;' : ''}
             uniform sampler2D groundMap, lampMap, shadeMap;
-            uniform float night, lamps;
+            uniform float night, lamps, wet;
+            uniform vec3 horizon;
             ${NOISE}`,
         )
         .replace(
@@ -254,6 +273,7 @@ function fragmentShader(source: string, surface: Surface): string {
             float inside = smoothstep(0., .05, min(edge.x, edge.y));
             float on = ${lampsOn('vWorld.xz')};
             ${SURFACES[surface]}
+            ${surface === 'leaf' ? '' : wetness(surface)}
             ${lamplight(surface)}`,
         );
 }
@@ -270,9 +290,11 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
     const side = surface === 'ground' || surface === 'leaf' ? FrontSide : DoubleSide;
     const material = new MeshLambertMaterial({ color: colour, side, vertexColors });
     material.name = surface;
-    const { groundMap, lampMap, shadeMap, night, lamps } = uniforms;
+    const { groundMap, lampMap, shadeMap, night, lamps, wet, horizon } = uniforms;
     material.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, { groundMap, lampMap, shadeMap, night, lamps });
+        Object.assign(shader.uniforms, {
+            ...{ groundMap, lampMap, shadeMap, night, lamps, wet, horizon },
+        });
         shader.vertexShader = vertexShader(shader.vertexShader, surface);
         shader.fragmentShader = fragmentShader(shader.fragmentShader, surface);
     };

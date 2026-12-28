@@ -65,6 +65,7 @@ import {
 } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
+import { createRain } from './rain';
 import { releaseCopies } from './release-copies';
 import { createRenderer, type SceneRenderer } from './renderer';
 import { createRideAlong } from './ride-along';
@@ -306,6 +307,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         { map: options.map, uniforms, sources: standing },
         redraw,
     );
+    const rain = createRain(uniforms);
+    scene.add(rain.object);
     const lampDress = createLampDress(options.map, uniforms);
     const streetVehicles = createStreetVehicles(uniforms, redraw);
     uniforms.vehicles.value = [...streetVehicles.places];
@@ -529,9 +532,12 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
+        uniforms.rain.value = current.rain;
+        uniforms.wet.value = current.wet;
+        rain.move(step, viewer, calm ? 0 : current.rain);
         const { exposure, night } = lighting.update(
             now,
-            current.cloud,
+            current,
             viewer.pullBack(),
             hurried || watched,
         );
