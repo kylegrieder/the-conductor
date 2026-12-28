@@ -2,9 +2,9 @@ import { BoxGeometry, ConeGeometry, SphereGeometry, Vector3 } from 'three';
 
 import type { Put } from './pieces';
 import { carved, type RockPaint } from './rock-shapes';
-import { addTimber } from './timber';
+import { addTimber, type Point } from './timber';
 
-const GRANITE: RockPaint = {
+export const GRANITE: RockPaint = {
     side: '#b0a99d',
     ledge: '#c6c0b4',
     shade: '#777066',
@@ -140,12 +140,10 @@ function addHead(put: Put): void {
     }
 }
 
-// A separate pointed rock beside the bear, and the shelves below them both.
+// Pointed rocks that lean against the bear, clear of the river's tunnels.
 function addShoulders(put: Put): void {
     const rocks = [
-        { from: [0.5, 0, -1.75], size: 0.6, top: 1.55, seed: 2.2 },
         { from: [-1.15, 0, 0.5], size: 0.6, top: 1.2, seed: 4.4 },
-        { from: [0.95, 0, 0.95], size: 0.6, top: 0.95, seed: 6.1 },
         { from: [-0.95, 0, -1], size: 0.6, top: 1.35, seed: 8.6 },
     ] as const;
     for (const { from, size, top, seed } of rocks) {
@@ -164,18 +162,39 @@ function addShoulders(put: Put): void {
     }
 }
 
-// Bear Claw Fall, down the side of the mountain that guests see from the path.
+// Bear Claw Fall, down the open side of the mountain and into the river between its tunnels.
 function addFall(put: Put): void {
-    const steps = [
-        [0.3, 1.55, 1.02],
-        [0.3, 0.8, 1.16],
-        [0.32, 0.02, 1.5],
-    ] as const;
-    addTimber(put, '#dfeeea', steps[0], steps[1], 0.24, 0.1);
-    addTimber(put, '#dfeeea', steps[1], steps[2], 0.3, 0.1);
-    put(new SphereGeometry(0.2, 7, 4), '#eef6f4', [0.32, 0.04, 1.6], (foam) => {
-        foam.scale.y = 0.5;
-    });
+    const step = (reach: number, y: number, aside = 0): Point => [
+        Math.sin(1.45) * reach + Math.cos(1.45) * aside,
+        y,
+        Math.cos(1.45) * reach - Math.sin(1.45) * aside,
+    ];
+    const run = (colour: string, width: number, proud: number, aside = 0) => {
+        const [top, ledge, foot] = [
+            step(0.86 + proud, 1.8, aside * 0.6),
+            step(1.03 + proud, 1.4, aside),
+            step(1.27 + proud, 0.75, aside * 1.3),
+        ];
+        addTimber(put, colour, top, ledge, width * 0.8, 0.1);
+        addTimber(put, colour, ledge, foot, width, 0.1);
+    };
+    run('#8fc4c6', 0.24, 0);
+    for (const [aside, width] of [
+        [-0.08, 0.05],
+        [0.01, 0.07],
+        [0.09, 0.04],
+    ] as const) {
+        run('#e4f1ee', width, 0.012, aside);
+    }
+    for (const [aside, size] of [
+        [-0.1, 0.09],
+        [0, 0.12],
+        [0.11, 0.08],
+    ] as const) {
+        put(new SphereGeometry(size, 7, 4), '#eef6f4', step(1.32, 0.75, aside), (foam) => {
+            foam.scale.y = 0.45;
+        });
+    }
 }
 
 // Grizzly Peak, whose summit is a bear that rears up with its mouth open.
