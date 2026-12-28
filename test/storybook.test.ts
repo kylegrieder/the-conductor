@@ -63,13 +63,14 @@ describe('the little train', () => {
         expect(low.filter(({ at }) => !all(at.x, at.z))).toEqual([]);
     });
 
-    it('keeps its cars coupled without overlapping', () => {
+    it('pulls its coupled cars behind the engine without overlapping', () => {
         const offsets = [...new Set(littleTrainBoxes().map(({ offset }) => offset))];
         expect(offsets).toHaveLength(LITTLE_TRAIN.cars * 2);
         const first = offsets.slice(0, LITTLE_TRAIN.cars);
+        // A larger offset is further back along the track
         const gaps = first
             .slice(1)
-            .map((offset, i) => ((first[i] ?? 0) - offset) * LITTLE_LINE.length);
+            .map((offset, i) => (offset - (first[i] ?? 0)) * LITTLE_LINE.length);
         expect(Math.min(...gaps)).toBeGreaterThan(LITTLE_TRAIN.length);
         expect(Math.max(...gaps)).toBeLessThan(LITTLE_TRAIN.length * 1.4);
     });

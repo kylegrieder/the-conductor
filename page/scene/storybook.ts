@@ -154,7 +154,7 @@ export function littleTrainBoxes(): readonly CarBox[] {
             const place = {
                 road: LITTLE_LINE,
                 speed: speed / LITTLE_LINE.length,
-                offset: start + ((cars - 1 - i) * (length + gap)) / LITTLE_LINE.length,
+                offset: start + (i * (length + gap)) / LITTLE_LINE.length,
             };
             return i ? coachBoxes(place, COACHES[i] ?? COACHES[0]) : engineBoxes(place);
         }).flat(),
