@@ -1,36 +1,69 @@
-import { Color, DirectionalLight, PerspectiveCamera, Scene, ShaderMaterial, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { Color, DirectionalLight, PerspectiveCamera, Scene, ShaderMaterial } from 'three';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createLighting } from '../page/scene/lighting';
 import { createUniforms } from '../page/scene/materials';
 import { createRain } from '../page/scene/rain';
+import { createRainfall } from '../page/scene/rainfall';
+import { createSkyChange } from '../page/scene/sky-change';
 
 const NOON = Date.parse('2026-12-29T20:00:00Z');
 
-describe('the rain', () => {
-    const camera = new PerspectiveCamera();
-    camera.position.set(0, 20, 0);
-    camera.lookAt(0, 0, -20);
-    camera.updateMatrixWorld();
-    const orbit = () => ({ x: 0, y: 0, z: 0, distance: 30, turn: 0, tilt: 0.5 });
+const camera = new PerspectiveCamera();
+camera.position.set(0, 20, 0);
+camera.lookAt(0, 0, -20);
+camera.updateMatrixWorld();
+const view = { camera, reach: 30 };
 
-    it('is not drawn at all while it is dry', () => {
-        const { object, move } = createRain(createUniforms());
-        move(0.1, { camera, orbit }, 0.5);
-        expect(object.visible).toBe(true);
-        move(0.1, { camera, orbit }, 0);
-        expect(object.visible).toBe(false);
+describe('the rain', () => {
+    it('is only fetched once it rains, and hidden when it stops', async () => {
+        const load = vi.fn(async () => createRainfall);
+        const rain = createRain(createUniforms(), load);
+        rain.move(0.1, view, 0);
+        expect(load).not.toHaveBeenCalled();
+        rain.move(0.1, view, 0.5);
+        await Promise.resolve();
+        await Promise.resolve();
+        rain.move(0.1, view, 0.5);
+        expect(rain.object.visible).toBe(true);
+        expect(rain.object.children).toHaveLength(1);
+        rain.move(0.1, view, 0);
+        expect(rain.object.visible).toBe(false);
     });
 
-    it('falls in front of the camera, however far away that is', () => {
-        const { object, move } = createRain(createUniforms());
-        move(0.1, { camera, orbit }, 1);
+    it('stays put in the park while the camera only zooms', () => {
+        const { object, move } = createRainfall(createUniforms());
         const { material } = object;
         if (!(material instanceof ShaderMaterial)) throw new Error('No rain');
-        const { middle, reach } = material.uniforms;
-        const towards = new Vector3().subVectors(middle?.value, camera.position);
-        expect(towards.dot(camera.getWorldDirection(new Vector3()))).toBeCloseTo(13.5);
-        expect(reach?.value).toBe(30);
+        const { middle, passed } = material.uniforms;
+        camera.position.set(400, 20, 0);
+        move(0, view);
+        const [from, at] = [passed?.value.clone(), middle?.value.clone()];
+        move(0, { camera, reach: 29 });
+        const moved = middle?.value.clone().sub(at).length() / 29;
+        expect(passed?.value.clone().sub(from).length()).toBeCloseTo(moved);
+        expect(moved).toBeLessThan(0.02);
+    });
+});
+
+describe('the changing sky', () => {
+    const [dry, wet] = [
+        { cloud: 0, rain: 0, wet: 0 },
+        { cloud: 1, rain: 1, wet: 1 },
+    ];
+
+    it('starts as it is, then follows the weather gradually until it gets there', () => {
+        const change = createSkyChange();
+        expect(change(dry, 0.016, false)).toEqual(dry);
+        expect(change(wet, 0.016, false).rain).toBeLessThan(0.1);
+        for (let i = 0; i < 300; i++) change(wet, 0.016, false);
+        expect(change(wet, 0.016, false)).toEqual(wet);
+    });
+
+    it('changes at once for visitors who prefer less motion', () => {
+        const change = createSkyChange();
+        change(dry, 0.016, true);
+        expect(change(wet, 0.016, true)).toEqual(wet);
     });
 });
 

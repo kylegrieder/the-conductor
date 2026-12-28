@@ -7,13 +7,14 @@ export interface Weather {
     readonly rain: number;
     // How wet the ground is, which lasts longer than the rain does.
     readonly wet: number;
-    readonly mm: number;
 }
 
 const HOUR_MS = 3_600_000;
 // Millimetres in an hour, below which nobody would open an umbrella.
 const TRACE = 0.1;
 const DOWNPOUR = 10;
+// How long a shower takes to reach its full strength.
+const SHOWER_EDGE_MS = HOUR_MS / 6;
 const DRYING_MS = 2 * HOUR_MS;
 const DRYING_STEPS = 8;
 
@@ -38,30 +39,42 @@ function between(
     return value(from) + (value(to) - value(from)) * share;
 }
 
-// Each total is of the hour before it, so it is taken to fall around the middle of that hour.
-function rainfall(hours: readonly WeatherHour[], at: number): number {
-    const middle = at + HOUR_MS / 2;
-    const last = hours.find((hour) => hour.at >= at && hour.at < at + HOUR_MS);
-    return between(hours, middle, ({ rainMm }) => rainMm) ?? last?.rainMm ?? 0;
-}
+// Each hour's rain is the total for the hour before it.
+const hourOf = (hours: readonly WeatherHour[], at: number): WeatherHour | undefined =>
+    hours.find((hour) => hour.at >= at && hour.at < at + HOUR_MS);
 
-const hardness = (mm: number) => (mm < TRACE ? 0 : clamp(0.1 + 0.9 * Math.sqrt(mm / DOWNPOUR)));
+const hardness = (mm: number) => clamp(Math.sqrt(mm / DOWNPOUR));
+
+// It rains only inside the hours that measured some, and comes and goes at their dry ends.
+function rainAt(hours: readonly WeatherHour[], at: number): number {
+    const own = hourOf(hours, at);
+    if (!own || own.rainMm < TRACE) return 0;
+    const middle = own.at - HOUR_MS / 2;
+    const side = at < middle ? -1 : 1;
+    const fromMiddle = Math.abs(at - middle);
+    const next = hourOf(hours, at + side * HOUR_MS)?.rainMm ?? 0;
+    const hard = hardness(own.rainMm);
+    if (next >= TRACE) return hard + (hardness(next) - hard) * (fromMiddle / HOUR_MS);
+    return hard * clamp((HOUR_MS / 2 - fromMiddle) / SHOWER_EDGE_MS);
+}
 
 function wetness(hours: readonly WeatherHour[], at: number): number {
     const steps = Array.from({ length: DRYING_STEPS }, (_, i) => i / DRYING_STEPS);
-    const left = steps.map(
-        (ago) => hardness(rainfall(hours, at - ago * DRYING_MS)) * 1.8 * (1 - ago),
-    );
+    const left = steps.map((ago) => rainAt(hours, at - ago * DRYING_MS) * 1.8 * (1 - ago));
     return clamp(Math.max(...left));
 }
 
+const known = (hours: readonly WeatherHour[], at: number): WeatherHour | undefined => {
+    const hour = nearest(hours, at);
+    return hour && Math.abs(hour.at - at) <= HOUR_MS ? hour : undefined;
+};
+
 export function weatherAt(hours: readonly WeatherHour[], at: number): Weather {
-    const cloud = between(hours, at, (hour) => hour.cloud) ?? nearest(hours, at)?.cloud ?? 0;
-    const mm = rainfall(hours, at);
-    return { cloud: clamp(cloud / 100), rain: hardness(mm), wet: wetness(hours, at), mm };
+    const cloud = between(hours, at, (hour) => hour.cloud) ?? known(hours, at)?.cloud ?? 0;
+    return { cloud: clamp(cloud / 100), rain: rainAt(hours, at), wet: wetness(hours, at) };
 }
 
-function sky({ cloud, mm }: Weather): string {
+function sky(cloud: number, mm: number): string {
     if (mm >= 7.6) return 'heavy rain';
     if (mm >= 2.5) return 'rain';
     if (mm >= TRACE) return 'light rain';
@@ -70,7 +83,8 @@ function sky({ cloud, mm }: Weather): string {
 }
 
 export function weatherText(hours: readonly WeatherHour[], at: number): string {
-    const hour = nearest(hours, at);
-    if (!hour || Math.abs(hour.at - at) > HOUR_MS) return '';
-    return `${Math.round(hour.tempF)}°F, ${sky(weatherAt(hours, at))}`;
+    const hour = known(hours, at);
+    if (!hour) return '';
+    const mm = hourOf(hours, at)?.rainMm ?? 0;
+    return `${Math.round(hour.tempF)}°F, ${sky(weatherAt(hours, at).cloud, mm)}`;
 }

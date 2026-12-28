@@ -18,7 +18,7 @@ uniform float rain;
 varying float vCover;
 vec3 covered(vec3 colour, float who, inout float wide) {
     float choice = fract(sin(who * 91.7) * 4375.5), hue = fract(choice * 57.3);
-    float ready = step(.02, rain) * (.3 + .55 * rain);
+    float ready = smoothstep(0., .15, rain) * (.3 + .55 * rain);
     vCover = step(choice, ready * .6);
     if (vCover > .5) {
         wide *= 1.75;

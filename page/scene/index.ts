@@ -83,9 +83,12 @@ import { createXray } from './xray';
 import { lifted as liftedShow, paradeSpot, showView } from './show-view';
 import { createWorldOfColor } from './world-of-color';
 import { paceOf } from './night-show';
+import { createSkyChange } from './sky-change';
 
 // The share of the picture's height that a guest right beside a train may fill.
 const NEAREST_GUEST = 0.05;
+// The rain around a seat, which would dwarf the guests at the size it has over the whole map.
+const SEATED_RAIN = 6;
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
@@ -308,6 +311,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         redraw,
     );
     const rain = createRain(uniforms);
+    const changeSky = createSkyChange();
     scene.add(rain.object);
     const lampDress = createLampDress(options.map, uniforms);
     const streetVehicles = createStreetVehicles(uniforms, redraw);
@@ -532,12 +536,14 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
-        uniforms.rain.value = current.rain;
-        uniforms.wet.value = current.wet;
-        rain.move(step, viewer, calm ? 0 : current.rain);
+        const sky = changeSky(current, step, calm);
+        uniforms.rain.value = sky.rain;
+        uniforms.wet.value = sky.wet;
+        const reach = riding ? SEATED_RAIN : viewer.orbit().distance;
+        rain.move(step, { camera: viewer.camera, reach }, calm ? 0 : sky.rain);
         const { exposure, night } = lighting.update(
             now,
-            current,
+            sky,
             viewer.pullBack(),
             hurried || watched,
         );
@@ -653,6 +659,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         decorations.stop();
         streetVehicles.stop();
         castleShow.stop();
+        rain.stop();
+        fireworks.stop();
         parades.stop();
         water.stop();
         fantasmic.stop();

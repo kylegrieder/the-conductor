@@ -411,7 +411,8 @@ footer {
         serif;
 }
 
-#moment-now span {
+#moment-now span,
+#weather {
     display: block;
     font-size: 0.875rem;
     line-height: 1.25;
@@ -419,6 +420,10 @@ footer {
 
 #sources {
     font-size: 0.75rem;
+}
+
+#weather {
+    pointer-events: auto;
 }
 
 :is(#data-by, #map-by) {
@@ -2639,7 +2644,7 @@ button[aria-disabled='true'] {
     font-size: 1.375rem;
 }
 
-.slim #moment-now > span:not(#moment, #weather),
+.slim #moment-now > span:not(#moment),
 .slim #timeline:has([data-time='now'][aria-disabled='true']) #moment {
     display: none;
 }

@@ -192,7 +192,7 @@ if (wet > 0.) {
             ? 'float soaked = wet * (1. - .85 * smoothstep(.01, .05, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)));'
             : 'float soaked = wet * .8 * smoothstep(.9, .99, abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y));'
     }
-    float slant = pow(1. - max(normalize(cameraPosition - vWorld).y, 0.), 3.);
+    float slant = pow(1. - clamp(normalize(cameraPosition - vWorld).y, 0., 1.), 3.);
     puddle = soaked * smoothstep(.5, .72, .6 * noise(vWorld.xz * 1.3) + .4 * noise(vWorld.xz * 5.1));
     float shine = min(soaked * (.06 + .5 * slant) + puddle * (.12 + .3 * slant), .8);
     diffuseColor.rgb *= (1. - .38 * soaked) * (1. - shine);

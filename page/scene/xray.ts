@@ -8,6 +8,8 @@ export interface Xray {
 }
 
 // Draws the park's own triangles as lines, by lending every solid shape another material.
+const HIDDEN: ReadonlySet<string> = new Set(['plant', 'sky', 'projection', 'rain']);
+
 export function createXray(scene: Scene): Xray {
     const lines = new MeshBasicMaterial({
         color: LINES,
@@ -26,7 +28,7 @@ export function createXray(scene: Scene): Xray {
         undo.push(() => Object.assign(mesh, { material, visible }));
         if (name === 'ground') mesh.material = paper;
         // Thousands of trees would bury the buildings in lines.
-        else if (name === 'plant' || name === 'sky' || name === 'projection') mesh.visible = false;
+        else if (HIDDEN.has(name)) mesh.visible = false;
         else if (material instanceof MeshLambertMaterial) mesh.material = lines;
     }
 

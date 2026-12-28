@@ -11,13 +11,12 @@ const day = (rain: readonly number[], cloud = 100): WeatherHour[] =>
 
 describe('weatherAt', () => {
     it('knows nothing without any hours', () => {
-        expect(weatherAt([], NOON)).toEqual({ cloud: 0, rain: 0, wet: 0, mm: 0 });
+        expect(weatherAt([], NOON)).toEqual({ cloud: 0, rain: 0, wet: 0 });
     });
 
     it('rains during the hour before the one that reports it', () => {
         const hours = day([0, 0, 3, 0, 0]);
         expect(weatherAt(hours, NOON + 1.5 * HOUR).rain).toBeGreaterThan(0.5);
-        expect(weatherAt(hours, NOON + 1.5 * HOUR).mm).toBeCloseTo(3);
         expect(weatherAt(hours, NOON + 0.4 * HOUR).rain).toBe(0);
         expect(weatherAt(hours, NOON + 2.6 * HOUR).rain).toBe(0);
     });
@@ -45,6 +44,26 @@ describe('weatherAt', () => {
         expect(weatherAt(hours, NOON + 5 * HOUR).wet).toBe(0);
     });
 
+    it('never rains, nor says so, in an hour that was measured as dry', () => {
+        const hours = day([0, 0, 5, 0, 0]);
+        for (const minutes of [35, 50, 59, 121, 130, 150]) {
+            const at = NOON + (minutes / 60) * HOUR;
+            expect(weatherAt(hours, at).rain).toBe(0);
+            expect(weatherText(hours, at)).toBe('57°F, cloudy');
+        }
+    });
+
+    it('starts and stops without a jump', () => {
+        const hours = day([0, 0, 0.2, 6, 0, 0]);
+        const rain = Array.from(
+            { length: 301 },
+            (_, minute) => weatherAt(hours, NOON + (minute / 60) * HOUR).rain,
+        );
+        const jumps = rain.slice(1).map((now, i) => Math.abs(now - (rain[i] ?? 0)));
+        expect(Math.max(...rain)).toBeGreaterThan(0.5);
+        expect(Math.max(...jumps)).toBeLessThan(0.1);
+    });
+
     it('invents no rain beyond the hours it was given', () => {
         expect(weatherAt(day([5, 5]), NOON + 5 * HOUR).rain).toBe(0);
         expect(weatherAt(day([5, 5]), NOON - 5 * HOUR).rain).toBe(0);
@@ -53,7 +72,8 @@ describe('weatherAt', () => {
     it('lets clouds gather between one hour and the next', () => {
         const hours = [...day([0], 20), { at: NOON + HOUR, tempF: 60, cloud: 80, rainMm: 0 }];
         expect(weatherAt(hours, NOON + HOUR / 2).cloud).toBeCloseTo(0.5);
-        expect(weatherAt(hours, NOON + 9 * HOUR).cloud).toBeCloseTo(0.8);
+        expect(weatherAt(hours, NOON + 1.9 * HOUR).cloud).toBeCloseTo(0.8);
+        expect(weatherAt(hours, NOON + 9 * HOUR).cloud).toBe(0);
     });
 });
 

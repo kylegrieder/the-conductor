@@ -7,17 +7,17 @@ const ASSETS = 'dist/assets';
 const LIMIT = 594_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
-    /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color)[-.]/;
+    /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color|rainfall|firework-bursts)[-.]/;
 // The parts of those that belong to one season, of which a visitor only ever sees one.
 const SEASONS = [
     /^(winter|christmas|navidad|small-world)[-.]/,
     /^(halloween|mansion|frightful)[-.]/,
     /^(magic-happens|mulan)[-.]/,
 ];
-const OCCASIONAL_LIMIT = 40_000;
-// What is fetched once a visitor opens or boards a ride, opens the calendar or the record book, or asks Mickey for a fact.
+const OCCASIONAL_LIMIT = 43_000;
+// What is fetched once a visitor opens or boards a ride, opens the calendar, the record book or Under the hood, or asks Mickey for a fact.
 const OPENED =
-    /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path)[-.]/;
+    /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path|hood-rows)[-.]/;
 const OPENED_LIMIT = 27_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
@@ -38,7 +38,7 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
             (file) => !OCCASIONAL.test(file) && !OPENED.test(file) && !MINI.test(file),
         );
         expect(occasional.length).toBeGreaterThan(3);
-        expect(opened.length).toBe(7);
+        expect(opened.length).toBe(8);
         expect(always.length).toBeGreaterThan(1);
         expect(sizeOf(always)).toBeLessThan(LIMIT);
         for (const season of SEASONS) {
