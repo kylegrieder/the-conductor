@@ -20,8 +20,9 @@ const day = (rideId: string, ...values: readonly (readonly [hour: number, value:
 const openDay = (ids: readonly string[]) =>
     ids.slice(0, 6).flatMap((id) => day(id, [0, CLOSED], [8, 20], [24, CLOSED]));
 const crowd = openDay(others);
+const NO_GAPS = { dl: [], dca: [] };
 const digest = (...readings: readonly Reading[][]) =>
-    digestDay(DATE, [...crowd, ...readings.flat()], [], true);
+    digestDay(DATE, [...crowd, ...readings.flat()], NO_GAPS, true);
 
 describe('a day in the record book', () => {
     it('keeps the longest wait and when it was first posted', () => {
@@ -52,9 +53,30 @@ describe('a day in the record book', () => {
 
     it('does not guess at the time that nothing was recorded', () => {
         const readings = [...crowd, ...day(star, [8, 90], [12, 20])];
-        const gaps = [{ from: at(9), to: at(12) }];
+        const gaps = { ...NO_GAPS, dl: [{ from: at(9), to: at(12) }] };
         const { hours } = digestDay(DATE, readings, gaps, true).rides[star] ?? {};
         expect([hours?.[8], hours?.[10], hours?.[12]]).toEqual([90, null, 20]);
+    });
+
+    it('keeps a wait that came and went between two samples, and the minute it was posted', () => {
+        const minute = 1 / 60;
+        const brief = day(star, [8, 20], [9 + minute, 200], [9 + 3 * minute, 20]);
+        expect(digest(brief).rides[star]?.longest).toEqual({ wait: 200, at: at(9 + minute) });
+        const gaps = { ...NO_GAPS, dl: [{ from: at(9), to: at(10) }] };
+        const unsure = digestDay(DATE, [...crowd, ...brief], gaps, true);
+        expect(unsure.rides[star]?.longest?.wait).toBe(20);
+    });
+
+    it('does not count a wait posted before its park opened', () => {
+        const early = day(star, [6, 300], [7, 45], [9, 20]);
+        expect(digest(early).rides[star]?.longest).toEqual({ wait: 45, at: at(8) });
+    });
+
+    it('keeps a gap in one park out of the other', () => {
+        const [ride = ''] = inPark('dca');
+        const readings = [...crowd, ...openDay(inPark('dca')), ...day(ride, [10, 80], [11, 20])];
+        const gaps = { ...NO_GAPS, dl: [{ from: at(4), to: at(27) }] };
+        expect(digestDay(DATE, readings, gaps, true).rides[ride]?.longest?.wait).toBe(80);
     });
 
     it('is as long as the day is when the clocks change', () => {
@@ -63,26 +85,31 @@ describe('a day in the record book', () => {
             { rideId, at: start + 9 * HOUR, value: 20 },
             { rideId, at: start + 28.5 * HOUR, value: 70 },
         ]);
-        expect(digestDay('2026-10-31', readings, [], true).longest.wait).toBe(70);
+        expect(digestDay('2026-10-31', readings, NO_GAPS, true).longest.wait).toBe(70);
     });
 
     it('is refused when no park was open, so that it is asked for again', () => {
-        expect(() => digestDay(DATE, day(star, [8, OPEN_NO_WAIT]), [], true)).toThrow();
+        expect(() => digestDay(DATE, day(star, [8, OPEN_NO_WAIT]), NO_GAPS, true)).toThrow();
     });
 
     it('is refused when one park is missing, until there is no more time to ask', () => {
-        expect(() => digestDay(DATE, crowd, [])).toThrow();
-        expect(digestDay(DATE, [...crowd, ...openDay(inPark('dca'))], []).average.dca).toBe(20);
-        expect(digestDay(DATE, crowd, [], true).average.dca).toBeNull();
+        expect(() => digestDay(DATE, crowd, NO_GAPS)).toThrow();
+        expect(digestDay(DATE, [...crowd, ...openDay(inPark('dca'))], NO_GAPS).average.dca).toBe(
+            20,
+        );
+        expect(digestDay(DATE, crowd, NO_GAPS, true).average.dca).toBeNull();
     });
 
     it('leaves the small hours to the evening they belong to', () => {
         const late = others.slice(0, 6).flatMap((id) => day(id, [0, 45], [1, CLOSED], [8, 20]));
         const stuck = day(star, [0, 30], [0.5, DOWN], [8, 20]);
-        const { rides } = digestDay(DATE, [...late, ...stuck], [], true);
+        const { rides } = digestDay(DATE, [...late, ...stuck], NO_GAPS, true);
         expect(rides[star]).toMatchObject({ breakdowns: 0, down: 0, average: 20 });
         const party = others.slice(0, 6).flatMap((id) => day(id, [8, 20], [25, 90], [26, CLOSED]));
-        expect(digestDay(DATE, party, [], true).longest).toMatchObject({ wait: 90, at: at(25) });
+        expect(digestDay(DATE, party, NO_GAPS, true).longest).toMatchObject({
+            wait: 90,
+            at: at(25),
+        });
     });
 });
 

@@ -9,6 +9,7 @@ import type { Uniforms } from './materials';
 import { createPieces } from './pieces';
 import { addResistanceForest, forestFootprints, forestRoofs } from './resistance-forest';
 import { boatFootprint } from './toontown-boat';
+import { addSpireYard, yardFootprints } from './spire-yard';
 import { addToontownDowntown, downtownFootprints, downtownRoofs } from './toontown-downtown';
 import { addToontownHills, hillFootprints } from './toontown-hills';
 import { addToontownHouses, houseFootprints } from './toontown-houses';
@@ -23,6 +24,7 @@ export function createNorthLands(map: ResortMap, uniforms: Uniforms): Mesh {
     addFalconBerth(pieces);
     addBlackSpireOutpost(pieces, map);
     addResistanceForest(pieces);
+    addSpireYard(pieces);
     addToontownRailway(pieces, map);
     addToontownTheater(pieces);
     addToontownHills(pieces);
@@ -39,6 +41,7 @@ export const northFootprints = (map: ResortMap): readonly Flat[] => [
     ...falconFootprints(),
     ...outpostFootprints(),
     ...forestFootprints(),
+    ...yardFootprints(),
     ...toonRailwayFootprints(map),
     ...theaterFootprints(),
     ...hillFootprints(),

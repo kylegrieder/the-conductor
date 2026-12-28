@@ -4,5 +4,6 @@ package-lock.json
 *.md
 page/map/resort.json
 page/map/queues.json
+page/map/rocks.json
 page/mini/park.json
 tools/survey.json

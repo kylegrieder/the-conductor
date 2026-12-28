@@ -14,8 +14,6 @@ import {
     type Tried,
 } from './digest';
 
-const PARKS: readonly Park[] = ['dl', 'dca'];
-
 export interface Records {
     readonly book: RecordBook;
     // When each day that could not be read was last asked for.
@@ -31,23 +29,25 @@ export interface RecordStore {
 
 type History = Pick<FeedClient, 'history' | 'knownGaps'>;
 
+async function readPark(client: History, park: Park, date: string) {
+    const [day, next, gaps] = await Promise.all([
+        client.history(park, date),
+        // Its first hours are the end of a park day that ran past midnight.
+        client.history(park, daysFrom(date, 1)),
+        client.knownGaps(park),
+    ]);
+    return { readings: [day, next].flatMap((payload) => parseHistory(payload).readings), gaps };
+}
+
 async function readDay(client: History, date: string, now: number): Promise<DayDigest> {
-    const parks = await Promise.all(
-        PARKS.map(async (park) => {
-            const [day, next, gaps] = await Promise.all([
-                client.history(park, date),
-                // Its first hours are the end of a park day that ran past midnight.
-                client.history(park, daysFrom(date, 1)),
-                client.knownGaps(park),
-            ]);
-            const readings = [day, next].flatMap((payload) => parseHistory(payload).readings);
-            return { readings, gaps };
-        }),
-    );
+    const [dl, dca] = await Promise.all([
+        readPark(client, 'dl', date),
+        readPark(client, 'dca', date),
+    ]);
     return digestDay(
         date,
-        parks.flatMap(({ readings }) => readings),
-        parks.flatMap(({ gaps }) => gaps),
+        [...dl.readings, ...dca.readings],
+        { dl: dl.gaps, dca: dca.gaps },
         isLastChance(date, now),
     );
 }

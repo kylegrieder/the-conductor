@@ -74,9 +74,8 @@ function chartOf(name: string, bars: readonly Bar[]): HTMLElement {
     };
     const last = bars.length - 1;
     const follow = (event: PointerEvent) => {
-        const { left, width } = plot.getBoundingClientRect();
-        const index = Math.floor(((event.clientX - left) / width) * bars.length);
-        point(Math.min(Math.max(index, 0), last));
+        const index = nodes.findIndex((bar) => event.clientX < bar.getBoundingClientRect().right);
+        point(index < 0 ? last : index);
     };
     plot.addEventListener('pointermove', follow);
     plot.addEventListener('pointerdown', follow);

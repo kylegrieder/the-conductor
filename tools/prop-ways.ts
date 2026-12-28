@@ -18,7 +18,7 @@ export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>(
     [1469383331, { kind: 'xwing', turn: -1.57 }],
     [1469383332, { kind: 'awing', turn: 2.21 }],
     // First Order TIE Echelon
-    [700981542, { kind: 'echelon', turn: 0.3 }],
+    [700981542, { kind: 'echelon', turn: -Math.PI / 2 }],
     // Plane at Grizzly Peak Airfield
     [132789411, { kind: 'plane', turn: 1.07 }],
     // Pizza Planet's rocket

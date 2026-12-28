@@ -70,15 +70,31 @@ function openSteps(rides: readonly (readonly number[])[], count: number) {
     return { from: isOpen.indexOf(true), to: isOpen.lastIndexOf(true) };
 }
 
-function rideDay(
+// Samples miss a wait that came and went between them, so the postings themselves count too.
+function longestOf(
     values: readonly number[],
     times: readonly number[],
+    readings: readonly Reading[],
+    gaps: readonly Span[],
+): RideDay['longest'] {
+    const [opens = 0, shuts = 0] = [times[0], times.at(-1)];
+    const sampled = values.map((wait, i) => ({ wait, at: times[i] ?? opens }));
+    const posted = readings
+        .filter(({ at }) => at >= opens && at < shuts + STEP_MS)
+        .filter(({ at }) => !gaps.some(({ from, to }) => at >= from && at < to))
+        .map(({ value, at }) => ({ wait: value, at }));
+    return [...sampled, ...posted]
+        .filter(({ wait }) => isWait(wait))
+        .sort((a, b) => b.wait - a.wait || a.at - b.at)[0];
+}
+
+function rideDay(
+    values: readonly number[],
     hours: readonly number[],
+    longest: RideDay['longest'],
 ): RideDay | undefined {
     if (!values.some((value) => value >= 0 || value === OPEN_NO_WAIT)) return undefined;
     const average = mean(values.filter(isWait));
-    const wait = Math.max(...values);
-    const at = times[values.indexOf(wait)];
     const starts = values.filter((value, i) => value === DOWN && values[i - 1] !== DOWN);
     return {
         hours: Array.from({ length: 24 }, (_, hour) => {
@@ -86,7 +102,7 @@ function rideDay(
             return posted === undefined ? null : Math.round(posted);
         }),
         ...(average !== undefined && { average: tenth(average) }),
-        ...(average !== undefined && at !== undefined && { longest: { wait, at } }),
+        ...(longest && { longest }),
         down: (values.filter((value) => value === DOWN).length * STEP_MS) / MINUTE,
         breakdowns: starts.length,
     };
@@ -96,7 +112,7 @@ function rideDay(
 export function digestDay(
     date: string,
     readings: readonly Reading[],
-    gaps: readonly Span[],
+    gaps: Readonly<Record<Park, readonly Span[]>>,
     mayLackAPark = false,
 ): DayDigest {
     const [start, end] = [startOf(date), startOf(daysFrom(date, 1))];
@@ -106,7 +122,7 @@ export function digestDay(
     const parks = PARKS.map((park) => {
         const all = RIDES.filter((ride) => ride.park === park).map(({ id }) => ({
             id,
-            values: valuesAt(times, byRide.get(id) ?? [], gaps),
+            values: valuesAt(times, byRide.get(id) ?? [], gaps[park]),
         }));
         const { from, to } = openSteps(
             all.map(({ values }) => values),
@@ -116,7 +132,9 @@ export function digestDay(
         const within = <T>(list: readonly T[]) => list.slice(from, to + 1);
         const waits = all.flatMap(({ values }) => within(values).filter(isWait));
         const rides = all.flatMap(({ id, values }) => {
-            const ride = rideDay(within(values), within(times), within(hours));
+            const [seen, posted] = [within(values), byRide.get(id) ?? []];
+            const longest = longestOf(seen, within(times), posted, gaps[park]);
+            const ride = rideDay(seen, within(hours), longest);
             return ride ? [[id, ride] as const] : [];
         });
         return { rides, average: tenth(mean(waits) ?? 0) };
