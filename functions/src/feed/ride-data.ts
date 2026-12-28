@@ -50,7 +50,8 @@ const reliable = z.object({
     ride_id: z.string(),
     uptime_pct: z.number().min(0).max(100),
     outages_per_day: minutes,
-    average_outage_minutes: minutes,
+    // Null for a ride that never stopped.
+    average_outage_minutes: minutes.nullable(),
 });
 const lanesEnvelope = z.object({
     live_data_status: z.literal('live'),
@@ -82,10 +83,12 @@ export function parseHours(payload: unknown): DayHours {
             ({ hour: at, typical_wait_minutes: wait }) => ({ hour: at, wait }),
         ),
     ];
-    const hours = choices.find((known) => known.length > 0) ?? [];
+    // A forecast that the park is shut all day is an answer too.
+    const isForecast = (day.predicted_hours?.length ?? 0) > 0;
+    const hours = isForecast ? choices[0] : choices.find((known) => known.length > 0);
     return {
         date: day.date,
-        hours: hours.map(({ hour: at, wait }) => ({ hour: at, wait: Math.round(wait) })),
+        hours: (hours ?? []).map(({ hour: at, wait }) => ({ hour: at, wait: Math.round(wait) })),
     };
 }
 
@@ -125,14 +128,16 @@ export function parseReliability(payload: unknown, now: number): ParkReliability
     const { rides } = parseEnvelope(reliabilityEnvelope, payload, 'Parky reliability');
     const known = parseEntities(reliable, rides).flatMap((ride) => {
         const id = oursFor(ride.ride_id);
-        const [upPercent, minutesEach] = [ride.uptime_pct, ride.average_outage_minutes];
+        const [upPercent, minutesEach] = [ride.uptime_pct, ride.average_outage_minutes ?? 0];
         return id ? [[id, { upPercent, perDay: ride.outages_per_day, minutesEach }] as const] : [];
     });
     return { at: now, rides: Object.fromEntries(known) };
 }
 
-function laneOf({ lightning_lane: lane }: z.infer<typeof laneEntry>): Lane {
+// Nothing is said of a lane in any other state, because only "finished" means gone for the day.
+function laneOf({ lightning_lane: lane }: z.infer<typeof laneEntry>): Lane | undefined {
     const isLeft = lane.state === 'AVAILABLE' && lane.return_start;
+    if (!isLeft && lane.state !== 'FINISHED') return undefined;
     return {
         kind: lane.type === 'single_pass' ? 'single' : 'multi',
         ...(isLeft && { returnAt: Date.parse(isLeft) }),
@@ -145,7 +150,8 @@ export function parseLanes(payload: unknown, now: number): ParkLanes {
     const pass = parseEntities(product, prices).find((entry) => entry.product === 'multi_pass');
     const known = parseEntities(laneEntry, rides).flatMap((entry) => {
         const id = oursFor(entry.ride_id);
-        return id ? [[id, laneOf(entry)] as const] : [];
+        const lane = laneOf(entry);
+        return id && lane ? [[id, lane] as const] : [];
     });
     return {
         at: now,
@@ -168,7 +174,9 @@ async function readRecord(
         hours('tomorrow'),
         attempt('parky outages', async () => parseDown(await client.outages(theirs), now)),
     ]);
-    const days = [today, tomorrow].filter((day) => day !== null && day.hours.length > 0);
+    const read = [today, tomorrow].filter((day) => day !== null);
+    const days = new Map([...(before?.days ?? []), ...read].map((day) => [day.date, day]));
+    const isOver = ({ date }: DayHours) => date < calendarDay(now);
     return [
         id,
         {
@@ -176,7 +184,7 @@ async function readRecord(
             ...down,
             // Counted as read even after a failure, or one bad ride would hold up the rest.
             at: now,
-            days: days.length > 0 ? days.filter((day) => day !== null) : (before?.days ?? []),
+            days: [...days.values()].filter((day) => !isOver(day)),
         },
     ];
 }

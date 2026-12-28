@@ -11,7 +11,7 @@ import {
     readRideData,
 } from '../functions/src/feed/ride-data';
 import { updateRideData } from '../functions/src/ride-data';
-import { NO_RIDE_DATA } from '../shared/ride-data';
+import { NO_RIDE_DATA, type RideData, type RideRecord } from '../shared/ride-data';
 
 const NOW = Date.parse('2026-12-28T20:00:00Z');
 const MINUTE = 60_000;
@@ -59,6 +59,11 @@ describe('the waits expected through a day', () => {
         ]);
         expect(parseHours(best({ disney_forecast })).hours).toEqual([{ hour: 10, wait: 40 }]);
         expect(parseHours(best()).hours).toEqual([{ hour: 8, wait: 25 }]);
+    });
+
+    it('are none on a day that Parky says the park is shut', () => {
+        const predicted_hours = [{ hour: 9, predicted_wait_minutes: 5, park_closed: true }];
+        expect(parseHours(best({ predicted_hours })).hours).toEqual([]);
     });
 });
 
@@ -109,6 +114,11 @@ describe('Lightning Lanes', () => {
         expect(parseLanes(gone, NOW).rides[OURS]).toEqual({ kind: 'multi' });
     });
 
+    it('are left out in a state that says neither', () => {
+        const paused = lanes({ type: 'multi_pass', state: 'TEMP_FULL', return_start: null });
+        expect(parseLanes(paused, NOW).rides).toEqual({});
+    });
+
     it('are not taken from an answer that is not live', () => {
         const old = {
             ...lanes({ type: 'multi_pass', state: 'FINISHED' }),
@@ -131,7 +141,39 @@ describe('reliability', () => {
     });
 });
 
+describe('a ride that never stopped', () => {
+    it('keeps its record, though Parky has no average for it', () => {
+        const ride = { uptime_pct: 100, outages_per_day: 0, average_outage_minutes: null };
+        const { rides } = parseReliability({ rides: [{ ride_id: SPACE, ...ride }] }, NOW);
+        expect(rides[OURS]).toEqual({ upPercent: 100, perDay: 0, minutesEach: 0 });
+    });
+});
+
 describe('reading it all', () => {
+    it('keeps the day it had when only the other one arrives', async () => {
+        const dated = (date: string) => ({ ...best(), date });
+        const both = async (_: string, day: string) =>
+            dated(day === 'today' ? '2026-12-28' : '2026-12-29');
+        const first = await readRideData(makeClient({ bestTimes: both }), NO_RIDE_DATA, NOW);
+        const [id = ''] = Object.keys(first.records);
+        const half = async (_: string, day: string) => (day === 'today' ? fail() : both(_, day));
+        const only: RideData = {
+            ...first,
+            records: { [id]: { ...first.records[id], at: 0 } as RideRecord },
+        };
+        const next = await readRideData(makeClient({ bestTimes: half }), only, NOW + MINUTE);
+        expect(next.records[id]?.days.map(({ date }) => date)).toEqual([
+            '2026-12-28',
+            '2026-12-29',
+        ]);
+        const tomorrow = await readRideData(
+            makeClient({ bestTimes: fail }),
+            only,
+            NOW + 1440 * MINUTE,
+        );
+        expect(tomorrow.records[id]?.days.map(({ date }) => date)).toEqual(['2026-12-29']);
+    });
+
     it('takes a few rides at a time, each in its turn', async () => {
         const client = makeClient();
         const first = await readRideData(client, NO_RIDE_DATA, NOW);

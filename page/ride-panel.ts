@@ -82,7 +82,7 @@ export function showRide(store: Store<AppState>): { stop(): void } {
     function paintProspects({ key }: Subject, now: number): void {
         const data = rideData.latest();
         const outlook = outlookOf(data, key, now);
-        const record = recordOf(data, key);
+        const record = recordOf(data, key, now);
         paintAhead(parts.ahead, outlook);
         paintRecord(parts.record, record);
         parts.source.hidden = !outlook && !record;

@@ -1875,6 +1875,7 @@ button[aria-disabled='true'] {
     height: 52px;
     margin-top: 6px;
     border-bottom: 1px solid var(--line);
+    touch-action: pan-y;
 }
 
 .bars i {
@@ -1894,7 +1895,7 @@ button[aria-disabled='true'] {
 }
 
 .bars .best::before,
-.bars i:hover::before {
+.bars .picked::before {
     background: var(--amber);
 }
 

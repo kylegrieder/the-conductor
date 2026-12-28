@@ -12,6 +12,14 @@ describe('handleApi', () => {
         expect(response.headers['Cache-Control']).toBe('public, max-age=60, s-maxage=60');
     });
 
+    it('serves the ride data from its own store', async () => {
+        const rides = { snapshot: async () => '{"rides":1}' };
+        const response = await handleApi({ method: 'GET', path: '/api/rides' }, full, rides);
+        expect(response).toMatchObject({ status: 200, body: '{"rides":1}' });
+        const none = await handleApi({ method: 'GET', path: '/api/rides' }, full, empty);
+        expect(none.status).toBe(503);
+    });
+
     it('asks visitors to retry before any data exists', async () => {
         const response = await handleApi({ method: 'GET', path: '/api/park' }, empty, empty);
         expect(response).toMatchObject({ status: 503, body: '{"error":"warming_up"}' });

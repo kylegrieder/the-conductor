@@ -6,6 +6,7 @@ const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
 // Return times move by the minute, so an old one would mislead.
 const LANES_LAST_MS = 20 * MINUTE;
+const RECORDS_LAST_DAYS = 3;
 // With less of the day left than this, tomorrow is the more useful one to show.
 const WORTH_SHOWING = 3;
 
@@ -14,6 +15,11 @@ const hourFormat = new Intl.DateTimeFormat('en-US', {
     hour: 'numeric',
     hourCycle: 'h23',
 });
+
+// By the calendar, because a day is not always 24 hours long.
+function dayAfter(date: string, days = 1): string {
+    return new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+}
 
 export function hourName(hour: number): string {
     return `${hour % 12 || 12} ${hour % 24 < 12 ? 'am' : 'pm'}`;
@@ -52,7 +58,7 @@ export function outlookOf(
         days.findLast((day: DayHours) => day.date === date)?.hours ?? [];
     const thisHour = Number(hourFormat.format(now));
     const left = hoursOn(calendarDay(now)).filter(({ hour }) => hour >= thisHour);
-    const tomorrow = hoursOn(calendarDay(now + DAY));
+    const tomorrow = hoursOn(dayAfter(calendarDay(now)));
     const isToday = left.length >= WORTH_SHOWING || tomorrow.length === 0;
     const hours = isToday ? left : tomorrow;
     const [best, worst, next] = [quietest(hours), busiest(hours), quietest(tomorrow)];
@@ -71,16 +77,24 @@ export interface RideRecordView {
     readonly days: readonly { readonly date: string; readonly minutes: number }[];
 }
 
-export function recordOf(data: RideData | undefined, id: string): RideRecordView | undefined {
+// Today is left out, because it is not over and was last counted up to four hours ago.
+export function recordOf(
+    data: RideData | undefined,
+    id: string,
+    now: number,
+): RideRecordView | undefined {
     const park = RIDES.find((ride) => ride.id === id)?.park;
-    const reliability = park && data?.reliability[park]?.rides[id];
+    const known = park && data?.reliability[park];
+    const reliability = known && now - known.at < DAY ? known.rides[id] : undefined;
     const { down = [], downTo } = data?.records[id] ?? {};
-    if (!reliability && !downTo) return undefined;
-    const last = Date.parse(`${downTo}T12:00:00Z`);
-    const days = down.map((minutes, i) => ({
-        date: new Date(last - (down.length - 1 - i) * DAY).toISOString().slice(0, 10),
-        minutes,
-    }));
+    const today = calendarDay(now);
+    const isRecent = downTo !== undefined && downTo > dayAfter(today, -RECORDS_LAST_DAYS);
+    const days = isRecent
+        ? down
+              .map((minutes, i) => ({ date: dayAfter(downTo, i + 1 - down.length), minutes }))
+              .filter(({ date }) => date < today && date < downTo)
+        : [];
+    if (!reliability && days.length === 0) return undefined;
     return { ...(reliability && { reliability }), days };
 }
 

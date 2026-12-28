@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { hourName, laneRow, outlookOf, recordOf } from '../page/ride-prospects';
+import { howOften, reliabilityWords } from '../page/ride-outlook';
 import { NO_RIDE_DATA, type RideData } from '../shared/ride-data';
 import { RIDES } from '../shared/rides';
 
@@ -72,13 +73,47 @@ describe('the best time to ride', () => {
 });
 
 describe('the record of a ride', () => {
-    it('gives each day its date', () => {
-        expect(recordOf(withDays(), ID)?.days).toEqual([
+    it('gives each day its date, and leaves out today, which is not over', () => {
+        expect(recordOf(withDays(), ID, NOW)?.days).toEqual([
             { date: '2026-12-26', minutes: 0 },
             { date: '2026-12-27', minutes: 30 },
-            { date: '2026-12-28', minutes: 5 },
         ]);
-        expect(recordOf(NO_RIDE_DATA, ID)).toBeUndefined();
+        expect(recordOf(NO_RIDE_DATA, ID, NOW)).toBeUndefined();
+    });
+
+    it('is dropped once it is days old', () => {
+        expect(recordOf(withDays(), ID, NOW + 4 * 1440 * MINUTE)).toBeUndefined();
+        const reliability = { upPercent: 90, perDay: 1, minutesEach: 30 };
+        const old = {
+            ...NO_RIDE_DATA,
+            reliability: { dl: { at: NOW, rides: { [ID]: reliability } } },
+        };
+        expect(recordOf(old, ID, NOW)).toEqual({ reliability, days: [] });
+        expect(recordOf(old, ID, NOW + 1441 * MINUTE)).toBeUndefined();
+    });
+
+    it('says how often it stops without making light of it', () => {
+        expect([3.07, 1, 0.5, 0.2, 0.03].map(howOften)).toEqual([
+            'About 3 times a day',
+            'About once a day',
+            'About every other day',
+            'About every 5 days',
+            'Once in that time',
+        ]);
+        const never = reliabilityWords({ upPercent: 100, perDay: 0, minutesEach: 0 });
+        expect(never).toContain('It never broke down.');
+    });
+});
+
+describe('tomorrow', () => {
+    it('is the next date even on the night the clocks go back', () => {
+        const night = Date.parse('2026-11-01T07:30:00Z'); // half past midnight, a 25-hour day
+        const days = ['2026-11-01', '2026-11-02'].map((date, i) => ({
+            date,
+            hours: hours([9, 30 + i], [10, 40 + i], [11, 50 + i]),
+        }));
+        const data = { ...NO_RIDE_DATA, records: { [ID]: { at: night, days } } };
+        expect(outlookOf(data, ID, night)?.next).toEqual({ hour: 9, wait: 31 });
     });
 });
 
