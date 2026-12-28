@@ -296,22 +296,32 @@ function coverage(building: Building, others: readonly Building[]): number {
     return covered.length / Math.max(samples.length, 1);
 }
 
+// How far a part must rise above the rest of its building to be a tower and not a repeat.
+const TALLER = 0.3;
+
 // Some buildings are mapped again as a part of themselves, with a second roof at the same height.
-function withoutRepeats(pieces: readonly Building[]): readonly Building[] {
-    const measured = pieces.map((piece) => {
+function withoutRepeats(
+    pieces: readonly Building[],
+    standing: (piece: Building) => Building = (piece) => piece,
+): readonly Building[] {
+    const sized = pieces.map((piece) => {
         const corners = points(piece.outline);
         return {
             ...piece,
+            real: standing(piece).height,
             size: ringArea(corners),
             box: bounds(corners.map(({ x, y }): Point => [x, y])),
         };
     });
     return pieces.filter((piece, i) => {
-        const size = measured[i]?.size ?? 0;
+        const { size = 0, real = 0 } = sized[i] ?? {};
         if (piece.style) return true;
-        return !measured.some((other, j) => {
+        return !sized.some((other, j) => {
             const larger = other.size > size || (other.size === size && j < i);
-            const level = other.height === piece.height && other.style !== 'canopy';
+            const level =
+                other.height === piece.height &&
+                real - other.real < TALLER &&
+                other.style !== 'canopy';
             const [x = 0, z = 0] = piece.outline;
             const { x: midX, z: midZ, halfWidth, halfDepth } = other.box;
             const near =
@@ -500,14 +510,15 @@ export function buildMap(
     if (!railroad) throw new Error('The map has no railroad');
     const water = findWater(elements, ways);
     const bridges = findBridges(ways);
+    const known = measured(elements, ways, heights);
     return {
         version: 1,
         // Looked at again once measured, when more of them turn out to share a height
         buildings: withoutRepeats(
             withoutOverlaps(
-                withoutRepeats(findBuildings(ways)),
+                withoutRepeats(findBuildings(ways), known),
                 findGroupedBuildings(elements, ways),
-            ).map(measured(elements, ways, heights)),
+            ).map(known),
         ),
         props: findProps(ways),
         water,

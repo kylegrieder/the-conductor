@@ -39,6 +39,19 @@ describe('buildMap', () => {
         expect(map.buildings).toEqual([{ height: 2, outline: [0, 0, 4, 0, 4, 4, 0, 4] }]);
     });
 
+    it('keeps a part of a building that was measured well above the rest of it', () => {
+        const ways = [
+            way(1, { building: 'yes' }, square(0, 0, 10)),
+            way(2, { building: 'yes' }, square(1, 1, 8)),
+        ];
+        const heights = (tower: number) =>
+            buildMap([...base, ...ways], {}, { 1: 10, 2: tower }).buildings.map(
+                ({ height }) => height,
+            );
+        expect(heights(20)).toEqual([1, 2]);
+        expect(heights(11)).toEqual([1]);
+    });
+
     it('gives a building the height that was measured from the air, over a guess', () => {
         const hall = way(7, { building: 'yes' }, square(0, 0, 4));
         const { buildings } = buildMap([...base, hall], {}, { 7: 14.6 });
