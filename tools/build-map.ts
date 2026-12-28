@@ -186,6 +186,25 @@ function findBuildings(ways: readonly Way[]): ResortMap['buildings'] {
         });
 }
 
+type Heights = Readonly<Record<string, number>>;
+type Drawn = ResortMap['buildings'][number];
+
+// Buildings measured from the air stand as high as they really do, given in metres by way.
+function measured(ways: readonly Way[], heights: Heights): (building: Drawn) => Drawn {
+    const known = ways.filter(({ id }) => heights[id] !== undefined);
+    const byOutline = new Map(
+        known.flatMap((way) =>
+            findBuildings([way]).map(({ outline }) => [outline.join(), heights[way.id]] as const),
+        ),
+    );
+    return (building) => {
+        const metres = byOutline.get(building.outline.join());
+        return metres === undefined
+            ? building
+            : { ...building, height: round1(Math.max(metres, 2.8) / 10) };
+    };
+}
+
 function findProps(ways: readonly Way[]): ResortMap['props'] {
     const buildings = findBuildings(ways);
     return ways.flatMap(({ id, points: corners }) => {
@@ -452,7 +471,8 @@ const findRocks = (ways: readonly Way[]): ResortMap['rocks'] =>
 export function buildMap(
     elements: readonly OsmElement[],
     places: RidePlaces,
-): Omit<ResortMap, 'streets' | 'surroundings'> {
+    heights: Heights = {},
+): Omit<ResortMap, 'streets' | 'surroundings' | 'fences' | 'ground'> {
     const ways = elements.flatMap(({ type, id, tags, geometry }): Way[] => {
         const points = type === 'way' ? (geometry ?? []).filter(isPoint).map(project) : [];
         if (!points.length || !inResort(points)) return [];
@@ -475,9 +495,12 @@ export function buildMap(
     const bridges = findBridges(ways);
     return {
         version: 1,
-        buildings: withoutOverlaps(
-            withoutRepeats(findBuildings(ways)),
-            findGroupedBuildings(elements, ways),
+        // Looked at again once measured, when more of them turn out to share a height
+        buildings: withoutRepeats(
+            withoutOverlaps(
+                withoutRepeats(findBuildings(ways)),
+                findGroupedBuildings(elements, ways),
+            ).map(measured(ways, heights)),
         ),
         props: findProps(ways),
         water,

@@ -215,6 +215,8 @@ const VIEWS = [
     [3.3, 43.6, 0.95],
     [3.1, 45, 0.9],
     [-4.2, 33.1, 1],
+    // The last dome of Black Spire Outpost
+    [-15.32, -55.7, 0.5],
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 

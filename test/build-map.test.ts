@@ -39,6 +39,12 @@ describe('buildMap', () => {
         expect(map.buildings).toEqual([{ height: 2, outline: [0, 0, 4, 0, 4, 4, 0, 4] }]);
     });
 
+    it('gives a building the height that was measured from the air, over a guess', () => {
+        const hall = way(7, { building: 'yes' }, square(0, 0, 4));
+        const { buildings } = buildMap([...base, hall], {}, { 7: 14.6 });
+        expect(buildings.map(({ height }) => height)).toEqual([1.5]);
+    });
+
     it('makes a known ship a model instead of a building, on whatever it stands on', () => {
         const hangar = way(1, { building: 'yes', height: '10' }, square(-2, -2, 9));
         const falcon = way(1329137052, { building: 'yes' }, square(0, 0, 2));

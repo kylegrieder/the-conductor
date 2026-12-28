@@ -62,6 +62,8 @@ export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 
 // A timber bridge is drawn one by one, so the map only says where it can be walked on.
 export type BridgeKind = 'wood' | 'stone' | 'timber';
+// A wall or fence hides what is behind it, a rail only keeps guests back, and a low wall holds soil.
+export type FenceKind = 'wall' | 'fence' | 'hedge' | 'rail' | 'low';
 export type StreetKind = 'freeway' | 'avenue' | 'street';
 export interface Street {
     readonly kind: StreetKind;
@@ -113,6 +115,9 @@ export interface ResortMap {
     readonly streets: readonly Street[];
     readonly parking: readonly Flat[];
     readonly green: readonly { readonly kind: GreenKind; readonly outline: Flat }[];
+    readonly fences: readonly { readonly kind: FenceKind; readonly line: Flat }[];
+    // Paving and planting that show in the aerial photograph and that nothing else here covers.
+    readonly ground: { readonly paved: readonly Flat[]; readonly planted: readonly Flat[] };
     readonly rocks: readonly Flat[];
     readonly mesas: readonly Mesa[];
     readonly trees: Flat;

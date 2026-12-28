@@ -20,6 +20,12 @@ const ROAD = '#62646a';
 const PAVEMENT = '#b3aea4';
 const PLAZA = '#b7a596';
 const LOT = '#6b6d70';
+// The yards behind the parks, where they reach past the painted ground.
+const YARDS: readonly Flat[] = [
+    [-28.6, -79.6, 20.3, -79.8, 21.2, -75.6, -28.6, -75.6],
+    [-43.4, 57.6, 9.4, 57.6, 9.4, 61.2, -38.4, 61.2],
+];
+const YARD = '#77797a';
 const MARKING = '#a9abaa';
 const POOL = '#4fb3c9';
 const PAINT = '#dcdcd6';
@@ -146,6 +152,10 @@ export function createSurroundingGround(map: ResortMap, uniforms: Uniforms): Mes
     const sheet = createSheet();
     addTown(sheet);
     // Parts of the resort that reach past its painted ground are drawn again on top of the town.
+    YARDS.forEach((outline) => sheet.area(outline, YARD));
+    map.roads
+        .filter(beyondPaint)
+        .forEach((line) => sheet.strip(points(line), -ROAD_WIDTH / 2, ROAD_WIDTH / 2, ROAD));
     map.parking.filter(beyondPaint).forEach((outline) => addLot(sheet, outline));
     parking.forEach((outline) => addLot(sheet, outline));
     for (const { kind, outline } of [

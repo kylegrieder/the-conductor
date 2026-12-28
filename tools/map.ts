@@ -1,14 +1,18 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { packMap } from '../page/map/packed-map';
+import type { FenceKind } from '../page/map/types';
+import { BUS_ROUTES } from '../page/scene/bus-routes';
+import { PROGRAMMES } from '../page/scene/parade-route';
 import { RIDES } from '../shared/rides';
+import { buildFences } from './build-fences';
 import { buildMap, type OsmElement } from './build-map';
 import { buildStreets, clearOf } from './build-streets';
 import { buildSurroundings } from './build-surroundings';
-import { EXTRA_PROPS } from './building-looks';
+import { EXTRA_FENCES, EXTRA_PROPS } from './building-looks';
 import { project } from './map-geometry';
-
 import { RIDE_PLACES } from './ride-places';
+import survey from './survey.json';
 
 const DOWNLOAD = 'samples/osm.json';
 const BOX = '33.8015,-117.9305,33.8185,-117.9120';
@@ -32,6 +36,9 @@ const QUERY = `[out:json][timeout:60];(${[
 ]
     .map((kind) => `${kind}(${BOX});`)
     .join('')});out geom;`;
+// What parts the guests' side of the parks from the backstage.
+const BARRIERS_DOWNLOAD = 'samples/barriers.json';
+const BARRIERS_QUERY = `[out:json][timeout:60];way[barrier~"^(wall|fence|retaining_wall|hedge)$"](${BOX});out geom;`;
 const STREETS_DOWNLOAD = 'samples/streets.json';
 // Wider than the resort, so cars drive in from beyond the haze.
 const STREETS_QUERY =
@@ -82,17 +89,33 @@ async function read(file: string): Promise<readonly OsmElement[]> {
     return elements;
 }
 
-if (process.argv.includes('--fetch')) await download(QUERY, DOWNLOAD);
+if (process.argv.includes('--fetch')) {
+    await download(QUERY, DOWNLOAD);
+    await download(BARRIERS_QUERY, BARRIERS_DOWNLOAD);
+}
 if (process.argv.some((flag) => flag === '--fetch' || flag === '--fetch-streets')) {
     await download(STREETS_QUERY, STREETS_DOWNLOAD);
 }
 const elements = await read(DOWNLOAD);
-const mapped = buildMap(elements, RIDE_PLACES);
+const mapped = buildMap(elements, RIDE_PLACES, survey.heights);
 const streets = buildStreets(await read(STREETS_DOWNLOAD));
-const trees = clearOf(streets, mapped.trees);
+const trees = clearOf(streets, [...mapped.trees, ...survey.trees]);
 const surroundings = buildSurroundings(elements, streets);
 const props = [...mapped.props, ...EXTRA_PROPS];
-const map = { ...mapped, streets, trees, props, surroundings };
+const parades = PROGRAMMES.map(({ curve }) =>
+    curve.getSpacedPoints(400).flatMap(({ x, z }) => [x, z]),
+);
+const fences = buildFences(
+    await read(BARRIERS_DOWNLOAD),
+    survey.barriers as Readonly<Record<string, FenceKind>>,
+    {
+        ...mapped,
+        tramway: surroundings.tramway,
+        routes: [...parades, ...BUS_ROUTES.map(({ off }) => off.flat())],
+    },
+    EXTRA_FENCES,
+);
+const map = { ...mapped, streets, trees, props, surroundings, fences, ground: survey.ground };
 await writeFile('page/map/resort.json', `${packMap(map)}\n`);
 process.stdout.write(`${map.buildings.length} buildings, ${map.trees.length / 2} trees\n`);
 if (process.argv.includes('--check')) await compare(map.rides);

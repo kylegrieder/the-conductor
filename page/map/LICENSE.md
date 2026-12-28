@@ -10,4 +10,4 @@ To rebuild it from the current map:
 npm run map -- --fetch
 ```
 
-Building heights that are not in OpenStreetMap are guesses. Fifteen ride positions were placed by hand; `tools/ride-places.ts` lists them.
+Where OpenStreetMap has no height, most of the taller buildings were measured from the United States Geological Survey's airborne lidar (`CA_CaliforniaGaps_B23`), and the rest are guesses. The choice of which fences to draw, some paving and planting, and some trees come from that survey and from the Department of Agriculture's aerial photographs of May 2024. Both are in the public domain, and `tools/survey.json` holds what was read off them. Fifteen ride positions were placed by hand; `tools/ride-places.ts` lists them.
