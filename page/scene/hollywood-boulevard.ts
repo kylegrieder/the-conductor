@@ -5,28 +5,20 @@ import { WALL } from './architecture';
 import { addBox, rectangle } from './boxes';
 import { addShops, CREAM, shopsFootprint, shopsOverhang, TILE, type ShopRow } from './buena-fronts';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
+import { addHollywoodSigns, signFootprints, signRoofs } from './hollywood-signs';
 import type { Pieces, Put } from './pieces';
 import { slopes } from './shapes';
 
-const [WHITE_ROOF, NAVY, TEAL, WARM] = ['#d5d3cb', '#2e3f6e', '#5f9a92', '#e2cfa8'];
+const [WHITE_ROOF, TEAL] = ['#d5d3cb', '#5f9a92'];
 
 // The fronts along both pavements of the boulevard, and round the corner towards the campus.
 const ROWS: readonly ShopRow[] = [
-    // The north side: a stepped cream front, a plain one and the red diner
+    // The north side: a plain front and the red diner, past the tall Deco block
     {
-        from: [4.92, 15.24],
+        from: [6.48, 15.24],
         to: [8.56, 15.24],
         depth: 1.1,
         shops: [
-            {
-                width: 1.55,
-                high: 0.82,
-                wall: '#ecdcb8',
-                trim: '#c9a66a',
-                pattern: WALL.deco,
-                parapet: 'stepped',
-                ribs: { count: 6, colour: CREAM },
-            },
             { width: 1.1, high: 0.62, wall: '#d6b994', trim: CREAM, awning: ['#3f6f68', CREAM] },
             {
                 width: 0.98,
@@ -203,54 +195,6 @@ function addRibs(put: Put): void {
     }
 }
 
-// The rounded, striped front of the theatre, with its pylon and marquee.
-function addStreamlined(put: Put): void {
-    const x = 6.75;
-    for (const [low, high, radius, colour] of [
-        [0, 0.3, 0.52, '#cbbd98'],
-        [0.3, 0.42, 0.68, NAVY],
-        [0.42, 0.5, 0.7, '#f4ecd4'],
-        [0.5, 0.98, 0.56, '#ede3c4'],
-        [0.98, 1.04, 0.6, NAVY],
-    ] as const) {
-        const drum = new CylinderGeometry(radius, radius, high - low, 20);
-        put(drum, colour, [x, (low + high) / 2, 17.55]);
-    }
-    for (const y of [0.6, 0.72, 0.84]) {
-        put(new CylinderGeometry(0.568, 0.568, 0.03, 20), NAVY, [x, y, 17.55]);
-        addBox(put, NAVY, [4.7, 6.2], [y, y + 0.03], [17.58, 17.672]);
-    }
-    addBox(put, '#f4ecd4', [x - 0.09, x + 0.09], [0.9, 1.42], [17.1, 17.6]);
-    for (const side of [-0.085, 0.085])
-        addBox(put, '#b0302e', [x + side - 0.015, x + side + 0.015], [1, 1.46], [17.06, 17.6]);
-    for (const dx of [-0.24, 0, 0.24])
-        addBox(put, '#39474a', [x + dx - 0.08, x + dx + 0.08], [0.02, 0.26], [17, 17.12]);
-}
-
-// The curved white canopy over the way in to the animation building, and the fin that cuts it.
-function addAnimationDoor(put: Put): void {
-    addBox(put, '#6f7f86', [11.38, 13.74], [0, 0.42], [17.3, 17.6]);
-    addBox(put, WARM, [11.38, 13.74], [0.42, 1.16], [17.36, 17.6]);
-    for (const [x, reach, y] of [
-        [11.75, 0.3, 0.5],
-        [12.2, 0.42, 0.47],
-        [12.65, 0.36, 0.5],
-        [13.1, 0.3, 0.54],
-        [13.5, 0.38, 0.5],
-    ] as const) {
-        addBox(put, '#eef0ee', [x - 0.23, x + 0.23], [y, y + 0.05], [17.4 - reach, 17.45]);
-        addBox(
-            put,
-            '#b9c4c6',
-            [x - 0.012, x + 0.012],
-            [0, y + 0.01],
-            [17.44 - reach, 17.47 - reach],
-        );
-    }
-    addBox(put, '#5d86b4', [12.72, 12.86], [0.48, 1.5], [17.12, 17.62]);
-    addBox(put, '#eef0ee', [12.7, 12.88], [1.46, 1.52], [17.1, 17.64]);
-}
-
 // Ducts and air units on the flat roofs, as they lie in the aerial photographs.
 function addRoofworks(put: Put): void {
     const tan = '#cfae88';
@@ -324,8 +268,7 @@ export function addHollywoodBoulevard(pieces: Pieces): void {
     for (const block of BLOCKS) addBlockHouse(put, block);
     addCorner(put);
     addRibs(put);
-    addStreamlined(put);
-    addAnimationDoor(put);
+    addHollywoodSigns(pieces);
     addRoofworks(put);
     addPorch(put);
     // The hip at the east end of the tiled row
@@ -354,10 +297,11 @@ export const boulevardFootprints = (): readonly Flat[] => [
     flatOf(rectangle([16.16, 16.64], [14.44, 15.13])),
     flatOf(rectangle([9.56, 10.62], [11.3, 11.62])),
     ...PORCH_POSTS.map(post),
+    ...signFootprints(),
 ];
 export const boulevardRoofs = (): readonly Flat[] => [
     ...ROWS.map(shopsOverhang),
     flatOf(rectangle([PORCH.across[0], 11.08], PORCH.along)),
     flatOf(rectangle([6.03, 7.47], [16.84, 17.7])),
-    flatOf(rectangle([12.7, 12.88], [17, 17.6])),
+    ...signRoofs(),
 ];

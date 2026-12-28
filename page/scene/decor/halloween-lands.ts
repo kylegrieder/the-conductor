@@ -35,7 +35,7 @@ function addHalloweenTree({ put, bulb, pumpkin, random }: Decor, { map }: Site):
         const angle = i * 2.39996;
         const at: Point = [
             x + Math.sin(angle) * reach,
-            0.24 + up * 1.04,
+            0.42 + up * 0.86,
             z + Math.cos(angle) * reach,
         ];
         const tuft = new IcosahedronGeometry(0.13 + random() * 0.08, 0);

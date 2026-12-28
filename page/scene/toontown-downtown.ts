@@ -1,6 +1,7 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { wedge } from './shapes';
@@ -109,7 +110,7 @@ function addWindow(put: Put, colour: string, [x, y, z]: readonly [number, number
         y + 0.09,
         z,
     ]);
-    put(new BoxGeometry(0.09, 0.15, 0.035), '#8fc0d8', [x, y + 0.01, z + 0.005]);
+    put(new BoxGeometry(0.09, 0.15, 0.035), '#3e6e8a', [x, y + 0.01, z + 0.005]);
     put(new BoxGeometry(0.2, 0.035, 0.05), colour, [x, y - 0.11, z + 0.01]);
 }
 
@@ -133,7 +134,7 @@ function addShopTop(put: Put, { top, wall, trim, height }: Shop, width: number):
     put(new BoxGeometry(width * 0.62, 0.12, DEEP), wall, [0, height + 0.06, 0]);
     put(new BoxGeometry(width * 0.7, 0.035, DEEP + 0.05), trim, [0, height + 0.13, 0]);
     for (const side of SIDES) {
-        put(new SphereGeometry(0.045, 8, 6), trim, [side * width * 0.42, height + 0.07, 0]);
+        put(new SphereGeometry(0.045, 8, 6), trim, [side * width * 0.42, height + 0.05, 0]);
     }
 }
 
@@ -153,7 +154,7 @@ function addShop(pieces: Pieces, shop: Shop, i: number): void {
     const face = DEEP / 2 + 0.01;
     for (const side of SIDES) addWindow(put, trim, [side * width * 0.24, height * 0.72, face]);
     put(new BoxGeometry(0.15, 0.3, 0.03), DARK, [-width * 0.2, 0.15, face]);
-    put(new BoxGeometry(width * 0.42, 0.2, 0.03), '#5f8a9a', [width * 0.2, 0.2, face]);
+    put(new BoxGeometry(width * 0.42, 0.2, 0.03), '#39474a', [width * 0.2, 0.2, face]);
     put(
         new BoxGeometry(width * 0.92, 0.02, 0.16),
         awning,
@@ -198,7 +199,7 @@ function addCabWall(put: Put): void {
     put(new BoxGeometry(0.34, 0.36, 0.03), DARK, [0.3, 0.18, 0.005]);
     put(new BoxGeometry(0.3, 0.09, 0.03), '#e8c84a', [-0.24, 0.42, 0.01]);
     const clock = new CylinderGeometry(0.09, 0.09, 0.04, 14).rotateX(Math.PI / 2);
-    put(clock, '#f4f2ea', [-0.24, 0.27, 0.01]);
+    put(clock, '#f4e6b8', [-0.24, 0.27, 0.01], undefined, WALL.neon);
     put(new TorusGeometry(0.09, 0.018, 5, 14), '#26262a', [-0.24, 0.27, 0.03]);
 }
 

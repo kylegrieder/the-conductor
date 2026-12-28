@@ -1,6 +1,20 @@
-import { Box3, Color, Matrix4, Object3D, Ray, Triangle, Vector3, type BufferGeometry } from 'three';
+import {
+    Box3,
+    BufferGeometry,
+    Color,
+    Float32BufferAttribute,
+    Matrix4,
+    Object3D,
+    Ray,
+    Triangle,
+    Vector3,
+} from 'three';
 
+import { buildingMesh } from '../page/scene/building-mesh';
+import { extent, ring } from '../page/scene/outline';
 import { createPieces, type Pieces } from '../page/scene/pieces';
+import { createRandom } from '../page/scene/random';
+import { RESORT } from './map-fixture';
 
 const CLOSE = 0.006;
 
@@ -46,6 +60,39 @@ export function partsOf(draw: (pieces: Pieces) => void): readonly Part[] {
         },
     });
     return parts;
+}
+
+// Turns a level face to point up, because the map winds some of its roofs the other way.
+function upright(face: Float32Array): readonly number[] {
+    const [a, b, c] = [0, 3, 6].map((at) => new Vector3().fromArray(face, at));
+    if (!a || !b || !c || new Triangle(a, b, c).getNormal(new Vector3()).y > -0.99)
+        return [...face];
+    return [a, c, b].flatMap((corner) => corner.toArray());
+}
+
+// The map's own buildings within some bounds, one part for each colour of each building.
+export function mappedParts(
+    [west, east]: readonly [number, number],
+    [north, south]: readonly [number, number],
+): readonly Part[] {
+    const near = RESORT.buildings.filter(({ outline }) => {
+        const { x0, x1, z0, z1 } = extent(ring(outline));
+        return x1 > west && x0 < east && z1 > north && z0 < south;
+    });
+    return near.flatMap((building) => {
+        const only = { ...RESORT, buildings: [building], rocks: [], mesas: [] };
+        const { positions, colours } = buildingMesh(only, createRandom(3));
+        const found = new Map<string, number[]>();
+        for (let i = 0; i < positions.length; i += 9) {
+            const tint = new Color().fromArray(colours, i).getHexString();
+            found.set(tint, [...(found.get(tint) ?? []), ...upright(positions.slice(i, i + 9))]);
+        }
+        return [...found].map(([tint, corners]) => {
+            const geometry = new BufferGeometry();
+            geometry.setAttribute('position', new Float32BufferAttribute(corners, 3));
+            return partOf(geometry, tint);
+        });
+    });
 }
 
 const [spot, ray] = [new Vector3(), new Ray()];
@@ -130,7 +177,7 @@ function sharedArea(one: Part, two: Part, near: readonly Part[]): number {
         face.getNormal(flat);
         const level = theirs.filter(
             (match) =>
-                Math.abs(match.getNormal(other).dot(flat)) > 0.9999 &&
+                match.getNormal(other).dot(flat) > 0.9999 &&
                 Math.abs(flat.dot(match.a) - flat.dot(face.a)) < 0.0006,
         );
         if (!level.length) continue;
@@ -153,7 +200,7 @@ function sharedArea(one: Part, two: Part, near: readonly Part[]): number {
     return area;
 }
 
-// Pairs of parts in two colours that share a plane, which flickers as the camera moves.
+// Pairs of parts in two colours that share a plane and face the same way, which flickers.
 export function flickering(parts: readonly Part[], least: number): readonly string[] {
     return parts.flatMap((one, i) =>
         parts.slice(i + 1).flatMap((two) => {

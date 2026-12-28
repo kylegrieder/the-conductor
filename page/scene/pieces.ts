@@ -54,6 +54,9 @@ export const around = (count: number, draw: (angle: number, i: number) => void):
     for (let i = 0; i < count; i++) draw((i / count) * Math.PI * 2, i);
 };
 
+// Patterns that light every face of a shape, not only the upright ones.
+const WHOLE: ReadonlySet<number> = new Set([WALL.neon, WALL.icy]);
+
 // The wall shader needs each point's place along its wall, its pattern and which windows are lit.
 function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: number): void {
     const [position, normal] = ['position', 'normal'].map((name) => geometry.getAttribute(name));
@@ -65,7 +68,7 @@ function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: num
     const bay = rooms?.bay ?? 1;
     const walls = new Float32Array(position.count * 3);
     for (let i = 0; i < position.count; i++) {
-        const upright = Math.abs(normal.getY(i)) < 0.5 || pattern === WALL.neon;
+        const upright = Math.abs(normal.getY(i)) < 0.5 || WHOLE.has(pattern);
         const across = Math.abs(normal.getX(i)) > Math.abs(normal.getZ(i));
         const along = across ? position.getZ(i) : position.getX(i);
         const place = rooms ? (along - (across ? north : west)) / bay : along;

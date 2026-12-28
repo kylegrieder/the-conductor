@@ -1,6 +1,8 @@
-import { SphereGeometry } from 'three';
+import { OctahedronGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
+import { addWords } from './block-letters';
 import { addBox, addPipe } from './boxes';
 import { alongWall, GLASS, type Spot } from './downtown-fronts';
 import type { Pieces } from './pieces';
@@ -67,7 +69,17 @@ function addDoors(pieces: Pieces, from: Spot, to: Spot): void {
         });
     put(band(curve(0.56, 0), curve(0.8, 0.02)), SLATE, [0, 0, 0]);
     put(band(curve(0.8, 0.02), curve(0.8, -0.16)), '#8fb0c6', [0, 0, 0]);
-    addBox(put, '#a3353a', [-wide * 0.6, wide * 0.6], [0.67, 0.78], [0.02, 0.165]);
+    addBox(put, '#2f3b4a', [-wide * 0.72, wide * 0.72], [0.55, 0.79], [0.02, 0.165]);
+    const turn = Math.atan2(from[1] - to[1], to[0] - from[0]);
+    const board = { x: (from[0] + to[0]) / 2, z: (from[1] + to[1]) / 2, turn, out: 0.174 };
+    // The narrower door has a smaller sign
+    const size = wide / 0.58;
+    addWords(pieces, board, 'WORLD OF', {
+        ...{ gap: 0.075 * size, base: 0.69, height: 0.066 * size, colour: '#e8483a', glow: true },
+    });
+    addWords(pieces, board, 'DISNEY', {
+        ...{ gap: 0.1 * size, base: 0.575, height: 0.088 * size, colour: '#d8a020', glow: true },
+    });
     for (const side of [-1, 1]) {
         const [foot, tip] = [
             [side * wide * 0.8, 0.02, 0.05],
@@ -82,6 +94,12 @@ function addDoors(pieces: Pieces, from: Spot, to: Spot): void {
             out - Math.abs(share) * 0.03,
         ]);
     put(band(eave(0.95, 0.28), eave(1.08, -0.05)), '#46586b', [0, 0, 0]);
+    for (let i = 0; i <= 12; i++) {
+        const share = (i / 12 - 0.5) * 2.3;
+        const [y, z] = [0.95 + Math.abs(share) * 0.08, 0.28 - Math.abs(share) * 0.03];
+        const bulb = new OctahedronGeometry(0.016);
+        put(bulb, '#ffdf9e', [share * wide, y, z], undefined, WALL.neon);
+    }
     put(new SphereGeometry(0.07, 8, 6), GOLD, [0, 1.09, 0.05]);
 }
 

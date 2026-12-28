@@ -76,46 +76,19 @@ export const TROLLEY_CURVE = curveOf(STOPS);
 TROLLEY_CURVE.arcLengthDivisions = 1700;
 export const TROLLEY_LENGTH = TROLLEY_CURVE.getLength();
 
-// How far apart the two cars keep, which run to and fro together on the one track.
-const APART = 10.5;
-const BUFFER = TROLLEY.length / 2 + 0.05;
-// The shares of a round trip spent waiting at each end.
-const WAIT = 0.06;
-export const ROUND_TRIP = 330;
-
-const ease = (share: number) => share * share * (3 - 2 * share);
-
-// How far along the track a car's middle is, by its share of a round trip.
-export function trolleyAt(share: number, car: 0 | 1): number {
-    const half = share < 0.5 ? share * 2 : 2 - share * 2;
-    const under = Math.min(1, Math.max(0, (half - WAIT) / (1 - 2 * WAIT)));
-    const reach = TROLLEY_LENGTH - 2 * BUFFER - APART;
-    return BUFFER + reach * ease(under) + car * APART;
-}
-
-// Where along the track the middle of a car stands while it waits at either end.
-export const TROLLEY_WAITS: readonly number[] = [0, 0.5].flatMap((share) =>
-    ([0, 1] as const).map((car) => trolleyAt(share, car)),
-);
+// The middle of the one car that is left, which has stood by Oswald's since the line closed in 2025.
+export const TROLLEY_STANDS = TROLLEY.length / 2 + 0.05;
 
 export interface Way {
     getPointAt(share: number, target?: Vector3): Vector3;
     getTangentAt(share: number, target?: Vector3): Vector3;
 }
 
-const wayOf = (car: 0 | 1): Way => ({
-    getPointAt: (share, target) =>
-        TROLLEY_CURVE.getPointAt(trolleyAt(share, car) / TROLLEY_LENGTH, target),
-    getTangentAt: (share, target) =>
-        TROLLEY_CURVE.getTangentAt(trolleyAt(share, car) / TROLLEY_LENGTH, target),
-});
-
-// The pole's own way, which turns round while the car waits so that it always trails behind.
-const trailing = (way: Way): Way => ({
-    getPointAt: (share, target) => way.getPointAt(share, target),
-    getTangentAt: (share, target) =>
-        way.getTangentAt(share, target).multiplyScalar(share < 0.5 ? 1 : -1),
-});
+const PARKED: Way = {
+    getPointAt: (_, target) => TROLLEY_CURVE.getPointAt(TROLLEY_STANDS / TROLLEY_LENGTH, target),
+    getTangentAt: (_, target) =>
+        TROLLEY_CURVE.getTangentAt(TROLLEY_STANDS / TROLLEY_LENGTH, target),
+};
 
 export interface TrolleyBox {
     readonly way: Way;
@@ -161,7 +134,4 @@ const PARTS: readonly Part[] = [
 ];
 
 export const trolleyBoxes = (): readonly TrolleyBox[] =>
-    ([0, 1] as const).flatMap((car) => {
-        const way = wayOf(car);
-        return PARTS.map((part) => ({ ...part, way: part.lean ? trailing(way) : way }));
-    });
+    PARTS.map((part) => ({ ...part, way: PARKED }));

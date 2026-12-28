@@ -7,6 +7,7 @@ import {
 } from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
 import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { climb, PARK_BRIDGE, YARD_BRIDGE, type RaisedWay } from './raised-ways';
@@ -56,7 +57,7 @@ function addFountain(put: Put): void {
     }
     put(new CylinderGeometry(0.05, 0.11, 0.2, 10), '#3a86b0', [0, 0.25, 0]);
     put(new CylinderGeometry(0.15, 0.05, 0.05, 8), SEPAL, [0, 0.355, 0]);
-    put(new CylinderGeometry(0.2, 0.09, 0.1, 14), PETAL, [0, 0.42, 0]);
+    put(new CylinderGeometry(0.2, 0.09, 0.1, 14), PETAL, [0, 0.42, 0], undefined, WALL.neon);
     around(7, (angle) => {
         const at = [Math.sin(angle) * 0.2, 0.468, Math.cos(angle) * 0.2] as const;
         put(new SphereGeometry(0.1, 8, 5), PETAL, at, (petal) => {
@@ -71,6 +72,11 @@ function addFountain(put: Put): void {
         const at = [Math.sin(angle) * 0.25, 0.168, Math.cos(angle) * 0.25] as const;
         put(new SphereGeometry(0.032, 6, 4), ['#e8c84a', '#d99ac0', '#f0a868'][i % 3] ?? GOLD, at);
     });
+    // Lamps under the water, which light the bowl from below
+    around(8, (angle) => {
+        const at = [Math.sin(angle) * 0.2, 0.16, Math.cos(angle) * 0.2] as const;
+        put(new BoxGeometry(0.035, 0.012, 0.035), '#6a4cf0', at, undefined, WALL.neon);
+    });
     addFigures(put);
 }
 
@@ -84,7 +90,7 @@ function addDreamingTree(put: Put): void {
         put(crown, i % 2 ? '#5e8a3a' : '#6c9a44', [sin * 0.26, 0.82 + (i % 2) * 0.08, cos * 0.26]);
     });
     put(new DodecahedronGeometry(0.3), '#75a34b', [0, 1.02, 0]);
-    put(new TorusGeometry(0.26, 0.035, 5, 14).rotateX(Math.PI / 2), '#c9b08c', [0, 0.07, 0]);
+    put(new TorusGeometry(0.26, 0.035, 5, 14).rotateX(Math.PI / 2), '#c9b08c', [0, 0.03, 0]);
 }
 
 const RAILS: readonly Line[] = [
@@ -118,11 +124,17 @@ const LAMPS = [
     [-2.2, -69.72],
 ] as const;
 
+// One tall globe between two that hang from curled arms.
 function addLamp(put: Put): void {
     put(new CylinderGeometry(0.035, 0.045, 0.06, 6), '#2f6f85', [0, 0.03, 0]);
     put(new CylinderGeometry(0.014, 0.02, 0.32, 5, 1, true), '#2f6f85', [0, 0.2, 0]);
     put(new SphereGeometry(0.03, 5, 3), '#2f6f85', [0, 0.24, 0]);
-    put(new SphereGeometry(0.05, 7, 5), '#fbf6e6', [0, 0.41, 0]);
+    put(new SphereGeometry(0.05, 7, 5), '#ffd98a', [0, 0.41, 0], undefined, WALL.neon);
+    for (const side of [-1, 1]) {
+        addTimber(put, '#2f6f85', [0, 0.27, 0], [side * 0.075, 0.3, 0], 0.012);
+        const globe = new SphereGeometry(0.036, 6, 4);
+        put(globe, '#ffd98a', [side * 0.085, 0.332, 0], undefined, WALL.neon);
+    }
 }
 
 function addFootbridge(put: Put, way: RaisedWay, deck: string, rail: string): void {
@@ -152,7 +164,7 @@ function addFootbridge(put: Put, way: RaisedWay, deck: string, rail: string): vo
 
 // Small play pieces in Goofy's yard: a slide with its ladder, and a string of stacked barrels.
 function addYard(put: Put): void {
-    addTimber(put, '#e8a03a', [2.55, 0.03, -66.75], [2.32, 0.26, -66.42], 0.11, 0.025);
+    addTimber(put, '#e8a03a', [2.55, 0.012, -66.75], [2.32, 0.26, -66.42], 0.11, 0.025);
     for (const side of [-0.05, 0.05]) {
         put(new BoxGeometry(0.02, 0.3, 0.02), '#3a7fc0', [2.28 + side, 0.15, -66.34]);
     }
@@ -166,7 +178,31 @@ function addYard(put: Put): void {
     }
 }
 
+// Fat toy hydrants and post boxes at the kerb.
+const HYDRANTS = [
+    [6.62, -69.75],
+    [7.25, -68.35],
+] as const;
+const POST_BOXES = [
+    [6.6, -70.05],
+    [7.2, -68.75],
+] as const;
+function addKerbToys(pieces: Pieces): void {
+    for (const [x, z] of HYDRANTS) {
+        const put = pieces.group(x, z);
+        put(new CylinderGeometry(0.03, 0.036, 0.08, 8), RED, [0, 0.04, 0]);
+        put(new SphereGeometry(0.032, 8, 5), GOLD, [0, 0.085, 0]);
+        put(new BoxGeometry(0.1, 0.024, 0.024), GOLD, [0, 0.055, 0]);
+    }
+    for (const [x, z] of POST_BOXES) {
+        const put = pieces.group(x, z, 1, { turn: -0.6 });
+        put(new BoxGeometry(0.07, 0.1, 0.06), '#2f5fa8', [0, 0.05, 0]);
+        put(new CylinderGeometry(0.035, 0.035, 0.06, 10).rotateX(Math.PI / 2), RED, [0, 0.1, 0]);
+    }
+}
+
 export function addToontownPark(pieces: Pieces): void {
+    addKerbToys(pieces);
     const put = pieces.group(0, 0);
     addFountain(pieces.group(FOUNTAIN.x, FOUNTAIN.z));
     addDreamingTree(pieces.group(DREAMING_TREE.x, DREAMING_TREE.z));
@@ -183,6 +219,7 @@ export const parkFootprints = (): readonly Flat[] => [
     circle(FOUNTAIN.x, FOUNTAIN.z, 0.5),
     circle(DREAMING_TREE.x, DREAMING_TREE.z, 0.28),
     ...LAMPS.map(([x, z]) => circle(x, z, 0.05)),
+    ...[...HYDRANTS, ...POST_BOXES].map(([x, z]) => circle(x, z, 0.045)),
     ...RAILS.map((line) =>
         [...beside(line, 0.06), ...beside(line, -0.06).toReversed()].flatMap(([x, , z]) => [x, z]),
     ),

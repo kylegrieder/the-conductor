@@ -150,9 +150,15 @@ function addMarqueeLetters(put: Put): void {
         if (i === 5 || i === 7) continue;
         const angle = ((i - (count - 1) / 2) / count) * 1.7;
         const at = [Math.sin(angle) * 0.615, 0.43, Math.cos(angle) * 0.615] as const;
-        put(new BoxGeometry(0.042, 0.055, 0.02), PALE, at, (letter) => {
-            letter.rotation.y = angle;
-        });
+        put(
+            new BoxGeometry(0.046, 0.064, 0.02),
+            '#ffe9c0',
+            at,
+            (letter) => {
+                letter.rotation.y = angle;
+            },
+            WALL.neon,
+        );
     }
 }
 

@@ -1,6 +1,7 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
 import { addBox, addPipe, type Span } from './boxes';
 import { addFront, addOval, alongWall, boxFootprint, GLASS, type Spot } from './downtown-fronts';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
@@ -18,6 +19,25 @@ const closed = (loop: Loop) => [...loop, ...loop.slice(0, 1)];
 // The round brick shop, whose roof is a broad disc over tall windows.
 export const DRUM = { x: -49.8, z: 2.35, radius: 0.92 } as const;
 
+// The dark dragon of bricks that lies along the edge of the roof.
+function addBrickDragon(put: Put): void {
+    const [HIDE, WING, FIRE] = ['#3a3d44', '#6a4f8a', '#9fc131'];
+    const at = (angle: number, out: number, y: number) =>
+        [Math.sin(angle) * out, y, Math.cos(angle) * out] as const;
+    const spine = Array.from({ length: 9 }, (_, i) =>
+        at(-2.6 + i * 0.2, 0.92, 1.04 + (i % 2) * 0.035),
+    );
+    addPipe(put, HIDE, spine, 0.05, 6);
+    addPipe(put, HIDE, [at(-1, 0.92, 1.04), at(-0.85, 0.98, 1.2), at(-0.7, 1.06, 1.24)], 0.035, 6);
+    const head = new BoxGeometry(0.08, 0.06, 0.13);
+    put(head, HIDE, at(-0.68, 1.09, 1.24), (skull) => (skull.rotation.y = -0.68));
+    for (const angle of [-1.75, -1.35]) {
+        const wing = new ConeGeometry(0.16, 0.24, 3).scale(1, 1, 0.25);
+        put(wing, WING, at(angle, 0.88, 1.18), (sail) => (sail.rotation.y = angle));
+    }
+    put(new ConeGeometry(0.03, 0.12, 6), FIRE, at(-0.68, 1.16, 1.235), undefined, WALL.neon);
+}
+
 function addBrickShop(pieces: Pieces): void {
     const put = pieces.group(DRUM.x, DRUM.z);
     const { radius } = DRUM;
@@ -29,13 +49,14 @@ function addBrickShop(pieces: Pieces): void {
     put(ringOf(0.78, 0.8, 0.06), '#cdbf9f', [0, 1.02, 0]);
     put(ringOf(0.64, 0.66, 0.1), '#4c4f52', [0, 1.03, 0]);
     put(new ConeGeometry(0.64, 0.05, 36), '#585c60', [0, 1.1, 0]);
+    addBrickDragon(put);
     around(16, (angle, i) => {
         const turned = (box: BoxGeometry, colour: string, out: number, y: number) => {
             const at = [Math.sin(angle) * out, y, Math.cos(angle) * out] as const;
             put(box, colour, at, (piece) => (piece.rotation.y = angle));
         };
         turned(new BoxGeometry(0.25, 0.24, 0.05), GLASS, radius - 0.02, 0.2);
-        const bright = ['#c5332c', '#e8bd3a', '#2f62a8'][i % 3] ?? WHITE;
+        const bright = ['#d0202a', '#e8b81f', '#2f62a8'][i % 3] ?? WHITE;
         const panel = i % 4 === 1 ? bright : GLASS;
         turned(new BoxGeometry(0.27, 0.26, 0.05), panel, radius - 0.015, 0.58);
         turned(new BoxGeometry(0.03, 0.82, 0.05), PALE, radius - 0.03, 0.42);
@@ -79,6 +100,13 @@ function addDumplingHouse(pieces: Pieces): void {
     addBox(put, '#5d4c40', [-60.1, -58.9], [0.7, 0.83], [5.3, 7.5]);
     addOval(put, [-59.8, 0.6, 3.98], [0.72, 0.3], WHITE);
     addBox(put, WHITE, [-60.95, -58.7], [0, 0.58], [8.15, 9.3]);
+    // Red characters over the doors in the corner, below the point of the eaves
+    const door = pieces.group(east - 0.1, north + 0.1, 1, { turn: (3 * Math.PI) / 4 });
+    addBox(door, '#3a2c22', [-0.24, 0.24], [0, 0.56], [-0.1, 0.03]);
+    addBox(door, GLASS, [-0.15, 0.15], [0.03, 0.36], [0, 0.045]);
+    for (const x of [-0.09, 0, 0.09]) {
+        addBox(door, '#e0231c', [x - 0.028, x + 0.028], [0.42, 0.48], [0, 0.05], WALL.neon);
+    }
     const [a, b, c, d] = [
         [west + 0.1, north + 0.1],
         [east - 0.1, north + 0.1],
@@ -97,7 +125,7 @@ function addDumplingHouse(pieces: Pieces): void {
 const SHOPS: readonly Block[] = (
     [
         // The clothes shop with the splayed porch, and the bar's terrace on its roof
-        [[-53.85, -51.5], [3.5, 5.42], 0.98, WHITE, ROOF],
+        [[-53.85, -51.5], [3.5, 5.42], 1.2, WHITE, ROOF],
         [[-52.62, -51.5], [2.6, 3.48], 0.62, WHITE, '#c98a58'],
         // The food hall, and its kitchens
         [[-53.7, -51.5], [5.45, 9.35], 1.02, WHITE, '#e2e0d8'],
@@ -137,14 +165,39 @@ function addScreen(put: Put, [from, to]: Span, [low, high]: Span, tint: string):
     }
 }
 
+// The market's corner, glazed to the roof in panes of many colours.
+function addGlassCorner(pieces: Pieces): void {
+    const TINTS = ['#3e6e8a', '#3fa66b', '#3e6e8a', '#2f62b8', '#3e6e8a', '#d9553c', '#e0a12e'];
+    for (const [from, to] of [
+        [
+            [-53.85, 3.5],
+            [-53.85, 4.14],
+        ],
+        [
+            [-53.21, 3.5],
+            [-53.85, 3.5],
+        ],
+    ] as const) {
+        const { put, half } = alongWall(pieces, from, to);
+        addBox(put, '#f4f4f0', [-half, half], [0.02, 1.19], [-0.02, 0.03]);
+        for (let i = 0; i < 12; i++) {
+            const [column, row] = [i % 3, Math.floor(i / 3)];
+            const [x, y] = [-half + (column + 0.5) * ((half * 2) / 3), 0.17 + row * 0.29];
+            const tint = TINTS[(i * 3 + row + (from[0] === to[0] ? 0 : 2)) % TINTS.length] ?? GLASS;
+            addBox(put, tint, [x - 0.092, x + 0.092], [y - 0.128, y + 0.128], [0, 0.042]);
+        }
+    }
+}
+
 function addMarketFronts(pieces: Pieces): void {
     // The clothes shop faces the stage
     const shop = alongWall(pieces, [-53.85, 3.5], [-53.85, 5.42]);
-    addScreen(shop.put, [-0.85, 0.85], [0.52, 0.94], SCREEN);
-    addBox(shop.put, GLASS, [-0.8, 0.8], [0.03, 0.42], [-0.02, 0.02]);
-    addBox(shop.put, PALE, [-0.92, 0.92], [0.42, 0.5], [-0.03, 0.26]);
-    addBox(shop.put, TURQUOISE, [-0.35, 0.35], [0.5, 0.68], [0.18, 0.23]);
-    for (const side of [-0.88, 0.88]) {
+    addScreen(shop.put, [-0.3, 0.88], [0.7, 1.14], SCREEN);
+    addGlassCorner(pieces);
+    addBox(shop.put, GLASS, [-0.28, 0.8], [0.03, 0.42], [-0.02, 0.02]);
+    addBox(shop.put, '#2b2d31', [-0.32, 0.92], [0.42, 0.48], [-0.03, 0.26]);
+    addBox(shop.put, '#f2f0ea', [-1.02, 0.96], [1.21, 1.27], [-0.12, 0.3]);
+    for (const side of [-0.29, 0.88]) {
         addBox(shop.put, PALE, [side - 0.03, side + 0.03], [0, 0.44], [-0.04, 0.22]);
     }
     // The food hall, between white fins with yellow edges
@@ -172,11 +225,21 @@ function addMarketFronts(pieces: Pieces): void {
 
 function addPubFronts(pieces: Pieces): void {
     const tall = alongWall(pieces, [-54, 8.95], [-54.95, 8.95]);
-    addBox(tall.put, '#a99a86', [-0.42, 0.42], [0.6, 0.98], [-0.02, 0.025]);
-    addBox(tall.put, GLASS, [-0.28, 0.28], [0.72, 1.02], [-0.03, 0.035]);
+    addBox(tall.put, '#dcd8cc', [-0.42, 0.42], [0.6, 0.98], [-0.02, 0.025]);
+    for (let i = 0; i < 40; i++) {
+        const [column, row] = [i % 8, Math.floor(i / 8)];
+        if ((column + row) % 2) continue;
+        const [x, y] = [-0.42 + column * 0.105, 0.6 + row * 0.076];
+        addBox(tall.put, '#8f8d88', [x, x + 0.105], [y, y + 0.076], [0, 0.029]);
+    }
+    for (const x of [-0.24, 0, 0.24]) {
+        const lamp = new CylinderGeometry(0.02, 0.02, 0.02, 6);
+        tall.put(lamp, '#ffd890', [x, 0.585, 0.06], undefined, WALL.neon);
+        addBox(tall.put, '#b08a3c', [x - 0.004, x + 0.004], [0.58, 0.64], [0.01, 0.064]);
+    }
+    addBox(tall.put, GLASS, [-0.28, 0.28], [0.99, 1.2], [-0.03, 0.035]);
     addBox(tall.put, GLASS, [-0.36, 0.1], [0.03, 0.4], [-0.02, 0.02]);
     addBox(tall.put, '#c9812f', [-0.12, 0.04], [0.02, 0.41], [-0.03, 0.035]);
-    addBox(tall.put, '#27476b', [-0.38, 0.38], [0.45, 0.52], [-0.02, 0.05]);
     // The open terrace on the lower wing, under a white roof lined with timber
     const put = pieces.group(0, 0);
     addBox(put, '#f3f2ed', [-57.15, -54.94], [0.98, 1.05], [8.98, 10.2]);
@@ -186,7 +249,7 @@ function addPubFronts(pieces: Pieces): void {
     }
     addFront(pieces, {
         ...{ from: [-55, 9.05], to: [-57.1, 9.05], posts: '#f3f2ed', shade: '#f3f2ed' },
-        ...{ sign: '#b8342f', high: 0.36 },
+        ...{ high: 0.36 },
     });
 }
 
@@ -265,7 +328,9 @@ function addHallCorner(pieces: Pieces, x: number, z: number, turn: number): void
     );
     addBox(put, GLASS, [-0.2, 0.2], [0, 0.42], [-0.12, -0.03]);
     const shade = new CylinderGeometry(0.36, 0.36, 0.06, 16, 1, false, -Math.PI / 2, Math.PI);
-    put(shade, '#7f868a', [0, 0.5, -0.07]);
+    put(shade, '#55585e', [0, 0.5, -0.07]);
+    const badge = new CylinderGeometry(0.11, 0.11, 0.05, 16).rotateX(Math.PI / 2);
+    put(badge, '#d31f2c', [0, 0.85, 0.005]);
 }
 
 // The trading post in its stepped temple of tan stone, half lost in creepers.
@@ -280,11 +345,34 @@ function addTemple(pieces: Pieces): void {
         [[-55.05, -52.8], [-6.5, -2.9], 0.58, 0.86],
         [[-54.9, -53.1], [-4.98, -3.1], 0.84, 1.06],
         [[-54.35, -53.6], [-4.7, -3.75], 1.04, 1.3],
-        [TOWER.x, TOWER.z, 0, 0.95],
-        [[-55.75, -55.4], [-2.78, -2.42], 0.93, 1.22],
+        [TOWER.x, TOWER.z, 0, 1.45],
+        [[-55.84, -55.32], [-2.86, -2.34], 1.43, 1.78],
+        [[-55.75, -55.4], [-2.78, -2.42], 1.76, 2.1],
     ] as const) {
         addBox(put, STONE, x, [low, high], z);
     }
+    // Tall windows, lit amber, on every side of the tower
+    const [tx, tz] = [-55.58, -2.6];
+    for (const [low, high, half] of [
+        [0.98, 1.36, 0.35],
+        [1.5, 1.72, 0.26],
+    ] as const) {
+        for (const at of [-0.12, 0.12]) {
+            const slit: Span = [at - 0.035, at + 0.035];
+            for (const side of [-1, 1]) {
+                const face: Span = [side * half - 0.012, side * half + 0.012];
+                const [ax, az]: readonly [Span, Span] = [
+                    [tx + slit[0], tx + slit[1]],
+                    [tz + slit[0], tz + slit[1]],
+                ];
+                addBox(put, '#e0902a', ax, [low, high], [tz + face[0], tz + face[1]], WALL.neon);
+                addBox(put, '#e0902a', [tx + face[0], tx + face[1]], [low, high], az, WALL.neon);
+            }
+        }
+    }
+    const dish = new ConeGeometry(0.16, 0.08, 12, 1, true).rotateX(Math.PI + 0.9);
+    put(dish, '#c9c4b4', [-53.98, 1.4, -4.1]);
+    addBox(put, '#6a665a', [-54, -53.96], [1.28, 1.42], [-4.16, -4.12]);
     // Two rows of dark beams over the terrace on its roof, half hidden by creepers
     for (const z of [-2.72, -2.1, -1.4]) {
         addBox(put, '#4a3a2c', [-55.25, -52.65], [0.78, 0.82], [z - 0.025, z + 0.025]);
@@ -299,7 +387,6 @@ function addTemple(pieces: Pieces): void {
     }
     addFront(pieces, {
         ...{ from: [-55.35, -1.5], to: [-52.6, -1.5], posts: '#4f3d2c', shade: '#6a5a45' },
-        ...{ sign: '#3f4a48' },
     });
 }
 
@@ -309,7 +396,7 @@ const STATION = { west: -52.4, east: -50.8, north: -6.95, south: -0.5 } as const
 function addStationRoof(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     const { west, east, north, south } = STATION;
-    const [LEAF, RIB, MAST] = ['#7d949b', '#8c4a3c', '#3f6fa8'];
+    const [LEAF, RIB, MAST] = ['#2e4a63', '#5f93cc', '#dfe4e8'];
     const wide = (south - north) / 7;
     const bow = (z: number, lift: number, reach: number) =>
         Array.from({ length: 7 }, (_, i) => {
@@ -338,6 +425,11 @@ function addStationRoof(pieces: Pieces): void {
         addPipe(put, MAST, [foot, tip], 0.018, 5);
     }
     addBox(put, '#cfc8ba', [west - 0.02, west + 0.42], [0, 0.42], [-6.6, -0.8]);
+    // The round-ended canopy over its gates
+    addOval(put, [-51.45, 0.7, -0.12], [0.52, 0.4], '#eef0f0');
+    addOval(put, [-51.45, 0.735, -0.12], [0.55, 0.43], '#2f5f96');
+    for (const x of [-51.8, -51.1])
+        addBox(put, '#dfe4e8', [x - 0.03, x + 0.03], [0, 0.69], [-0.15, -0.09]);
 }
 
 export const STAGE = { x: -56.25, z: 2.78, wide: 0.68, deep: 0.44 } as const;
@@ -364,9 +456,18 @@ function addStage(pieces: Pieces): void {
         const lean = new CylinderGeometry(0.035, 0.05, 0.68, 8);
         put(lean, '#f4f3ee', [x, 0.36, z], (post) => (post.rotation.z = x < 0 ? 0.12 : -0.12));
     }
+    // Blue spots under the canopy's rim
+    for (const x of [-0.45, -0.27, -0.09, 0.09, 0.27, 0.45]) {
+        addBox(put, '#4050ff', [x - 0.02, x + 0.02], [0.665, 0.69], [0.28, 0.32], WALL.neon);
+    }
     const wall = pieces.group(STAGE.x - 0.72, STAGE.z + 0.32);
     addScreen(wall, [-0.4, 0.05], [0, 0.42], SCREEN);
-    // The spire: two blades joined by rungs
+    addStageSpire(pieces);
+    addTorches(pieces);
+}
+
+// The spire: two blades joined by rungs.
+function addStageSpire(pieces: Pieces): void {
     const mast = pieces.group(STAGE.x + 0.55, STAGE.z - 0.3);
     addPipe(
         mast,
@@ -398,6 +499,9 @@ function addStage(pieces: Pieces): void {
             [-0.01, 0.01],
         );
     }
+}
+
+function addTorches(pieces: Pieces): void {
     const green = pieces.group(0, 0);
     for (const [x, z] of TORCHES) {
         addPipe(
@@ -410,7 +514,7 @@ function addStage(pieces: Pieces): void {
             0.018,
             5,
         );
-        put(new ConeGeometry(0.045, 0.12, 6), '#e9b64a', [x - STAGE.x, 0.95, z - STAGE.z]);
+        green(new ConeGeometry(0.045, 0.12, 6), '#e9b64a', [x, 0.95, z]);
     }
 }
 
@@ -464,6 +568,7 @@ export const downtownWestFootprints = (): readonly Flat[] => [
     boxFootprint(TEMPLE.x, TEMPLE.z),
     boxFootprint(TOWER.x, TOWER.z),
     boxFootprint([STATION.west, -51.9], [-6.6, -0.8]),
+    ...[-51.8, -51.1].map((x) => circle(x, -0.12, 0.05)),
     circle(DRUM.x, DRUM.z, DRUM.radius + 0.03),
     circle(HUT.x, HUT.z, 0.62),
     ...TORCHES.map(([x, z]) => circle(x, z, 0.045)),
@@ -492,6 +597,8 @@ export const downtownWestCovers = (): readonly Flat[] => [
         [STATION.west - 0.1, STATION.east + 0.3],
         [STATION.north - 0.35, STATION.south + 0.35],
     ),
+    // The canopy over the station's gates
+    boxFootprint([-52.05, -50.85], [-0.6, 0.36]),
     boxFootprint([TEMPLE.x[0] - 0.05, TEMPLE.x[1] + 0.05], [TEMPLE.z[0], TEMPLE.z[1] + 0.25]),
     boxFootprint([-60.95, -57.3], [3.55, 8.35]),
     circle(DRUM.x, DRUM.z, 1.15),

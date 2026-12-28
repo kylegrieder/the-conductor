@@ -54,13 +54,7 @@ function addArch(put: Put): void {
 
 // A tank hung with pipes on one side of the arch, and a domed tower on the other.
 function addSides(put: Put): void {
-    put(
-        new CylinderGeometry(0.27, 0.3, 1.24, 14),
-        STONE,
-        [0.74, 0.62, 0.12],
-        undefined,
-        WALL.outpost,
-    );
+    put(new CylinderGeometry(0.27, 0.3, 1.24, 14), STONE, [0.74, 0.62, 0.12], undefined, WALL.icy);
     put(new CylinderGeometry(0.31, 0.29, 0.07, 14), PALE, [0.74, 1.24, 0.12]);
     put(
         new SphereGeometry(0.27, 14, 3, 0, 7, 0, Math.PI / 2),
@@ -74,7 +68,7 @@ function addSides(put: Put): void {
     put(new CylinderGeometry(0.14, 0.2, 0.1, 12), '#7f7c74', [-0.62, 1.02, 0.3]);
     put(new CylinderGeometry(0.2, 0.08, 0.12, 12), '#7f7c74', [-0.62, 0.57, 0.3]);
     put(new BoxGeometry(0.1, 0.05, 0.03), DARK, [-0.62, 0.84, 0.5]);
-    addTimber(put, '#7a4a32', [-0.42, 0.72, 0.36], [0.46, 0.72, 0.36], 0.03);
+    addTimber(put, '#7a4a32', [-0.52, 0.72, 0.34], [0.6, 0.72, 0.34], 0.03);
 }
 
 export function addVillageGate(pieces: Pieces): void {

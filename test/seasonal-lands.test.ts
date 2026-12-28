@@ -143,7 +143,7 @@ describe('what the seasons add to the lands', () => {
     }, 30_000);
 
     it('leaves room for guests to walk', () => {
-        const people = walkers(RESORT, createRandom(13), 6000);
+        const people = [13, 1, 2].flatMap((seed) => walkers(RESORT, createRandom(seed), 6000));
         for (const [name, outfit] of built) {
             const solid: Object3D[] = [];
             outfit.traverse((part) => {

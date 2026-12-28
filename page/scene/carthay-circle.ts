@@ -5,6 +5,7 @@ import { WALL } from './architecture';
 import { addTileHip, shed, TILE } from './buena-fronts';
 import { octagon } from './carthay-tower';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
+import { addNeon } from './neon';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addTimber } from './timber';
@@ -96,12 +97,25 @@ function addEntrance(pieces: Pieces): void {
     }
     // The marquee, a blue box with white boards and a gilded fan on top
     put(new BoxGeometry(0.52, 0.12, 0.26), MARQUEE, [0, 0.42, 0.44]);
-    put(new BoxGeometry(0.44, 0.07, 0.012), '#f4f1e6', [0, 0.42, 0.573]);
+    put(new BoxGeometry(0.44, 0.07, 0.012), '#f4f1e6', [0, 0.42, 0.573], undefined, WALL.glass);
     for (const side of [-1, 1]) {
-        put(new BoxGeometry(0.012, 0.07, 0.19), '#f4f1e6', [side * 0.263, 0.42, 0.44]);
+        put(
+            new BoxGeometry(0.012, 0.07, 0.19),
+            '#f4f1e6',
+            [side * 0.263, 0.42, 0.44],
+            undefined,
+            WALL.glass,
+        );
     }
     put(new BoxGeometry(0.55, 0.016, 0.29), GILT, [0, 0.487, 0.44]);
     put(new BoxGeometry(0.55, 0.016, 0.29), GILT, [0, 0.356, 0.44]);
+    for (const y of [0.36, 0.49])
+        addNeon(put, '#ffd36a', [
+            [-0.28, y, 0.3],
+            [-0.28, y, 0.59],
+            [0.28, y, 0.59],
+            [0.28, y, 0.3],
+        ]);
     for (let i = 0; i < 7; i++) {
         const angle = ((i - 3) / 3) * 1.25;
         const reach = 0.2 - Math.abs(i - 3) * 0.02;

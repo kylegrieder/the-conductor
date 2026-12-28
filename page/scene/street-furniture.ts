@@ -8,6 +8,7 @@ import { litMaterial, type Uniforms } from './materials';
 import { points, segments } from './outline';
 import { createPieces, type Put } from './pieces';
 import { bridges, LANE } from './streets';
+import { isUnderDeck } from './underpass';
 
 const GREEN = '#2f5a50';
 const LAMP_GAP = 4.5;
@@ -70,8 +71,10 @@ export function streetLamps(map: ResortMap): readonly Post[] {
                     const at = a.clone().addScaledVector(ahead, left);
                     const [x, z] = [at.x - ahead.y * side, at.y + ahead.x * side];
                     const turn = Math.atan2(ahead.x, ahead.y);
-                    const base = rise(at.x, at.y);
-                    if (base >= 0) found.push({ x, z, turn, reach: 0.3, base });
+                    const height = rise(at.x, at.y);
+                    if (height < 0 && isUnderDeck(z)) continue;
+                    // Beside the cutting they stand on the ground above, not down on the road
+                    found.push({ x, z, turn, reach: 0.3, base: Math.max(height, 0) });
                 }
                 left -= length;
                 return found;

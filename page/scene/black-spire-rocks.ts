@@ -1,6 +1,7 @@
 import { BoxGeometry, CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
 import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addBlock, addBoulder, addMass, rockStack, type RockPaint } from './rock-shapes';
@@ -22,10 +23,10 @@ interface Pinnacle {
 }
 
 const SPIRE: RockPaint = {
-    side: '#868a8f',
-    ledge: '#a19f9b',
-    shade: '#5d5e62',
-    streaks: ['#868a8f', '#73767b', '#93959a', '#7d8c8c', '#75717c', '#999184'],
+    side: '#97938b',
+    ledge: '#b0aba1',
+    shade: '#6d6964',
+    streaks: ['#97938b', '#827f7a', '#a39e94', '#8a9490', '#86808a', '#a69c8a'],
 };
 export const CLIFF: RockPaint = {
     side: '#9a8873',
@@ -187,12 +188,12 @@ function addPinnacle(put: Put, { at: [x, z], radius, top, collar }: Pinnacle): v
         return rockStack(layers, { sides: 9, seed, rough: 0.46, paint: SPIRE });
     };
     const seed = x * 5.1 + z * 2.3;
-    put(stack(radius, top, seed), 'painted', [x, 0, z]);
+    put(stack(radius, top, seed), 'painted', [x, 0, z], undefined, WALL.icy);
     [0.8, 0.66, 0.54].forEach((share, i) => {
         const angle = seed + i * 2.2;
         const out = radius * (0.5 + i * 0.12);
         const spot = [x + Math.sin(angle) * out, 0, z + Math.cos(angle) * out] as const;
-        put(stack(radius * 0.55, top * share, seed + i + 1), 'painted', spot);
+        put(stack(radius * 0.55, top * share, seed + i + 1), 'painted', spot, undefined, WALL.icy);
     });
 }
 

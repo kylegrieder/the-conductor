@@ -1,4 +1,4 @@
-import { ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
@@ -83,6 +83,17 @@ const BLOCKS: readonly Block[] = [
     },
 ];
 
+const STAGE_FOOT = [
+    [
+        [9.69, 12.79],
+        [9.5, 9.535],
+    ],
+    [
+        [12.76, 12.795],
+        [4.62, 9.52],
+    ],
+] as const;
+
 const STAGE_ROOF: Sail = {
     colour: '#f6f7f7',
     rim: [
@@ -159,7 +170,7 @@ export const WATER_TOWER = { x: 21.2, z: 8.93, top: 1.72 } as const;
 
 function addWaterTower(put: Put): void {
     const { x, z, top } = WATER_TOWER;
-    const [steel, tank] = ['#8f979c', '#b9cbd6'];
+    const [steel, tank] = ['#e6e6e2', '#f4f4f0'];
     around(4, (angle) => {
         const at = (out: number, y: number) =>
             [x + Math.sin(angle + 0.78) * out, y, z + Math.cos(angle + 0.78) * out] as const;
@@ -173,15 +184,34 @@ function addWaterTower(put: Put): void {
     put(new CylinderGeometry(0.035, 0.035, 1.2, 6), steel, [x, 0.6, z]);
     put(new CylinderGeometry(0.33, 0.33, 0.03, 14), steel, [x, 1.18, z]);
     put(new CylinderGeometry(0.29, 0.29, 0.34, 16), tank, [x, 1.36, z]);
-    const lid = new SphereGeometry(0.3, 14, 4, 0, 7, 0, Math.PI / 2).scale(1, 0.6, 1);
-    put(lid, '#d3dfe6', [x, 1.53, z]);
-    put(new CylinderGeometry(0.02, 0.02, 0.04, 6), steel, [x, top - 0.01, z]);
+    // Orange checks all round it
+    around(24, (angle) => {
+        const column = Math.round((angle / (Math.PI * 2)) * 24);
+        const at = (y: number) =>
+            [x + Math.sin(angle) * 0.286, y, z + Math.cos(angle) * 0.286] as const;
+        for (let row = column % 2; row < 4; row += 2)
+            put(
+                new BoxGeometry(0.076, 0.078, 0.02),
+                '#e06a30',
+                at(1.243 + row * 0.078),
+                (check) => {
+                    check.rotation.y = angle;
+                },
+            );
+    });
+    put(new ConeGeometry(0.32, 0.2, 16), '#fbfbf8', [x, 1.62, z]);
+    put(new CylinderGeometry(0.02, 0.02, 0.04, 6), steel, [x, top + 0.02, z]);
 }
 
 export function addHollywoodBacklot(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     for (const block of BLOCKS) addBlockHouse(put, block);
     put(wedge(3.16, 0.24, 4.92), '#cdb99a', [11.24, 0.78, 7.07]);
+    // The soundstage's blue foot, under a thin red line
+    for (const [across, along] of STAGE_FOOT) {
+        addBox(put, '#1f5fc0', across, [0, 0.25], along);
+        addBox(put, RED, across, [0.25, 0.275], along);
+    }
     // A sign over the shop's door, and the roofs of the shop
     put(slopes(0.62, 0.14, 0.92, 0.4), '#5c4032', [12.53, 0.405, 11.79], (roof) => {
         roof.rotation.y = -0.48;
@@ -205,6 +235,7 @@ export function addHollywoodBacklot(pieces: Pieces): void {
 
 export const backlotFootprints = (): readonly Flat[] => [
     ...BLOCKS.map(({ outline }) => flatOf(outline)),
+    ...STAGE_FOOT.map(([x, z]) => flatOf(rectangle(x, z))),
     ...SAILS.flatMap(sailPosts),
     flatOf(PLATFORM),
     flatOf(rectangle([18.1, 18.66], [9.96, 10.38])),

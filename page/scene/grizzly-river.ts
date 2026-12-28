@@ -1,14 +1,15 @@
-import { BoxGeometry, CylinderGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry, OctahedronGeometry } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
-import { WALL } from './architecture';
 import { guestGround } from './coaster-lattice';
+import { WALL } from './architecture';
+import { addMill, millFootprint } from './eureka-mill';
 import { addRapids, AQUEDUCT, CANYON, LIFT, rapidsRoofs } from './grizzly-rapids';
-import { circle, placed } from './outline';
+import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { addDeck, addPiles, addStrip, pairsAcross, type DeckLook } from './raised-deck';
 import { addBoulder, addButte } from './rock-shapes';
-import { slopes, wedge } from './shapes';
+import { wedge } from './shapes';
 import { addBents, addFence, addPlanks, addTimber, mitred, raise, spaced } from './timber';
 import type { Line } from './timber';
 import { MOUNTAIN_ROAD, RIVER_EXIT, SCENIC_ROUTE, VIEWPOINT } from './waterfront-ways';
@@ -68,6 +69,21 @@ function addCoveredBridge(put: Put): void {
 
 const LIFT_WIDTH = 0.4;
 
+// Bare lamps on poles beside the lift, by how far along it they stand.
+const LIFT_LAMPS = [0.3, 0.6, 0.9] as const;
+function addLiftLamp(put: Put, share: number): void {
+    const edge = mitred(LIFT, LIFT_WIDTH / 2);
+    const [from, to] = [edge.at(0), edge.at(-1)];
+    if (!from || !to) return;
+    const [x, y, z] = [0, 1, 2].map(
+        (axis) => (from[axis] ?? 0) * (1 - share) + (to[axis] ?? 0) * share,
+    );
+    const [foot, top] = [(y ?? 0) + 0.05, (y ?? 0) + 0.5];
+    addTimber(put, '#3a3028', [x ?? 0, foot, z ?? 0], [x ?? 0, top, z ?? 0], 0.02);
+    const lamp = new OctahedronGeometry(0.03);
+    put(lamp, '#fff0d0', [x ?? 0, top + 0.01, z ?? 0], undefined, WALL.neon);
+}
+
 function addLift(put: Put, map: ResortMap): void {
     addPlanks(put, WEATHERED, LIFT, LIFT_WIDTH, 0.05);
     addStrip(put, '#4f6f70', raise(LIFT, 0.012), LIFT_WIDTH - 0.1);
@@ -88,6 +104,7 @@ function addLift(put: Put, map: ResortMap): void {
         stands: (x, z) =>
             [-0.25, 0, 0.25].every((dx) => [-0.25, 0, 0.25].every((dz) => !guests(x + dx, z + dz))),
     });
+    LIFT_LAMPS.forEach((share) => addLiftLamp(put, share));
     // The rock at the top, which the river runs into
     addButte(put, [-9.75, 25.05], [1.5, 1.3], [0, 1.5], CANYON);
     put(new BoxGeometry(0.06, 0.3, 0.34), '#3a3028', [-10.36, 1.56, 25.03]);
@@ -118,59 +135,6 @@ function addAqueduct(put: Put): void {
     );
     // Water that spills over the side
     put(new BoxGeometry(0.03, 0.62, 0.3), FOAM, [-13.04, 0.36, 16]);
-}
-
-export const MILL = { x: -14.72, z: 22.98 } as const;
-
-// Eureka Gold and Timber Company, a tall yellow mill with a rusty paddle wheel on its side.
-function addMill(pieces: Pieces): void {
-    const put = pieces.group(MILL.x, MILL.z);
-    const [yellow, rust, green] = ['#d99a2b', '#5a3a2a', '#4a5a50'];
-    put(new BoxGeometry(0.8, 1.2, 0.84), yellow, [0, 0.6, 0], undefined, WALL.ribs);
-    put(wedge(0.94, 0.44, 0.96), green, [0, 1.2, 0]);
-    put(wedge(0.78, 0.36, 0.98), yellow, [0, 1.2, 0], undefined, WALL.ribs);
-    for (const [x, y] of [
-        [-0.2, 0.9],
-        [0.2, 0.9],
-        [0, 1.3],
-        [0.2, 0.5],
-        [-0.2, 0.5],
-    ] as const) {
-        for (const face of [-0.43, 0.43]) {
-            const deep = y > 1.2 ? face * 1.15 : face;
-            put(new BoxGeometry(0.16, 0.2, 0.03), '#3f6a4a', [x, y, deep]);
-            put(new BoxGeometry(0.11, 0.14, 0.05), '#2f3a3c', [x, y, deep]);
-        }
-    }
-    // The lookout on its roof
-    for (const [x, z] of [
-        [-0.13, -0.13],
-        [0.13, -0.13],
-        [-0.13, 0.13],
-        [0.13, 0.13],
-    ] as const) {
-        put(new BoxGeometry(0.03, 0.5, 0.03), rust, [x, 1.68, z]);
-    }
-    put(new BoxGeometry(0.44, 0.03, 0.44), rust, [0, 1.9, 0]);
-    put(new BoxGeometry(0.26, 0.24, 0.26), yellow, [0, 2.03, 0], undefined, WALL.ribs);
-    put(slopes(0.4, 0.14, 0.4, 0.1), green, [0, 2.22, 0]);
-    put(new CylinderGeometry(0.04, 0.045, 1.1, 7), '#232326', [0.32, 1.75, -0.28]);
-    addPaddleWheel(put, rust);
-}
-
-function addPaddleWheel(put: Put, rust: string): void {
-    const [x, y] = [-0.52, 0.66];
-    for (const side of [-0.07, 0.07]) {
-        put(new TorusGeometry(0.56, 0.03, 4, 20).rotateY(Math.PI / 2), rust, [x + side, y, 0]);
-    }
-    around(10, (angle) => {
-        const [up, out] = [Math.cos(angle), Math.sin(angle)];
-        addTimber(put, rust, [x, y, 0], [x, y + up * 0.55, out * 0.55], 0.03);
-        put(new BoxGeometry(0.18, 0.1, 0.03), rust, [x, y + up * 0.6, out * 0.6], (paddle) => {
-            paddle.rotation.x = angle;
-        });
-    });
-    put(new CylinderGeometry(0.07, 0.07, 0.24, 8).rotateZ(Math.PI / 2), rust, [x, y, 0]);
 }
 
 export const TURNTABLE = { x: -15.2, z: 21.2, radius: 0.5 } as const;
@@ -218,12 +182,7 @@ export const riverRideFootprints = (map: ResortMap): readonly Flat[] => {
         LIFT.map(([x, y, z]) => ({ x, y, z })),
     );
     return [
-        placed({ ...MILL, turn: 0 }, [
-            [-0.68, -0.5],
-            [0.46, -0.5],
-            [0.46, 0.5],
-            [-0.68, 0.5],
-        ]),
+        millFootprint(),
         circle(-9.75, 25.05, 0.85),
         circle(-12.3, 14.5, 0.42),
         circle(HEAD.x, HEAD.z, 0.3),

@@ -1,11 +1,13 @@
 import {
     BufferGeometry,
-    CircleGeometry,
     DoubleSide,
     Float32BufferAttribute,
     Group,
     Mesh,
+    Path,
     ShaderMaterial,
+    Shape,
+    ShapeGeometry,
     ShapeUtils,
     type Object3D,
     type Vector2,
@@ -20,6 +22,7 @@ import { extent, points, segments } from './outline';
 import { between, createRandom, type Random } from './random';
 import { hotelPaths, hotelPlazas } from './resort-grounds';
 import { rideBulbs } from './ride-lights';
+import { CUTTING, RAMPS } from './underpass';
 import { createZones } from './zones';
 
 const LAMP_GAP = 1.6;
@@ -114,6 +117,24 @@ function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
     return water;
 }
 
+// Level ground as far as the horizon, open where the avenue's ramps sink through it.
+export function landGeometry(): BufferGeometry {
+    const land = new Shape().absarc(0, 0, 520, 0, Math.PI * 2);
+    const [west, east] = CUTTING.x;
+    // A shape is drawn upright, and its top comes to lie towards the north.
+    for (const { z } of RAMPS) {
+        const [top, bottom] = [-z[0], -z[1]];
+        land.holes.push(
+            new Path()
+                .moveTo(west, bottom)
+                .lineTo(west, top)
+                .lineTo(east, top)
+                .lineTo(east, bottom),
+        );
+    }
+    return new ShapeGeometry(land, 72).rotateX(-Math.PI / 2);
+}
+
 export function createGround(
     map: ResortMap,
     uniforms: Uniforms,
@@ -124,10 +145,7 @@ export function createGround(
     uniforms.groundMap.value = paintGround(map, zones, random, small);
     uniforms.shadeMap.value = paintShade(map);
     uniforms.lampMap.value = paintLamplight(planLamplight(map, zones));
-    const land = new Mesh(
-        new CircleGeometry(520, 72).rotateX(-Math.PI / 2),
-        litMaterial(uniforms, { surface: 'ground' }),
-    );
+    const land = new Mesh(landGeometry(), litMaterial(uniforms, { surface: 'ground' }));
     land.receiveShadow = true;
     const hotels = { ...map, paths: hotelPaths(map), plazas: hotelPlazas(map) };
     // The hotels' lamps have dice of their own, or every tree planted afterwards would move.

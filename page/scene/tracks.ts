@@ -41,7 +41,7 @@ import { curveOf, railroadCurve, type Profile } from './railroad-line';
 import { createRailroadTrains } from './railroad-trains';
 import { roadCarBoxes } from './road-cars';
 import { createTrams } from './trams';
-import { ROUND_TRIP, trolleyBoxes, type Way } from './trolley-line';
+import { trolleyBoxes, type Way } from './trolley-line';
 
 interface Posts {
     readonly gap: number;
@@ -238,7 +238,7 @@ const RIGHT = new Vector3(1, 0, 0);
 const trolleyCars = (): Car[] =>
     trolleyBoxes().map(({ way, seat, size, colour, lean }) => ({
         curve: way,
-        speed: 1 / ROUND_TRIP,
+        speed: 0,
         offset: 0,
         size: new Vector3(...size),
         colour: new Color(colour),

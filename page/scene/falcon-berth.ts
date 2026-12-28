@@ -1,6 +1,14 @@
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, TubeGeometry, Vector3 } from 'three';
+import {
+    BoxGeometry,
+    CatmullRomCurve3,
+    CylinderGeometry,
+    TorusGeometry,
+    TubeGeometry,
+    Vector3,
+} from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL as PATTERN } from './architecture';
 import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { prism } from './shapes';
@@ -9,6 +17,7 @@ import { addFence, addPlanks, addTimber, alongLine, beside, spaced, type Line } 
 type Spot = readonly [x: number, z: number];
 
 const [WALL, PIPE, STEEL, RUST] = ['#a89e8c', '#77736c', '#4a4844', '#6b3f2c'];
+const SKIRT = 0.76;
 const TOWER_WALL = '#b8b2a4';
 const [YELLOW, RIM, SILVER, DARK] = ['#b89b4a', '#55524c', '#9a9da0', '#24211e'];
 
@@ -77,10 +86,16 @@ function addTower(put: Put): void {
         put(new BoxGeometry(0.3, 0.34, 0.06), DARK, [sin * 0.55, 0.17, cos * 0.55], (door) => {
             door.rotation.y = turn;
         });
-        put(new BoxGeometry(0.42, 0.03, 0.2), RUST, [sin * 0.66, 0.4, cos * 0.66], (awning) => {
-            awning.rotation.set(0.25, turn, 0, 'YXZ');
-        });
     }
+    // The skirt that overhangs the doors, lit red from under its edge
+    put(new CylinderGeometry(radius * 0.98, SKIRT, 0.1, 22), '#6b5a48', [0, 0.46, 0]);
+    put(
+        new TorusGeometry(SKIRT - 0.03, 0.014, 4, 32).rotateX(Math.PI / 2),
+        '#ff3426',
+        [0, 0.405, 0],
+        undefined,
+        PATTERN.neon,
+    );
 }
 
 function addHangar(put: Put): void {
@@ -150,8 +165,8 @@ function addFinial(put: Put): void {
     ].forEach(([radius = 0, y = 0]) =>
         put(new CylinderGeometry(radius, radius, 0.06, 12), '#6a6660', [x, y, z]),
     );
-    put(new CylinderGeometry(0.1, 0.13, 0.5, 10), '#6a6660', [x, 1.5, z]);
-    put(new CylinderGeometry(0.008, 0.012, 0.4, 4), STEEL, [x, 2.1, z]);
+    put(new CylinderGeometry(0.1, 0.13, 0.7, 10), '#6a6660', [x, 1.57, z]);
+    put(new CylinderGeometry(0.008, 0.012, 0.4, 4), STEEL, [x, 2.08, z]);
 }
 
 const PIT: readonly Spot[] = [...HANGAR, [-20.5, -66.95], ...RAIL];
@@ -177,5 +192,8 @@ export const falconFootprints = (): readonly Flat[] => [
 export const falconRoofs = (): readonly Flat[] => {
     const line = at(GALLERY.line, 0);
     const [left, right] = [beside(line, 0.16), beside(line, -0.16)];
-    return [[...left, ...right.toReversed()].flatMap(([x, , z]) => [x, z])];
+    return [
+        [...left, ...right.toReversed()].flatMap(([x, , z]) => [x, z]),
+        circle(TOWER.x, TOWER.z, SKIRT),
+    ];
 };

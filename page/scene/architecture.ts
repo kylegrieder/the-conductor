@@ -22,6 +22,8 @@ export const WALL = {
     glass: 14,
     rooms: 15,
     neon: 16,
+    panels: 17,
+    icy: 18,
 } as const;
 
 // Panes of these colours are shop windows, which every model draws and none has to light itself.
@@ -169,12 +171,12 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     ),
     // Warehouses on a wharf, under shallow roofs of corrugated metal.
     fransokyo: kit(
-        ['#d9c68c', '#8e3a2e', '#4f7f76', '#c9ae86'],
+        ['#8e3a2e', '#d9c68c', '#4f7f76', '#c9ae86', '#476f7c'],
         ['#a9aaa4', '#8b9a9a', '#9a9c98'],
         '#2f6e5a',
         WALL.planks,
         'gable',
-        { pitch: 0.8, fronts: { width: 1.3, parapet: 0.08 } },
+        { pitch: 0.8, fronts: { width: 0.72, parapet: 0.08 } },
     ),
     // A cream seaside pier with sea-blue roofs.
     pier: kit(
@@ -236,6 +238,22 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     }),
     // Shops of Pixar Pier that stand on San Fransokyo's side of the water.
     seaside: KITS.pier,
+    // Rushin' River Outfitters, in red boards under green trim.
+    clapboard: {
+        ...KITS.grizzly,
+        walls: ['#a2301f'],
+        roofs: ['#4c5a4a'],
+        trim: '#3f6a4a',
+        pattern: WALL.planks,
+    },
+    // The corrugated workshops of Grizzly Peak Airfield.
+    shed: {
+        ...KITS.grizzly,
+        walls: ['#7a8070'],
+        roofs: ['#c4c8c4'],
+        trim: '#5a4a3c',
+        pattern: WALL.ribs,
+    },
     stone: kit(STONE, STONE, '#a08e78', WALL.bare, 'hip'),
     plain: { ...KITS.plain, pattern: WALL.bare },
     offices: {

@@ -1,14 +1,26 @@
 import { Color, type Curve, type Vector3 } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
+import { LOOKOUT } from './airfield';
 import { AUTOPIA_ROADS, HALF_ROAD } from './autopia-road';
 import { thunderRockFootprints } from './big-thunder-rocks';
 import { visibleTrack } from './big-thunder-track';
 import { HEADQUARTERS } from './campus-headquarters';
 import { HOTEL_TOWERS } from './disneyland-hotel';
+import { RING_BAR } from './downtown-east';
+import { FIGS } from './downtown-trees';
+import { STAGE } from './downtown-west';
+import { MILL } from './eureka-mill';
+import { TOWER as CONTROL } from './falcon-berth';
 import { TOWER } from './guardians-tower';
+import { WATER_TOWER } from './hollywood-backlot';
+import { THEATER } from './hollywood-signs';
+import { BREAD_TOWER, EMBLEM, GATE_HOUSE } from './fransokyo-street';
 import { FALLS } from './jungle-cruise';
 import type { Pool } from './lamplight';
+import { TURRET } from './toontown-downtown';
+import { FOUNTAIN } from './toontown-park';
+import { MARKET, THEATER as CAPITOON } from './toontown-theater';
 import { contains, extent, points, ring, ringCentre } from './outline';
 import { isPierCoaster, pierCoasterCurve } from './pier-coaster';
 import { PLACE_SLABS } from './pixar-place-hotel';
@@ -181,6 +193,43 @@ const flood = (
     high: number,
 ): Pool => ({ x, z, reach, colour, strength, high });
 
+// Toontown's hills in teal, blue and green, in front of which its shops keep to warmer colours.
+const HILL_LIGHTS = ['#20c4d8', '#2f72e8', '#25b8d0', '#3fc99a', '#2f86e0'] as const;
+const toontownFloods = (): readonly Pool[] => [
+    ...Array.from({ length: 8 }, (_, i) =>
+        flood(-5.6 + i * 2.25, -73.3, 2.1, pickOf(HILL_LIGHTS, i), 0.68, 1),
+    ),
+    flood(CAPITOON.x - 0.3, CAPITOON.z + 0.5, 1.5, '#ffe2b0', 0.5, 0.95),
+    flood(FOUNTAIN.x, FOUNTAIN.z, 0.75, '#c45cff', 1, 0.7),
+    flood(MARKET.x, MARKET.z, 1.1, '#c8f060', 0.6, 0.8),
+    flood(TURRET[0], TURRET[1], 1, '#58b8ff', 0.55, 0.9),
+    flood(8.5, -67.4, 1.4, '#ff7a4a', 0.6, 0.9),
+    flood(7.2, -69.8, 1.4, '#ffb458', 0.55, 0.8),
+];
+
+// Gold on the fluted fronts of Downtown Disney, violet on its stage and amber in its great trees.
+const downtownFloods = (): readonly Pool[] => [
+    flood(-37.4, -1.5, 1.4, '#ffbe5c', 0.6, 0.9),
+    flood(-34.8, -0.4, 1.3, '#ffbe5c', 0.55, 0.9),
+    flood(-35.3, 2.2, 1.3, '#ffbe5c', 0.6, 0.9),
+    flood(-38.5, 0.9, 1.1, '#ffbe5c', 0.5, 0.8),
+    flood(-38.6, -3.2, 1.3, '#ff9a8a', 0.4, 0.7),
+    flood(RING_BAR.x, RING_BAR.z, 1.2, '#ffb060', 0.45, 0.3),
+    flood(-42.8, 0.6, 1.7, '#ffc46a', 0.65, 0.7),
+    flood(-28.6, 1.9, 1.3, '#ffc080', 0.5, 0.7),
+    flood(STAGE.x, STAGE.z, 1, '#6a5cff', 0.9, 0.6),
+    flood(-58, 4.2, 1.3, '#ff9e3d', 0.6, 0.7),
+    flood(-53.9, 3.9, 1.2, '#ffe6c0', 0.45, 0.8),
+    flood(-53.9, 7.5, 1.7, '#bfe8f0', 0.4, 0.7),
+    flood(-55.4, 9, 1.4, '#ffe6c0', 0.5, 0.8),
+    flood(-49.8, 2.4, 1.4, '#ffe0b0', 0.35, 0.8),
+    flood(-55, -2, 1.4, '#ffb05a', 0.5, 0.9),
+    flood(-51.4, -1.6, 1.4, '#7fb0ff', 0.4, 0.8),
+    flood(-23.9, 5.8, 1.2, '#ffd890', 0.55, 0.7),
+    flood(-15, 3.8, 1.1, '#ffd890', 0.5, 0.7),
+    ...FIGS.map(([x, z]) => flood(x, z, 0.95, '#ff9a58', 0.5, 0.75)),
+];
+
 // Landmarks lit from the ground, each in the colours it is known for after dark.
 function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
     const { matterhorn, space, grizzly, castle } = landmarks;
@@ -188,14 +237,28 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
     return [
         flood(matterhorn[0], matterhorn[1], 5.2, '#8fb4ff', 0.75, 1),
         flood(space[0], space[1], 5.4, '#a9c6ff', 0.6, 0.9),
-        flood(grizzly[0], grizzly[1], 4.2, '#ffb877', 0.55, 0.9),
+        flood(grizzly[0], grizzly[1], 4.2, '#f6dcb4', 0.8, 1),
         flood(castle[0], castle[1], 3.4, '#ff9fd0', 0.5, 0.95),
         // The spires over Black Spire Outpost, and the cliffs that shelter the Resistance
-        flood(-22, -69.5, 6, '#ffa45c', 0.6, 0.85),
+        flood(-21, -67.4, 3.6, '#d08a3c', 0.6, 0.35),
+        // The ship in cool white beside its warm tower, and the First Order's shuttle in blue
+        flood(-20.7, -65.5, 1.9, '#d8dcff', 0.55, 0.4),
+        flood(CONTROL.x, CONTROL.z, 1.1, '#ffd9a0', 0.55, 0.85),
+        flood(-12.5, -58.9, 1.4, '#5c8cff', 0.85, 0.9),
+        flood(-12.8, -58.3, 0.8, '#e8b45a', 0.45, 0.5),
         flood(-33, -58, 6, '#ffa45c', 0.5, 0.75),
         flood(-37, -52.6, 5, '#8fd08a', 0.3, 0.6),
         ...smallWorld.map(({ x, z }) => flood(x, z, 4.5, '#ffe2c0', 0.5, 0.9)),
         flood(TOWER.x, TOWER.z, 4, '#ff5a3c', 0.6, 1),
+        // Carthay Circle in warm white, and the fronts of Hollywood Boulevard
+        ...props
+            .filter(({ kind }) => kind === 'carthay')
+            .map(({ x, z }) => flood(x - 0.2, z - 0.15, 2.3, '#ffdc98', 0.8, 1)),
+        flood(5.7, 15.4, 1.5, '#ff8a6a', 0.45, 0.7),
+        flood(THEATER.x, THEATER.z - 0.5, 1.6, '#ff9a78', 0.4, 0.7),
+        flood(12.5, 17, 1.8, '#b48aff', 0.45, 0.7),
+        flood(18.1, 16.9, 2.6, '#ffe0b0', 0.6, 0.95),
+        flood(WATER_TOWER.x, WATER_TOWER.z, 1.3, '#ffe8c8', 0.4, 0.8),
         // Headquarters in blue and the workshop's corner in red
         flood(HEADQUARTERS.x, HEADQUARTERS.z, 2.4, '#2a62ff', 0.8, 0.9),
         flood(5, 27.9, 1.6, '#ff3a34', 0.6, 0.8),
@@ -207,6 +270,24 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         ...props
             .filter(({ kind }) => kind === 'geodesic')
             .map(({ x, z }) => flood(x, z, 1.5, '#d850d0', 0.6, 0.7)),
+        // San Fransokyo's bridge, its bakery's tower and the street of lanterns
+        flood(-14.68, 35.37, 1.3, '#ff7a48', 0.8, 1),
+        flood(-13.27, 36.14, 1.3, '#ff7a48', 0.8, 1),
+        flood(BREAD_TOWER.x, BREAD_TOWER.z, 1.3, '#ffe6b8', 0.7, 1),
+        flood(GATE_HOUSE.x - 0.5, GATE_HOUSE.z + 0.35, 1.2, '#ff9a5a', 0.6, 0.6),
+        flood(GATE_HOUSE.x, GATE_HOUSE.z, 0.7, '#ffe6c0', 0.8, 0.9),
+        flood(EMBLEM.x, EMBLEM.z, 0.7, '#ffe2b0', 0.8, 0.8),
+        flood(-10.4, 34, 1.3, '#ff9a68', 0.45, 0.4),
+        flood(-13.3, 38.4, 1.7, '#ffc070', 0.4, 0.3),
+        // Grizzly Peak: the golden mill, the falls under the flume, the green hangar and its lookout
+        flood(MILL.x - 0.4, MILL.z, 1.5, '#ffb52e', 1, 1),
+        flood(-13, 16, 0.9, '#c0d8ff', 0.6, 0.4),
+        ...[-12, -9.4, -6.8].map((x) => flood(x, 8.9, 1.9, '#3ad08c', 0.55, 0.9)),
+        flood(LOOKOUT.x, LOOKOUT.z, 0.9, '#ffb890', 0.6, 1),
+        flood(-10.9, 12.6, 1.1, '#ffe8b0', 0.5, 0.7),
+        flood(-16.9, 20.6, 1.1, '#ffd890', 0.45, 0.5),
+        ...toontownFloods(),
+        ...downtownFloods(),
         // Tiana's hill
         flood(-34.4, -32.6, 5, '#7d8cff', 0.5, 0.75),
     ];

@@ -12,6 +12,8 @@ describe('the walls after dark', () => {
             shader as WebGLProgramParametersWithUniforms,
             {} as WebGLRenderer,
         );
+        for (const pattern of [WALL.neon, WALL.panels])
+            expect(shader.fragmentShader).toContain(`if (pattern == ${pattern}) {`);
         const [, neon = ''] = shader.fragmentShader.split(`if (pattern == ${WALL.neon}) {`);
         expect(neon.split('}')[0]).toMatch(/totalEmissiveRadiance \+= diffuseColor\.rgb \* night/);
     });

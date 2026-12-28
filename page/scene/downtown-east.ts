@@ -2,6 +2,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
+import { addWords } from './block-letters';
 import { addBox } from './boxes';
 import { addFront, alongWall, boxFootprint, GLASS, type Front, type Spot } from './downtown-fronts';
 import { addCourtyard } from './downtown-roofs';
@@ -174,12 +175,14 @@ function addRingBar(pieces: Pieces): void {
         );
     };
     around(20, (angle, i) => {
-        put(slab(0.6, radius, angle, 0.115), '#b9c5c9', [0, 0, 0]);
+        put(slab(0.6, radius, angle, 0.115), '#b06a43', [0, 0, 0]);
         put(slab(0.62, radius + 0.03, angle + Math.PI / 20, 0.03, 0.012), '#4f7440', [0, 0, 0]);
         if (i % 2) return;
         const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
         put(new BoxGeometry(0.035, 0.67, 0.035), TIMBER, [sin * 1, 0.335, cos * 1]);
         put(new BoxGeometry(0.035, 0.58, 0.035), TIMBER, [sin * 0.66, 0.29, cos * 0.66]);
+        const lantern = new CylinderGeometry(0.035, 0.05, 0.11, 6);
+        put(lantern, '#d9a050', [sin * 0.82, 0.58, cos * 0.82], undefined, WALL.neon);
     });
     const hoop = new CylinderGeometry(radius, radius, 0.03, 30, 1, true);
     put(hoop, TIMBER, [0, 0.67, 0]);
@@ -205,7 +208,10 @@ function addNaples(pieces: Pieces): void {
     put(barrel(0.5, 0.86), SLATE, [1.41, 1.02, side + 0.24]);
     addBox(put, GLASS, [1.12, 1.7], [0.03, 0.42], [side + 0.6, side + 0.64]);
     addBox(put, '#c98a45', [0.98, 1.84], [0.45, 0.5], [side + 0.55, side + 0.82]);
-    addBox(put, '#3f6fa8', [1.24, 1.58], [0.56, 0.7], [side + 0.58, side + 0.66]);
+    addBox(put, BLACK, [1.1, 1.72], [0.56, 0.7], [side + 0.58, side + 0.66]);
+    const words = { across: 1.41, out: side + 0.668 };
+    const look = { gap: 0.09, base: 0.585, height: 0.075, colour: '#d8ccb0', glow: true } as const;
+    addWords(pieces, { x, z, turn, ...words }, 'NAPLES', look);
     for (let i = 0; i < 5; i++) {
         const at = -1.55 + i * 0.5;
         addBox(put, GLASS, [at - 0.17, at + 0.17], [0.05, 0.4], [side - 0.02, side + 0.02]);
@@ -231,7 +237,7 @@ const JAZZ = { west: -44.6, east: -41, north: 0.9, south: 3 } as const;
 // Creole galleries between two pavilions, under one dark roof round a courtyard.
 function addJazzKitchen(pieces: Pieces): void {
     const put = pieces.group(-42.8, 1.95);
-    const [CREAM, SLATE] = ['#ece3cf', '#3f444b'];
+    const [CREAM, SLATE] = ['#ebe2cc', '#5f6a76'];
     const [x, z] = [(JAZZ.east - JAZZ.west) / 2, (JAZZ.south - JAZZ.north) / 2];
     addBox(put, CREAM, [-x, x], [0, 1.02], [-z, z], WALL.grid);
     const loop = (px: number, pz: number, y: number) =>
@@ -255,7 +261,6 @@ function addJazzKitchen(pieces: Pieces): void {
         const at = -0.96 + i * 0.32;
         addBox(put, CREAM, [at - 0.02, at + 0.02], [0, 0.92], [near, near + 0.04]);
     }
-    addBox(put, '#7b3f86', [-0.4, 0.4], [0.42, 0.52], [near - 0.03, near + 0.01]);
     for (const side of [-1, 1]) {
         const at = side * 1.42;
         addBox(put, '#e4d8c0', [at - 0.36, at + 0.36], [0, 1.08], [-z - 0.08, -z + 0.3], WALL.grid);
