@@ -6,7 +6,7 @@ import { buildingMesh } from '../page/scene/building-mesh';
 import { BUS_SIZE, busLines, busPlace, busStreet, type BusLine } from '../page/scene/bus-line';
 import { createBuses } from '../page/scene/buses';
 import { createCars, lanesOf } from '../page/scene/cars';
-import { walkers } from '../page/scene/crowd';
+import { walkers } from '../page/scene/crowd-plan';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createMonorail } from '../page/scene/monorail';

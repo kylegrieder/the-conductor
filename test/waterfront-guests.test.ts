@@ -15,7 +15,8 @@ import type { Flat } from '../page/map/types';
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { RING } from '../page/scene/columns';
-import { createCrowd, standsAt, walkers } from '../page/scene/crowd';
+import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
+import { standsAt, walkers, planCrowd } from '../page/scene/crowd-plan';
 import { footings } from '../page/scene/footings';
 import { landFootprints } from '../page/scene/land-footprints';
 import { coasterFootprints } from '../page/scene/incredicoaster';
@@ -93,7 +94,7 @@ describe('guests on the waterfront', () => {
     });
 
     it('tell the shader who keeps to the ground', () => {
-        const { object } = createCrowd(RESORT, uniforms, createRandom(1), 4000);
+        const { object } = createCrowd(createCrowdMaterial(uniforms), planCrowd(RESORT, 1, 4000));
         const { material } = object as Points<BufferGeometry, ShaderMaterial>;
         const stops: ArrayLike<number> = material.uniforms.trips?.value.image.data;
         const low = Array.from({ length: stops.length / 4 }, (_, i) => i * 4).filter(

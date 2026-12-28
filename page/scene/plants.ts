@@ -151,7 +151,7 @@ const THICK = [
     { west: -23, east: -18, north: -38, south: -33.6, times: 1.4 },
 ] as const;
 // Half the width that a parade needs, and how much of a tree's size its crown reaches out.
-const [FLOAT_ROOM, CROWN] = [0.24, 0.6];
+const [FLOAT_ROOM, CROWN] = [0.24, 0.66];
 // Trees beside the parades' ways are kept small enough for the floats to pass, or left out.
 function besideParade(plant: Plant): Plant | undefined {
     const away = PARADE_WAY.reduce(

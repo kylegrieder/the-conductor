@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh } from '../page/scene/building-mesh';
-import { clearWalks, standsAt, walkers, type Walker } from '../page/scene/crowd';
+import { clearWalks, standsAt, walkers, type Walker } from '../page/scene/crowd-plan';
 import { onHollywood } from '../page/scene/hollywood-ground';
 import { createHollywood, hollywoodFootprints } from '../page/scene/hollywood-land';
 import { HOLLYWOOD_WALKS } from '../page/scene/hollywood-walks';

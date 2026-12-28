@@ -6,7 +6,7 @@ import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { onCarsLand } from '../page/scene/cars-ground';
 import { carsFootprints, createCarsLand } from '../page/scene/cars-land';
 import { RING } from '../page/scene/columns';
-import { standsAt, walkers, type Walker } from '../page/scene/crowd';
+import { standsAt, walkers, type Walker } from '../page/scene/crowd-plan';
 import { footings } from '../page/scene/footings';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';

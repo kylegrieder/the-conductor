@@ -10,7 +10,8 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { createAdventureland } from '../page/scene/adventureland';
-import { createCrowd, walkers } from '../page/scene/crowd';
+import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
+import { walkers, planCrowd } from '../page/scene/crowd-plan';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createNewOrleans, HOUSES, PALACE } from '../page/scene/new-orleans';
@@ -218,7 +219,7 @@ describe('guests in the two lands', () => {
     });
 
     it('are lifted by the shader exactly as raisedAt says', () => {
-        const { object } = createCrowd(RESORT, uniforms, createRandom(3), 10);
+        const { object } = createCrowd(createCrowdMaterial(uniforms), planCrowd(RESORT, 3, 10));
         const { material } = object as Points<BufferGeometry, ShaderMaterial>;
         expect(material.vertexShader).toContain(RAISED_AT);
         expect(material.vertexShader).toContain('raisedAt(at) + .12');

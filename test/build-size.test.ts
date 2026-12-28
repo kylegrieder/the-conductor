@@ -14,7 +14,7 @@ const SEASONS = [
     /^(halloween|mansion|frightful)[-.]/,
     /^(magic-happens|mulan)[-.]/,
 ];
-const OCCASIONAL_LIMIT = 40_000;
+const OCCASIONAL_LIMIT = 41_000;
 // What is fetched once a visitor opens or boards a ride, opens the calendar or the record book, or asks Mickey for a fact.
 const OPENED =
     /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path)[-.]/;

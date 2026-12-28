@@ -2,7 +2,14 @@ import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { Flat } from '../page/map/types';
-import { createCrowd, inDowntown, islandOutline, islandShare, walkers } from '../page/scene/crowd';
+import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
+import {
+    inDowntown,
+    islandOutline,
+    islandShare,
+    walkers,
+    planCrowd,
+} from '../page/scene/crowd-plan';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, ring, segments } from '../page/scene/outline';
 import { hotelPaths, hotelPlazas, onHotelGrounds } from '../page/scene/resort-grounds';
@@ -112,7 +119,7 @@ describe('walkers', () => {
 
 describe('createCrowd', () => {
     // About 80 of these are on the island, the emptiest place, and chance moves that by 9 or so
-    const crowd = createCrowd(RESORT, createUniforms(), createRandom(3), 5000);
+    const crowd = createCrowd(createCrowdMaterial(createUniforms()), planCrowd(RESORT, 3, 5000));
     const empty = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0 };
 
     it('starts empty', () => {

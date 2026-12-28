@@ -4,6 +4,7 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { handleApi, rememberSnapshot } from './api';
+import { compress } from './compress';
 import { createGuide } from './guide';
 import { serveGuide } from './guide/serve';
 import { GUIDE_PATHS } from './guide/http';
@@ -51,7 +52,7 @@ export const api = onRequest(
         const { method, path, url } = request;
         if (GUIDE_PATHS.includes(path)) return serveGuide(request, response, guide);
         const hasQuery = url.includes('?');
-        const { status, headers, body } = await handleApi(
+        const reply = await handleApi(
             { method, path, hasQuery },
             {
                 '/api/park': remembered,
@@ -59,6 +60,8 @@ export const api = onRequest(
                 '/api/records': rememberedRecords,
             },
         );
+        const accepted = request.acceptsEncodings('gzip') === 'gzip';
+        const { status, headers, body } = compress(reply, accepted);
         response.status(status).set(headers).send(body);
     },
 );
