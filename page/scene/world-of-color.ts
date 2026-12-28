@@ -33,7 +33,7 @@ export const paceOf = (calm: boolean, hurried: boolean): Pace =>
 
 const [LEAP_SECONDS, STEADY_MS] = [5, 500];
 // Says whether the time shown is being dragged along, or was until a moment ago.
-function createLeaps(): (seconds: number, watched?: Show) => boolean {
+export function createLeaps(): (seconds: number, watched?: Show) => boolean {
     let offset: number | undefined;
     let steadyFrom = -Infinity;
     let known: Show | undefined;

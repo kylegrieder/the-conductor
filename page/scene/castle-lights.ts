@@ -139,7 +139,7 @@ function createBeams() {
         fragmentShader: `
             varying float vUp;
             uniform vec3 colour;
-            void main() { gl_FragColor = vec4(colour * pow(1. - vUp, 1.8) * .3, 1.); }`,
+            void main() { gl_FragColor = vec4(colour * pow(max(1. - vUp, 0.), 1.8) * .3, 1.); }`,
     });
     const beam = new CylinderGeometry(0.34, 0.05, LONG, 6, 1, true).translate(0, LONG / 2, 0);
     const object = new InstancedMesh(beam, material, BEAMS);
@@ -226,7 +226,7 @@ const FLIES = 24;
 
 export interface CastleLights {
     readonly object: Group;
-    move(night: CastleNight, pace: Pace, time: number): void;
+    move(night: CastleNight, pace: Pace, time: number, lit?: number): void;
 }
 
 const HELD = 60;
@@ -240,10 +240,10 @@ export function createCastleLights(uniforms: Uniforms): CastleLights {
     const object = new Group().add(wash.object, beams.object, ball.object, pole, flyer.object);
     return {
         object,
-        move(night, pace, time) {
+        move(night, pace, time, lit = 1) {
             // Hurried past, one picture is held so that nothing flashes
-            const held = pace === 'held' && night.seconds > HELD;
-            const look = castleLook(held ? { ...night, seconds: HELD } : night);
+            const shown = castleLook(pace === 'held' ? { ...night, seconds: HELD } : night);
+            const look = { ...shown, strength: shown.strength * lit };
             const seconds = pace === 'live' ? time : 0;
             wash.move(look, seconds);
             beams.move(look, seconds);

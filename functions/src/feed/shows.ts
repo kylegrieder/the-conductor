@@ -39,7 +39,9 @@ function classify(feedName: string): Headline | null {
     const listed = LISTED.find((entry) => lower.includes(entry.match));
     // On some nights a fireworks show goes on without its fireworks
     const dark = listed?.kind === 'fireworks' && lower.includes('projection');
-    if (listed) return { name: listed.name, kind: dark ? 'show' : listed.kind };
+    if (listed && dark)
+        return { name: listed.name.replace('fireworks', 'projections'), kind: 'show' };
+    if (listed) return { name: listed.name, kind: listed.kind };
     const unlisted = UNLISTED.find(([word]) => lower.includes(word));
     if (!unlisted) return null;
     const name = feedName.replace(/[®™"“”]/g, '').trim();

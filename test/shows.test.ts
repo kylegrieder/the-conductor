@@ -174,9 +174,13 @@ describe('the points on the timeline', () => {
     });
 
     it('count every kind of fireworks as one show', () => {
-        const others = [listed('Halloween Screams', NOW + 3 * HOUR, 'fireworks'), ...shows];
-        const kinds = pickShowings(others, range).filter(({ kind }) => kind === 'fireworks');
-        expect(kinds).toHaveLength(1);
+        const others = [
+            listed('Halloween Screams', NOW + 3 * HOUR, 'fireworks'),
+            listed('Holiday projections', NOW + 4 * HOUR, 'show'),
+            ...shows,
+        ];
+        const names = pickShowings(others, range).map(({ name }) => name);
+        expect(names.filter((name) => /^(Halloween|Holiday)/.test(name))).toHaveLength(1);
     });
 
     it('go to the next showing, or to the last once there are no more', () => {
@@ -214,10 +218,11 @@ describe('the points on the timeline', () => {
         }
     });
 
-    it('leave out the fireworks where nothing may move', () => {
-        const calm = pickShowings(shows, range, true).map(({ kind }) => kind);
-        expect(calm).not.toContain('fireworks');
-        expect(calm).toHaveLength(3);
+    it('leave out fireworks where nothing may move, unless the castle is lit for them', () => {
+        const only = (name: string) =>
+            pickShowings([listed(name, NOW + HOUR, 'fireworks')], range, true);
+        expect(only('Some other fireworks')).toEqual([]);
+        expect(only('Holiday fireworks')).toHaveLength(1);
     });
 
     it('are left where they belong when nothing is in the way', () => {

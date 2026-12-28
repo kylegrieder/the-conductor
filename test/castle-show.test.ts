@@ -35,6 +35,10 @@ describe('the shows that the park lists', () => {
     });
 
     it('have no fireworks on a night of projections alone', () => {
+        expect(nameOf('“Believe...In Holiday Magic” with Projections')).toMatchObject({
+            name: 'Holiday projections',
+            kind: 'show',
+        });
         const dark = nameOf('Halloween Screams with Projections');
         expect(dark).toMatchObject({ name: 'Halloween Screams', kind: 'show' });
         const shows = dark ? [dark] : [];
@@ -100,9 +104,64 @@ describe('the show on the castle', () => {
         show.move(castleNight([screams], AT + MINUTE), 'live');
         expect(load).toHaveBeenCalledOnce();
         await Promise.resolve();
+        await Promise.resolve();
+        show.move(castleNight([screams], AT + MINUTE), 'live');
+        expect(show.object.children).toHaveLength(1);
         show.move(undefined, 'live');
         expect(show.object.visible).toBe(false);
         show.stop();
+    });
+});
+
+describe('dragging the time across a show on the castle', () => {
+    const drag = (moments: readonly number[], everyMs: number) => {
+        vi.useFakeTimers();
+        const seen: { strength: number; pace: string }[] = [];
+        const lights = {
+            object: new Group(),
+            move: (_: unknown, pace: string, __: number, lit = 1) =>
+                void seen.push({ strength: lit, pace }),
+        };
+        const redraw = vi.fn();
+        const show = createCastleShow(createUniforms(), redraw, async () => () => lights);
+        return {
+            seen,
+            redraw,
+            show,
+            async run() {
+                show.move(castleNight([screams], AT + MINUTE), 'live');
+                await vi.advanceTimersByTimeAsync(1);
+                show.move(undefined, 'live');
+                for (const moment of moments) {
+                    await vi.advanceTimersByTimeAsync(everyMs);
+                    show.move(castleNight([screams], moment), 'live');
+                }
+                show.stop();
+                vi.useRealTimers();
+                return seen;
+            },
+        };
+    };
+
+    it('never lights it brightly while it is dragged in and out of the show', async () => {
+        const moments = Array.from({ length: 40 }, (_, i) => AT + (i % 2 ? -1 : 5) * MINUTE);
+        const seen = await drag(moments, 80).run();
+        expect(seen.length).toBeGreaterThan(10);
+        expect(Math.max(...seen.map(({ strength }) => strength))).toBeLessThan(0.2);
+    });
+
+    it('holds one picture while it is dragged about within the show', async () => {
+        const moments = Array.from({ length: 40 }, (_, i) => AT + (2 + (i % 2) * 5) * MINUTE);
+        const seen = await drag(moments, 80).run();
+        expect(new Set(seen.slice(3).map(({ pace }) => pace))).toEqual(new Set(['held']));
+    });
+
+    it('comes up fully once time is left alone, even on a page that keeps still', async () => {
+        const moments = Array.from({ length: 40 }, (_, i) => AT + 5 * MINUTE + i * 50);
+        const { redraw, run } = drag(moments, 50);
+        const seen = await run();
+        expect(redraw).toHaveBeenCalled();
+        expect(seen.at(-1)).toEqual({ strength: 1, pace: 'live' });
     });
 });
 

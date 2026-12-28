@@ -7,7 +7,10 @@ const MINUTE = 60_000;
 // The longer of its two versions, whose last minute is dark.
 export const WORLD_OF_COLOR_LASTS = 25 * MINUTE;
 const FIREWORKS_LAST = 16 * MINUTE;
+export const HOLIDAY_FIREWORKS = 'Holiday fireworks';
 export const HALLOWEEN_SCREAMS = 'Halloween Screams';
+// The same show on the nights when it goes on without fireworks.
+export const HOLIDAY_PROJECTIONS = 'Holiday projections';
 export const DREAMS_COME_TRUE = 'Remember... Dreams Come True';
 // Kept apart from the 3D code that draws them, which the timeline should not have to wait for.
 const LASTS: Readonly<Record<string, number>> = {
@@ -19,7 +22,16 @@ const LASTS: Readonly<Record<string, number>> = {
     'Frightfully Fun Parade': 25 * MINUTE,
     [HALLOWEEN_SCREAMS]: 10 * MINUTE,
     [DREAMS_COME_TRUE]: FIREWORKS_LAST,
+    [HOLIDAY_PROJECTIONS]: FIREWORKS_LAST,
 };
+
+const ON_THE_CASTLE: readonly string[] = [
+    HALLOWEEN_SCREAMS,
+    DREAMS_COME_TRUE,
+    HOLIDAY_FIREWORKS,
+    HOLIDAY_PROJECTIONS,
+];
+export const lightsCastle = ({ name }: Show): boolean => ON_THE_CASTLE.includes(name);
 
 // How long a show runs, or nothing for one that the park does not draw.
 export const showLasts = ({ name, kind }: Show): number | undefined =>

@@ -61,11 +61,16 @@ export function exampleShows(season: Season, now: number): readonly Show[] {
 }
 
 // Keeps the real list, to put back when no season is chosen, and swaps in the example for others.
-export function swapShows(store: Store<AppState>, settings: DevSettings): () => void {
+export function swapShows(
+    store: Store<AppState>,
+    settings: DevSettings,
+    clock: () => number | undefined = () => undefined,
+): () => void {
     const real = new WeakMap<ParkSnapshot, ParkSnapshot>();
     let known = '';
     return () => {
-        const { snapshot, now } = store.get();
+        const { snapshot, now: actual } = store.get();
+        const now = clock() ?? actual;
         if (!snapshot) return;
         const { season } = settings;
         const wanted = season ? `${season} ${calendarDay(now)}` : '';

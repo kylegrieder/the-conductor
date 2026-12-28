@@ -407,7 +407,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             watched ? shown.watching : undefined,
         );
         const castle = castleNight(shows, now);
-        castleShow.move(castle, paceOf(calm, hurried));
+        castleShow.move(castle, paceOf(calm, hurried), watched ? shown.watching : undefined);
         if (!calm) {
             const bursting = fireworksAt(shown.snapshot, now) && !beforeFireworks(castle);
             fireworks.move(step, bursting, castle && FIREWORKS_OF[castle.style]);

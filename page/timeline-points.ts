@@ -1,5 +1,5 @@
 import type { Show } from '../shared/contract';
-import { showLasts, WORLD_OF_COLOR } from './shows';
+import { lightsCastle, showLasts, WORLD_OF_COLOR } from './shows';
 import type { Range } from './timeline';
 
 export interface Point {
@@ -42,7 +42,7 @@ const isSame = (a: Show | undefined, b: Show) => a?.name === b.name && a.at === 
 export function pickShowings(
     shows: readonly Show[],
     { from, now, to }: Range,
-    // Fireworks are nothing but motion, so there are none to see where motion is reduced.
+    // Fireworks alone are nothing but motion, so there are none to see where motion is reduced.
     calm = false,
     watching?: Show,
 ): readonly Show[] {
@@ -51,11 +51,13 @@ export function pickShowings(
             showLasts(show) !== undefined &&
             show.at > from &&
             show.at < to &&
-            !(calm && show.kind === 'fireworks'),
+            !(calm && show.kind === 'fireworks' && !lightsCastle(show)),
     );
     const isOver = (show: Show) => show.at + (showLasts(show) ?? 0) <= now;
     // The fireworks change their name with the season, but the page calls them all the same.
-    const kinds = Map.groupBy(drawn, ({ kind, name }) => (kind === 'fireworks' ? kind : name));
+    const kinds = Map.groupBy(drawn, (show) =>
+        show.kind === 'fireworks' || lightsCastle(show) ? 'fireworks' : show.name,
+    );
     return [...kinds.values()]
         .flatMap((all) => {
             const inOrder = all.toSorted((a, b) => a.at - b.at);

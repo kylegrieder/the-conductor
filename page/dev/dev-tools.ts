@@ -208,7 +208,7 @@ export function startDevTools(
     let held = false;
     const settings: DevSettings = {};
     const applyToScene = createApplier({ settings, stage });
-    const showSeason = swapShows(store, settings);
+    const showSeason = swapShows(store, settings, () => panel.clock.read());
     const panel: Panel = {
         ...{ controls, settings, clock: createClock(), stage, store },
         apply() {

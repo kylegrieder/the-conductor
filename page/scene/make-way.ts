@@ -3,7 +3,7 @@ import { Vector3, Vector4 } from 'three';
 import type { Running } from './parade-route';
 
 // The stretches of the parades' ways that are roped off at the moment, as straight pieces.
-export const STRETCHES = 48;
+export const STRETCHES = 52;
 // How far from the middle of its way guests keep, just in front of those who stand and watch.
 export const KEEPS_OFF = 0.36;
 const NOWHERE = [0, 9999, 0, 9998] as const;
