@@ -2494,7 +2494,9 @@ button[aria-disabled='true'] {
 }
 
 .slim :is(#stems, #chart, #ahead, #hours, .point span),
-.slim #play :is([data-time='day'], [data-time='rest'], #share, [aria-disabled='true']) {
+.slim #play :is([data-time='day'], [data-time='rest'], #share),
+/* Hiding the button that was just pressed would lose a keyboard visitor's place. */
+.slim #play [aria-disabled='true']:not(:focus-visible) {
     display: none;
 }
 

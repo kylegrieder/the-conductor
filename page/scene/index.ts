@@ -625,7 +625,9 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const stopUpdates = store.subscribe(update);
     // These show themselves after the park has heard, and the names must keep clear of them.
     const panels = new ResizeObserver(measure);
-    document.querySelectorAll('#ride, #bubble').forEach((panel) => panels.observe(panel));
+    document
+        .querySelectorAll('#ride, #bubble, #timeline')
+        .forEach((panel) => panels.observe(panel));
     canvas.addEventListener('webglcontextlost', fail, { signal });
     window.addEventListener('resize', reshape, { signal });
     canvas.addEventListener(
