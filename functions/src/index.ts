@@ -8,7 +8,9 @@ import { createGuide } from './guide';
 import { serveGuide } from './guide/serve';
 import { GUIDE_PATHS } from './guide/http';
 import { askUrl } from './guide/settings';
+import { createSecrets } from './guide/secrets';
 import { createFeedClient } from './feed/client';
+import { rememberKey } from './feed/parky-key';
 import { poll as runPoll } from './poll';
 import { createStore } from './store';
 
@@ -18,6 +20,8 @@ const db = getFirestore(initializeApp());
 const store = createStore(db);
 const remembered = rememberSnapshot(store);
 const guide = createGuide(db, { project: PROJECT, askUrl: askUrl(REGION, PROJECT) }, remembered);
+const secret = createSecrets(PROJECT);
+const parkyKey = rememberKey(() => secret('parky-api-key'));
 
 export const api = onRequest(
     {
@@ -48,7 +52,8 @@ export const poll = onSchedule(
         retryCount: 0,
     },
     async () => {
-        await runPoll(createFeedClient(), store, Date.now());
+        const now = Date.now();
+        await runPoll(createFeedClient(fetch, await parkyKey(now)), store, now);
         await guide.sweep();
     },
 );

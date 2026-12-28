@@ -83,6 +83,8 @@ export interface ParkOptions {
     // Called while everything is still on the page.
     readonly onFailing: () => void;
     readonly onLost: () => void;
+    // Called once there is a picture of the park to look at.
+    onOpen(): void;
     onFigures(figures: Figures): void;
 }
 
@@ -455,6 +457,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             film: frame,
             staged: onStage,
         });
+        if (frames === 1) options.onOpen();
         if (frames++ % 2 === 0) placeNames();
     }
 
@@ -501,7 +504,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             state.panel !== before.panel ||
             state.ride !== before.ride ||
             state.area !== before.area;
-        const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
+        const cleared = state.menu !== before.menu || state.details !== before.details;
         const talked = state.telling !== before.telling;
         const hid = state.mickey !== before.mickey || state.bare !== before.bare;
         const swapped = talked || hid || state.intro !== before.intro;

@@ -454,6 +454,16 @@ footer {
     line-height: 1.25;
 }
 
+#data-by {
+    display: none;
+    font-size: 0.75rem;
+    pointer-events: auto;
+}
+
+.park-view #data-by {
+    display: inline-block;
+}
+
 #day {
     position: relative;
 }
@@ -732,6 +742,162 @@ footer {
 button[aria-disabled='true'] {
     opacity: 0.55;
     cursor: default;
+}
+
+/* Covers the page until the 3D park has drawn its first picture. */
+#loading {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 20px;
+    background: radial-gradient(circle at 50% 45%, #16235a, var(--bg) 70%);
+    transition: opacity 0.5s;
+}
+
+#loading.done {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Only where scripts can bring it all back. */
+@media (scripting: enabled) {
+    body:has(> #loading:not(.done, [hidden])) > :is(header, main, footer) {
+        visibility: hidden;
+    }
+}
+
+#loading p {
+    margin: 0;
+    color: var(--amber);
+    font:
+        400 1.5rem/1.1 Limelight,
+        Georgia,
+        serif;
+}
+
+/* For those on a slow connection, who can have the waits without the park. */
+#loading a {
+    animation: loading-late 0.4s 8s both;
+}
+
+/* Only turned and moved as whole layers, which browsers can do while the park is being built. */
+#loading-mark {
+    position: relative;
+    width: 148px;
+    height: 148px;
+    animation: loading-late 0.3s 0.2s both;
+}
+
+/* A comet of pixie dust that circles him. */
+#loading-mark span {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+        transparent 25%,
+        rgb(255 195 92 / 10%) 40%,
+        var(--amber) 99%,
+        transparent
+    );
+    mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    animation: loading-turn 1.5s linear infinite;
+    will-change: transform;
+}
+
+#loading-mark b {
+    position: absolute;
+    inset: 34px 30px 26px;
+    transform-origin: 50% 80%;
+    animation: loading-sway 1.5s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+#loading-mark i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    background: var(--amber);
+}
+
+#loading-mark i:nth-child(2) {
+    right: 0;
+    left: auto;
+}
+
+#loading-mark i:last-child {
+    top: 25px;
+    left: 13px;
+    width: 62px;
+    height: 62px;
+}
+
+/* On a first visit the opening card is already up, so only the mark is shown, beneath it. */
+.intro #loading {
+    align-content: end;
+    padding-bottom: 116px;
+    background: none;
+    pointer-events: none;
+}
+
+.intro #loading-mark {
+    zoom: 0.5;
+}
+
+.intro #loading :is(p, a) {
+    display: none;
+}
+
+@media (max-height: 480px) {
+    .intro #loading {
+        justify-items: end;
+        padding: 0 48px 48px;
+    }
+}
+
+@keyframes loading-turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@keyframes loading-sway {
+    from {
+        transform: rotate(-13deg);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+
+    to {
+        transform: rotate(13deg);
+    }
+}
+
+@keyframes loading-late {
+    from {
+        visibility: hidden;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #loading-mark :is(span, b) {
+        animation: none;
+    }
+}
+
+/* Without scripts there will never be a park to wait for. */
+@media (scripting: none) {
+    #loading {
+        display: none;
+    }
 }
 
 #card {
@@ -1910,13 +2076,80 @@ button[aria-disabled='true'] {
     text-decoration: none;
 }
 
-.park-view.greeted #brief,
 .park-view #views {
     display: none;
 }
 
-.park-view:not(.greeted) #brief {
+.park-view #brief {
     display: block;
+}
+
+#title {
+    display: flex;
+    align-items: center;
+}
+
+#unfold {
+    display: none;
+}
+
+.park-view #unfold {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    margin: -6px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+}
+
+#unfold::before {
+    width: 9px;
+    height: 9px;
+    border: solid var(--amber);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.3s;
+    content: '';
+}
+
+#unfold[aria-expanded='true']::before {
+    transform: translateY(2px) rotate(225deg);
+}
+
+/* The words under the title slide up into it. */
+.park-view :is(header > div > p, main > p) {
+    transition:
+        opacity 0.3s,
+        translate 0.3s,
+        display 0.3s allow-discrete;
+
+    @starting-style {
+        opacity: 0;
+        translate: 0 -14px;
+    }
+}
+
+.park-view.folded :is(header > div > p, main > p:not(#note)) {
+    display: none;
+    opacity: 0;
+    translate: 0 -14px;
+}
+
+.park-view.folded.stale main > #status {
+    display: block;
+    opacity: 1;
+    translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .park-view :is(header > div > p, main > p),
+    #unfold::before {
+        transition: none;
+    }
 }
 
 .park-view #credits {
@@ -2024,10 +2257,6 @@ button[aria-disabled='true'] {
     .park-view main > :is(p, #status, #busiest) {
         margin: 2px 0;
         font-size: 0.875rem;
-    }
-
-    .park-view.greeted #hint {
-        display: none;
     }
 
     .park-view :is(#menu, #filter-button) {
