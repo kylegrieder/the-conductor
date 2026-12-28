@@ -13,7 +13,7 @@ import { blackSpireRockFootprints, PINNACLES } from '../page/scene/black-spire-r
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { RING } from '../page/scene/columns';
-import { clearWalks, walkers } from '../page/scene/crowd';
+import { clearWalks, walkers } from '../page/scene/crowd-plan';
 import { GALLERY } from '../page/scene/falcon-berth';
 import { dockFootprints } from '../page/scene/docking-bay';
 import { footings } from '../page/scene/footings';

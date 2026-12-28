@@ -18,7 +18,7 @@ import { buildFleet } from '../page/scene/street-fleet';
 import { createStreetVehicles } from '../page/scene/street-vehicles';
 import { createXray } from '../page/scene/xray';
 import { createZones } from '../page/scene/zones';
-import { walkers } from '../page/scene/crowd';
+import { walkers } from '../page/scene/crowd-plan';
 import { RESORT } from './map-fixture';
 import { firstHit, sceneryOf, strikes } from './sweep';
 

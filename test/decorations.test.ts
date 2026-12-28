@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Mesh, Object3D, Points, Vector2, Vector3 } from 'th
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { buildingParts } from '../page/scene/buildings';
-import { walkers } from '../page/scene/crowd';
+import { walkers } from '../page/scene/crowd-plan';
 import { createDecorations, outfitsFor, type Builders } from '../page/scene/decor';
 import { dressForHalloween } from '../page/scene/decor/halloween';
 import { createDecor } from '../page/scene/decor/kit';

@@ -14,6 +14,7 @@ import {
     Vector4,
     WebGLRenderer,
     WebGLRenderTarget,
+    type Object3D,
     type PerspectiveCamera,
     type Texture,
 } from 'three';
@@ -70,6 +71,8 @@ export interface SceneRenderer {
     setStage(box: Box): void;
     // Tells whether the picture is kept in packed floats.
     resize(width: number, height: number, pixelRatio: number, detail: Detail): boolean;
+    // Starts on an object's shaders, which the graphics card can prepare while the page works.
+    warm(object: Object3D, scene: Scene): void;
     // Readies the materials without holding up the page, as drawing them at once would.
     prepare(scene: Scene, camera: Camera): Promise<void>;
     render(picture: Picture): void;
@@ -97,24 +100,12 @@ function createPasses() {
         iris: { value: 9 },
         aspect: { value: 1 },
     };
-    return {
-        source,
-        stride,
-        threshold,
-        finishing,
-        blur: new ShaderMaterial({
-            ...shared,
-            uniforms: { source, stride, threshold },
-            fragmentShader: BLUR,
-        }),
-        tone: new ShaderMaterial({ ...shared, uniforms: finishing, fragmentShader: TONED }),
-        finish: new ShaderMaterial({ ...shared, uniforms: finishing, fragmentShader: FINISH }),
-        softFinish: new ShaderMaterial({
-            ...shared,
-            uniforms: finishing,
-            fragmentShader: SOFT_FINISH,
-        }),
-    };
+    const drawn = (fragmentShader: string, uniforms: ShaderMaterial['uniforms'] = finishing) =>
+        new ShaderMaterial({ ...shared, uniforms, fragmentShader });
+    const blur = drawn(BLUR, { source, stride, threshold });
+    const [tone, finish, softFinish] = [drawn(TONED), drawn(FINISH), drawn(SOFT_FINISH)];
+    const all = [blur, tone, finish, softFinish];
+    return { source, stride, threshold, finishing, blur, tone, finish, softFinish, all };
 }
 
 // A lost graphics card never reports that it is ready.
@@ -238,7 +229,15 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             glow.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
             return light.texture.type === PACKED.type;
         },
+        warm(object, scene) {
+            gl.setRenderTarget(light);
+            gl.compile(object, flat, scene);
+        },
         async prepare(scene, camera) {
+            for (const material of passes.all) {
+                quad.material = material;
+                gl.compile(screen, flat);
+            }
             // Materials are made for the kind of target that they will be drawn on.
             gl.setRenderTarget(light);
             const late = new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT));

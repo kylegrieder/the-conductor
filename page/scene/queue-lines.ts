@@ -2,7 +2,7 @@ import { Vector2 } from 'three';
 
 import type { QueueLines, Spot } from '../map/packed-queues';
 import type { ResortMap } from '../map/types';
-import { clearWalks } from './crowd';
+import { clearWalks } from './crowd-plan';
 import { LONGEST_QUEUE, queueSpots, standingRoom } from './queue-spots';
 import { raisedAt } from './raised-ways';
 import { createWalkways, nearby, type Link } from './walkways';

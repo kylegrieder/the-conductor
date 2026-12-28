@@ -2,7 +2,7 @@ import { DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { buildingMesh } from '../page/scene/building-mesh';
-import { walkers } from '../page/scene/crowd';
+import { walkers } from '../page/scene/crowd-plan';
 import { createUniforms } from '../page/scene/materials';
 import { createMonorail } from '../page/scene/monorail';
 import { plants } from '../page/scene/plants';

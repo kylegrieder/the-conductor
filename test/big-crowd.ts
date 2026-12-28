@@ -1,4 +1,4 @@
-import { walkers } from '../page/scene/crowd';
+import { walkers } from '../page/scene/crowd-plan';
 import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
 

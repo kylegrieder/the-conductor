@@ -1,4 +1,4 @@
-import { Group, InstancedMesh, Mesh, Points, Scene } from 'three';
+import { Group, InstancedMesh, Mesh, Points, Scene, type Object3D } from 'three';
 
 import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
@@ -18,7 +18,9 @@ import { rideView, viewOf, type Move } from './camera';
 import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
-import { createCrowd, islandShare } from './crowd';
+import { createCrowd } from './crowd';
+import { islandShare } from './crowd-plan';
+import { planInBackground } from './crowd-planner';
 import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
 import { burstsAt, castleNight, createCastleShow, FIREWORKS_OF } from './castle-show';
@@ -104,26 +106,41 @@ const PLAYED_VOLLEY = 9;
 // How much further off than the middle of the picture a window onto a video may be.
 const CLIP_REACH = 1.4;
 
-async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
+interface Size {
+    readonly small: boolean;
+    readonly calm: boolean;
+    readonly people: number;
+}
+
+async function buildPark(
+    map: ResortMap,
+    { small, calm, people }: Size,
+    warm: (object: Object3D, scene: Scene) => void,
+) {
     const breathe = createBreather();
+    const guests = planInBackground(map, 13, people);
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
+    // The shaders depend on the light, so it comes before anything that is warmed up.
+    const lighting = createLighting(scene, uniforms);
     const landmarks = createLandmarks(map, uniforms);
+    warm(landmarks.object, scene);
     await breathe();
     const tracks = createTracks(map, uniforms);
     const boats = createRideBoats(uniforms);
     const buildings = new Group();
     for (const build of buildingParts(map, uniforms, random)) {
         await breathe();
-        buildings.add(build());
+        const part = build();
+        warm(part, scene);
+        buildings.add(part);
     }
     await breathe();
     const feet = footings(map, [buildings, landmarks.solid]);
     await breathe();
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms);
-    const crowd = createCrowd(map, uniforms, createRandom(13), people);
     await breathe();
     const ground = createGround(map, uniforms, random, small);
     await breathe();
@@ -136,7 +153,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     const surroundings = createSurroundings(map, uniforms);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
-    const lighting = createLighting(scene, uniforms);
+    const crowd = createCrowd(uniforms, await guests);
     scene.add(
         ground,
         createStreets(map, uniforms),
@@ -236,9 +253,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     let level = governor.level();
     // Visitors can press things while the park is being built, and it catches up at the end.
     const early = store.get();
-    const park = await buildPark(options.map, small, calm, LEVELS[level].people);
-    const { scene, uniforms, lighting, columns, fireworks, standing } = park;
     const renderer = createRenderer(canvas);
+    const size = { small, calm, people: LEVELS[level].people };
+    const park = await buildPark(options.map, size, renderer.warm);
+    const { scene, uniforms, lighting, columns, fireworks, standing } = park;
     const xray = createXray(scene);
     const decorations = createDecorations(
         { map: options.map, uniforms, sources: standing },
