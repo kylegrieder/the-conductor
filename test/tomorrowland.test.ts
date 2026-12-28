@@ -79,7 +79,7 @@ describe('Space Mountain', () => {
     });
 
     it('has a low blue courtyard between two wings of its building', () => {
-        const [court, ...others] = blocksAt(16, -26.5);
+        const [court, ...others] = blocksAt(16, -25);
         expect(court?.style).toBe('courtyard');
         expect(others).toEqual([]);
         for (const [x, z] of [
@@ -190,13 +190,15 @@ describe('Tomorrowland’s landmarks', () => {
     });
 
     it('draws Space Mountain’s building without the parts inside it', () => {
-        const [base] = RESORT.buildings.filter(({ style }) => style === 'spaceport');
-        if (!base) throw new Error('No spaceport');
+        const wings = RESORT.buildings.filter(({ style }) => style === 'spaceport');
+        expect(wings).toHaveLength(2);
         const within = RESORT.buildings.filter(
             ({ outline, height, style }) =>
                 style !== 'spaceport' &&
                 height < 1 &&
-                points(outline).every(({ x, y }) => contains(ring(base.outline), x, y)),
+                wings.some((wing) =>
+                    points(outline).every(({ x, y }) => contains(ring(wing.outline), x, y)),
+                ),
         );
         expect(within).toEqual([]);
     });

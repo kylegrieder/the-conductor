@@ -27,8 +27,9 @@ const COATS: readonly Coat[] = [
         outline: [
             [9.55, -26.1],
             [10.9, -25.55],
-            [11.2, -26.3],
-            [13.25, -30.35],
+            [11.1, -26.3],
+            [12.25, -28.6],
+            [13.2, -30.35],
             [12.6, -30.8],
             [12, -30.85],
             [11.35, -30.65],
@@ -82,8 +83,7 @@ const COATS: readonly Coat[] = [
 ];
 
 // Space Mountain's blue courtyard deck, which its queue looks down on.
-const COURT = { x: 16.1, z: -26.15, y: 0.62 } as const;
-// It fills a gap in the mapped deck, so its walls reach the ground.
+const COURT = { x: 16.1, z: -26.15, y: 0.633 } as const;
 const STAGE: readonly Spot[] = [
     [14.7, -25.85],
     [14.35, -25.1],
@@ -118,7 +118,6 @@ function addCourtyard(put: Put): void {
     put(new TorusGeometry(0.28, 0.025, 4, 24).rotateX(Math.PI / 2), WHITE, [x, y, z]);
     addBlockHouse(put, {
         outline: STAGE,
-
         high: y + 0.14,
         wall: '#8d8a80',
         roof: '#dcd8c8',
@@ -140,7 +139,8 @@ const MACHINES: readonly RoofPlan[] = [
             tan: [[14.15, -36.35, 0.9, 0.26, 0.09]],
             white: [[14.95, -35.75, 0.95, 0.3, 0.12]],
             plant: [
-                [14.3, -38.0, 0.36, 0.2, 0.1],
+                [14.3, -38, 0.36, 0.2, 0.1],
+                [12.35, -31.75, 0.45, 0.35, 0.08],
                 [15, -37.35, 0.3, 0.2, 0.1],
             ],
         },
@@ -149,10 +149,7 @@ const MACHINES: readonly RoofPlan[] = [
         high: 1.25 + LIFT,
         turn: 0.3,
         units: {
-            plant: [
-                [13.1, -35.2, 0.6, 0.3, 0.08],
-                [12.35, -31.75, 0.45, 0.35, 0.08],
-            ],
+            plant: [[13.1, -35.2, 0.6, 0.3, 0.08]],
             dark: [[11.6, -35.3, 0.7, 0.04, 0.05]],
         },
     },
@@ -188,7 +185,7 @@ const MACHINES: readonly RoofPlan[] = [
     },
     // The Grand Canyon Diorama, with a hatched walk along its eastern edge
     {
-        high: 0.9375,
+        high: 1,
         turn: 1.04,
         units: {
             dark: [

@@ -283,7 +283,7 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         ...tomorrow,
         walls: ['#e4e6e8'],
         roofs: ['#7fa3cf'],
-        largest: 0,
+        largest: Infinity,
     },
     smallworld: {
         ...tomorrow,

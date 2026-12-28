@@ -331,7 +331,16 @@ export const CUT_PONDS: ReadonlyMap<number, Flat> = new Map([
 
 // Outlines cut back to what is drawn as a plain block, as x, z, x, z.
 export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
-    // The wings on either side of Space Mountain's courtyard
+    // Space Mountain's courtyard, up to the walls of the wings on either side of it
+    [
+        122744359,
+        [
+            [
+                14.75, -27.4, 15.8, -27.6, 17, -27.5, 17.66, -26.8, 17.66, -24, 16.6, -23.1, 13.95,
+                -24.2, 13.3, -26.1,
+            ],
+        ],
+    ],
     [
         372931495,
         [

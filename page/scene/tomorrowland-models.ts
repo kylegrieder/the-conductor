@@ -109,8 +109,9 @@ export function launchbay(put: Put): void {
     put(new CylinderGeometry(3.01, 3.01, 0.03, 64, 1, true), red, [0, 1.31, 0]);
     put(new CylinderGeometry(0.5, 2.85, 0.24, 48), '#efeee8', [0, 1.5, 0]);
     // The roof steps up over its eastern side
-    const step = new CylinderGeometry(0.9, 2.9, 0.22, 14, 1, false, 1.24, 0.98);
-    put(step, '#f6f5f0', [0, 1.55, 0]);
+    const wedge = new Shape().moveTo(0.4, 0).absarc(0, 0, 2.85, -0.65, 0.33, false);
+    const step = new ExtrudeGeometry(wedge.closePath(), { depth: 0.24, bevelEnabled: false });
+    put(step.rotateX(Math.PI / 2), '#f6f5f0', [0, 1.62, 0]);
     put(new CylinderGeometry(0.5, 0.55, 0.1, 24), silver, [0, 1.66, 0]);
     around(24, (angle, i) => {
         const [x, z] = [Math.sin(angle), Math.cos(angle)];
