@@ -33,7 +33,7 @@ export const RUIN: RockPaint = { side: '#a89a82', ledge: '#bcae95', shade: '#7c7
 // Where the survey from the air found the tips, the tallest of them behind the Millennium Falcon.
 export const PINNACLES: readonly Pinnacle[] = [
     { at: [-19.85, -67], radius: 1.02, top: 4.8, collar: 0.6 },
-    { at: [-19.15, -67.6], radius: 0.7, top: 3.7 },
+    { at: [-19.15, -67.6], radius: 0.7, top: 4.15 },
     { at: [-18.7, -65.98], radius: 0.62, top: 3.75, collar: 0.62 },
     { at: [-24.05, -67.5], radius: 0.5, top: 3.65 },
     { at: [-20.65, -68.15], radius: 0.6, top: 3.45 },
@@ -45,7 +45,7 @@ export const PINNACLES: readonly Pinnacle[] = [
     { at: [-27.85, -64.72], radius: 0.6, top: 4.1 },
     { at: [-31.33, -59.2], radius: 0.55, top: 3.75 },
     { at: [-32.15, -62.85], radius: 0.55, top: 3.6 },
-    { at: [-29.9, -63.45], radius: 0.55, top: 3.4 },
+    { at: [-29.9, -63.45], radius: 0.55, top: 3.65 },
     { at: [-29.95, -60.6], radius: 0.5, top: 3.3 },
     { at: [-36.05, -59.12], radius: 0.5, top: 3.2 },
     { at: [-32.65, -60.15], radius: 0.45, top: 3.1 },
@@ -126,10 +126,13 @@ const BOULDERS = [
     [-29.9, -57.55, 0.18],
 ] as const;
 
+// How far the foot of a cliff can stand out from the heights above it.
+const ROUND = 0.31;
+
 export const blackSpireRockFootprints = (): readonly Flat[] => [
     ...rockStrips().map(([x, z, width]) => [
-        ...[x - 0.2, z - 0.2, x + width + 0.2, z - 0.2],
-        ...[x + width + 0.2, z + 0.2, x - 0.2, z + 0.2],
+        ...[x - ROUND, z - ROUND, x + width + ROUND, z - ROUND],
+        ...[x + width + ROUND, z + ROUND, x - ROUND, z + ROUND],
     ]),
     ...BOULDERS.map(([x, z, size]) => circle(x, z, size)),
     circle(CAVE.x - 0.1, CAVE.z - 0.25, 0.4),

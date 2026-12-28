@@ -510,17 +510,26 @@ describe('the models of the northern lands', () => {
     it('rise above the roofs that they grow out of', () => {
         const strips = new Set(blackSpireRockFootprints().map((outline) => outline.join()));
         const down = new Vector3(0, -1, 0);
-        // Parts of the cliffs lean against a wall, but every spire has to show
-        const spires = PINNACLES.map(({ at: [x, z] }) => circle(x, z, 0.1));
-        const standing = [...grown.filter((outline) => !strips.has(outline.join())), ...spires];
-        const lost = standing.filter((outline) => {
-            const spots = samples(outline);
-            const roof = Math.max(...spots.map(([x, z]) => roofAt(x, z)));
-            const tops = spots.map(
-                ([x, z]) => firstHit(models, new Vector3(x, 6, z), down, 6)?.y ?? 0,
-            );
-            return roof > 0 && Math.max(...tops) < roof + 0.1;
-        });
+        // Parts of the cliffs lean against a wall
+        const lost = grown
+            .filter((outline) => !strips.has(outline.join()))
+            .filter((outline) => {
+                const spots = samples(outline);
+                const roof = Math.max(...spots.map(([x, z]) => roofAt(x, z)));
+                const tops = spots.map(
+                    ([x, z]) => firstHit(models, new Vector3(x, 6, z), down, 6)?.y ?? 0,
+                );
+                return roof > 0 && Math.max(...tops) < roof + 0.1;
+            });
         expect(lost).toEqual([]);
+    });
+
+    it('raise every spire of Black Spire Outpost above the rock round it', () => {
+        const down = new Vector3(0, -1, 0);
+        const sunk = PINNACLES.filter(({ at: [x, z] }) => {
+            const tip = firstHit(models, new Vector3(x, 6, z), down, 6)?.y ?? 0;
+            return tip < Math.max(rockTop(x, z), roofAt(x, z)) + 0.1;
+        });
+        expect(sunk.map(({ at }) => at)).toEqual([]);
     });
 });

@@ -15,7 +15,7 @@ import { paintBusBays } from './bus-paving';
 import { PLAZA_LIGHT, type Lamplight, type Pool } from './lamplight';
 import { BAY, bayPairs } from './lot-bays';
 import { LAMPED, PAINTED } from './materials';
-import { contains, points, ring } from './outline';
+import { contains, extent, points, ring } from './outline';
 import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
@@ -187,6 +187,11 @@ function paintRoute66(brush: Brush): void {
     brush.restore();
 }
 
+function middle(outline: Flat): readonly [x: number, z: number] {
+    const { x0, x1, z0, z1 } = extent(ring(outline));
+    return [(x0 + x1) / 2, (z0 + z1) / 2];
+}
+
 export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
     const planted = ring(AUTOPIA);
     const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
@@ -225,8 +230,8 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
                 kind === 'scrub' && zones.zoneAt(outline[0] ?? 0, outline[1] ?? 0) === 'cars';
             const shades = dry ? DESERT : GREENS[kind];
             const [x = 0, z = 0] = outline;
-            // Low scrub in dry earth, because nothing on Batuu is mown
-            const wild = zones.zoneAt(x, z) === 'galaxy';
+            // Nothing on Batuu is mown
+            const wild = kind !== 'wood' && zones.zoneAt(...middle(outline)) === 'galaxy';
             fill(brush, outline, wild ? '#4f5f3a' : (shades[i % shades.length] ?? '#5f8a3a'));
             if (kind === 'grass' && !wild && !contains(planted, x, z))
                 stroke(brush, outline, 0.05, '#d6cdbd');

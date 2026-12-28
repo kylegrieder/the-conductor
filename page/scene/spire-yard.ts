@@ -36,7 +36,6 @@ export const YARD: readonly Crate[] = [
 
 // How the building of Rise of the Resistance lies, and the top of its roof.
 const [LIE, ROOF] = [0.533, 2.125];
-// Air handlers and ducts in rows on that roof.
 const ROOF_UNITS: readonly (readonly [x: number, z: number, long: number, deep: number])[] = [
     [-39.5, -61.35, 1.1, 0.4],
     [-36.15, -63.7, 1.2, 0.4],

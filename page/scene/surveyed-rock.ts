@@ -25,7 +25,6 @@ function heightAt({ columns, heights }: RockPatch, column: number, row: number):
     return Math.max(0, DIGITS.indexOf(heights[row * columns + column] ?? '.')) * RISE;
 }
 
-// How high the surveyed rock stands at a place, or nothing where there is none.
 export function rockTop(x: number, z: number): number {
     return Math.max(
         ...ROCK_PATCHES.map((patch) =>
@@ -34,7 +33,6 @@ export function rockTop(x: number, z: number): number {
     );
 }
 
-// The squares of ground that the rock stands on, as rows of [x, z, width].
 export const rockStrips = (): readonly (readonly [x: number, z: number, width: number])[] =>
     ROCK_PATCHES.flatMap((patch) =>
         Array.from({ length: Math.ceil(patch.heights.length / patch.columns) }, (_, row) => {
@@ -50,7 +48,6 @@ export const rockStrips = (): readonly (readonly [x: number, z: number, width: n
         }).flat(),
     );
 
-// The faces over a patch, with cliffs down to the ground all round it.
 function facesOf(patch: RockPatch, seed: number): Vector3[] {
     const corner = (column: number, row: number): Vector3 | null => {
         const height = heightAt(patch, column, row);
@@ -92,8 +89,8 @@ const LEDGES = [
     [0.74, 0.03],
     [0.5, 0.2],
     [0.44, 0.08],
-    [0.2, 0.26],
-    [0, 0.2],
+    [0.2, 0.14],
+    [0, 0.1],
 ] as const;
 
 function cliffsUnder(tops: readonly (readonly [Vector3, Vector3, Vector3])[]): Vector3[] {
