@@ -15,6 +15,7 @@ export type BuildingStyle =
     | 'backlot'
     | 'cottage'
     | 'spaceport'
+    | 'courtyard'
     | 'backstage'
     | 'toonstage'
     | 'adobe'

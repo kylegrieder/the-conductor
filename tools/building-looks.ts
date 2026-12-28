@@ -39,6 +39,7 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [169202600, 'backstage'],
     // Space Mountain and the Magic Eye Theater
     [372931495, 'spaceport'],
+    [122744359, 'courtyard'],
     // The ride buildings of the Haunted Mansion, Pirates of the Caribbean and Indiana Jones
     [178254960, 'backstage'],
     [824031784, 'backstage'],
@@ -162,7 +163,7 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     // The cover over the PeopleMover's track by Alien Pizza Planet
     168832911,
     // Inner parts of the building Space Mountain shares with the Magic Eye Theater
-    122193481, 122744354, 122744355, 122744356, 122744357, 122744358, 122744359, 135566807,
+    122193481, 122744354, 122744355, 122744356, 122744357, 122744358, 135566807,
     // Another outline and inner parts of Launch Bay, and of Autopia's station
     30658951, 168833461, 168833462, 168833465,
     // New Orleans Square's houses, Tiana's Palace and the front of Pirates of the Caribbean
@@ -330,6 +331,21 @@ export const CUT_PONDS: ReadonlyMap<number, Flat> = new Map([
 
 // Outlines cut back to what is drawn as a plain block, as x, z, x, z.
 export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
+    // The wings on either side of Space Mountain's courtyard
+    [
+        372931495,
+        [
+            [
+                11, -24.8, 11.1, -26.1, 12.3, -28.6, 13.5, -28.2, 13.9, -28.6, 14.4, -28.5, 14.6,
+                -27.8, 14.75, -27.4, 13.3, -26.1, 13.95, -24.2, 11.3, -23.5,
+            ],
+            [
+                17.66, -26.1, 18.9, -26.7, 19.4, -26.4, 19.4, -25.8, 20.3, -25.3, 20.6, -25.3, 20.6,
+                -25.5, 21.5, -24.9, 19, -20.7, 18.3, -19.8, 17.2, -19.1, 16.9, -19.6, 17.3, -21.2,
+                16.6, -23.1, 17.66, -24,
+            ],
+        ],
+    ],
     // The hangar at the queue of Rise of the Resistance, without the rock on either side
     [617512966, [[-34.4, -57.95, -33.45, -56.35, -30.95, -57.75, -31.5, -58.8]]],
     // The workshop inside the loop of Chip 'n' Dale's coaster, clear of its track

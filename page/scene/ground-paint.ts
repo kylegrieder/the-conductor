@@ -34,7 +34,7 @@ const PAVING: Readonly<Record<Zone, string>> = {
     galaxy: '#8f8276',
     fantasy: '#c4a5a0',
     toon: '#92908c',
-    tomorrow: '#aeb4bd',
+    tomorrow: '#a9a6a6',
     buena: '#b7a392',
     hollywood: '#b9a7a2',
     avengers: '#9d9fa2',

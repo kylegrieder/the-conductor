@@ -78,8 +78,17 @@ describe('Space Mountain', () => {
         expect(topAt(cone, 0.6, 0.1)).toBeCloseTo(topAt(cone, 0.1, 0.6), 1);
     });
 
-    it('stands on the mapped building it shares with the Magic Eye Theater', () => {
-        expect(blocksAt(16, -25).some(({ style }) => style === 'spaceport')).toBe(true);
+    it('has a low blue courtyard between two wings of its building', () => {
+        const [court, ...others] = blocksAt(16, -26.5);
+        expect(court?.style).toBe('courtyard');
+        expect(others).toEqual([]);
+        for (const [x, z] of [
+            [12.5, -26],
+            [19, -23],
+        ] as const) {
+            const [wing] = blocksAt(x, z).filter(({ style }) => style === 'spaceport');
+            expect(wing?.height).toBeGreaterThan((court?.height ?? 0) * 1.5);
+        }
     });
 });
 
