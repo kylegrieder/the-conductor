@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseRide, keepsMenu, press, startsWithIntro } from '../page/controls';
+import { chooseArea, chooseRide, keepsMenu, press, startsWithIntro } from '../page/controls';
 import { freshState } from '../page/store';
 
 const state = freshState(0);
@@ -144,6 +144,13 @@ describe('the filters', () => {
 });
 
 describe('the menu', () => {
+    it('makes way for a ride or a place chosen on the map', () => {
+        const open = { ...state, menu: 'filters' as const };
+        expect(chooseRide(open, 'a')).toMatchObject({ menu: undefined });
+        const area = { name: 'Pixar Place Hotel', park: undefined, hasCard: true } as const;
+        expect(chooseArea(open, area)).toMatchObject({ menu: undefined });
+    });
+
     it('opens, and closes when pressed again', () => {
         expect(press(state, 'menu')).toEqual({ menu: 'main' });
         expect(press({ ...state, menu: 'main' }, 'menu')).toEqual({ menu: undefined });
