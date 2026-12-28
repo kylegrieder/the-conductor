@@ -29,37 +29,45 @@ const yard = (along: number, out: number, y = 0): Point => [
 ];
 
 const DECK_WIDE = 0.11;
-// Down three turns of the deck, back through the building, then round the flower bed to load.
+// Where the north-west wing stands, which the cars go through on their way back to load.
+const WING = 2.79;
+// Out over the rabbit hole and down the winding deck, through the wing, and past the platform.
 const STOPS: readonly Point[] = [
-    yard(1.82, -0.42, 0.42),
-    yard(1.8, -0.1, 0.43),
-    yard(1.62, 0.17, 0.43),
-    yard(1.1, 0.2, 0.42),
-    yard(0.6, 0.22, 0.4),
-    yard(0.512, 0.257, 0.39),
-    yard(0.475, 0.345, 0.385),
-    yard(0.512, 0.433, 0.38),
-    yard(0.6, 0.47, 0.37),
-    yard(1.1, 0.47, 0.35),
-    yard(1.55, 0.48, 0.33),
-    yard(1.638, 0.517, 0.32),
-    yard(1.675, 0.605, 0.315),
-    yard(1.638, 0.693, 0.307),
-    yard(1.55, 0.73, 0.3),
-    yard(1.05, 0.73, 0.285),
-    yard(0.45, 0.68, 0.272),
-    yard(0.16, 0.4, 0.267),
-    yard(0.14, -0.05, 0.255),
-    yard(0.24, -0.4, 0.12),
-    yard(0.5, -0.45, 0.03),
-    yard(0.46, -0.1, 0.02),
-    yard(0.42, 0.45, 0.02),
-    yard(0.6, 0.88, 0.02),
-    yard(1.05, 1.02, 0.02),
-    yard(1.6, 0.98, 0.02),
-    yard(2, 0.6, 0.02),
-    yard(2.05, 0, 0.02),
-    yard(2.05, -0.45, 0.1),
+    yard(0.42, -0.35, 0.436),
+    yard(0.42, 0, 0.434),
+    yard(0.4, 0.22, 0.43),
+    yard(0.5, 0.37, 0.425),
+    yard(0.64, 0.33, 0.42),
+    yard(0.78, 0.25, 0.415),
+    yard(0.89, 0.35, 0.41),
+    yard(0.82, 0.52, 0.4),
+    yard(0.64, 0.63, 0.39),
+    yard(0.57, 0.79, 0.38),
+    yard(0.68, 0.94, 0.37),
+    yard(0.87, 0.98, 0.36),
+    yard(1.02, 0.88, 0.35),
+    yard(1.08, 0.68, 0.34),
+    yard(1.18, 0.49, 0.33),
+    yard(1.4, 0.4, 0.32),
+    yard(1.85, 0.41, 0.305),
+    yard(2.3, 0.5, 0.29),
+    yard(2.79, 0.6, 0.275),
+    yard(3.05, 0.66, 0.2),
+    yard(3.12, 0.84, 0.08),
+    yard(2.98, 0.98, 0.02),
+    yard(2.6, 1, 0.02),
+    yard(2.1, 1.02, 0.02),
+    yard(1.6, 1.07, 0.02),
+    yard(1.2, 1.09, 0.02),
+    yard(0.85, 1.05, 0.02),
+    yard(0.52, 0.92, 0.02),
+    yard(0.27, 0.68, 0.02),
+    yard(0.15, 0.38, 0.02),
+    yard(0.13, 0.08, 0.02),
+    yard(0.13, -0.25, 0.02),
+    yard(0.4, -0.6, 0.12),
+    yard(0.9, -0.72, 0.28),
+    yard(0.72, -0.5, 0.4),
 ];
 const LINE = new CatmullRomCurve3(
     STOPS.map((stop) => new Vector3(...stop)),
@@ -71,9 +79,13 @@ const LENGTH = LINE.getLength();
 const pointAt = (i: number): Vector3 =>
     ALICE_ROUTE[((i % STEPS) + STEPS) % STEPS] ?? LINE.points[0] ?? new Vector3();
 
-// How far a place on the route is in front of the wall, so that nothing shows inside.
-export const outOf = ({ x, z }: { readonly x: number; readonly z: number }): number =>
-    (x - CORNER[0]) * 0.577 - (z - CORNER[1]) * 0.817;
+type Place = { readonly x: number; readonly z: number };
+// How far a place is in front of the wing, which faces along the main wall.
+export const outOfWing = ({ x, z }: Place): number =>
+    WING + (x - CORNER[0]) * 0.817 + (z - CORNER[1]) * 0.577;
+// How far a place on the route is in front of the nearer wall, so that nothing shows inside.
+export const outOf = (place: Place): number =>
+    Math.min((place.x - CORNER[0]) * 0.577 - (place.z - CORNER[1]) * 0.817, outOfWing(place));
 
 interface OnRoute {
     x: number;
@@ -238,25 +250,27 @@ const [PINK, LILAC, PEACH, BLUE] = [
 ] as const;
 // Along the wall, out from it, height of its foot, how tall, shape, colours and lean.
 const LEAVES = [
-    [0.28, 0.98, 0, 0.62, PLUME, PINK, -0.12],
-    [0.12, 0.86, 0, 0.5, PLUME, LILAC, 0.2],
-    [0.86, 0.87, 0.24, 0.32, PLUME, PINK, 0.1],
-    [1.0, 0.87, 0.25, 0.3, OAK, BLUE, -0.12],
-    [1.16, 0.87, 0.26, 0.36, OAK, PEACH, 0.05],
-    [1.5, 0.87, 0.27, 0.32, PLUME, PEACH, -0.1],
-    [0.3, 0.8, 0.2, 0.32, OAK, PEACH, 0.12],
-    [0.46, 0.84, 0.21, 0.34, PLUME, BLUE, -0.05],
-    [1.88, 0.62, 0.28, 0.36, OAK, LILAC, -0.15],
-    [0.26, 0.2, 0.36, 0.34, PLUME, PINK, 0.1],
-    [2.38, 0.3, 0, 0.72, PLUME, LILAC, -0.08],
-    [2.2, 0.85, 0, 0.56, PLUME, PINK, 0.15],
-    [2.36, 0.62, 0, 0.46, OAK, BLUE, -0.1],
-    [1.3, 1.24, 0, 0.26, OAK, PINK, 0],
+    [-0.01, 0.5, 0, 0.4, PLUME, PINK, -0.12],
+    [0.1, 0.82, 0, 0.4, PLUME, LILAC, 0.2],
+    [0.3, 1, 0, 0.4, OAK, PEACH, 0.12],
+    [0.64, 0.48, 0, 0.6, PLUME, BLUE, 0.05],
+    [0.64, 0.12, 0, 0.62, PLUME, PINK, 0.1],
+    [1.05, 0.3, 0, 0.5, OAK, LILAC, -0.12],
+    [1.32, 0.66, 0, 0.42, OAK, PEACH, 0.05],
+    [1.32, 0.18, 0, 0.6, PLUME, BLUE, -0.05],
+    [1.62, 0.7, 0, 0.46, PLUME, PINK, -0.1],
+    [1.75, 0.18, 0, 0.56, PLUME, LILAC, 0.1],
+    [1.95, 0.74, 0, 0.4, OAK, BLUE, -0.12],
+    [2.2, 0.24, 0, 0.5, OAK, PINK, 0],
+    [2.32, 0.76, 0, 0.44, PLUME, LILAC, -0.08],
+    [2.66, 1.24, 0, 0.5, PLUME, PEACH, 0.12],
+    [0.4, 1.16, 0, 0.3, PLUME, LILAC, -0.1],
 ] as const;
 
 // The mushroom that sells no tickets now, with the storybook open on its cap.
+const MUSHROOM = yard(0.574, 1.333);
 function addMushroom(put: Put): void {
-    const [x, , z] = yard(1.12, 1.42);
+    const [x, , z] = MUSHROOM;
     put(new CylinderGeometry(0.085, 0.125, 0.3, 11), '#e6b95c', [x, 0.15, z]);
     const cap = new SphereGeometry(0.21, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1);
     put(cap, '#d9a24a', [x, 0.29, z]);
@@ -293,19 +307,19 @@ function addMushroom(put: Put): void {
     }
 }
 
-const FENCE: readonly Point[] = [
-    yard(-0.08, 0.35),
-    yard(-0.02, 0.75),
-    yard(0.24, 1.12),
-    yard(0.62, 1.22),
-    yard(0.92, 1.3),
+// Round the queue and the flower bed, open where guests walk up to the cars.
+const FENCES: readonly (readonly Point[])[] = [
+    [yard(2.7, 1.16), yard(2.3, 1.18), yard(1.96, 1.2), yard(1.55, 1.24)],
+    [yard(0.95, 1.2), yard(0.76, 1.3)],
+    [yard(0.4, 1.17), yard(0.18, 0.98), yard(0.02, 0.7), yard(-0.02, 0.46)],
 ];
-function addFence(put: Put): void {
-    FENCE.slice(1).forEach((to, i) => {
-        const from = FENCE[i] ?? to;
+function addFence(put: Put, line: readonly Point[]): void {
+    line.slice(1).forEach((to, i) => {
+        const from = line[i] ?? to;
         for (const y of [0.05, 0.13])
             addTimber(put, SKY, [from[0], y, from[2]], [to[0], y, to[2]], 0.01);
-        for (let share = 0; share < 1; share += 0.125) {
+        const count = Math.ceil(Math.hypot(to[0] - from[0], to[2] - from[2]) / 0.07);
+        for (let share = 0; share < 1; share += 1 / count) {
             const [x, z] = [
                 from[0] + (to[0] - from[0]) * share,
                 from[2] + (to[2] - from[2]) * share,
@@ -315,51 +329,58 @@ function addFence(put: Put): void {
     });
 }
 
-// Rock round the way in, and the doors that the cars come out of upstairs.
+interface Door {
+    readonly at: Point;
+    readonly colour: string;
+    readonly wing?: true;
+}
+const DOORS: readonly Door[] = [
+    { at: yard(0.42, 0.012, 0.51), colour: '#8d837a' },
+    { at: yard(0.13, 0.012, 0.1), colour: '#6f665e' },
+    { at: yard(2.778, 0.6, 0.35), colour: '#b9a27e', wing: true },
+    { at: yard(2.778, 1, 0.1), colour: '#b9a27e', wing: true },
+];
+const FACE = Math.atan2(0.577, -0.817);
+const WING_FACE = Math.atan2(0.817, 0.577);
+
+// The doors, and the grey rock of the rabbit hole that they go down.
 function addWayThrough(put: Put): void {
-    const face = Math.atan2(0.577, -0.817);
-    const facing = (piece: { rotation: { y: number } }) => {
-        piece.rotation.y = face;
-    };
-    for (const [along, out, size, tall] of [
-        [1.82, 0.03, 0.14, 0.24],
-        [2.29, 0.03, 0.15, 0.28],
-        [2.06, -0.06, 0.2, 0.44],
-        [2.42, 0.12, 0.12, 0.16],
+    for (const [along, out, y, size, tall] of [
+        [-0.05, 0.05, 0.12, 0.13, 0.17],
+        [-0.04, 0.24, 0.07, 0.1, 0.12],
+        [0.29, 0.05, 0.1, 0.08, 0.13],
+        [0.12, -0.01, 0.29, 0.17, 0.085],
+        [0.63, 0.03, 0.2, 0.1, 0.23],
+        [0.19, 0, 0.42, 0.09, 0.1],
     ] as const) {
         const [x, , z] = yard(along, out);
-        const lump = new SphereGeometry(size, 7, 5).scale(1, (tall / size) * 0.55, 0.8);
-        put(lump, '#8d837a', [x, tall * 0.5, z]);
+        const lump = new SphereGeometry(size, 8, 5).scale(1, tall / size, 0.85);
+        put(lump, y > 0.25 ? '#978d83' : '#857b72', [x, y, z]);
     }
-    const [mx, , mz] = yard(2.05, 0.13);
-    put(new BoxGeometry(0.2, 0.2, 0.05), '#1c1816', [mx, 0.1, mz], facing);
-    for (const [along, y, colour] of [
-        [1.8, 0.5, '#c23c6a'],
-        [0.14, 0.33, '#5a4a9a'],
-        [0.46, 0.09, '#2f2a30'],
-    ] as const) {
-        const [x, , z] = yard(along, 0.012);
-        put(new BoxGeometry(0.27, 0.22, 0.03), colour, [x, y, z], facing);
-        const [ix, , iz] = yard(along, 0.02);
-        put(new BoxGeometry(0.2, 0.17, 0.03), '#1c1420', [ix, y - 0.01, iz], facing);
+    for (const { at, colour, wing } of DOORS) {
+        const facing = (piece: { rotation: { y: number } }) => {
+            piece.rotation.y = wing ? WING_FACE : FACE;
+        };
+        put(new BoxGeometry(0.24, 0.23, 0.03), colour, at, facing);
+        const [ox, oz] = wing ? [0.817, 0.577] : [0.577, -0.817];
+        const inner = [at[0] + ox * 0.01, at[1] - 0.01, at[2] + oz * 0.01] as const;
+        put(new BoxGeometry(0.19, 0.19, 0.03), '#1c1420', inner, facing);
     }
     // Tall painted grass along the wall under the deck
-    for (let along = 0.7; along < 1.7; along += 0.09) {
+    for (let along = 0.8; along < 2; along += 0.09) {
         const [x, , z] = yard(along, 0.02);
         const tall = 0.2 + ((along * 71) % 1) * 0.13;
-        put(
-            new BoxGeometry(0.05, tall, 0.02),
-            (along * 100) % 2 > 1 ? '#2f6a4a' : '#24503c',
-            [x, tall / 2, z],
-            facing,
-        );
+        const colour = (along * 100) % 2 > 1 ? '#2f6a4a' : '#24503c';
+        put(new BoxGeometry(0.05, tall, 0.02), colour, [x, tall / 2, z], (blade) => {
+            blade.rotation.y = FACE;
+        });
     }
 }
 
 function addFlowers(put: Put): void {
     const colours = ['#e24a8a', '#f4f0f4', '#e24a8a', '#f2c84a', '#b46ad0'];
     for (let i = 0; i < 46; i++) {
-        const [along, out] = [0.75 + ((i * 0.618) % 1) * 1.2, 0.5 + ((i * 0.381) % 1) * 0.34];
+        const [along, out] = [1.2 + ((i * 0.755) % 1) * 1.3, 0.55 + ((i * 0.57) % 1) * 0.3];
         const [x, , z] = yard(along, out);
         put(new SphereGeometry(0.028, 5, 4), i % 3 ? (colours[i % 5] ?? LEAF) : '#4f8a45', [
             x,
@@ -372,30 +393,31 @@ function addFlowers(put: Put): void {
 export function addAlice(put: Put): void {
     addDeck(put);
     addTrack(put);
-    const turn = Math.atan2(0.577, -0.817);
     LEAVES.forEach(([along, out, foot, tall, half, [colour, scroll], lean], i) =>
         addLeaf(
             put,
             { at: yard(along, out, foot), half, tall, colour, scroll, lean },
-            turn + ((i % 3) - 1) * 0.35,
+            FACE + ((i % 3) - 1) * 0.35,
         ),
     );
     addMushroom(put);
-    addFence(put);
+    FENCES.forEach((line) => addFence(put, line));
     addWayThrough(put);
     addFlowers(put);
 }
 
 export const aliceFootprints = (): readonly Flat[] => {
-    const [x, , z] = yard(1.12, 1.42);
+    const [x, , z] = MUSHROOM;
     const bounds = [
         yard(0, 0),
-        yard(-0.05, 0.75),
-        yard(0.3, 1.12),
-        yard(0.85, 1.14),
-        yard(1.7, 1.1),
-        yard(2.2, 0.6),
-        yard(2.2, 0),
+        yard(-0.12, 0.3),
+        yard(0, 0.72),
+        yard(0.17, 1),
+        yard(0.4, 1.19),
+        yard(1, 1.2),
+        yard(1.96, 1.2),
+        yard(2.75, 1.16),
+        yard(2.75, 0),
     ];
     return [
         bounds.flatMap(([bx, , bz]) => [ALICE[0] + bx, ALICE[1] + bz]),
@@ -404,13 +426,13 @@ export const aliceFootprints = (): readonly Flat[] => {
 };
 
 const CATERPILLARS = 11;
-const HUMPS = 4;
-const HUMP = 0.078;
+const ROWS = 2;
+const ROW = 0.105;
 const CYCLE = { run: 34, rest: 6, ramp: 2 } as const;
 const MOVING = CYCLE.run - CYCLE.ramp;
 // Every run goes six places on, so that a car always stops where the riders get in.
 const SPEED = (6 * LENGTH) / CATERPILLARS / MOVING;
-const PLATFORM = yard(1.3, 1.01);
+const PLATFORM = yard(1.25, 1.09);
 const LOADING =
     (ALICE_ROUTE.reduce(
         (best, { x, z }, i) =>
@@ -423,30 +445,25 @@ const LOADING =
         STEPS) *
     LENGTH;
 
-// One hump of the body, with an eye-shaped spot and a pair of riders behind it.
-function hump(put: Put): void {
-    put(new SphereGeometry(0.05, 9, 6).scale(0.86, 1.15, 0.95), '#ffffff', [0, 0.045, 0]);
-    put(new BoxGeometry(0.075, 0.035, 0.088), '#e8e0e4', [0, 0.022, 0]);
+// One row: the hump that its seat leans on, with an eye-shaped spot, and the floor in front.
+function row(put: Put): void {
+    put(new SphereGeometry(0.05, 10, 7).scale(0.8, 1.3, 1.02), '#ffffff', [-0.022, 0.05, 0]);
+    put(new BoxGeometry(0.108, 0.038, 0.094), '#e8e0e4', [0.004, 0.024, 0]);
+    put(new BoxGeometry(0.05, 0.022, 0.084), '#ffffff', [0.022, 0.05, 0]);
     for (const side of [-1, 1]) {
-        put(new SphereGeometry(0.018, 7, 4).scale(0.7, 1.2, 0.35), '#f2a53a', [
-            0,
-            0.05,
-            side * 0.046,
-        ]);
-        put(new SphereGeometry(0.009, 5, 3).scale(0.7, 1.2, 0.4), '#241a24', [
-            0.002,
-            0.05,
-            side * 0.053,
-        ]);
+        const at = (x: number, out: number) => [x, 0.056, side * out] as const;
+        const spot = new SphereGeometry(0.022, 8, 4).scale(0.72, 1.3, 0.35);
+        put(spot, '#f2a53a', at(-0.022, 0.048));
+        put(new SphereGeometry(0.011, 5, 3).scale(0.7, 1.3, 0.4), '#241a24', at(-0.02, 0.056));
     }
 }
 function riders(put: Put): void {
     for (const [side, shirt] of [
-        [-0.02, '#4a78b8'],
-        [0.02, '#d8584a'],
+        [-0.022, '#4a78b8'],
+        [0.022, '#d8584a'],
     ] as const) {
-        put(new BoxGeometry(0.02, 0.04, 0.026), shirt, [0, 0.105, side]);
-        put(new SphereGeometry(0.0125, 6, 4), '#d9a27c', [0, 0.135, side]);
+        put(new BoxGeometry(0.022, 0.044, 0.03), shirt, [0.022, 0.092, side]);
+        put(new SphereGeometry(0.0135, 6, 4), '#d9a27c', [0.024, 0.127, side]);
     }
 }
 // The Caterpillar himself, sitting up at the front with his arms folded.
@@ -475,10 +492,15 @@ function poseAlong(out: Parameters<typeof spin>[0], along: number): void {
 
 const alongOf = (caterpillar: number, turned: number) =>
     LOADING + (caterpillar / CATERPILLARS) * LENGTH + turned * SPEED;
-const poseHump: Whirl['parts'][number]['pose'] = (out, i, { turned }) =>
-    poseAlong(out, alongOf(Math.floor(i / HUMPS), turned) - ((i % HUMPS) + 1) * HUMP);
+const poseRow: Whirl['parts'][number]['pose'] = (out, i, { turned }) =>
+    poseAlong(out, alongOf(Math.floor(i / ROWS), turned) - ((i % ROWS) + 0.85) * ROW);
 
-export const ALICE_STOPS = { long: LENGTH, cars: CATERPILLARS, eachRun: MOVING * SPEED };
+export const ALICE_STOPS = {
+    long: LENGTH,
+    cars: CATERPILLARS,
+    carLong: ROWS * ROW + 0.09,
+    eachRun: MOVING * SPEED,
+};
 
 export const ALICE_WHIRL: Whirl = {
     ride: 'Alice in Wonderland',
@@ -490,19 +512,19 @@ export const ALICE_WHIRL: Whirl = {
     into: 10,
     parts: [
         {
-            name: 'caterpillar humps',
-            count: CATERPILLARS * HUMPS,
-            draw: hump,
-            colours: Array.from({ length: CATERPILLARS * HUMPS }, (_, i) =>
-                coat(Math.floor(i / HUMPS)),
+            name: 'caterpillar rows',
+            count: CATERPILLARS * ROWS,
+            draw: row,
+            colours: Array.from({ length: CATERPILLARS * ROWS }, (_, i) =>
+                coat(Math.floor(i / ROWS)),
             ),
-            pose: poseHump,
+            pose: poseRow,
         },
         {
             name: 'caterpillar riders',
-            count: CATERPILLARS * HUMPS,
+            count: CATERPILLARS * ROWS,
             draw: riders,
-            pose: poseHump,
+            pose: poseRow,
         },
         {
             name: 'caterpillars',

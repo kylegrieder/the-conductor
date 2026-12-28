@@ -171,6 +171,7 @@ const VIEWS = [
     [-0.95, -46.1, 0.5],
     // Alice's deck of leaves, and the tea party beside it
     [6.05, -46.1, 1.15],
+    [4.95, -46.95, 0.65],
     [6.7, -48.55, 1.2],
     // The umbrellas in front of the test kitchen
     [10.72, 26.8, 0.6],
