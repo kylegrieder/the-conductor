@@ -1,3 +1,4 @@
+import { isCurrent } from '../shared/ride-rows';
 import type { AreaName } from './scene/areas';
 import { NO_ROUTE, type AppState, type Store } from './store';
 
@@ -20,6 +21,7 @@ export type Button =
     | 'ride'
     | 'credits'
     | 'calendar'
+    | 'details'
     | 'menu'
     | 'filters'
     | 'bare';
@@ -92,6 +94,9 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             };
         case 'ride':
             return { panel: undefined };
+        case 'details':
+            // Whoever has used the button decides from then on.
+            return { details: !state.details, greeted: true };
         case 'menu':
             return { menu: state.menu === 'main' ? undefined : 'main' };
         case 'filters':
@@ -265,11 +270,16 @@ function showBare(bare: boolean): void {
     else if (wasFocused) document.querySelector<HTMLElement>('#filter-button')?.focus(QUIETLY);
 }
 
+// Old or missing data must not be folded away with the rest.
+export const isStale = ({ snapshot, now }: AppState): boolean =>
+    !snapshot || !isCurrent(snapshot.updatedAt, now);
+
 export function showControls(store: Store<AppState>, calm: boolean): { stop(): void } {
     const listeners = new AbortController();
     const buttons = listen(store, listeners.signal);
     const card = document.querySelector<HTMLElement>('#card');
     const skip = document.querySelector<HTMLElement>('#skip');
+    const unfold = document.querySelector<HTMLElement>('#unfold');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
     const panels = [...document.querySelectorAll('#ask, #hood, #credits, #calendar')];
     const menus = findMenus();
@@ -299,7 +309,9 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         lastPanel = state.panel;
         for (const { opener, name } of menus) opener.ariaExpanded = String(state.menu === name);
         document.body.classList.toggle('credits', state.panel === 'credits');
-        document.body.classList.toggle('greeted', state.greeted);
+        document.body.classList.toggle('folded', !state.details);
+        document.body.classList.toggle('stale', isStale(state));
+        if (unfold) unfold.ariaExpanded = String(state.details);
         document.body.classList.toggle('intro', playing);
         document.body.classList.toggle('no-mickey', !state.mickey);
         if (state.saver !== wasSaving) rememberSaver(state.saver);

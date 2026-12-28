@@ -52,6 +52,11 @@ jobs:
               with:
                   workload_identity_provider: projects/725733300710/locations/global/workloadIdentityPools/github-previews/providers/pull-requests
                   service_account: github-preview@the-conductor-kyleg.iam.gserviceaccount.com
+            - name: Make room for the preview
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: bash tools/make-preview-room.sh "pr-${{ github.event.number }}"
             - name: Publish the preview
               id: publish
               shell: bash

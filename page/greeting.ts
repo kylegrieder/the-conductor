@@ -1,7 +1,7 @@
 import type { AppState, Store } from './store';
 
 // OpenStreetMap asks for its credit to stay up for five seconds before it is folded away.
-export const GREETING_MS = 8000;
+export const GREETING_MS = 10_000;
 
 export function startGreeting(
     store: Store<AppState>,
@@ -12,7 +12,7 @@ export function startGreeting(
 
     function finish(): void {
         if (inUse()) timer = setTimeout(finish, GREETING_MS);
-        else store.set({ greeted: true });
+        else store.set({ greeted: true, details: false });
     }
 
     function update({ intro, greeted }: AppState): void {

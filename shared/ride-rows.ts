@@ -116,11 +116,14 @@ export function rideRows(snapshot: ParkSnapshot, now: number = snapshot.updatedA
         .map(({ row }) => row);
 }
 
+export const isCurrent = (updatedAt: number, now: number): boolean =>
+    now - updatedAt <= 15 * MINUTE;
+
 export function freshness(updatedAt: number, now: number): string {
     const age = Math.max(now - updatedAt, 0);
     const minutes = Math.floor(age / MINUTE);
     if (age < MINUTE) return 'Updated just now';
-    if (age <= 15 * MINUTE) return `Updated ${minutes} min ago`;
+    if (isCurrent(updatedAt, now)) return `Updated ${minutes} min ago`;
     if (age <= STALE_MS) return `Data from ${minutes} min ago`;
     return 'Live data is unavailable';
 }

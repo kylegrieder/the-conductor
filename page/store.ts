@@ -38,6 +38,8 @@ export interface AppState {
     readonly bare: boolean;
     // Whether the opening tip and map credit have had their time.
     readonly greeted: boolean;
+    // Whether the words under the title are showing.
+    readonly details: boolean;
     // The land the camera has flown to, by its name on the map.
     readonly area: string | undefined;
     // The ride the camera has flown to.
@@ -75,6 +77,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     menu: undefined,
     bare: false,
     greeted: false,
+    details: true,
     ride: undefined,
     route: NO_ROUTE,
     flights: 0,
