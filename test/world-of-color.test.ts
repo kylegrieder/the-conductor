@@ -5,7 +5,8 @@ import type { Show } from '../shared/contract';
 import { dryLand } from '../page/scene/dry-land';
 import { createUniforms } from '../page/scene/materials';
 import { TURN_SPEED } from '../page/scene/pal-a-round';
-import { createWorldOfColor, LASTS_SECONDS, paceOf, showTime } from '../page/scene/world-of-color';
+import { createWorldOfColor, LASTS_SECONDS, showTime } from '../page/scene/world-of-color';
+import { paceOf, type Now } from '../page/scene/night-show';
 import {
     lookAt,
     momentOf,
@@ -14,7 +15,7 @@ import {
     SEASON_OF_LIGHT,
     type Pattern,
 } from '../page/scene/world-of-color-scenes';
-import { audience, buildShow, type Now } from '../page/scene/world-of-color-show';
+import { audience, buildShow } from '../page/scene/world-of-color-show';
 import { layJets, PLATFORM, playAt, TALLEST } from '../page/scene/world-of-color-water';
 import { RESORT } from './map-fixture';
 import { insideAny } from './sweep';

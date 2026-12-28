@@ -15,15 +15,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { placeOf } from './landmarks';
 import type { ResortMap } from '../map/types';
-import { clearWalks } from './crowd';
-import { dryLand } from './dry-land';
+import { gather } from './audience';
 import type { Uniforms } from './materials';
-import { contains, extent, ring } from './outline';
 import { TURN_SPEED, WHEEL_RADIUS } from './pal-a-round';
-import { raisedAt } from './raised-ways';
 import { createRandom } from './random';
 import { createWatchers, type Watcher } from './watchers';
-import { LASTS_SECONDS, type Pace } from './world-of-color';
+import type { Pace, Production } from './night-show';
+import { LASTS_SECONDS } from './world-of-color';
 import {
     lookAt,
     momentOf,
@@ -210,50 +208,7 @@ function createWheelLights(map: ResortMap, { pointSize }: Uniforms) {
 const AUDIENCE = 620;
 // Paradise Park, whose terraces face the wheel across the bay.
 const TERRACES = { west: -29.5, east: -15.6, north: 33.2, south: 38.8 } as const;
-export function audience(map: ResortMap): readonly Watcher[] {
-    const random = createRandom(73);
-    const [clear, dry] = [clearWalks(map), dryLand(map)];
-    const { west, east, north, south } = TERRACES;
-    const beds = map.green
-        .map(({ outline }) => ring(outline))
-        .filter((bed) => {
-            const { x0, x1, z0, z1 } = extent(bed);
-            return x1 > west && x0 < east && z1 > north && z0 < south;
-        });
-    const guests: Watcher[] = [];
-    for (let tries = 0; tries < AUDIENCE * 12 && guests.length < AUDIENCE; tries++) {
-        // More of them towards the water, where the view is best
-        const [x, z] = [
-            west + random() * (east - west),
-            north + Math.sqrt(random()) * (south - north),
-        ];
-        if (
-            !dry(x, z) ||
-            raisedAt(x, z) > 0 ||
-            !clear([x, z], [x, z]) ||
-            beds.some((bed) => contains(bed, x, z))
-        )
-            continue;
-        guests.push({ x, z, order: random() });
-    }
-    return guests;
-}
-
-export interface Now {
-    readonly seconds: number;
-    // How many of the audience have come, from none to all.
-    readonly gathered: number;
-    readonly holidays: boolean;
-    readonly pace: Pace;
-    // Whether the show is being played through faster than it runs.
-    readonly quick: boolean;
-    // The clock that the park's rides move by.
-    readonly time: number;
-}
-export interface WaterShow {
-    readonly object: Group;
-    move(now: Now): void;
-}
+export const audience = (map: ResortMap): readonly Watcher[] => gather(map, TERRACES, AUDIENCE, 73);
 
 // Where nothing may move, each scene stands still once it has fully begun.
 const SETTLED = 6;
@@ -268,7 +223,7 @@ function heldAt(scenes: readonly Scene[], seconds: number, pace: Pace): number {
     return (momentOf(scenes, seconds)?.scene.from ?? 0) + SETTLED;
 }
 
-export function buildShow(map: ResortMap, uniforms: Uniforms): WaterShow {
+export function buildShow(map: ResortMap, uniforms: Uniforms): Production {
     const [water, mist, shine] = [createWater(), createMist(), createShine()];
     const wheel = createWheelLights(map, uniforms);
     const watchers = createWatchers(audience(map), uniforms, createRandom(79));

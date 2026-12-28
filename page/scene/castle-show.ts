@@ -13,7 +13,7 @@ import type { CastleLights } from './castle-lights';
 import { fetchLater } from './fetch-later';
 import type { FireworksStyle } from './fireworks';
 import type { Uniforms } from './materials';
-import { createLeaps, type Pace } from './world-of-color';
+import { createLeaps, type Pace } from './night-show';
 
 export type CastleStyle = 'screams' | 'dreams' | 'holiday';
 const STYLES: Readonly<Record<string, CastleStyle>> = {

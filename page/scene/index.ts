@@ -64,7 +64,8 @@ import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
 import { lifted as liftedShow, paradeSpot, showView } from './show-view';
-import { createWorldOfColor, paceOf } from './world-of-color';
+import { createWorldOfColor } from './world-of-color';
+import { paceOf } from './night-show';
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
