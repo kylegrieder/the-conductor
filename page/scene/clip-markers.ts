@@ -27,7 +27,8 @@ interface MarkerBox {
 }
 export interface ClipMarkers {
     setShown(shown: boolean): void;
-    place(camera: PerspectiveCamera, taken: readonly Area[]): void;
+    // Only those within reach of the camera are shown, since the rest are too small to make out.
+    place(camera: PerspectiveCamera, taken: readonly Area[], reach: number): void;
     // While somebody points at a window or watches it, the camera should hold still.
     inUse(): boolean;
     stop(): void;
@@ -81,16 +82,17 @@ export function createClipMarkers(
         setShown(next) {
             visible = next;
         },
-        place(camera, taken) {
+        place(camera, taken, reach) {
             const { clientWidth: width, clientHeight: height } = host;
             const boxes = markers.flatMap(({ clip, node, at: stand, shown }) => {
                 if (!visible) return [];
                 at.copy(stand).project(camera);
-                if (at.z >= 1) return [];
+                const away = stand.distanceTo(camera.position);
+                if (at.z >= 1 || away > reach) return [];
                 const [x, y] = [((at.x + 1) * width) / 2, ((1 - at.y) * height) / 2];
                 const inUse = node.ariaExpanded === 'true' || document.activeElement === node;
                 const bonus = (shown ? STAYING_BONUS : 0) + (inUse ? OPEN_BONUS : 0);
-                const priority = bonus - stand.distanceTo(camera.position);
+                const priority = bonus - away;
                 return [{ id: clip.area, x, y, width: SIZE, priority, inUse }];
             });
             const most = width <= PHONE ? MOST_ON_PHONES : MOST;

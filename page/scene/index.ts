@@ -4,11 +4,13 @@ import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../../shared/park-now';
 import { dressAt } from '../../shared/seasons';
-import { chooseRide } from '../controls';
+import { chooseArea, chooseRide } from '../controls';
 import type { AppState, Store } from '../store';
 import { isFollowing, isWatching } from '../shows';
 import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
+import { createAreaNames } from './area-names';
+import { areaView, isBeyond, tierAt, ZOOMS, type AreaName, type Tier } from './areas';
 import { createBridges } from './bridges';
 import { createBreather } from './breather';
 import { buildingParts } from './buildings';
@@ -66,6 +68,7 @@ import { createWorldOfColor, paceOf } from './world-of-color';
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
     readonly labels: HTMLElement;
+    readonly places: HTMLElement;
     readonly windows: HTMLElement;
     readonly clips: ClipEvents;
     readonly map: ResortMap;
@@ -85,6 +88,8 @@ const HOUR_MS = 3_600_000;
 // How far the wave of colour, which starts from Mickey, has gone once it has crossed him.
 const REACHES_MICKEY = 0.15;
 const PLAYED_VOLLEY = 9;
+// How much further off than the middle of the picture a window onto a video may be.
+const CLIP_REACH = 1.4;
 
 async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
     const breathe = createBreather();
@@ -188,7 +193,7 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
 }
 
 function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppState) {
-    const { ride, park, panel, watching, at, snapshot } = state;
+    const { ride, park, area, panel, watching, at, snapshot } = state;
     // On small screens the panel is a sheet over the middle of the park.
     const small = window.innerWidth <= SMALL_SCREEN;
     const lifted = panel !== undefined && small;
@@ -197,7 +202,7 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
         isFollowing(state) && watching && at !== undefined
             ? showView(map, snapshot?.shows ?? [], watching, at)
             : undefined;
-    return near ?? (show && small ? liftedShow(show) : show) ?? viewOf(park);
+    return near ?? (show && small ? liftedShow(show) : show) ?? areaView(area) ?? viewOf(park);
 }
 
 export async function startPark(options: ParkOptions): Promise<Stage> {
@@ -241,13 +246,21 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (intro === 'none' && !bare) store.set(chooseRide(store.get(), ride));
     };
     const labels = createLabels(options.labels, options.map, choose, toPark);
+    const flyToArea = (area: AreaName) => {
+        const { intro, bare } = store.get();
+        if (intro === 'none' && !bare) store.set(chooseArea(store.get(), area));
+    };
+    const names = createAreaNames(options.places, flyToArea, toPark);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
     const rideAt = (point: Point) =>
         labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
     const stopTaps = listenForTaps(canvas, (point) => {
         // Until the first picture the camera is nowhere, and any ride could seem to be hit.
-        const ride = frames > 0 && rideAt(point);
-        if (ride) choose(ride);
+        if (!frames) return;
+        const area = names.pick(point);
+        const ride = area ? undefined : rideAt(point);
+        if (area) flyToArea(area);
+        else if (ride) choose(ride);
     });
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -256,6 +269,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     let current = parkNow(undefined, 0);
     let shown = early;
     let onStage = false;
+    let tier: Tier = 'parks';
+    let clipsNear = false;
     const attention = createAttention();
     let celebrated = false;
 
@@ -307,6 +322,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             mickey.resize(box.width, box.height);
         }
         labels.measure();
+        names.measure();
         stillness.wake();
     }
 
@@ -405,8 +421,23 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             film: frame,
             staged: onStage,
         });
-        if (frames++ % 2 === 0)
-            markers.place(viewer.camera, labels.place(viewer.camera, columns.topOf));
+        if (frames++ % 2 === 0) placeNames();
+    }
+
+    // The names and the windows change with how far away the camera is.
+    function placeNames(): void {
+        const { distance } = viewer.orbit();
+        const zooms = overrides.zooms?.(ZOOMS) ?? ZOOMS;
+        const next = tierAt(distance, tier, zooms);
+        const near = !isBeyond(distance, zooms.clips, !clipsNear);
+        if (next !== tier || near !== clipsNear) {
+            tier = next;
+            clipsNear = near;
+            showParts(shown);
+        }
+        const taken = labels.place(viewer.camera, columns.topOf);
+        const reach = distance * viewer.pullBack() * CLIP_REACH;
+        markers.place(viewer.camera, names.place(viewer.camera, taken), reach);
     }
 
     function update(state: AppState): void {
@@ -458,8 +489,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         // The towers and names would stand in the way of a show.
         const clear = state.bare || isFollowing(state);
         columns.setShown(state.towers && !clear);
-        labels.setShown(state.labels && !clear);
-        markers.setShown(state.clips && !clear);
+        const named = state.labels && !clear;
+        labels.setShown(named && tier === 'rides');
+        names.setTier(named && tier !== 'rides' ? tier : undefined);
+        markers.setShown(state.clips && !clear && clipsNear);
     }
 
     function showWaits({ snapshot, now, at }: AppState): void {
@@ -477,6 +510,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         stopUpdates();
         panels.disconnect();
         labels.stop();
+        names.stop();
         markers.stop();
         decorations.stop();
         streetVehicles.stop();
@@ -526,7 +560,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         'pointermove',
         ({ pointerType, buttons, clientX: x, clientY: y }) => {
             if (pointerType !== 'mouse' || buttons) return;
-            canvas.style.cursor = !shown.bare && rideAt({ x, y }) ? 'pointer' : '';
+            canvas.style.cursor =
+                !shown.bare && (names.pick({ x, y }) ?? rideAt({ x, y })) ? 'pointer' : '';
         },
         { signal },
     );

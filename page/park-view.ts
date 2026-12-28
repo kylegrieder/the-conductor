@@ -46,6 +46,7 @@ function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
     byId('park', HTMLCanvasElement).hidden = !visible;
     byId('labels', HTMLElement).hidden = !visible;
+    byId('places', HTMLElement).hidden = !visible;
     byId('windows', HTMLElement).hidden = !visible;
     byId('controls', HTMLElement).hidden = !visible;
     byId('filter-button', HTMLElement).hidden = !visible;
@@ -56,7 +57,7 @@ function setParkVisible(visible: boolean): void {
 }
 
 const PARK_PARTS =
-    '#park, #labels, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #mickey, #bubble, #timeline, #credits';
+    '#park, #labels, #places, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #mickey, #bubble, #timeline, #credits';
 const focusInPark = () => document.activeElement?.closest(PARK_PARTS) != null;
 
 function fallBack(wasFocused: boolean): void {
@@ -135,6 +136,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             const stage = await startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),
+                places: byId('places', HTMLElement),
                 windows: byId('windows', HTMLElement),
                 clips,
                 map,

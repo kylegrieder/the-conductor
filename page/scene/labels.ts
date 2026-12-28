@@ -44,6 +44,24 @@ export const areaOf = ({ x, y, width }: LabelBox): Area => ({
 export const overlaps = (a: Area, b: Area) =>
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
+const fits = (area: Area, screen: { readonly width: number; readonly height: number }) =>
+    area.left >= EDGE &&
+    area.right <= screen.width - EDGE &&
+    area.top >= EDGE &&
+    area.bottom <= screen.height - EDGE;
+
+// The first of some places for a label that is on the screen and clear of what must stay clear.
+export function firstClear<T extends LabelBox>(
+    places: readonly T[],
+    screen: { readonly width: number; readonly height: number },
+    keepClear: readonly Area[],
+): T | undefined {
+    return places.find((place) => {
+        const area = areaOf(place);
+        return fits(area, screen) && !keepClear.some((other) => overlaps(area, other));
+    });
+}
+
 export function placeLabels(
     boxes: readonly LabelBox[],
     screen: { readonly width: number; readonly height: number },
@@ -55,12 +73,7 @@ export function placeLabels(
     for (const box of [...boxes].sort((a, b) => b.priority - a.priority)) {
         if (shown.length >= limit) break;
         const area = areaOf(box);
-        const inside =
-            area.left >= EDGE &&
-            area.right <= screen.width - EDGE &&
-            area.top >= EDGE &&
-            area.bottom <= screen.height - EDGE;
-        if (!inside || taken.some((other) => overlaps(area, other))) continue;
+        if (!fits(area, screen) || taken.some((other) => overlaps(area, other))) continue;
         taken.push(area);
         shown.push(box.id);
     }

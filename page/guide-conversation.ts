@@ -37,7 +37,12 @@ export interface Conversation {
 function changeFor(state: AppState, action: SceneAction): Partial<AppState> {
     switch (action.kind) {
         case 'fly':
-            return { ride: action.ride, park: undefined, flights: state.flights + 1 };
+            return {
+                ride: action.ride,
+                park: undefined,
+                area: undefined,
+                flights: state.flights + 1,
+            };
         case 'time':
             // Keeps the moment on the timeline, and treats the present as following along.
             return choose(rangeOf(state.snapshot, state.now), action.at);

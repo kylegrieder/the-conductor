@@ -11,6 +11,7 @@ import { landsOf, ridesOf } from './places';
 import {
     actionSection,
     cameraSection,
+    zoomSection,
     drawingSection,
     layerSection,
     parkSection,
@@ -40,6 +41,7 @@ function overridesFor(panel: Panel, frame: (ms: number) => void, held: () => boo
         },
         park: (now) => tunedPark(now, settings),
         dress: (usual) => tunedDress(usual, settings),
+        zooms: (usual) => ({ ...usual, ...settings.zooms }),
         level: () => settings.level,
         pixelRatio: () => settings.ratio,
         pace: () => settings.pace ?? 1,
@@ -223,6 +225,7 @@ export function startDevTools(
     timeSection(panel, shell.body);
     parkSection(panel, shell.body);
     layerSection(panel, shell.body);
+    zoomSection(panel, shell.body);
     drawingSection(panel, shell.body);
     actionSection(panel, shell.body);
     cameraSection(panel, shell.body, landsOf(map), ridesOf(map, stage.feet));

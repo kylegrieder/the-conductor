@@ -1,3 +1,4 @@
+import type { Park } from '../shared/contract';
 import { NO_ROUTE, type AppState, type Store } from './store';
 
 export type Button =
@@ -26,7 +27,7 @@ export type Button =
 const QUIETLY = { preventScroll: true, focusVisible: false };
 const SEEN = 'conductor:intro-seen';
 const SAVER = 'conductor:battery-saver';
-const UNFLOWN = { ride: undefined, route: NO_ROUTE };
+const UNFLOWN = { ride: undefined, area: undefined, route: NO_ROUTE };
 
 export function press(state: AppState, button: Button): Partial<AppState> {
     switch (button) {
@@ -121,6 +122,18 @@ export function chooseRide(state: AppState, ride: string): Partial<AppState> {
         telling: false,
     };
 }
+
+// Pressing a name on the map always goes there, even from the same place a second time.
+export const chooseArea = (
+    state: AppState,
+    { name, park }: { readonly name: string; readonly park?: Park },
+): Partial<AppState> => ({
+    ...UNFLOWN,
+    park,
+    area: park ? undefined : name,
+    flights: state.flights + 1,
+    ...(state.panel === 'ride' && { panel: undefined }),
+});
 
 export const startsWithIntro = (seen: boolean, calm: boolean): boolean => !seen && !calm;
 

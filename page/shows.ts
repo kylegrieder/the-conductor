@@ -31,7 +31,7 @@ export function isWatching({ watching, at }: Pick<AppState, 'watching' | 'at'>):
 
 // Whether the camera is with the show too, rather than anywhere the visitor has gone since.
 export const isFollowing = (state: AppState): boolean =>
-    isWatching(state) && state.seated && !state.ride && !state.park;
+    isWatching(state) && state.seated && !state.ride && !state.park && !state.area;
 
 export function watch(state: AppState, show: Show): Partial<AppState> {
     const known = isWatching(state) && isSame(state.watching, show);
@@ -44,6 +44,7 @@ export function watch(state: AppState, show: Show): Partial<AppState> {
         ride: undefined,
         route: NO_ROUTE,
         park: undefined,
+        area: undefined,
         // A question can stay open beside the show, but the other panels are about something else.
         panel: state.panel === 'ask' ? 'ask' : undefined,
         menu: undefined,

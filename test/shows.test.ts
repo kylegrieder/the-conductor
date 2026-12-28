@@ -6,7 +6,7 @@ import { press } from '../page/controls';
 import { isFollowing, isWatching, showLasts, watch } from '../page/shows';
 import { freshState, type AppState } from '../page/store';
 import { advance, choose, describeTime, pressTimeline, rangeOf } from '../page/timeline';
-import { layPoints, spread } from '../page/timeline-points';
+import { layPoints, pickShowings, spread } from '../page/timeline-points';
 import { makeSnapshot, NOW } from './snapshot-fixture';
 
 const MINUTE = 60_000;
@@ -110,7 +110,12 @@ describe('watching a show', () => {
     it('goes back to a show that is still playing after the visitor has flown away', () => {
         const begun = after(state(), watch(state(), water));
         expect(isFollowing(begun)).toBe(true);
-        for (const away of [{ park: 'dl' }, { ride: 'x' }, { seated: false }] as const) {
+        for (const away of [
+            { park: 'dl' },
+            { area: 'Cars Land' },
+            { ride: 'x' },
+            { seated: false },
+        ] as const) {
             const gone = after(begun, away);
             expect(isFollowing(gone)).toBe(false);
             const back = after(gone, watch(gone, water));
@@ -160,65 +165,69 @@ describe('the points on the timeline', () => {
     ];
     const shows = [...day(NOW - 23 * HOUR), ...day(NOW)];
 
-    it('stand clear of one another inside the timeline', () => {
+    const picked = pickShowings(shows, range);
+
+    it('are one for each different show', () => {
+        const names = picked.map(({ name }) => name).toSorted();
+        const all = ['A Christmas Fantasy Parade', 'Holiday fireworks', 'World of Color'];
+        expect(names).toEqual([...all, '¡Viva Navidad!'].toSorted());
+    });
+
+    it('count every kind of fireworks as one show', () => {
+        const others = [listed('Halloween Screams', NOW + 3 * HOUR, 'fireworks'), ...shows];
+        const kinds = pickShowings(others, range).filter(({ kind }) => kind === 'fireworks');
+        expect(kinds).toHaveLength(1);
+    });
+
+    it('go to the next showing, or to the last once there are no more', () => {
+        const at = (now: number) =>
+            pickShowings(shows, { ...range, now }).find(({ name }) => name === water.name)?.at;
+        expect(at(NOW)).toBe(NOW + 7 * HOUR);
+        expect(at(NOW + 7.1 * HOUR)).toBe(NOW + 7 * HOUR);
+        expect(at(NOW + 8 * HOUR)).toBe(NOW + 8.5 * HOUR);
+        expect(at(NOW + 9.9 * HOUR)).toBe(NOW + 8.5 * HOUR);
+    });
+
+    it('stay with the showing that is being watched', () => {
+        const early = listed(water.name, NOW + 7 * HOUR);
+        const late = { ...range, now: NOW + 8 * HOUR };
+        expect(pickShowings(shows, late, false, early)).toContainEqual(early);
+    });
+
+    it('stand clear of one another inside the timeline, each near its own moment', () => {
         for (const [width, gap] of [
             [1100, 26],
             [620, 26],
-            [340, 32],
+            [366, 28],
         ] as const) {
-            const points = layPoints(shows, range, width, gap);
+            const points = layPoints(picked, range, width, gap);
             const places = points.map(({ x }) => x);
             expect(Math.min(...places)).toBeGreaterThanOrEqual(gap / 2 - 0.01);
             expect(Math.max(...places)).toBeLessThanOrEqual(width - gap / 2 + 0.01);
             for (let i = 1; i < places.length; i++)
                 expect((places[i] ?? 0) - (places[i - 1] ?? 0)).toBeGreaterThan(gap - 0.01);
-        }
-    });
-
-    it('keep every different show of both days, even on a phone', () => {
-        const points = layPoints(shows, range, 340, 32);
-        const kept = (from: number, to: number) =>
-            new Set(
-                points.flatMap(({ show }) => (show.at > from && show.at < to ? show.name : [])),
-            );
-        const all = ['¡Viva Navidad!', 'A Christmas Fantasy Parade', 'World of Color'];
-        for (const found of [kept(range.from, NOW - HOUR), kept(NOW, range.to)])
-            expect(found).toEqual(new Set([...all, 'Holiday fireworks']));
-    });
-
-    it('keep every showing where there is room, but never one that is not drawn', () => {
-        const names = layPoints(shows, range, 1600, 26).map(({ show }) => show.name);
-        expect(names).toHaveLength(20);
-        expect(names).not.toContain('Fantasmic!');
-    });
-
-    it('put the next showing first when there is not room for both', () => {
-        const late = NOW + 8 * HOUR;
-        const points = layPoints(shows, { ...range, now: late }, 300, 34);
-        const water = points.filter(({ show }) => show.name === 'World of Color' && show.at > NOW);
-        expect(water.map(({ show }) => show.at)).toContain(NOW + 8.5 * HOUR);
-    });
-
-    it('never move a repeat far from its time to fit it in', () => {
-        const [width, gap] = [700, 26];
-        const seen = new Set<string>();
-        for (const { show, x } of layPoints(shows, range, width, gap)) {
-            const place = ((show.at - range.from) / (range.to - range.from)) * width;
-            const first = !seen.has(`${show.name} ${show.at > NOW}`);
-            seen.add(`${show.name} ${show.at > NOW}`);
-            if (!first) expect(Math.abs(x - place)).toBeLessThan(gap * 2);
+            for (const { show, at, x } of points) {
+                const moment = ((show.at - range.from) / (range.to - range.from)) * width;
+                expect(at).toBeCloseTo(moment);
+                expect(Math.abs(x - at)).toBeLessThan(gap * 1.5);
+            }
         }
     });
 
     it('leave out the fireworks where nothing may move', () => {
-        const calm = layPoints(shows, range, 1600, 26, true).map(({ show }) => show.kind);
+        const calm = pickShowings(shows, range, true).map(({ kind }) => kind);
         expect(calm).not.toContain('fireworks');
-        expect(calm).toHaveLength(18);
+        expect(calm).toHaveLength(3);
     });
 
     it('are left where they belong when nothing is in the way', () => {
-        expect(spread([50, 200, 300], 26, 400)).toEqual([50, 200, 300]);
-        expect(spread([100, 100], 20, 400)).toEqual([90, 110]);
-        expect(spread([395, 399], 20, 400)).toEqual([370, 390]);
+        expect(spread([50, 200, 300], [26, 26, 26], 400)).toEqual([50, 200, 300]);
+        expect(spread([100, 100], [20, 20], 400)).toEqual([90, 110]);
+        expect(spread([395, 399], [20, 20], 400)).toEqual([370, 390]);
+    });
+
+    it('make room for wide names beside narrow ones', () => {
+        expect(spread([200, 210], [100, 60], 400)).toEqual([165, 245]);
+        expect(spread([10, 390], [100, 60], 400)).toEqual([50, 370]);
     });
 });

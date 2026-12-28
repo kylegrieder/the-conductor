@@ -1,7 +1,8 @@
 import { SMALL_SCREEN } from './view';
 import { STEP_MS } from '../shared/contract';
 import { skyAt } from './scene/astronomy';
-import { isWatching, showLasts } from './shows';
+import type { Show } from '../shared/contract';
+import { isWatching } from './shows';
 import type { AppState, Store } from './store';
 import {
     advance,
@@ -14,7 +15,8 @@ import {
     type Range,
     type TimelineButton,
 } from './timeline';
-import { createShowPoints } from './timeline-shows';
+import { pickShowings } from './timeline-points';
+import { colourOf, createShowPoints } from './timeline-shows';
 import { clockAt } from '../shared/ride-rows';
 
 const MINUTE = 60_000;
@@ -78,7 +80,7 @@ function lineThrough(points: readonly Point[], range: Range, top: number): strin
         .join('');
 }
 
-function drawChart({ snapshot }: AppState, range: Range): void {
+function drawChart({ snapshot }: AppState, range: Range, showings: readonly Show[]): void {
     const chart = byId('chart', SVGSVGElement);
     const { measured, forecast } = snapshot ? averages(snapshot) : { measured: [], forecast: [] };
     const waits = [...measured, ...forecast].map(({ wait }) => wait ?? 0);
@@ -86,15 +88,12 @@ function drawChart({ snapshot }: AppState, range: Range): void {
     const last = measured.at(-1);
     // Starts the forecast where the measured line ends, unless the parks were closed.
     const ahead = last?.wait == null ? forecast : [last, ...forecast];
-    const shows = (snapshot?.shows ?? []).filter(
-        (show) => showLasts(show) !== undefined && show.at > range.from && show.at < range.to,
-    );
     const now = placeIn(range, range.now);
     const upright = (x: number, name: string) =>
         shape('line', { x1: x, x2: x, y1: 0, y2: 100, class: name });
     chart.replaceChildren(
         ...strip(range),
-        ...shows.map(({ at }) => upright(placeIn(range, at), 'show')),
+        ...showings.map((show) => upright(placeIn(range, show.at), `show ${colourOf(show)}`)),
         shape('path', { d: lineThrough(measured, range, top), class: 'measured' }),
         shape('path', { d: lineThrough(ahead, range, top), class: 'ahead' }),
         ...(range.to > range.now ? [upright(now, 'present')] : []),
@@ -171,9 +170,14 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     const detail = byId('moment', HTMLElement);
     const traffic = byId('traffic-note', HTMLElement);
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-time]')];
-    const points = createShowPoints(byId('marks', HTMLElement), store, calm);
+    const points = createShowPoints(
+        byId('marks', HTMLElement),
+        byId('stems', SVGSVGElement),
+        store,
+    );
     let drawnFor: Pick<AppState, 'snapshot' | 'now'> | undefined;
     let range = rangeOf(undefined, store.get().now);
+    let showings: readonly Show[] = [];
     let frame = 0;
     let before = 0;
     let spokenAt = -SPOKEN_EVERY_MS;
@@ -188,10 +192,11 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     function redraw(state: AppState): void {
         range = rangeOf(state.snapshot, state.now);
         slider.max = String(Math.ceil((range.to - range.from) / STEP_MS) * (STEP_MS / MINUTE));
-        drawChart(state, range);
+        showings = pickShowings(state.snapshot?.shows ?? [], range, calm, state.watching);
+        drawChart(state, range, showings);
         drawHours(range);
         drawAhead(range);
-        points.draw(state.snapshot?.shows ?? [], range);
+        points.draw(showings, range);
         drawnFor = state;
     }
 
@@ -236,7 +241,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     const resize = () => {
         drawHours(range);
         drawAhead(range);
-        points.draw(store.get().snapshot?.shows ?? [], range);
+        points.draw(showings, range);
     };
     window.addEventListener('resize', resize, { signal });
     // The buttons beside it come and go, which changes its width without a resize of the page.

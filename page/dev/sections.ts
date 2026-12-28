@@ -1,4 +1,5 @@
 import { press } from '../controls';
+import { ZOOMS } from '../scene/areas';
 import { EVERY, LANES } from '../scene/guardians-ride';
 import type { Stage } from '../scene/overrides';
 import { LEVELS } from '../scene/quality';
@@ -173,7 +174,7 @@ export function parkSection(panel: Panel, body: HTMLElement): void {
 
 const SWITCH_NAMES = {
     towers: 'Wait columns',
-    labels: 'Ride names',
+    labels: 'Names',
     clips: 'Videos',
     mickey: 'Mickey',
 };
@@ -288,6 +289,32 @@ function places(parent: HTMLElement, text: string, list: readonly Place[], go: (
         if (place) go(place);
         select.value = '';
     });
+}
+
+const ZOOM_NAMES = {
+    clips: 'Video icons go beyond',
+    lands: 'Land names from',
+    parks: 'Park names from',
+} as const;
+
+export function zoomSection({ controls, settings, apply }: Panel, body: HTMLElement): void {
+    const parent = section(body, 'Names and videos by distance');
+    for (const [name, text] of Object.entries(ZOOM_NAMES)) {
+        const key = name as keyof typeof ZOOM_NAMES;
+        const usual = ZOOMS[key];
+        const steps = [20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 95, 110, 125, 140, 155, 170];
+        controls.select(
+            parent,
+            text,
+            [['', `Usual (${usual})`], ...steps.map((v): Choice => [String(v), String(v)])],
+            () => String(settings.zooms?.[key] ?? ''),
+            (value) => {
+                settings.zooms = { ...settings.zooms, [key]: optional(value) ?? usual };
+                apply();
+            },
+        );
+    }
+    element('p', parent, 'Compare these with “distance” under Camera, which changes as you zoom.');
 }
 
 export const describeCamera = ({ stage }: Panel): string =>
