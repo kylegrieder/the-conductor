@@ -19,6 +19,7 @@ import { TOWN_TREE } from '../page/scene/decor/places';
 import { dressForWinter } from '../page/scene/decor/winter';
 import { createLandmarks } from '../page/scene/landmarks';
 import { createUniforms } from '../page/scene/materials';
+import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
 import { createRandom } from '../page/scene/random';
 import {
@@ -69,6 +70,28 @@ describe("Main Street's vehicles", () => {
         }
         expect(closest).toBeGreaterThan(0.03);
     });
+
+    it.each([7, 1, 2, 3])(
+        'have no tree in their way round the hub, however the dice of plants %i fall',
+        (seed) => {
+            const spread = { round: 0.6, shrub: 0.6, conifer: 0.32, palm: 0 };
+            const near = plants(RESORT, createRandom(seed)).filter(
+                ({ x, z }) => x > -4 && x < 5 && z > -37 && z < -29,
+            );
+            const struck = STREET_VEHICLES.flatMap(({ curve, width }) =>
+                curve
+                    .getSpacedPoints(500)
+                    .flatMap((at) =>
+                        near.filter(
+                            ({ kind, x, z, size }) =>
+                                Math.hypot(at.x - x, at.z - z) <
+                                Math.max(spread[kind] * size, 0.04) + width / 2,
+                        ),
+                    ),
+            );
+            expect([...new Set(struck.map(({ kind, x, z }) => `${kind} ${x},${z}`))]).toEqual([]);
+        },
+    );
 
     it('drive through nothing that is drawn', async () => {
         const mapped = new Mesh(

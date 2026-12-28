@@ -4,7 +4,9 @@ type Brush = CanvasRenderingContext2D;
 type Spots = readonly (readonly [x: number, z: number])[];
 
 const [WALK, ROAD, BRICK, EDGE] = ['#c3bbac', '#9a9894', '#a0645a', '#cfc8ba'];
-const [PALE, DARK, EARTH, YARD] = ['#c6c9ca', '#9a9fa3', '#a8896c', '#8c8a86'];
+const [PALE, DARK, EARTH, YARD] = ['#999b9c', '#76797c', '#a8896c', '#8c8a86'];
+
+const STRIPE = '#b3b6b6';
 
 const BOULEVARD: Spots = [
     [5, 15.1],
@@ -130,13 +132,13 @@ function paintStripes(brush: Brush): void {
             brush,
             [from, [from[0] + 4.2, from[1] - 4.6]],
             i % 3 ? 0.05 : 0.09,
-            i % 2 ? DARK : '#e8eaea',
+            i % 2 ? DARK : STRIPE,
         );
         stroke(
             brush,
             [from, [from[0] + 5, from[1] + 5.4]],
             i % 3 ? 0.05 : 0.08,
-            i % 2 ? DARK : '#e8eaea',
+            i % 2 ? DARK : STRIPE,
         );
     }
     brush.restore();
