@@ -1,4 +1,5 @@
 import { createClipCard } from './clip-card';
+import { showRideHud } from './ride-hud';
 import { showControls } from './controls';
 import { showFlyMenu } from './fly-menu';
 import { startGreeting } from './greeting';
@@ -9,6 +10,8 @@ import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
 import { CROWD_CALENDAR, MICKEYS_FACTS, RIDE_DETAILS, showLater } from './show-later';
+import { momentFrom } from './moment';
+import { openMoment, showShare } from './share';
 import { startSound } from './sound';
 import type { AppState, Store } from './store';
 import { chooseView } from './view';
@@ -43,6 +46,13 @@ function showNote(text: string): void {
     note.textContent = text;
 }
 
+function showOwnNote(text: string): () => void {
+    showNote(text);
+    return () => {
+        if (byId('note', HTMLElement).textContent === text) showNote('');
+    };
+}
+
 function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
     byId('park', HTMLCanvasElement).hidden = !visible;
@@ -58,7 +68,7 @@ function setParkVisible(visible: boolean): void {
 }
 
 const PARK_PARTS =
-    '#park, #labels, #places, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #mickey, #bubble, #timeline, #credits';
+    '#park, #labels, #places, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #aboard, #mickey, #bubble, #timeline, #credits';
 const focusInPark = () => document.activeElement?.closest(PARK_PARTS) != null;
 
 function fallBack(wasFocused: boolean): void {
@@ -79,8 +89,10 @@ async function loadMap(): Promise<ResortMap> {
 function openParkOver(store: Store<AppState>): Promise<void> {
     showSwitch('List view', '/?view=list');
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const controls = showControls(store, calm);
+    const moment = momentFrom(window.location.search);
+    const controls = showControls(store, calm, moment !== undefined);
     const flyMenu = showFlyMenu(store);
+    const rideHud = showRideHud(store);
     const stopSound = startSound(store);
     const hood = showHood(store, calm);
     const clips = createClipCard(calm);
@@ -91,6 +103,8 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     let greeting: { stop(): void } | undefined;
     let bubble: { stop(): void } | undefined;
     let calendar: { stop(): void } | undefined;
+    let share: { stop(): void } | undefined;
+    let visit: { stop(): void } | undefined;
     let devTools: { stop(): void } | undefined;
     let gone = false;
     // Asked before anything is taken away, because removing a control drops its focus.
@@ -102,8 +116,11 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         gone = true;
         noteFocus();
         devTools?.stop();
+        share?.stop();
+        visit?.stop();
         controls.stop();
         flyMenu.stop();
+        rideHud.stop();
         stopSound();
         timeline?.stop();
         guide?.stop();
@@ -144,6 +161,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 store,
                 calm,
                 spot: byId('mickey', HTMLElement),
+                tunnel: byId('tunnel', HTMLElement),
                 cardShownFor: () => (performance.now() - opened) / 1000,
                 onFailing: noteFocus,
                 onLost: giveUp,
@@ -157,6 +175,11 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 },
                 onFigures: hood.show,
             });
+            const { orbit, flyTo } = stage.viewer;
+            if (!gone) {
+                share = showShare(store, orbit);
+                if (moment) visit = openMoment(store, moment, flyTo, showOwnNote);
+            }
             // Only previews and local runs set this, and elsewhere the build drops the tools.
             if (import.meta.env.VITE_DEV_TOOLS) {
                 void import('./dev/dev-tools').then(({ startDevTools }) => {

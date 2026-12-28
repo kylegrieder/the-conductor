@@ -227,7 +227,7 @@ export const CROWD_VERTEX = `
 attribute vec4 gait;
 attribute vec3 color;
 varying vec3 vColour;
-uniform float time, pointSize;
+uniform float time, pointSize, guestCap;
 uniform highp sampler2D trips;
 ${PERSON_LIGHT}
 ${RAISED_AT}
@@ -255,7 +255,7 @@ void main() {
         * smoothstep(gait.z, gait.z + .03, crowding) * aside.z * way.z;
     vColour = personLight(color, world);
     gl_Position = size > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, 9.) * size;
+    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * size;
 }`;
 
 interface Stop {
@@ -339,11 +339,11 @@ export function createCrowd(
     const table = new Float32Array(stops.length * STOPS * 4);
     const texture = new DataTexture(table, STOPS, stops.length, RGBAFormat, FloatType);
     const geometry = crowdGeometry(outing, random);
-    const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps } = uniforms;
     const { vehicles, stretches, ropes } = uniforms;
     const material = new ShaderMaterial({
         uniforms: {
-            ...{ time, pointSize, ambient, sunColour, lampMap, night, lamps },
+            ...{ time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps },
             ...{ vehicles, stretches, ropes },
             trips: { value: texture },
         },

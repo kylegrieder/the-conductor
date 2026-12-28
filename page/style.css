@@ -41,44 +41,6 @@ header p {
     color: var(--dim);
 }
 
-/* The logo sits in the very corner, and the room around it makes it easy to tap. */
-#home {
-    position: absolute;
-    top: env(safe-area-inset-top);
-    left: env(safe-area-inset-left);
-    z-index: 1;
-    width: 48px;
-    height: 24px;
-    padding: 6px 0 0 7px;
-    border-radius: 0 0 4px;
-}
-
-.park-view #home {
-    position: fixed;
-}
-
-#home img {
-    display: block;
-    width: 27px;
-    height: 13px;
-    opacity: 0.85;
-}
-
-/* Its outline would fall outside the window. */
-#home:focus-visible {
-    outline-offset: -3px;
-}
-
-@media (max-height: 480px) {
-    #home {
-        padding-top: 3px;
-    }
-}
-
-#home:is(:hover, :focus-visible) img {
-    opacity: 1;
-}
-
 .park-view header > div:first-of-type {
     margin-right: auto;
 }
@@ -334,7 +296,7 @@ button:focus-visible {
 }
 
 footer {
-    --mickey: clamp(190px, min(40vh, 36vw), 420px);
+    --mickey: clamp(152px, min(32vh, 29vw), 336px);
 }
 
 #mickey {
@@ -731,6 +693,7 @@ footer {
 
 #play {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
 }
 
@@ -1177,6 +1140,11 @@ button[aria-disabled='true'] {
     font-size: 1rem;
 }
 
+/* The old film has no color, and all of this is drawn over it. */
+.filmed :is(header, main > p, #labels, #places, #windows, #timeline) {
+    filter: grayscale(1);
+}
+
 #labels .closed {
     color: #c9c4b8;
 }
@@ -1361,7 +1329,7 @@ button[aria-disabled='true'] {
     }
 
     footer {
-        --mickey: clamp(150px, 24vh, 210px);
+        --mickey: clamp(120px, 19vh, 168px);
     }
 
     #timeline {
@@ -1534,6 +1502,43 @@ button[aria-disabled='true'] {
 
 .ask-answer {
     white-space: pre-wrap;
+}
+
+.ask-plan {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.ask-plan h3 {
+    margin: 0 0 6px;
+    color: var(--amber);
+    font-size: 1rem;
+}
+
+.ask-plan ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ask-plan li {
+    display: grid;
+    grid-template-columns: 5rem 1fr auto;
+    gap: 8px;
+    padding: 5px 0;
+}
+
+.ask-plan i {
+    color: var(--dim);
+    font-style: normal;
+}
+
+.park-view #ask .ask-plan p {
+    margin: 6px 0 0;
+    color: var(--dim);
+    font-size: 0.8125rem;
 }
 
 .ask-word {
@@ -1853,6 +1858,59 @@ button[aria-disabled='true'] {
     color: var(--dim);
 }
 
+:is(#ride-ahead, #ride-record) h3 {
+    margin: 14px 0 2px;
+    font-size: 1rem;
+}
+
+:is(#ride-ahead, #ride-record) p {
+    margin: 2px 0;
+}
+
+#ride-source {
+    margin: 8px 0;
+    font-size: 0.875rem;
+}
+
+/* One hue throughout, with the best hour or the worst day picked out by brightness. */
+.bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 52px;
+    margin-top: 6px;
+    border-bottom: 1px solid var(--line);
+    touch-action: pan-y;
+}
+
+.bars i {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    height: 100%;
+}
+
+.bars i::before {
+    width: 100%;
+    height: var(--tall);
+    min-height: 1px;
+    border-radius: 3px 3px 0 0;
+    background: #a98a55;
+    content: '';
+}
+
+.bars .best::before,
+.bars .picked::before {
+    background: var(--amber);
+}
+
+.bar-ends {
+    display: flex;
+    justify-content: space-between;
+    color: var(--dim);
+    font-size: 0.8125rem;
+}
+
 #ride-fact {
     padding-left: 10px;
     border-left: 3px solid var(--amber);
@@ -1937,15 +1995,6 @@ button[aria-disabled='true'] {
     z-index: 11;
 }
 
-/* Takes the tap that closes the menu, so it doesn't also choose a ride. */
-.park-view header:has(> button[aria-expanded='true'])::after {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: auto;
-    content: '';
-}
-
 #menu:not([aria-expanded='true']) ~ #controls > #tray {
     display: none;
 }
@@ -1956,21 +2005,17 @@ button[aria-disabled='true'] {
     flex: none;
     order: 2;
     align-self: flex-start;
-    gap: 8px;
+    width: 44px;
     height: 44px;
     margin: calc(0.875rem * 1.45 + 2px) 0 0 -10px;
+    padding: 0;
     border-radius: 4px;
     pointer-events: auto;
-}
-
-#filter-button b {
-    font-weight: inherit;
 }
 
 #filter-button svg {
     width: 20px;
     height: 20px;
-    margin-top: -4px;
     fill: var(--panel);
     stroke: currentColor;
     stroke-width: 1.8;
@@ -1987,6 +2032,10 @@ button[aria-disabled='true'] {
     display: grid;
     gap: 10px;
     width: min(20rem, 100%);
+    /* The page itself never scrolls, and on its side a phone is shorter than this menu. */
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 10px 14px 14px;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -2030,6 +2079,57 @@ button[aria-disabled='true'] {
     opacity: 0.8;
 }
 
+/* The inside of a tunnel, over the park and under the way off. */
+#tunnel {
+    position: fixed;
+    inset: 0;
+    background: #05060c;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#aboard {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    left: 12px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 17rem) auto;
+    gap: 2px 8px;
+    align-items: center;
+    justify-content: end;
+    color: var(--ink);
+    text-shadow: 0 1px 4px var(--bg);
+    pointer-events: none;
+}
+
+#aboard :is(select, button) {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    pointer-events: auto;
+}
+
+#aboard select {
+    min-width: 0;
+    padding: 0 10px;
+}
+
+#aboard p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.875rem;
+    text-align: right;
+}
+
+#ride-along {
+    flex: none;
+    align-self: start;
+}
+
 #unbare:is(:hover, :focus-visible) {
     animation: none;
     opacity: 1;
@@ -2061,10 +2161,6 @@ button[aria-disabled='true'] {
     padding-inline: 10px;
 }
 
-#tray span {
-    color: var(--dim);
-}
-
 #more a {
     display: inline-flex;
     align-items: center;
@@ -2074,6 +2170,11 @@ button[aria-disabled='true'] {
     border: 1px solid var(--line);
     border-radius: 4px 0 0 4px;
     text-decoration: none;
+}
+
+#home img {
+    display: block;
+    margin-top: -4px;
 }
 
 .park-view #views {
@@ -2139,6 +2240,21 @@ button[aria-disabled='true'] {
     translate: 0 -14px;
 }
 
+/* The shade is only there for those words, and the title and buttons can be read without it. */
+.park-view :is(header, #labels)::before {
+    transition: opacity 0.4s;
+}
+
+.park-view h1 {
+    text-shadow:
+        0 1px 2px var(--bg),
+        0 0 7px var(--bg);
+}
+
+.park-view.folded:not(.stale, :has(#note:not([hidden]))) :is(header, #labels)::before {
+    opacity: 0;
+}
+
 .park-view.folded.stale main > #status {
     display: block;
     opacity: 1;
@@ -2147,6 +2263,7 @@ button[aria-disabled='true'] {
 
 @media (prefers-reduced-motion: reduce) {
     .park-view :is(header > div > p, main > p),
+    .park-view :is(header, #labels)::before,
     #unfold::before {
         transition: none;
     }
@@ -2210,6 +2327,10 @@ button[aria-disabled='true'] {
         max-width: 13rem;
     }
 
+    .park-view h1 {
+        font-size: 1.35rem;
+    }
+
     .park-view header {
         gap: 12px;
     }
@@ -2233,14 +2354,6 @@ button[aria-disabled='true'] {
         width: 44px;
         margin-left: -4px;
         padding: 0;
-    }
-
-    #filter-button b {
-        display: none;
-    }
-
-    #filter-button svg {
-        margin: 0;
     }
 }
 
@@ -2267,14 +2380,6 @@ button[aria-disabled='true'] {
         width: 44px;
         padding: 0;
         margin-left: auto;
-    }
-
-    #filter-button b {
-        display: none;
-    }
-
-    #filter-button svg {
-        margin: 0;
     }
 
     #menu:not([aria-expanded='true']) ~ #controls {

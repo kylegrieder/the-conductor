@@ -34,6 +34,8 @@ export interface Viewer {
     flyTo(view: Orbit): void;
     // Keeps up with something that moves, from wherever the visitor has turned the camera.
     follow(spot: Spot | undefined): void;
+    // Leaves the view where it was going, whatever the visitor does, while the camera is elsewhere.
+    rest(resting: boolean): void;
     // Starts low and close, so the opening shot rises over the park.
     swoop(): void;
     stop(): void;
@@ -53,7 +55,9 @@ export function createViewer(
     let shown = goal;
     let untouchedFor = 0;
     let followed: Spot | undefined;
+    let resting = false;
     const stop = listenForMoves(canvas, (change) => {
+        if (resting) return;
         goal = moved(goal, change, pullBack());
         untouchedFor = 0;
         onMove(change);
@@ -79,6 +83,10 @@ export function createViewer(
             goal = { ...goal, x: goal.x + dx, z: goal.z + dz };
             followed = spot;
         },
+        rest(now) {
+            resting = now;
+            untouchedFor = 0;
+        },
         swoop() {
             goal = WHOLE_RESORT;
             shown = { ...goal, distance: goal.distance * 0.5, tilt: 0.24 };
@@ -88,7 +96,7 @@ export function createViewer(
             camera.updateProjectionMatrix();
         },
         move(step) {
-            untouchedFor = held() ? 0 : untouchedFor + step;
+            untouchedFor = held() || resting ? 0 : untouchedFor + step;
             if (!calm) goal = drifted(goal, untouchedFor, step);
             shown = eased(shown, goal, calm ? 1 : 1 - Math.exp(-step * CAMERA_SPEED));
             const view = fitted(shown, camera.aspect, small());

@@ -29,6 +29,8 @@ export function createUniforms() {
         stretches: { value: noStretches() },
         ropes: { value: new Vector3() },
         pointSize: { value: 1 },
+        // How many pixels wide the nearest guests may be drawn.
+        guestCap: { value: 9 },
         ambient: { value: new Color() },
         sunColour: { value: new Color() },
         sunDirection: { value: new Vector3(0, 1, 0) },

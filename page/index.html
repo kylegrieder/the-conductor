@@ -8,6 +8,21 @@
             name="description"
             content="A living 3D map of the Disneyland Resort in Anaheim, with live ride waits as columns of light."
         />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="The Conductor" />
+        <meta property="og:title" content="The Conductor" />
+        <meta
+            property="og:description"
+            content="A living 3D map of the Disneyland Resort, with live ride waits as columns of light. Unofficial."
+        />
+        <meta property="og:url" content="https://disneyland.kyleg.net/" />
+        <meta
+            property="og:image"
+            content="https://disneyland.kyleg.net/share/disneyland-resort-night.jpg"
+        />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <title>The Conductor</title>
         <script type="module" src="./main.ts"></script>
@@ -32,9 +47,6 @@
         <div id="places" role="group" aria-label="Lands, parks and hotels in view" hidden></div>
         <div id="windows" role="group" aria-label="Video windows" hidden></div>
         <header>
-            <a id="home" href="https://kyleg.net" title="Back to kyleg.net">
-                <img src="/kg.svg" alt="kyleg.net" />
-            </a>
             <div>
                 <div id="title">
                     <h1>The Conductor</h1>
@@ -62,7 +74,8 @@
                 type="button"
                 id="filter-button"
                 data-press="filters"
-                aria-label="Filters"
+                aria-label="Show and effects"
+                title="Show and effects"
                 aria-expanded="false"
                 aria-controls="filters"
                 hidden
@@ -73,7 +86,6 @@
                     <circle cx="6" cy="10" r="2.4" />
                     <circle cx="12" cy="15" r="2.4" />
                 </svg>
-                <b>Filters</b>
             </button>
             <div id="filters">
                 <div role="group" aria-labelledby="show">
@@ -84,6 +96,15 @@
                     <button type="button" data-press="labels" aria-pressed="true">Names</button>
                     <button type="button" data-press="clips" aria-pressed="true">POI videos</button>
                     <button type="button" data-press="mickey" aria-pressed="true">Mickey</button>
+                </div>
+                <div role="group" aria-labelledby="effects">
+                    <span id="effects">Effects</span>
+                    <button type="button" data-press="film" aria-pressed="false">1928</button>
+                    <button type="button" data-press="sound" aria-pressed="false">Sound</button>
+                    <button type="button" data-press="saver" aria-pressed="false">
+                        Battery saver
+                    </button>
+                    <button type="button" data-press="intro">Replay intro</button>
                 </div>
                 <button type="button" data-press="bare">Hide everything but the park</button>
             </div>
@@ -121,17 +142,7 @@
                     Ask Mickey
                 </button>
                 <div id="tray">
-                    <div role="group" aria-labelledby="effects">
-                        <span id="effects">Effects</span>
-                        <button type="button" data-press="film" aria-pressed="false">1928</button>
-                        <button type="button" data-press="sound" aria-pressed="false">Sound</button>
-                        <button type="button" data-press="saver" aria-pressed="false">
-                            Battery saver
-                        </button>
-                        <button type="button" data-press="intro">Replay intro</button>
-                    </div>
-                    <div id="more" role="group" aria-labelledby="more-label">
-                        <span id="more-label">More</span>
+                    <div id="more" role="group" aria-label="More">
                         <a href="/?view=list">List view</a>
                         <button
                             type="button"
@@ -157,6 +168,9 @@
                         >
                             Credits
                         </button>
+                        <a id="home" href="https://kyleg.net" title="More by Kyle at kyleg.net">
+                            <img src="/kg.svg" alt="kyleg.net" width="54" height="26" />
+                        </a>
                     </div>
                 </div>
             </nav>
@@ -218,9 +232,15 @@
                     <h2 id="ride-title" tabindex="-1"></h2>
                     <button type="button" id="ride-close">Close</button>
                 </div>
+                <button type="button" id="ride-along" hidden>Ride along</button>
                 <div id="ride-video" hidden></div>
                 <p id="ride-about"></p>
                 <dl id="ride-rows"></dl>
+                <div id="ride-ahead" hidden></div>
+                <div id="ride-record" hidden></div>
+                <p id="ride-source" hidden>
+                    <a href="https://parkypass.com/">These figures come through Parky</a>
+                </p>
                 <p id="ride-note"></p>
                 <p id="ride-fact"></p>
                 <div id="ride-links"></div>
@@ -232,6 +252,9 @@
                 </div>
                 <p>Ask anything about the Disneyland Resort, or Disney in general.</p>
                 <div id="ask-examples">
+                    <button type="button" data-example="plan">
+                        Plan my day with the big rides
+                    </button>
                     <button type="button" data-example="ride">What should I ride right now?</button>
                     <button type="button" data-example="quiet">
                         When will it be quietest today?
@@ -347,6 +370,15 @@
                     </button>
                     <button type="button" data-time="show" hidden>Pause show</button>
                     <button type="button" data-time="now">Now</button>
+                    <button
+                        type="button"
+                        id="share"
+                        aria-live="polite"
+                        title="Get a link to this view at this time"
+                        hidden
+                    >
+                        Share
+                    </button>
                 </div>
             </section>
             <section id="credits" aria-label="Credits">
@@ -395,6 +427,13 @@
         <div id="card" hidden>
             <p>The Conductor</p>
             <p>in which a mouse leads two parks<br />through a busy day</p>
+        </div>
+        <div id="tunnel"></div>
+        <div id="aboard" role="group" aria-label="Ride along" hidden>
+            <label for="aboard-ride">Riding</label>
+            <select id="aboard-ride"></select>
+            <button type="button" id="aboard-leave">Get off</button>
+            <p>Drag or use the arrow keys to look around</p>
         </div>
         <button type="button" id="unbare" data-press="bare" hidden>Show controls</button>
         <button type="button" id="skip" data-press="skip" hidden>Skip intro</button>

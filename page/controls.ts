@@ -1,4 +1,5 @@
 import { isCurrent } from '../shared/ride-rows';
+import { aboard, type RideAlongKey } from './ride-alongs';
 import type { AreaName } from './scene/areas';
 import { NO_ROUTE, type AppState, type Store } from './store';
 
@@ -103,9 +104,10 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return { menu: state.menu === 'filters' ? undefined : 'filters' };
         case 'bare':
             return state.bare
-                ? { bare: false }
+                ? { bare: false, riding: undefined }
                 : {
                       bare: true,
+                      riding: undefined,
                       intro: 'none',
                       panel: undefined,
                       route: NO_ROUTE,
@@ -114,6 +116,11 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                   };
     }
 }
+
+export const board = (state: AppState, riding: RideAlongKey): Partial<AppState> => ({
+    ...(state.bare ? {} : press(state, 'bare')),
+    riding,
+});
 
 export const keepsMenu = (button: Button): boolean =>
     ['film', 'sound', 'towers', 'labels', 'clips', 'mickey', 'saver'].includes(button);
@@ -127,6 +134,7 @@ export function chooseRide(state: AppState, ride: string): Partial<AppState> {
         park: undefined,
         flights: state.flights + 1,
         telling: false,
+        menu: undefined,
     };
 }
 
@@ -141,6 +149,7 @@ export function chooseArea(
         park,
         area: park ? undefined : name,
         flights: state.flights + 1,
+        menu: undefined,
         ...(state.panel === 'ride' && { panel: undefined }),
         ...(hasCard && { panel: 'ride', telling: false }),
     };
@@ -226,21 +235,24 @@ function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButto
         store.set(press(store.get(), panel));
         focusOn(buttons, openerOf(buttons, panel));
     };
-    const pressOutside = ({ target }: MouseEvent) => {
-        if (target instanceof Element && target.closest(MENUS)) return;
-        store.set({ menu: undefined });
+    // The filters stay open, so that visitors can look around the map as they change it.
+    const pressOutside = ({ target }: PointerEvent) => {
+        if (store.get().menu !== 'main') return;
+        if (target instanceof Element && !target.closest(MENUS)) store.set({ menu: undefined });
     };
     for (const { name, opener, tray } of findMenus()) {
         const tabOutside = ({ relatedTarget }: FocusEvent) => {
             if (!(relatedTarget instanceof Element) || store.get().menu !== name) return;
+            // Dragging the map takes the focus there.
+            if (relatedTarget.id === 'park') return;
             if (relatedTarget !== opener && !tray.contains(relatedTarget))
                 store.set({ menu: undefined });
         };
         tray.addEventListener('focusout', tabOutside, { signal });
     }
     document.addEventListener('keydown', escape, { signal });
-    // An open menu's header covers the page, and closing any sooner lets the tap land beneath it.
-    document.querySelector('header')?.addEventListener('click', pressOutside, { signal });
+    // The map keeps its touches to itself, so these are caught on the way down.
+    document.addEventListener('pointerdown', pressOutside, { signal, capture: true });
     return buttons;
 }
 
@@ -258,13 +270,15 @@ function findMenus() {
     });
 }
 
-function showBare(bare: boolean): void {
+function showBare(state: AppState): void {
+    const { bare } = state;
     const { classList } = document.body;
     if (classList.contains('bare') === bare) return;
     const back = document.querySelector<HTMLElement>('#unbare');
     const wasFocused = document.activeElement === back;
     classList.toggle('bare', bare);
-    if (back) back.hidden = !bare;
+    // Aboard a ride there is another button, which gets off.
+    if (back) back.hidden = !bare || aboard(state) !== undefined;
     // Whatever was pressed has just been hidden, and would take the focus with it.
     if (bare) back?.focus(QUIETLY);
     else if (wasFocused) document.querySelector<HTMLElement>('#filter-button')?.focus(QUIETLY);
@@ -274,7 +288,12 @@ function showBare(bare: boolean): void {
 export const isStale = ({ snapshot, now }: AppState): boolean =>
     !snapshot || !isCurrent(snapshot.updatedAt, now);
 
-export function showControls(store: Store<AppState>, calm: boolean): { stop(): void } {
+export function showControls(
+    store: Store<AppState>,
+    calm: boolean,
+    // Whoever follows a shared link came for that view, and gets the intro another time.
+    isInvited: boolean,
+): { stop(): void } {
     const listeners = new AbortController();
     const buttons = listen(store, listeners.signal);
     const card = document.querySelector<HTMLElement>('#card');
@@ -314,9 +333,10 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         if (unfold) unfold.ariaExpanded = String(state.details);
         document.body.classList.toggle('intro', playing);
         document.body.classList.toggle('no-mickey', !state.mickey);
+        document.body.classList.toggle('filmed', state.film);
         if (state.saver !== wasSaving) rememberSaver(state.saver);
         wasSaving = state.saver;
-        showBare(state.bare);
+        showBare(state);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;
         if (playing && !wasPlaying) skip?.focus(QUIETLY);
@@ -328,7 +348,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     }
 
     const stopUpdates = store.subscribe(show);
-    if (startsWithIntro(seenBefore(), calm)) store.set({ intro: 'card' });
+    if (!isInvited && startsWithIntro(seenBefore(), calm)) store.set({ intro: 'card' });
     show(store.get());
     return {
         stop() {

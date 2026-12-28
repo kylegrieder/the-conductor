@@ -10,7 +10,7 @@ const PARK_IDS: Readonly<Record<Park, string>> = {
     dl: '7340550b-c14d-4def-80bb-acdb51d49a66',
     dca: '832fcd51-ea19-4e77-85c7-75d5843b127c',
 };
-const PARKY = 'https://api.parkypass.com/v1/parks';
+const PARKY = 'https://api.parkypass.com/v1';
 const CROWD_DAYS = 30;
 const WEATHER =
     'https://api.open-meteo.com/v1/forecast?latitude=33.81&longitude=-117.92' +
@@ -34,11 +34,23 @@ export interface FeedClient {
     traffic(): Promise<unknown>;
 }
 
+// Too many requests to make without a key, so there is no client for them then.
+export interface RideDataClient {
+    bestTimes(parkyRide: string, date: 'today' | 'tomorrow'): Promise<unknown>;
+    outages(parkyRide: string): Promise<unknown>;
+    reliability(park: Park): Promise<unknown>;
+    lanes(park: Park): Promise<unknown>;
+}
+
 export function createFeedClient(
     fetcher: typeof fetch = fetch,
     parkyKey: string | null = null,
-): FeedClient {
-    async function read(url: string, key: string | null = null): Promise<unknown> {
+): FeedClient & { readonly rideData: RideDataClient | null } {
+    async function read(
+        url: string,
+        key: string | null = null,
+        orWithout = true,
+    ): Promise<unknown> {
         const { pathname } = new URL(url);
         try {
             const response = await fetcher(url, {
@@ -46,7 +58,7 @@ export function createFeedClient(
                 ...(key && { headers: { Authorization: `Bearer ${key}` } }),
             });
             // Parky turns away a revoked key outright, but still answers without one.
-            if (key && response.status === 401) {
+            if (key && orWithout && response.status === 401) {
                 log('warn', 'poll.parky_key_refused');
                 return await read(url);
             }
@@ -58,9 +70,17 @@ export function createFeedClient(
         }
     }
 
-    const parky = (path: string) => read(`${PARKY}/${path}`, parkyKey);
+    const parky = (path: string) => read(`${PARKY}/parks/${path}`, parkyKey);
+    const withKey = (path: string) => read(`${PARKY}/${path}`, parkyKey, false);
+    const rideData: RideDataClient = {
+        bestTimes: (ride, date) => withKey(`rides/${ride}/best-times?date=${date}`),
+        outages: (ride) => withKey(`rides/${ride}/outages?days=30`),
+        reliability: (park) => withKey(`parks/${park}/reliability`),
+        lanes: (park) => withKey(`parks/${park}/lightning-lane`),
+    };
 
     return {
+        rideData: parkyKey === null ? null : rideData,
         parkyWaits: (park) => parky(`${park}/waits`),
         parkyShows: (park) => parky(`${park}/showtimes`),
         parkyCrowds: (park) => parky(`${park}/crowds?days=${CROWD_DAYS}`),

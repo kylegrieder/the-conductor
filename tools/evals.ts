@@ -12,6 +12,7 @@ import { memoryRecords } from '../functions/src/guide/records';
 import { findTypedFigures, grade, report, type EvalResult, type TypedFigure } from './eval-grading';
 import { QUESTIONS, type EvalQuestion } from './eval-questions';
 import { inventedDay } from './invented-day';
+import { inventedRideData } from './invented-ride-data';
 
 const AT = Date.parse('2026-12-23T20:00:00Z');
 const AT_ONCE = 4;
@@ -104,6 +105,7 @@ function session(model: Model) {
             model: watched(model, seen),
             records,
             snapshot: async () => snapshot,
+            rideData: async () => inventedRideData(AT),
             now: () => now++,
             newId: randomUUID,
         };

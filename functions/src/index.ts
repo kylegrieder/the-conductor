@@ -12,14 +12,22 @@ import { createSecrets } from './guide/secrets';
 import { createFeedClient } from './feed/client';
 import { rememberKey } from './feed/parky-key';
 import { poll as runPoll } from './poll';
-import { createStore } from './store';
+import { updateRideData } from './ride-data';
+import { createRideDataStore, createStore } from './store';
 
 const REGION = 'us-central1';
 const PROJECT = process.env.GCLOUD_PROJECT ?? '';
 const db = getFirestore(initializeApp());
 const store = createStore(db);
 const remembered = rememberSnapshot(store);
-const guide = createGuide(db, { project: PROJECT, askUrl: askUrl(REGION, PROJECT) }, remembered);
+const rideData = createRideDataStore(db);
+const rememberedRideData = rememberSnapshot(rideData);
+const guide = createGuide(
+    db,
+    { project: PROJECT, askUrl: askUrl(REGION, PROJECT) },
+    remembered,
+    rememberedRideData,
+);
 const secret = createSecrets(PROJECT);
 const parkyKey = rememberKey(() => secret('parky-api-key'));
 
@@ -36,7 +44,11 @@ export const api = onRequest(
         const { method, path, url } = request;
         if (GUIDE_PATHS.includes(path)) return serveGuide(request, response, guide);
         const hasQuery = url.includes('?');
-        const { status, headers, body } = await handleApi({ method, path, hasQuery }, remembered);
+        const { status, headers, body } = await handleApi(
+            { method, path, hasQuery },
+            remembered,
+            rememberedRideData,
+        );
         response.status(status).set(headers).send(body);
     },
 );
@@ -53,7 +65,8 @@ export const poll = onSchedule(
     },
     async () => {
         const now = Date.now();
-        await runPoll(createFeedClient(fetch, await parkyKey(now)), store, now);
-        await guide.sweep();
+        const client = createFeedClient(fetch, await parkyKey(now));
+        await runPoll(client, store, now);
+        await Promise.all([updateRideData(client.rideData, rideData, now), guide.sweep()]);
     },
 );

@@ -4,7 +4,8 @@
         "predeploy": ["npm run build:page"],
         "ignore": ["firebase.json", "**/.*"],
         "rewrites": [
-            { "source": "/api/**", "function": { "functionId": "api", "region": "us-central1" } }
+            { "source": "/api/**", "function": { "functionId": "api", "region": "us-central1" } },
+            { "source": "/see/**", "destination": "/index.html" }
         ],
         "headers": [
             {
@@ -37,6 +38,14 @@
             {
                 "source": "/",
                 "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+            },
+            {
+                "source": "/see/**",
+                "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+            },
+            {
+                "source": "/share/**",
+                "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
             },
             {
                 "source": "/assets/**",
