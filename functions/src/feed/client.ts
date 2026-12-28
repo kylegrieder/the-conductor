@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 import type { Park } from '../../../shared/contract';
+import { log } from '../log';
 import type { Span } from '../series';
-
 import { FeedError } from './types';
 
 const THEMEPARKS = 'https://api.themeparks.wiki/v1/entity';
@@ -34,11 +34,22 @@ export interface FeedClient {
     traffic(): Promise<unknown>;
 }
 
-export function createFeedClient(fetcher: typeof fetch = fetch): FeedClient {
-    async function read(url: string): Promise<unknown> {
+export function createFeedClient(
+    fetcher: typeof fetch = fetch,
+    parkyKey: string | null = null,
+): FeedClient {
+    async function read(url: string, key: string | null = null): Promise<unknown> {
         const { pathname } = new URL(url);
         try {
-            const response = await fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+            const response = await fetcher(url, {
+                signal: AbortSignal.timeout(TIMEOUT_MS),
+                ...(key && { headers: { Authorization: `Bearer ${key}` } }),
+            });
+            // Parky turns away a revoked key outright, but still answers without one.
+            if (key && response.status === 401) {
+                log('warn', 'poll.parky_key_refused');
+                return await read(url);
+            }
             if (!response.ok) throw new FeedError(`${response.status} from ${pathname}`);
             return await response.json();
         } catch (err) {
@@ -47,10 +58,12 @@ export function createFeedClient(fetcher: typeof fetch = fetch): FeedClient {
         }
     }
 
+    const parky = (path: string) => read(`${PARKY}/${path}`, parkyKey);
+
     return {
-        parkyWaits: (park) => read(`${PARKY}/${park}/waits`),
-        parkyShows: (park) => read(`${PARKY}/${park}/showtimes`),
-        parkyCrowds: (park) => read(`${PARKY}/${park}/crowds?days=${CROWD_DAYS}`),
+        parkyWaits: (park) => parky(`${park}/waits`),
+        parkyShows: (park) => parky(`${park}/showtimes`),
+        parkyCrowds: (park) => parky(`${park}/crowds?days=${CROWD_DAYS}`),
         live: (park) => read(`${THEMEPARKS}/${PARK_IDS[park]}/live`),
         history: (park, date) => read(`${THEMEPARKS}/${PARK_IDS[park]}/history?date=${date}`),
         weather: () => read(WEATHER),
