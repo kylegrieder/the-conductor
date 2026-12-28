@@ -561,8 +561,8 @@ export const BACKSTAGE_WAYS: ReadonlySet<number> = new Set([
     107907340, 826286434, 432719553, 826433608, 167295016, 826290860, 727614246,
     // The platform and ramps of Mickey's Toontown Depot, drawn with the raised railroad
     133728383, 133728398, 133728390, 133729049,
-    // The way through Goofy's house, and a path where Toontown's western hills now stand
-    1156768916, 1180365753, 1214704675,
+    // A path where Toontown's western hills stand
+    1214704675,
     // Walks beside the middle of Pixar Pier's curved boardwalk, which one broad deck replaces
     174420557, 387948538, 591497224, 1476272892, 1476272893, 1476272894, 1452655387,
 ]);

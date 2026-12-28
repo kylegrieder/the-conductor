@@ -81,8 +81,8 @@ const RIDGE = [
     [-4.45, -70.85, 1.08, 0.48, 1.57],
     [-4.78, -70.85, 0.94, 0.5, 1.5],
     [-5.1, -70.85, 1.16, 0.64, 1.3],
-    [-5.42, -70.85, 1.06, 0.8, 0.95],
-    [-5.56, -70.62, 1.14, 0.66, 0.45],
+    [-5.42, -70.85, 1.06, 0.74, 0.95],
+    [-5.56, -70.62, 1.14, 0.62, 0.62],
     [-5.56, -70.28, 0.94, 0.5, 0.1],
     [-5.56, -69.94, 1.06, 0.46, 0],
     [-5.56, -69.6, 0.86, 0.38, 0],
@@ -159,7 +159,6 @@ function addRidge(put: Put): void {
     const cut = rows.flatMap(([first]) => (first ? [first] : []));
     const under = cut.map(([x, , z]): Point => [x, 0, z]);
     put(band(cut, under), SLOPES[3], [0, 0, 0]);
-    put(band(under, cut), SLOPES[3], [0, 0, 0]);
     BOULDERS.forEach(([x, z, size], i) =>
         put(new DodecahedronGeometry(size), i % 2 ? '#7f9fb8' : '#93afc2', [x, size * 0.6, z]),
     );

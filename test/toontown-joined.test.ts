@@ -26,10 +26,10 @@ const MODELS: readonly (readonly [string, (pieces: Pieces) => void])[] = [
 const isPainted = ({ box }: ReturnType<typeof partsOf>[number]) => box.max.z < -73.4;
 
 describe('the models of Toontown', () => {
-    it.each(MODELS)('have no part that hangs in mid-air: %s', (_, draw) => {
+    it.each(MODELS)('have no part that hangs in mid-air: %s', (name, draw) => {
         const parts = partsOf(draw);
         const loose = floating([...parts, ...mapped]).filter(
-            (part) => parts.includes(part) && !isPainted(part),
+            (part) => parts.includes(part) && !(name === 'the hills' && isPainted(part)),
         );
         const spots = loose.map(({ box }) =>
             box
