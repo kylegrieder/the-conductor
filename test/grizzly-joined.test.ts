@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import { addAirfieldEntry } from '../page/scene/airfield-entry';
 import { addMill } from '../page/scene/eureka-mill';
+import { chartCourse } from '../page/scene/boat-course';
+import { ROUTES } from '../page/scene/boat-routes';
+import { AQUEDUCT, FROG_JUMP, HIGH_RIVER, LIFT, LOW_RIVER } from '../page/scene/grizzly-rapids';
 import type { Pieces } from '../page/scene/pieces';
+import { spaced, type Point } from '../page/scene/timber';
 import { flickering, floating, mappedParts, partsOf } from './parts';
 
 const mapped = mappedParts([-19, -4], [5, 28]);
@@ -31,5 +35,23 @@ describe('the models of Grizzly Peak', () => {
     it.each(MODELS)('have no two colours in one plane: %s', (_, draw) => {
         const pairs = flickering([...partsOf(draw), ...mapped], 0.02);
         expect(pairs.filter((pair) => !onTheMap.includes(pair))).toEqual([]);
+    });
+
+    it('carry the rafts on water all the way, with no gap at the top of the lift', () => {
+        const water = [LIFT, HIGH_RIVER, LOW_RIVER, AQUEDUCT, FROG_JUMP].flatMap((line) =>
+            spaced(line, 0.04),
+        );
+        const course = chartCourse(ROUTES.rapids);
+        const adrift = Array.from({ length: 1200 }, (_, i): Point => {
+            const { x, y, z } = course.pointAt((i / 1200) * course.length, new Vector3());
+            return [x, y, z];
+        }).filter(
+            ([x, y, z]) =>
+                y > 0.15 &&
+                !water.some(
+                    ([wx, wy, wz]) => Math.hypot(wx - x, wz - z) < 0.1 && Math.abs(wy - y) < 0.09,
+                ),
+        );
+        expect(adrift.map((spot) => spot.map((n) => +n.toFixed(2)))).toEqual([]);
     });
 });

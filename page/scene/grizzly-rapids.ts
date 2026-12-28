@@ -21,6 +21,8 @@ export const LIFT: Line = [
     [-19.28, 0.02, 24.46],
     [-17.26, 0.3, 24.62],
     [-10.35, 1.42, 25.03],
+    // Over its crest, where it tips the rafts into the river
+    [-9.98, 1.36, 25.05],
 ];
 
 // The trough that carries the river over Washout Falls, between two rocks.
@@ -33,6 +35,8 @@ export const AQUEDUCT: Line = [
 
 // The river from the top of the lift, once round the mountain's shoulder and over Bear Claw Falls.
 export const HIGH_RIVER: Line = [
+    [-10.02, 1.35, 25.05],
+    [-9.74, 1.27, 25.04],
     [-9.39, 1.24, 25],
     [-8.69, 1.23, 24.7],
     [-8.54, 1.22, 23.98],
@@ -59,6 +63,7 @@ export const HIGH_RIVER: Line = [
 ];
 // Its lower half, from the mountain's foot to the aqueduct.
 export const LOW_RIVER: Line = [
+    [-7.17, 0.76, 20.44],
     [-7.3, 0.75, 21.18],
     [-7.22, 0.75, 22.39],
     [-7.61, 0.75, 22.95],
