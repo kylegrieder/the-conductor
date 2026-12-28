@@ -18,6 +18,9 @@ const OCCASIONAL_LIMIT = 40_000;
 // What is fetched once a visitor opens a ride or asks Mickey for a fact.
 const OPENED = /^(ride-facts|ride-panel|mickey-bubble|crowd-panel)[-.]/;
 const OPENED_LIMIT = 20_000;
+// The tiny park that other pages embed, which the park itself never fetches.
+const MINI = /^mini[-.]/;
+const MINI_LIMIT = 30_000;
 
 // Needs a fresh build, which the ordinary test run does not make.
 describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
@@ -30,7 +33,9 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
             some.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
         const occasional = code.filter((file) => OCCASIONAL.test(file));
         const opened = code.filter((file) => OPENED.test(file));
-        const always = code.filter((file) => !OCCASIONAL.test(file) && !OPENED.test(file));
+        const always = code.filter(
+            (file) => !OCCASIONAL.test(file) && !OPENED.test(file) && !MINI.test(file),
+        );
         expect(occasional.length).toBeGreaterThan(3);
         expect(opened.length).toBe(4);
         expect(always.length).toBeGreaterThan(1);
@@ -42,6 +47,14 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
             expect(sizeOf(fetched)).toBeLessThan(OCCASIONAL_LIMIT);
         }
         expect(sizeOf(opened)).toBeLessThan(OPENED_LIMIT);
+    });
+
+    it('keeps the tiny park tiny', () => {
+        const page = readFileSync('dist/mini/index.html', 'utf8');
+        const fetched = files.filter((file) => page.includes(file));
+        expect(fetched.length).toBeGreaterThan(2);
+        const size = fetched.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
+        expect(size).toBeLessThan(MINI_LIMIT);
     });
 
     it('leaves no trace of the developer tools', () => {
