@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { press } from '../page/controls';
 import { GREETING_MS, startGreeting } from '../page/greeting';
 import { createStore, freshState, type AppState } from '../page/store';
 
@@ -48,6 +49,28 @@ describe('the greeting', () => {
         focused = false;
         vi.advanceTimersByTime(GREETING_MS);
         expect(store.get().greeted).toBe(true);
+    });
+
+    it('folds the details away, and leaves them open once the visitor asks for them', () => {
+        const store = createStore(freshState(0));
+        startGreeting(store, () => false);
+        expect(store.get().details).toBe(true);
+        vi.advanceTimersByTime(GREETING_MS);
+        expect(store.get().details).toBe(false);
+        store.set(press(store.get(), 'details'));
+        vi.advanceTimersByTime(GREETING_MS * 3);
+        expect(store.get().details).toBe(true);
+        store.set(press(store.get(), 'details'));
+        expect(store.get().details).toBe(false);
+    });
+
+    it('does not fold away what the visitor has just folded and opened again', () => {
+        const store = createStore(freshState(0));
+        startGreeting(store, () => false);
+        store.set(press(store.get(), 'details'));
+        store.set(press(store.get(), 'details'));
+        vi.advanceTimersByTime(GREETING_MS * 3);
+        expect(store.get().details).toBe(true);
     });
 
     it('stops with the park', () => {

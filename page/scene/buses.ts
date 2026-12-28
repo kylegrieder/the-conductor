@@ -96,11 +96,7 @@ function fleet(kind: BusKind, lines: readonly BusLine[], uniforms: Uniforms) {
         .filter(({ route }) => route.kind === kind)
         .flatMap((line) => Array.from({ length: line.buses }, (_, bus): Seat => ({ line, bus })));
     const material = litMaterial(uniforms, { surface: 'car', vertexColors: true });
-    // Unlike cars they never grow with distance, which would push them into the shelters.
-    const shape = SHAPES[kind]();
-    const marks = shape.getAttribute('wall');
-    for (let i = 0; i < marks.count; i++) marks.setY(i, 1);
-    const mesh = new InstancedMesh(shape, material, seats.length);
+    const mesh = new InstancedMesh(SHAPES[kind](), material, seats.length);
     mesh.name = kind;
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;

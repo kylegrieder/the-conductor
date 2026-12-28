@@ -501,7 +501,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             state.panel !== before.panel ||
             state.ride !== before.ride ||
             state.area !== before.area;
-        const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
+        const cleared = state.menu !== before.menu || state.details !== before.details;
         const talked = state.telling !== before.telling;
         const hid = state.mickey !== before.mickey || state.bare !== before.bare;
         const swapped = talked || hid || state.intro !== before.intro;

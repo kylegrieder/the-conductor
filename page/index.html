@@ -28,7 +28,16 @@
                 <img src="/kg.svg" alt="kyleg.net" />
             </a>
             <div>
-                <h1>The Conductor</h1>
+                <div id="title">
+                    <h1>The Conductor</h1>
+                    <button
+                        type="button"
+                        id="unfold"
+                        data-press="details"
+                        aria-label="Details"
+                        aria-expanded="true"
+                    ></button>
+                </div>
                 <p>Live waits at the Disneyland Resort in Anaheim.</p>
             </div>
             <button
@@ -298,6 +307,7 @@
             <section id="timeline" aria-label="Timeline" hidden>
                 <p id="moment-now">
                     <b id="clock"></b> <span>Anaheim time</span> <span id="moment"></span>
+                    <a id="data-by" href="https://parkypass.com/">Data by Parky</a>
                 </p>
                 <div id="day">
                     <svg id="stems" aria-hidden="true"></svg>

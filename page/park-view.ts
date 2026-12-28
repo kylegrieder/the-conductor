@@ -133,8 +133,9 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             ride = showLater(store, RIDE_DETAILS, showNote);
             bubble = showLater(store, MICKEYS_FACTS, showNote);
             calendar = showLater(store, CROWD_CALENDAR, showNote);
-            greeting = startGreeting(store, () =>
-                byId('brief', HTMLElement).contains(document.activeElement),
+            greeting = startGreeting(
+                store,
+                () => document.activeElement?.closest('main > p') instanceof Element,
             );
             const stage = await startPark({
                 canvas: byId('park', HTMLCanvasElement),

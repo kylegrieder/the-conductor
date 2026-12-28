@@ -6,10 +6,10 @@ import { CLOSED, SAMPLES, STEP_MS } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 import { BAY } from '../page/scene/lot-bays';
 import { createUniforms } from '../page/scene/materials';
-import { contains, points } from '../page/scene/outline';
+import { contains, points, segments } from '../page/scene/outline';
 import { createParkedCars, lotBays } from '../page/scene/parked-cars';
 import { parkedShape } from '../page/scene/parking-structures';
-import { surroundingTrees } from '../page/scene/surrounding-spots';
+import { nearSegment, surroundingTrees } from '../page/scene/surrounding-spots';
 import { RESORT } from './map-fixture';
 import { makeSnapshot } from './snapshot-fixture';
 
@@ -98,6 +98,24 @@ describe('the cars in the lots', () => {
             return bays.some(({ at: [x, , z] }) => contains(corners, x, z));
         });
         expect(used.length).toBeGreaterThan(12);
+    });
+
+    it("fill the Grand Californian's own lot, which lies inside the resort", () => {
+        const lot = RESORT.parking.map(points).find((ring) => contains(ring, -42, 17)) ?? [];
+        const parked = bays.filter(({ at: [x, , z] }) => contains(lot, x, z));
+        expect(parked.length).toBeGreaterThan(40);
+    });
+
+    it('keep off the paths and trees of the resort', () => {
+        const paths = RESORT.paths.flatMap(segments);
+        const trees = points(RESORT.trees);
+        const blocked = bays.filter(
+            ({ at: [x, , z] }) =>
+                x > -44 &&
+                (paths.some((path) => nearSegment(path, x, z, 0.38)) ||
+                    trees.some((tree) => Math.hypot(tree.x - x, tree.y - z) < 0.29)),
+        );
+        expect(blocked).toEqual([]);
     });
 
     it('never stand in one another, in a building or in a tree', () => {

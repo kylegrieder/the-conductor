@@ -24,6 +24,7 @@ const LEVEL = 0.03;
 const HALF = { wide: 0.1, long: 0.22 } as const;
 const CLEAR = { road: 0.55, path: 0.4, tree: 0.3 } as const;
 
+type Spot = Pick<SurroundingTree, 'x' | 'z'>;
 type Box = ReturnType<typeof extent>;
 const meets = (a: Box, b: Box, gap: number): boolean =>
     a.x0 < b.x1 + gap && a.x1 > b.x0 - gap && a.z0 < b.z1 + gap && a.z1 > b.z0 - gap;
@@ -40,12 +41,13 @@ function obstacles(map: ResortMap) {
         ...landFootprints(map),
         ...[...buildings, ...surroundings.buildings].map(({ outline }) => outline),
         ...surroundings.plazas,
+        ...map.plazas,
         ...surroundings.pools,
         ...[...surroundings.green, ...green].map(({ outline }) => outline),
     ].map(shapeOf);
     const lines = [
         ...[...surroundings.roads, surroundings.tramway].map((line) => [line, CLEAR.road] as const),
-        ...surroundings.paths.map((line) => [line, CLEAR.path] as const),
+        ...[...surroundings.paths, ...map.paths].map((line) => [line, CLEAR.path] as const),
         ...streets.map(({ line, lanes }) => [line, (lanes * LANE) / 2 + CLEAR.path] as const),
     ].flatMap(([line, reach]) =>
         segments(line).map((segment) => ({ segment, around: extent(segment), reach })),
@@ -61,7 +63,7 @@ function obstacles(map: ResortMap) {
 // Whether a car can stand at a place in one lot, clear of all that lies on top of it.
 function clearIn(
     { covers: solids, lines: ways, lots }: ReturnType<typeof obstacles>,
-    trees: readonly SurroundingTree[],
+    trees: readonly Spot[],
     lot: Flat,
 ) {
     const box = extent(points(lot));
@@ -108,8 +110,9 @@ export function lotBays(
     planted: readonly SurroundingTree[] = surroundingTrees(map),
 ): readonly Parked[] {
     const known = obstacles(map);
-    return map.surroundings.parking.flatMap((lot) => {
-        const clearAlong = clearIn(known, planted, lot);
+    const trees: Spot[] = [...planted, ...points(map.trees).map(({ x, y: z }) => ({ x, z }))];
+    return [...map.parking, ...map.surroundings.parking].flatMap((lot) => {
+        const clearAlong = clearIn(known, trees, lot);
         const rows = new Map<number, (x: number) => boolean>();
         return bayPairs(lot).flatMap(([left, top]) =>
             [0, 1].flatMap((side): Parked[] => {

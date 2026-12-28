@@ -164,8 +164,13 @@ function createLabel(id: string, x: number, z: number, onChoose: (id: string) =>
     };
 }
 
+const WORDS = 'header > *, main > p, footer > *';
+// The words that are folded away still take up room while they slide out of sight.
+const FOLDED = 'header > :not(:has(#title)), #title, #note, .stale main > #status, footer > *';
+
 function textAreas(): Area[] {
-    const text = document.querySelectorAll('header > *, main > p, footer > *');
+    const folded = document.body.classList.contains('folded');
+    const text = document.querySelectorAll(folded ? FOLDED : WORDS);
     const areas = [...text].map((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);

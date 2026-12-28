@@ -454,6 +454,16 @@ footer {
     line-height: 1.25;
 }
 
+#data-by {
+    display: none;
+    font-size: 0.75rem;
+    pointer-events: auto;
+}
+
+.park-view #data-by {
+    display: inline-block;
+}
+
 #day {
     position: relative;
 }
@@ -1910,13 +1920,80 @@ button[aria-disabled='true'] {
     text-decoration: none;
 }
 
-.park-view.greeted #brief,
 .park-view #views {
     display: none;
 }
 
-.park-view:not(.greeted) #brief {
+.park-view #brief {
     display: block;
+}
+
+#title {
+    display: flex;
+    align-items: center;
+}
+
+#unfold {
+    display: none;
+}
+
+.park-view #unfold {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    margin: -6px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+}
+
+#unfold::before {
+    width: 9px;
+    height: 9px;
+    border: solid var(--amber);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.3s;
+    content: '';
+}
+
+#unfold[aria-expanded='true']::before {
+    transform: translateY(2px) rotate(225deg);
+}
+
+/* The words under the title slide up into it. */
+.park-view :is(header > div > p, main > p) {
+    transition:
+        opacity 0.3s,
+        translate 0.3s,
+        display 0.3s allow-discrete;
+
+    @starting-style {
+        opacity: 0;
+        translate: 0 -14px;
+    }
+}
+
+.park-view.folded :is(header > div > p, main > p:not(#note)) {
+    display: none;
+    opacity: 0;
+    translate: 0 -14px;
+}
+
+.park-view.folded.stale main > #status {
+    display: block;
+    opacity: 1;
+    translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .park-view :is(header > div > p, main > p),
+    #unfold::before {
+        transition: none;
+    }
 }
 
 .park-view #credits {
@@ -2024,10 +2101,6 @@ button[aria-disabled='true'] {
     .park-view main > :is(p, #status, #busiest) {
         margin: 2px 0;
         font-size: 0.875rem;
-    }
-
-    .park-view.greeted #hint {
-        display: none;
     }
 
     .park-view :is(#menu, #filter-button) {
