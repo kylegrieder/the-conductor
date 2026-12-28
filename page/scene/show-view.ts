@@ -1,6 +1,7 @@
 import type { Show } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
 import { WORLD_OF_COLOR } from '../shows';
+import { isOnCastle } from './castle-show';
 import type { Orbit } from './camera';
 import { paradesAt } from './parade-route';
 import type { Spot } from './viewer';
@@ -36,10 +37,11 @@ export const lifted = (view: Orbit): Orbit => ({
 export function showView(
     { landmarks }: Pick<ResortMap, 'landmarks'>,
     shows: readonly Show[],
-    { name, kind, park }: Show,
+    show: Show,
     now: number,
 ): Orbit | undefined {
-    if (kind === 'fireworks') {
+    const { name, kind, park } = show;
+    if (kind === 'fireworks' || isOnCastle(show)) {
         const [x, z] = landmarks.castle;
         return { x, y: 9, z: z - 4, distance: 46, turn: 0.12, tilt: 0.2 };
     }

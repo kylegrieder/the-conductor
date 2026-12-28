@@ -1,0 +1,136 @@
+import { Group, InstancedMesh, Mesh, type Object3D } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Show } from '../shared/contract';
+import { exampleShows, swapShows } from '../page/dev/example-shows';
+import type { DevSettings } from '../page/dev/settings';
+import { createCastleLights } from '../page/scene/castle-lights';
+import { CASTLE_SCENES, castleLook } from '../page/scene/castle-scenes';
+import {
+    beforeFireworks,
+    castleNight,
+    createCastleShow,
+    type CastleStyle,
+} from '../page/scene/castle-show';
+import { createUniforms } from '../page/scene/materials';
+import { showLasts } from '../page/shows';
+import { fireworksAt } from '../page/timeline';
+import { createStore, freshState } from '../page/store';
+import { toShows } from '../functions/src/feed/shows';
+import { makeSnapshot } from './snapshot-fixture';
+
+const AT = Date.parse('2027-10-02T21:30:00-07:00');
+const MINUTE = 60_000;
+const screams: Show = { name: 'Halloween Screams', park: 'dl', at: AT, kind: 'fireworks' };
+const STYLES = Object.keys(CASTLE_SCENES) as CastleStyle[];
+
+describe('the shows that the park lists', () => {
+    const nameOf = (name: string) => toShows([{ name, starts: [AT] }], 'dl')[0];
+
+    it('are known by the names they are listed under', () => {
+        expect(nameOf('"Magic Happens" Parade')).toMatchObject({ name: 'Magic Happens' });
+        expect(nameOf("Mulan's Lunar New Year Procession")).toMatchObject({ kind: 'parade' });
+        expect(nameOf('Halloween Screams')).toMatchObject(screams);
+        expect(nameOf('“Remember... Dreams Come True” Fireworks')?.kind).toBe('fireworks');
+    });
+
+    it('have no fireworks on a night of projections alone', () => {
+        const dark = nameOf('Halloween Screams with Projections');
+        expect(dark).toMatchObject({ name: 'Halloween Screams', kind: 'show' });
+        const shows = dark ? [dark] : [];
+        expect(fireworksAt(makeSnapshot({ shows }), AT + MINUTE)).toBe(false);
+        expect(castleNight(shows, AT + MINUTE)?.style).toBe('screams');
+    });
+});
+
+describe('the show on the castle', () => {
+    it('runs for as long as its own show does', () => {
+        const lasts = showLasts(screams) ?? 0;
+        expect(castleNight([screams], AT - 1)).toBeUndefined();
+        expect(castleNight([screams], AT + lasts - 1)?.seconds).toBeCloseTo(lasts / 1000, 1);
+        expect(castleNight([screams], AT + lasts)).toBeUndefined();
+        expect(fireworksAt(makeSnapshot({ shows: [screams] }), AT + lasts)).toBe(false);
+    });
+
+    it('is not mistaken for some other show', () => {
+        expect(castleNight([{ ...screams, name: 'constructor' }], AT + 1)).toBeUndefined();
+    });
+
+    it('opens Halloween Screams with projections before any fireworks', () => {
+        expect(beforeFireworks(castleNight([screams], AT + MINUTE))).toBe(true);
+        expect(beforeFireworks(castleNight([screams], AT + 3 * MINUTE))).toBe(false);
+    });
+
+    it.each(STYLES)('fades up, changes gently and fades away: %s', (style) => {
+        const lasts = 960;
+        const look = (seconds: number) => castleLook({ style, seconds, lasts });
+        expect(look(0).strength).toBe(0);
+        expect(look(lasts).strength).toBe(0);
+        const scenes = CASTLE_SCENES[style];
+        expect(scenes.map(({ from }) => from)).toEqual(
+            scenes.map(({ from }) => from).toSorted((a, b) => a - b),
+        );
+        for (const { from } of scenes.slice(1)) {
+            expect(look(from).change).toBe(0);
+            expect(look(from + 10).change).toBe(1);
+        }
+    });
+
+    it('costs little to draw, and holds one picture when time is hurried past', () => {
+        const { object, move } = createCastleLights(createUniforms());
+        move({ style: 'screams', seconds: 300, lasts: 600 }, 'live', 5);
+        let draws = 0;
+        object.traverse((part: Object3D) => {
+            if (part instanceof Mesh || part instanceof InstancedMesh) draws++;
+        });
+        expect(draws).toBeLessThan(12);
+        const ball = object.getObjectByName('ball') as Mesh;
+        const held = [100, 200, 300, 500].map((seconds) => {
+            move({ style: 'screams', seconds, lasts: 600 }, 'held', seconds);
+            return JSON.stringify((ball.material as { uniforms?: unknown }).uniforms);
+        });
+        expect(new Set(held).size).toBe(1);
+    });
+
+    it('is only fetched once a show begins', async () => {
+        const load = vi.fn(async () => () => ({ object: new Group(), move: vi.fn() }));
+        const show = createCastleShow(createUniforms(), undefined, load);
+        show.move(undefined, 'live');
+        expect(load).not.toHaveBeenCalled();
+        show.move(castleNight([screams], AT + MINUTE), 'live');
+        expect(load).toHaveBeenCalledOnce();
+        await Promise.resolve();
+        show.move(undefined, 'live');
+        expect(show.object.visible).toBe(false);
+        show.stop();
+    });
+});
+
+describe('the dev tools’ example shows', () => {
+    it('are all shows that the page can draw, at Anaheim’s own hours', () => {
+        for (const season of ['winter', 'halloween', 'none'] as const) {
+            const shows = exampleShows(season, AT);
+            expect(shows.every((show) => showLasts(show) !== undefined)).toBe(true);
+        }
+        expect(exampleShows('halloween', AT)).toContainEqual(screams);
+    });
+
+    it('give way to the real list again, even after new data has arrived', () => {
+        const store = createStore({ ...freshState(AT), snapshot: makeSnapshot({ shows: [] }) });
+        const settings: DevSettings = { season: 'halloween' };
+        const swap = swapShows(store, settings);
+        const names = () => new Set(store.get().snapshot?.shows.map(({ name }) => name));
+        swap();
+        expect(names()).toContain('Halloween Screams');
+        settings.season = 'none';
+        swap();
+        expect(names()).toContain('Magic Happens');
+        const fresh = makeSnapshot({ shows: [screams] });
+        store.set({ snapshot: fresh });
+        swap();
+        expect(names()).toContain('Magic Happens');
+        settings.season = undefined;
+        swap();
+        expect(store.get().snapshot).toBe(fresh);
+    });
+});

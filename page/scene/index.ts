@@ -21,6 +21,7 @@ import { createColumns } from './columns';
 import { createCrowd, islandShare } from './crowd';
 import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
+import { beforeFireworks, castleNight, createCastleShow, FIREWORKS_OF } from './castle-show';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
 import { createGround } from './ground';
@@ -227,7 +228,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     uniforms.vehicles.value = [...streetVehicles.places];
     const parades = createParades(options.map, uniforms, redraw);
     const water = createWorldOfColor(options.map, uniforms, redraw);
-    scene.add(streetVehicles.object, parades.object, water.object);
+    const castleShow = createCastleShow(uniforms, redraw);
+    scene.add(streetVehicles.object, parades.object, water.object, castleShow.object);
     scene.add(decorations.object);
     const meter = createMeter();
     const stillness = createStillness(calm);
@@ -404,7 +406,12 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             paceOf(calm, hurried),
             watched ? shown.watching : undefined,
         );
-        if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
+        const castle = castleNight(shows, now);
+        castleShow.move(castle, paceOf(calm, hurried));
+        if (!calm) {
+            const bursting = fireworksAt(shown.snapshot, now) && !beforeFireworks(castle);
+            fireworks.move(step, bursting, castle && FIREWORKS_OF[castle.style]);
+        }
         const name = isFollowing(shown) ? shown.watching?.name : undefined;
         viewer.follow(name === undefined ? undefined : paradeSpot(shows, name, now));
         viewer.move(step);
@@ -523,6 +530,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         markers.stop();
         decorations.stop();
         streetVehicles.stop();
+        castleShow.stop();
         parades.stop();
         water.stop();
         lampDress.dispose();

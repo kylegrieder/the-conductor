@@ -133,7 +133,7 @@ export function parkSection(panel: Panel, body: HTMLElement): void {
     ];
     controls.select(
         parent,
-        'Decorations',
+        'Season (decorations and example shows)',
         seasons,
         () => settings.season ?? '',
         (value) => {

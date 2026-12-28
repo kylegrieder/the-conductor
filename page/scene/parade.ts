@@ -13,6 +13,9 @@ type Build = (map: ResortMap, uniforms: Uniforms) => Cast;
 const UNITS: Readonly<Record<ParadeName, () => Promise<readonly Unit[]>>> = {
     christmas: async () => (await import('./parades/christmas')).CHRISTMAS,
     navidad: async () => (await import('./parades/navidad')).NAVIDAD,
+    magic: async () => (await import('./parades/magic-happens')).MAGIC_HAPPENS,
+    mulan: async () => (await import('./parades/mulan')).MULAN,
+    frightful: async () => (await import('./parades/frightful')).FRIGHTFUL,
 };
 // Downloads of their own, because each parade is only out for an hour or two of some days.
 export async function loadParade(programme: Programme): Promise<Build> {

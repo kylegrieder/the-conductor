@@ -7,6 +7,7 @@ import type { Overrides, Stage } from '../scene/overrides';
 import type { AppState, Store } from '../store';
 import { createClock } from './dev-clock';
 import { button, createControls, element } from './panel';
+import { swapShows } from './example-shows';
 import { landsOf, ridesOf } from './places';
 import {
     actionSection,
@@ -207,10 +208,12 @@ export function startDevTools(
     let held = false;
     const settings: DevSettings = {};
     const applyToScene = createApplier({ settings, stage });
+    const showSeason = swapShows(store, settings);
     const panel: Panel = {
         ...{ controls, settings, clock: createClock(), stage, store },
         apply() {
             applyToScene();
+            showSeason();
             controls.sync();
         },
     };
@@ -232,7 +235,10 @@ export function startDevTools(
     stage.override(overridesFor(panel, readout.frame, () => held));
     held = restore(panel);
     panel.apply();
-    const stopUpdates = store.subscribe(() => controls.sync());
+    const stopUpdates = store.subscribe(() => {
+        showSeason();
+        controls.sync();
+    });
     const timer = setInterval(() => {
         if (shell.panel.hidden) return;
         readout.show();

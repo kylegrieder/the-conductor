@@ -6,17 +6,24 @@ const MINUTE = 60_000;
 
 // The longer of its two versions, whose last minute is dark.
 export const WORLD_OF_COLOR_LASTS = 25 * MINUTE;
-export const FIREWORKS_LAST = 16 * MINUTE;
+const FIREWORKS_LAST = 16 * MINUTE;
+export const HALLOWEEN_SCREAMS = 'Halloween Screams';
+export const DREAMS_COME_TRUE = 'Remember... Dreams Come True';
 // Kept apart from the 3D code that draws them, which the timeline should not have to wait for.
 const LASTS: Readonly<Record<string, number>> = {
     [WORLD_OF_COLOR]: WORLD_OF_COLOR_LASTS,
     'A Christmas Fantasy Parade': 44 * MINUTE,
     '¡Viva Navidad!': 12 * MINUTE,
+    'Magic Happens': 42 * MINUTE,
+    'Mulan’s Lunar New Year Procession': 25 * MINUTE,
+    'Frightfully Fun Parade': 25 * MINUTE,
+    [HALLOWEEN_SCREAMS]: 10 * MINUTE,
+    [DREAMS_COME_TRUE]: FIREWORKS_LAST,
 };
 
 // How long a show runs, or nothing for one that the park does not draw.
 export const showLasts = ({ name, kind }: Show): number | undefined =>
-    kind === 'fireworks' ? FIREWORKS_LAST : LASTS[name];
+    LASTS[name] ?? (kind === 'fireworks' ? FIREWORKS_LAST : undefined);
 
 // Fast enough to see a whole show in a couple of minutes, and slow enough to follow it.
 export const SHOW_SPEED = 12;

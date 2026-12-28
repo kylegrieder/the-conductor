@@ -5,13 +5,7 @@ import { circle } from './outline';
 import type { Put } from './pieces';
 import { sweep } from './sweep';
 import { addTimber } from './timber';
-import {
-    PASSING_TRACK,
-    RAIL_GAUGE,
-    TROLLEY_CURVE,
-    TROLLEY_LENGTH,
-    WIRE_HEIGHT,
-} from './trolley-line';
+import { PASSING_TRACK, RAIL_GAUGE, TROLLEY_CURVE, TROLLEY_LENGTH, wireHigh } from './trolley-line';
 
 const POST_GREEN = '#2f4a40';
 const STEPS = 330;
@@ -50,7 +44,8 @@ interface Pole {
 export function trolleyPoles(): readonly Pole[] {
     return POLES.map(([along, aside]) => {
         const share = along / TROLLEY_LENGTH;
-        const wire = TROLLEY_CURVE.getPointAt(share).setY(WIRE_HEIGHT);
+        const at = TROLLEY_CURVE.getPointAt(share);
+        const wire = at.setY(wireHigh(at.z));
         const ahead = TROLLEY_CURVE.getTangentAt(share);
         const right = new Vector3(-ahead.z, 0, ahead.x);
         return { wire, foot: wire.clone().addScaledVector(right, aside).setY(0) };
@@ -60,33 +55,34 @@ export function trolleyPoles(): readonly Pole[] {
 // The line that runs a little to one side of the track, at some height.
 function beside(
     aside: number,
-    height: number,
+    heightAt: (z: number) => number,
     track: CatmullRomCurve3 = TROLLEY_CURVE,
     steps = STEPS,
 ): CatmullRomCurve3 {
     const stops = Array.from({ length: steps + 1 }, (_, i) => {
         const at = track.getPointAt(i / steps);
         const { x, z } = track.getTangentAt(i / steps);
-        return at.add(new Vector3(-z * aside, height, x * aside));
+        return at.add(new Vector3(-z * aside, heightAt(at.z), x * aside));
     });
     return new CatmullRomCurve3(stops, false, 'centripetal');
 }
 
+const onRoad = () => 0.006;
 export function addTrolleyRails(put: Put): void {
     for (const side of [-1, 1]) {
-        const rail = beside((side * RAIL_GAUGE) / 2, 0.006);
+        const rail = beside((side * RAIL_GAUGE) / 2, onRoad);
         put(sweep(rail, STEPS, 0.016, 0.012), '#6f6a66', [0, 0, 0]);
-        const siding = beside((side * RAIL_GAUGE) / 2, 0.006, PASSING_TRACK, SIDING_STEPS);
+        const siding = beside((side * RAIL_GAUGE) / 2, onRoad, PASSING_TRACK, SIDING_STEPS);
         put(sweep(siding, SIDING_STEPS, 0.016, 0.012), '#6f6a66', [0, 0, 0]);
     }
-    put(sweep(beside(0, WIRE_HEIGHT), STEPS, 0.007, 0.007), '#3a3a3a', [0, 0, 0]);
+    put(sweep(beside(0, wireHigh), STEPS, 0.007, 0.007), '#3a3a3a', [0, 0, 0]);
     for (const { foot, wire } of trolleyPoles()) {
-        const top = WIRE_HEIGHT + 0.1;
+        const top = wire.y + 0.1;
         put(new CylinderGeometry(0.012, 0.017, top, 6), POST_GREEN, [foot.x, top / 2, foot.z]);
         put(new CylinderGeometry(0.024, 0.032, 0.1, 6), POST_GREEN, [foot.x, 0.05, foot.z]);
-        const arm = WIRE_HEIGHT + 0.045;
+        const arm = wire.y + 0.045;
         addTimber(put, POST_GREEN, [foot.x, arm, foot.z], [wire.x, arm, wire.z], 0.012);
-        addTimber(put, POST_GREEN, [wire.x, arm, wire.z], [wire.x, WIRE_HEIGHT, wire.z], 0.008);
+        addTimber(put, POST_GREEN, [wire.x, arm, wire.z], [wire.x, wire.y, wire.z], 0.008);
     }
 }
 

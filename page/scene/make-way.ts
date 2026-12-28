@@ -14,6 +14,10 @@ export const NARROWS: readonly (readonly [x: number, z: number, radius: number])
     [14.6, -57.8, 1.6],
     [4.1, -38.1, 1.6],
     [0.8, -15.6, 1.4],
+    [4.2, 16.1, 1.2],
+    [-2.2, 18.5, 0.5],
+    [-10.6, 31.9, 0.7],
+    [-14.4, 32.6, 0.8],
 ];
 
 export const noStretches = (): Vector4[] =>
