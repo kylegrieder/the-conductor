@@ -762,8 +762,11 @@ button[aria-disabled='true'] {
     pointer-events: none;
 }
 
-body:has(> #loading:not(.done, [hidden])) > :is(header, main, footer) {
-    visibility: hidden;
+/* Only where scripts can bring it all back. */
+@media (scripting: enabled) {
+    body:has(> #loading:not(.done, [hidden])) > :is(header, main, footer) {
+        visibility: hidden;
+    }
 }
 
 #loading p {
