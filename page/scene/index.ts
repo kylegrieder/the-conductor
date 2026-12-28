@@ -253,7 +253,12 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const names = createAreaNames(options.places, flyToArea, toPark);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
     const rideAt = (point: Point) =>
-        labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
+        labels.pick(
+            point,
+            viewer.camera,
+            columns.topOf,
+            store.get().panel === 'ask' || namesShown(store.get()) !== 'rides',
+        );
     const stopTaps = listenForTaps(canvas, (point) => {
         // Until the first picture the camera is nowhere, and any ride could seem to be hit.
         if (!frames) return;
@@ -271,6 +276,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     let onStage = false;
     let tier: Tier = 'parks';
     let clipsNear = false;
+    // The rides on one of Mickey's routes keep their names from any distance.
+    const namesShown = ({ route }: AppState): Tier => (route.length ? 'rides' : tier);
     const attention = createAttention();
     let celebrated = false;
 
@@ -436,7 +443,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             showParts(shown);
         }
         const taken = labels.place(viewer.camera, columns.topOf);
-        const reach = distance * viewer.pullBack() * CLIP_REACH;
+        const reach = clipsNear ? distance * viewer.pullBack() * CLIP_REACH : 0;
         markers.place(viewer.camera, names.place(viewer.camera, taken), reach);
     }
 
@@ -446,6 +453,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (
             state.park !== before.park ||
             state.ride !== before.ride ||
+            state.area !== before.area ||
             state.flights !== before.flights
         ) {
             viewer.flyTo(goalFor(options.map, park.feet, state));
@@ -490,9 +498,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const clear = state.bare || isFollowing(state);
         columns.setShown(state.towers && !clear);
         const named = state.labels && !clear;
-        labels.setShown(named && tier === 'rides');
-        names.setTier(named && tier !== 'rides' ? tier : undefined);
-        markers.setShown(state.clips && !clear && clipsNear);
+        labels.setShown(named && namesShown(state) === 'rides');
+        const far = namesShown(state);
+        names.setTier(named && far !== 'rides' ? far : undefined);
+        markers.setShown(state.clips && !clear);
     }
 
     function showWaits({ snapshot, now, at }: AppState): void {

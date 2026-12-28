@@ -309,7 +309,10 @@ export function zoomSection({ controls, settings, apply }: Panel, body: HTMLElem
             [['', `Usual (${usual})`], ...steps.map((v): Choice => [String(v), String(v)])],
             () => String(settings.zooms?.[key] ?? ''),
             (value) => {
-                settings.zooms = { ...settings.zooms, [key]: optional(value) ?? usual };
+                const { [key]: _, ...others } = settings.zooms ?? {};
+                const chosen = optional(value);
+                const zooms = chosen === undefined ? others : { ...others, [key]: chosen };
+                settings.zooms = Object.keys(zooms).length ? zooms : undefined;
                 apply();
             },
         );

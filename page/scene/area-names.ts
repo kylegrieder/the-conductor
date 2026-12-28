@@ -1,7 +1,7 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 
 import { AREAS, type AreaName, type Tier } from './areas';
-import { areaOf, firstClear, placeLabels, type Area } from './labels';
+import { areaOf, firstClear, LABEL_HEIGHT, placeLabels, type Area, type LabelBox } from './labels';
 import type { Point } from './pick';
 
 // Keeps a name that is already up from trading places with its neighbour as the camera sways.
@@ -12,6 +12,53 @@ const FOCUS_BONUS = 1000;
 const ASIDE = [0, 40, 80, 120, -40, -80].flatMap((right) =>
     [0, -36, 36, -72].map((down) => ({ right, down })),
 );
+type Aside = (typeof ASIDE)[number];
+// How much room there must be before a name goes back, or it would hop as the camera sways.
+const ROOM = 14;
+// A finger needs a bigger target than a line of small text.
+const FINGER = { wide: 10, high: 44 } as const;
+
+// Where a name stands: in its own place if there is room, or else where it was, or anywhere clear.
+export function placeAside(
+    box: LabelBox,
+    before: Aside | undefined,
+    screen: { readonly width: number; readonly height: number },
+    taken: readonly Area[],
+): { readonly box: LabelBox; readonly aside: Aside | undefined } {
+    const moved = (aside: Aside | undefined) => ({
+        ...box,
+        x: box.x + (aside?.right ?? 0),
+        y: box.y + (aside?.down ?? 0),
+        aside,
+    });
+    const roomy = taken.map(({ left, top, right, bottom }) => ({
+        left: left - ROOM,
+        top: top - ROOM,
+        right: right + ROOM,
+        bottom: bottom + ROOM,
+    }));
+    const clear =
+        firstClear([moved(undefined)], screen, roomy) ??
+        firstClear([before, ...ASIDE].map(moved), screen, taken);
+    return clear ? { box: clear, aside: clear.aside } : { box, aside: undefined };
+}
+
+// The one of some areas that a tap is on, or is nearest to if it only just misses.
+export function touched(point: Point, areas: readonly (Area | undefined)[]): number {
+    const away = areas.map((area) => {
+        if (!area) return Infinity;
+        const { left, right, top, bottom } = area;
+        const high = Math.max((bottom - top) / 2, FINGER.high / 2);
+        const [across, up] = [
+            Math.abs(point.x - (left + right) / 2) - (right - left) / 2,
+            Math.abs(point.y - (top + bottom) / 2) - (bottom - top) / 2,
+        ];
+        if (across > FINGER.wide || up > high - (bottom - top) / 2) return Infinity;
+        return Math.max(across, 0) + Math.max(up, 0);
+    });
+    const least = Math.min(...away);
+    return least === Infinity ? -1 : away.indexOf(least);
+}
 
 export interface AreaNames {
     // Which names to show, or none while the rides' own names are up.
@@ -31,7 +78,7 @@ function createName(area: AreaName, onChoose: (area: AreaName) => void) {
     node.ariaLabel = `Fly to ${area.name}`;
     // The pointer goes to the park below, so only the keyboard and screen readers press these.
     node.addEventListener('click', () => onChoose(area));
-    return { area, node, at: new Vector3(...area.at), width: 0, shown: false, aside: ASIDE[0] };
+    return { area, node, at: new Vector3(...area.at), shown: false };
 }
 
 // The names of the lands and the parks, which stand in for the rides' names from further away.
@@ -40,7 +87,11 @@ export function createAreaNames(
     onChoose: (area: AreaName) => void,
     onHidden: () => void,
 ): AreaNames {
-    const names = AREAS.map((area) => createName(area, onChoose));
+    const names = AREAS.map((area) => ({
+        ...createName(area, onChoose),
+        ...{ width: 0, height: LABEL_HEIGHT },
+        aside: undefined as Aside | undefined,
+    }));
     const at = new Vector3();
     let tier: Tier | undefined;
     host.replaceChildren(...names.map(({ node }) => node));
@@ -49,7 +100,7 @@ export function createAreaNames(
         const { clientWidth, clientHeight } = host;
         const screen = { width: clientWidth, height: clientHeight };
         return names.flatMap((name) => {
-            const { area, node, at: stand, width, shown } = name;
+            const { area, node, at: stand, width, height, shown } = name;
             if (!tier || !area.tiers.includes(tier)) return [];
             at.copy(stand).project(camera);
             if (at.z >= 1) return [];
@@ -57,18 +108,11 @@ export function createAreaNames(
             const focused = document.activeElement === node ? FOCUS_BONUS : 0;
             const bonus = focused + (shown ? STAYING_BONUS : 0);
             const priority = bonus - stand.distanceTo(camera.position);
-            const box = { id: area.name, x, y, width, priority };
+            const box = { id: area.name, x, y, width, height, priority };
             if (tier !== 'parks') return [box];
-            // The place it already has comes first, so that it doesn't jump about as the camera sways.
-            const places = [name.aside, ...ASIDE].map((aside) => ({
-                ...box,
-                x: x + (aside?.right ?? 0),
-                y: y + (aside?.down ?? 0),
-                aside,
-            }));
-            const clear = firstClear(places, screen, taken);
-            name.aside = clear?.aside ?? ASIDE[0];
-            return [clear ?? box];
+            const placed = placeAside(box, name.aside, screen, taken);
+            name.aside = placed.aside;
+            return [placed.box];
         });
     }
 
@@ -80,7 +124,10 @@ export function createAreaNames(
             this.measure();
         },
         measure() {
-            for (const name of names) name.width = name.node.offsetWidth;
+            for (const name of names) {
+                name.width = name.node.offsetWidth;
+                name.height = Math.max(name.node.offsetHeight, LABEL_HEIGHT);
+            }
         },
         place(camera, taken) {
             const boxes = boxesFor(camera, taken);
@@ -98,12 +145,11 @@ export function createAreaNames(
             }
             return [...taken, ...boxes.filter(({ id }) => chosen.has(id)).map(areaOf)];
         },
-        pick({ x, y }) {
-            return names.find(({ node, shown }) => {
-                if (!shown) return false;
-                const { left, right, top, bottom } = node.getBoundingClientRect();
-                return x >= left && x <= right && y >= top && y <= bottom;
-            })?.area;
+        pick(point) {
+            const areas = names.map(({ node, shown }) =>
+                shown ? node.getBoundingClientRect() : undefined,
+            );
+            return names[touched(point, areas)]?.area;
         },
         stop() {
             if (host.contains(document.activeElement)) onHidden();

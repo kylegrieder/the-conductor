@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { chooseArea } from '../page/controls';
+import { placeAside, touched } from '../page/scene/area-names';
+import { inReach } from '../page/scene/clip-markers';
 import { AREAS, areaView, isBeyond, tierAt, ZOOMS } from '../page/scene/areas';
 import { rideView, viewOf, WHOLE_RESORT } from '../page/scene/camera';
 import { freshState } from '../page/store';
@@ -82,5 +84,52 @@ describe('the distances in a preview link', () => {
         expect(decodeSettings(encodeSettings({ zooms }))).toEqual({ zooms });
         expect(decodeSettings('z_50__')).toEqual({ zooms: { lands: 50 } });
         expect(decodeSettings('z_no')).toEqual({});
+    });
+});
+
+describe('the name of a park that something is in the way of', () => {
+    const screen = { width: 800, height: 600 };
+    const box = { id: 'a park', x: 400, y: 300, width: 200, priority: 0 };
+    const panel = { left: 430, top: 200, right: 800, bottom: 400 };
+
+    it('steps aside, and goes back once there is room again', () => {
+        const aside = placeAside(box, undefined, screen, [panel]);
+        expect(aside.box.x + box.width / 2).toBeLessThanOrEqual(panel.left);
+        expect(aside.aside).toBeDefined();
+        const back = placeAside(box, aside.aside, screen, []);
+        expect(back.box).toMatchObject({ x: box.x, y: box.y });
+    });
+
+    it('does not hop back while the way is only just clear', () => {
+        const low = { left: 0, top: 305, right: 800, bottom: 400 };
+        const before = { right: 0, down: -36 };
+        expect(placeAside(box, before, screen, [low]).aside).toEqual(before);
+    });
+});
+
+describe('a tap by a name', () => {
+    const name = { left: 100, top: 100, right: 200, bottom: 119 };
+    const below = { left: 100, top: 150, right: 200, bottom: 169 };
+
+    it('counts if it only just misses', () => {
+        expect(touched({ x: 150, y: 128 }, [name, undefined])).toBe(0);
+        expect(touched({ x: 150, y: 145 }, [name, below])).toBe(1);
+    });
+
+    it('does not count further away', () => {
+        expect(touched({ x: 150, y: 260 }, [name, below])).toBe(-1);
+        expect(touched({ x: 260, y: 110 }, [name, undefined])).toBe(-1);
+    });
+});
+
+describe('a window onto a video', () => {
+    it('stays while it is watched, however far the camera goes', () => {
+        expect(inReach(500, 0, { shown: true, inUse: true })).toBe(true);
+        expect(inReach(500, 40, { shown: true, inUse: false })).toBe(false);
+    });
+
+    it('does not blink where it goes out of reach', () => {
+        expect(inReach(41, 40, { shown: false, inUse: false })).toBe(false);
+        expect(inReach(41, 40, { shown: true, inUse: false })).toBe(true);
     });
 });
