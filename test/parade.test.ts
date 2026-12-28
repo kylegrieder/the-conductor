@@ -21,8 +21,8 @@ import { clearWalks, CROWD_VERTEX } from '../page/scene/crowd';
 import { createLandmarks } from '../page/scene/landmarks';
 import { KEEPS_OFF, NARROWS, noStretches, ropeOff, STRETCHES } from '../page/scene/make-way';
 import { createUniforms } from '../page/scene/materials';
-import { createParades } from '../page/scene/parade';
-import { buildCast, type Cast } from '../page/scene/parade-cast';
+import { createParades, loadParade } from '../page/scene/parade';
+import type { Cast } from '../page/scene/parade-cast';
 import {
     lastsMs,
     paradesAt,
@@ -91,7 +91,7 @@ describe('the floats and performers', () => {
     let scenery: Scenery = new Map();
     beforeAll(async () => {
         for (const programme of PROGRAMMES)
-            casts.set(programme, buildCast(programme, RESORT, uniforms));
+            casts.set(programme, (await loadParade(programme))(RESORT, uniforms));
         const mapped = new Mesh(
             toGeometry(buildingMesh(RESORT, createRandom(3))),
             new MeshBasicMaterial({ side: DoubleSide }),
@@ -354,7 +354,7 @@ describe('fetching the parade', () => {
     const settle = () => new Promise((resolve) => setTimeout(resolve));
 
     it('waits until there is one, and asks once', async () => {
-        const load = vi.fn(async () => buildCast);
+        const load = vi.fn(loadParade);
         const { object, move } = createParades(RESORT, uniforms, undefined, load);
         const stretches = uniforms.stretches.value;
         move(shows, FIRST - MINUTE, 0);
@@ -391,12 +391,7 @@ describe('fetching the parade', () => {
     });
 
     it('builds nothing once the park has gone', async () => {
-        const { object, move, stop } = createParades(
-            RESORT,
-            uniforms,
-            undefined,
-            async () => buildCast,
-        );
+        const { object, move, stop } = createParades(RESORT, uniforms, undefined, loadParade);
         move(shows, FIRST + MINUTE, 0);
         stop();
         await settle();
