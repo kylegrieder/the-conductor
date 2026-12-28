@@ -1,4 +1,4 @@
-import type { Scene } from 'three';
+import type { PerspectiveCamera, Scene } from 'three';
 
 import type { ParkNow } from '../../shared/park-now';
 import type { Dress } from '../../shared/seasons';
@@ -20,6 +20,8 @@ export interface Overrides {
     mickeyPace?(): number;
     holdsCamera?(): boolean;
     frame?(ms: number): void;
+    // Called once the camera has been placed as usual, to place it anywhere else.
+    camera?(camera: PerspectiveCamera, step: number): void;
 }
 
 // The running park, for anything that wants to look closely or try things out.
