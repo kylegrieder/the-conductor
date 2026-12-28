@@ -1,4 +1,4 @@
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Vector3 } from 'three';
+import { BoxGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Vector3 } from 'three';
 
 import type { Flat } from '../map/types';
 import { circle, extent, placed, points } from './outline';
@@ -47,8 +47,12 @@ export function addGadgetStation(pieces: Pieces): void {
         put(new CylinderGeometry(0.035, 0.045, 0.62, 7), '#7a5232', [x, 0.31, z]);
     }
     put(new BoxGeometry(0.8, 0.04, 1.2), '#8a5f3a', [0, 0.62, 0]);
-    put(slopes(0.94, 0.26, 1.34, 0.45), '#4e8f5a', [0, 0.77, 0]);
-    put(new BoxGeometry(0.4, 0.05, 0.5), '#e8c84a', [0, 0.92, 0]);
+    put(slopes(0.94, 0.26, 1.34, 0.45), '#3f9a84', [0, 0.77, 0]);
+    // A red chimney house with a cone of green tiles, and gables of timber at both ends
+    put(new BoxGeometry(0.2, 0.34, 0.24), '#c25a48', [0.16, 0.98, -0.2]);
+    put(new BoxGeometry(0.25, 0.04, 0.29), '#efe3c8', [0.16, 1.15, -0.2]);
+    put(new ConeGeometry(0.13, 0.3, 7), '#3f9a84', [0.16, 1.31, -0.2]);
+    for (const z of [-0.6, 0.6]) put(new BoxGeometry(0.5, 0.06, 0.03), '#6a4030', [0, 0.72, z]);
 }
 
 export const gadgetFootprints = (): readonly Flat[] =>

@@ -50,6 +50,8 @@ interface Posts {
     readonly colour?: string;
     // How far from the middle of a lower piece of the same track they have to stand.
     readonly clear?: number;
+    // Painted in turn on blocks stacked up each post.
+    readonly blocks?: readonly string[];
 }
 interface Track {
     readonly curve: CatmullRomCurve3;
@@ -89,13 +91,17 @@ function coasterHeight(line: Flat): Profile {
     return (x, z) => 0.45 + 0.75 * (1 + Math.sin(x * 1.1 + centre) * Math.cos(z * 0.9));
 }
 
+// The toy bricks that hold up the Gadgetcoaster.
+const TOY_BLOCKS = ['#e8b83a', '#3f7fc4', '#d8452e'] as const;
+const BLOCK = 0.2;
+
 function gadgetCoaster(line: Flat): Track {
     return {
         curve: gadgetCurve(line),
         closed: true,
         radius: 0.026,
         colour: GADGET_RED,
-        posts: { gap: 0.62, width: 0.045, colour: '#e0522e', clear: 0.13 },
+        posts: { gap: 0.62, width: 0.045, clear: 0.13, blocks: TOY_BLOCKS },
         train: {
             speed: TRAIN_SPEEDS.gadget,
             colours: GADGET_TRAIN,
@@ -198,11 +204,15 @@ export const coasterPosts = (map: ResortMap): (readonly [x: number, z: number, t
 function supports(track: Track): Instance[] {
     const { posts } = track;
     if (!posts) return [];
-    return supportSpots(track).map(({ x, y, z }) => ({
-        at: [x, 0, z],
-        size: [posts.width, y, posts.width],
-        colour: new Color(posts.colour ?? '#e3e0d6'),
-    }));
+    const { width, blocks } = posts;
+    return supportSpots(track).flatMap(({ x, y, z }, post) => {
+        const count = blocks ? Math.max(1, Math.round(y / BLOCK)) : 1;
+        return Array.from({ length: count }, (_, i) => ({
+            at: [x, (y * i) / count, z] as const,
+            size: [width, y / count, width] as const,
+            colour: new Color(blocks?.[(i + post) % blocks.length] ?? posts.colour ?? '#e3e0d6'),
+        }));
+    });
 }
 
 interface Car {

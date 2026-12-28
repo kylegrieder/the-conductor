@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { Pieces } from '../page/scene/pieces';
 import { addToontownDowntown } from '../page/scene/toontown-downtown';
+import { addToontownHills } from '../page/scene/toontown-hills';
+import { addToontownHouses } from '../page/scene/toontown-houses';
 import { addToontownPark } from '../page/scene/toontown-park';
+import { addToontownRoofs } from '../page/scene/toontown-roofs';
 import { addToontownTheater } from '../page/scene/toontown-theater';
 import { flickering, floating, mappedParts, partsOf } from './parts';
 
@@ -13,13 +16,21 @@ const onTheMap = flickering(mapped, 0.02);
 const MODELS: readonly (readonly [string, (pieces: Pieces) => void])[] = [
     ['downtown', addToontownDowntown],
     ['the park and its fountain', addToontownPark],
+    ['the hills', addToontownHills],
+    ['the houses', addToontownHouses],
+    ['the rooftops', addToontownRoofs],
     ['the theatre and the food hall', addToontownTheater],
 ];
 
+// The scenery behind the hills is layers of paint, a hair apart so that they do not flicker.
+const isPainted = ({ box }: ReturnType<typeof partsOf>[number]) => box.max.z < -73.4;
+
 describe('the models of Toontown', () => {
-    it.each(MODELS)('have no part that hangs in mid-air: %s', (_, draw) => {
+    it.each(MODELS)('have no part that hangs in mid-air: %s', (name, draw) => {
         const parts = partsOf(draw);
-        const loose = floating([...parts, ...mapped]).filter((part) => parts.includes(part));
+        const loose = floating([...parts, ...mapped]).filter(
+            (part) => parts.includes(part) && !(name === 'the hills' && isPainted(part)),
+        );
         const spots = loose.map(({ box }) =>
             box
                 .getCenter(new Vector3())

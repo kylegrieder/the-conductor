@@ -421,9 +421,10 @@ describe('guests and plants in the northern lands', () => {
         expect(inModels.map(({ at }) => round(at))).toEqual([]);
     });
 
-    // Paths that lead indoors, into Donald's boat and the dark dome of Black Spire Outpost
+    // Paths that lead indoors, into Donald's boat, Goofy's house and the dark dome of Black Spire Outpost
     const DOORS = [
         [-0.9, -67.5, 0.5],
+        [0.8, -67.2, 0.2],
         [-23.2, -58.8, 1.15],
         // Through the rock east of the Millennium Falcon
         [-16.7, -66.2, 0.65],

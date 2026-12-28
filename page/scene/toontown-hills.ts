@@ -1,10 +1,10 @@
-import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, DodecahedronGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
-import { circle } from './outline';
+import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { band, wedge } from './shapes';
-import type { Line, Point } from './timber';
+import { addTimber, type Line, type Point } from './timber';
 
 // The south wall of Runaway Railway's building, painted as hills under far mountains.
 const WALL = { z: -73.57, west: -6.15, east: 10.75 } as const;
@@ -20,11 +20,11 @@ const RANGES: readonly Range[] = [
     { colour: '#f2eef4', crest: [1.96, 1.86], roll: 0.08, pace: 2.1 },
     { colour: '#cdb8de', crest: [1.84, 1.74], roll: 0.09, pace: 1.7 },
     { colour: '#b7a8d8', crest: [1.68, 1.6], roll: 0.08, pace: 1.3 },
-    { colour: '#a8cfe0', crest: [1.5, 1.44], roll: 0.09, pace: 1 },
-    { colour: '#b9ddb0', crest: [1.34, 1.3], roll: 0.14, pace: 0.8 },
-    { colour: '#c9d98a', crest: [1.1, 1.04], roll: 0.14, pace: 0.95 },
-    { colour: '#8fc07a', crest: [0.84, 0.78], roll: 0.13, pace: 0.7 },
-    { colour: '#7ab06a', crest: [0.52, 0.48], roll: 0.1, pace: 0.9 },
+    { colour: '#8fbccb', crest: [1.5, 1.44], roll: 0.09, pace: 1 },
+    { colour: '#93c6a2', crest: [1.34, 1.3], roll: 0.14, pace: 0.8 },
+    { colour: '#aac878', crest: [1.1, 1.04], roll: 0.14, pace: 0.95 },
+    { colour: '#7fb676', crest: [0.84, 0.78], roll: 0.13, pace: 0.7 },
+    { colour: '#6aa565', crest: [0.52, 0.48], roll: 0.1, pace: 0.9 },
 ];
 
 const crestAt = ({ crest: [west, east], roll, pace }: Range, x: number, order: number): number => {
@@ -64,34 +64,104 @@ function addPaintedWall(put: Put): void {
     }
 }
 
-// The swirled green hills behind Mickey's house, each as wide, deep and high as given.
-const MOUNDS = [
-    [-5.75, -73.02, 0.62, 0.5, 1.15],
-    [-4.95, -73.05, 0.8, 0.52, 1.5],
-    [-3.95, -73.1, 0.95, 0.46, 1.86],
-    [-3, -73.05, 0.8, 0.5, 1.58],
-    [-2.2, -73.08, 0.7, 0.48, 1.36],
-    [-1.5, -73.12, 0.55, 0.4, 0.98],
+// One hill round two sides of Mickey's garden, by the height survey: where its back stands, how
+// high its crest is there, and how far and which way its slope runs down to the houses.
+const RIDGE = [
+    [-3.2, -72.78, 1.5, 0.95, 0.1],
+    [-3.2, -72.5, 1.78, 1.02, 0],
+    [-3.2, -72.22, 1.6, 0.98, 0.05],
+    [-3.2, -71.94, 1.7, 0.96, 0],
+    [-3.2, -71.66, 1.46, 0.86, 0.04],
+    [-3.2, -71.38, 1.5, 0.8, 0.2],
+    [-3.2, -71.12, 1.2, 0.68, 0.45],
+    [-3.24, -70.9, 1.22, 0.56, 0.8],
+    [-3.5, -70.86, 1, 0.46, 1.4],
+    [-3.8, -70.85, 1.12, 0.46, 1.57],
+    [-4.12, -70.85, 0.92, 0.44, 1.57],
+    [-4.45, -70.85, 1.08, 0.48, 1.57],
+    [-4.78, -70.85, 0.94, 0.5, 1.5],
+    [-5.1, -70.85, 1.16, 0.64, 1.3],
+    [-5.42, -70.85, 1.06, 0.74, 0.95],
+    [-5.56, -70.62, 1.14, 0.62, 0.62],
+    [-5.56, -70.28, 0.94, 0.5, 0.1],
+    [-5.56, -69.94, 1.06, 0.46, 0],
+    [-5.56, -69.6, 0.86, 0.38, 0],
+    [-5.56, -69.26, 0.96, 0.36, 0],
+    [-5.56, -68.92, 0.78, 0.3, 0],
+    [-5.56, -68.58, 0.88, 0.3, 0],
+    [-5.56, -68.24, 0.7, 0.26, 0],
+    [-5.56, -67.9, 0.8, 0.26, 0],
+    [-5.56, -67.56, 0.64, 0.24, 0],
+    [-5.56, -67.22, 0.72, 0.24, 0],
+    [-5.56, -66.95, 0.4, 0.18, 0],
+] as const;
+const [ROWS, ROUND] = [7, 0.62];
+const SLOPES = ['#a9be7e', '#93ad70', '#a3b97a', '#86a162'] as const;
+
+const onSlope = ([x, z, crest, out, way]: (typeof RIDGE)[number], share: number): Point => [
+    x + Math.cos(way) * out * share,
+    crest * Math.cos((share * Math.PI) / 2) ** ROUND,
+    z + Math.sin(way) * out * share,
+];
+
+// The flat-roofed rooms behind them, where Mickey meets his guests.
+const ROOMS = [
+    [-4.38, -72.37, 2.34, 0.84, 1.12],
+    [-4.38, -71.4, 2.34, 1.1, 0.93],
+] as const;
+const ROOF_UNITS = [
+    [-4.3, -72.45, 0.5, 0.3, 1.12],
+    [-5.1, -71.72, 0.42, 0.34, 0.93],
+    [-4.1, -71.5, 0.8, 0.2, 0.93],
+    [-4.75, -71.15, 0.6, 0.22, 0.93],
+    [-3.55, -71.2, 0.3, 0.4, 0.93],
 ] as const;
 
-function addMounds(put: Put): void {
-    MOUNDS.forEach(([x, z, wide, deep, tall], i) => {
-        const hill = new SphereGeometry(1, 11, 6, i, Math.PI * 2, 0, Math.PI / 2).toNonIndexed();
-        const position = hill.getAttribute('position');
-        for (let k = 0; k < position.count; k++) {
-            const [px, py, pz] = [position.getX(k), position.getY(k), position.getZ(k)];
-            const swirl = 1 + 0.08 * Math.sin(py * 14 + px * 4 + i);
-            position.setXYZ(k, px * swirl, py, pz * swirl);
-        }
-        hill.scale(wide, tall, deep).computeVertexNormals();
-        put(hill, i % 2 ? '#a9c27a' : '#9dba74', [x, 0, z]);
-        // Darker folds, like the rings of a swirl
-        for (const share of [0.42, 0.7]) {
-            const out = Math.sqrt(1 - share ** 2) + 0.05;
-            const fold = new CylinderGeometry(out, out + 0.05, 0.05, 11, 1, true);
-            put(fold.scale(wide, 1, deep), '#7e9c55', [x, tall * share, z]);
-        }
+function addRooms(put: Put): void {
+    for (const [x, z, wide, deep, tall] of ROOMS) {
+        put(new BoxGeometry(wide, tall, deep), '#cbc5b4', [x, tall / 2, z]);
+        put(new BoxGeometry(wide + 0.04, 0.05, deep + 0.04), '#d8d4c8', [x, tall, z]);
+    }
+    for (const [x, z, wide, deep, roof] of ROOF_UNITS)
+        put(new BoxGeometry(wide, 0.14, deep), '#b9bab4', [x, roof + 0.08, z]);
+}
+
+// Blue boulders that break out of the grass at the foot of the hills.
+const BOULDERS = [
+    [-4.95, -69.98, 0.2],
+    [-4.72, -70.2, 0.17],
+    [-4.35, -70.3, 0.18],
+    [-3.95, -70.3, 0.14],
+    [-3.55, -70.36, 0.16],
+    [-3.1, -70.42, 0.13],
+    [-1.72, -72.5, 0.22],
+    [-1.4, -72.62, 0.18],
+    [-1.12, -72.55, 0.14],
+    [-0.72, -72.66, 0.17],
+    [-0.35, -72.7, 0.13],
+    [-5.05, -69.35, 0.15],
+    [-5.22, -67.75, 0.14],
+] as const;
+
+function addRidge(put: Put): void {
+    const row = (share: number): Line => RIDGE.map((station) => onSlope(station, share));
+    const [rows, foot] = [
+        Array.from({ length: ROWS + 1 }, (_, i) => row(i / ROWS)),
+        RIDGE.map(([x, z]): Point => [x, 0, z]),
+    ];
+    rows.slice(1).forEach((lower, i) => {
+        const upper = rows[i];
+        // Rings of light and shade, like the swirls painted on the real one
+        if (upper) put(band(upper, lower), SLOPES[i % 4] ?? SLOPES[0], [0, 0, 0]);
     });
+    if (rows[0]) put(band(foot, rows[0]), '#cbc5b4', [0, 0, 0]);
+    // Its north end is cut off flat at the service road
+    const cut = rows.flatMap(([first]) => (first ? [first] : []));
+    const under = cut.map(([x, , z]): Point => [x, 0, z]);
+    put(band(cut, under), SLOPES[3], [0, 0, 0]);
+    BOULDERS.forEach(([x, z, size], i) =>
+        put(new DodecahedronGeometry(size), i % 2 ? '#7f9fb8' : '#93afc2', [x, size * 0.6, z]),
+    );
 }
 
 type Stroke = readonly [x: number, y: number, width: number, height: number, lean?: number];
@@ -118,17 +188,19 @@ const [T, O, N, W]: readonly (readonly Stroke[])[] = [
         [0.12, 0, 0.065, 0.3, -0.2],
     ],
 ];
-// The land's name in white blocks, on a line that rises and falls with the hills.
+// The land's name in white blocks, which rises and falls across the side that faces the houses.
 const LETTERS = [T, O, O, N, T, O, W, N];
+const NAME = { x: -2.42, z: -71.98, turn: 1.45 } as const;
 
 function addLetters(pieces: Pieces): void {
     LETTERS.forEach((strokes, i) => {
-        const x = -5.05 + i * 0.39;
-        const y = 1.12 + 0.06 * Math.sin(i * 0.9 + 0.4);
-        const put = pieces.group(x, -72.62 + 0.03 * Math.sin(i), 1, { base: y });
+        const [x = 0, z = 0] = placed(NAME, [[(i - 3.5) * 0.185, 0]]);
+        const y = 0.98 + 0.04 * Math.sin(i * 0.9 + 0.4);
+        const put = pieces.group(x, z, 0.52, { base: y, turn: NAME.turn });
         const sway = (i % 2 ? 1 : -1) * 0.07;
         strokes?.forEach(([sx, sy, width, height, lean = 0]) => {
-            put(new BoxGeometry(width, height, 0.09), '#fdfdfb', [sx, sy, 0], (block) => {
+            // Deep enough to reach back into the slope
+            put(new BoxGeometry(width, height, 0.5), '#fdfdfb', [sx, sy, -0.22], (block) => {
                 block.rotation.z = lean + sway;
             });
         });
@@ -137,19 +209,20 @@ function addLetters(pieces: Pieces): void {
 
 function addBallTrees(put: Put): void {
     for (const [x, z, base, lean] of [
-        [-5.25, -73, 1.44, 0.12],
-        [-4.35, -73.05, 1.7, -0.1],
-        [-3.4, -73.05, 1.7, 0.14],
-        [-2.25, -73.05, 1.32, -0.12],
+        [-3.08, -72.5, 1.7, 0.12],
+        [-3.05, -72.08, 1.58, -0.1],
+        [-3.08, -71.8, 1.46, 0.14],
+        [-3.05, -71.36, 1.42, -0.12],
+        [-4.45, -70.78, 1.02, 0.1],
     ] as const) {
-        put(new CylinderGeometry(0.014, 0.022, 0.3, 5), '#7a5a3c', [x, base + 0.13, z], (trunk) => {
-            trunk.rotation.z = -lean;
-        });
+        const fork: Point = [x + lean * 0.5, base + 0.14, z];
+        addTimber(put, '#7a5a3c', [x, base - 0.05, z], [x + lean * 0.6, base + 0.17, z], 0.034);
         for (const [dx, dy, size] of [
             [lean, 0.32, 0.075],
             [lean - 0.12, 0.24, 0.055],
             [lean + 0.11, 0.22, 0.05],
         ] as const) {
+            addTimber(put, '#7a5a3c', fork, [x + dx, base + dy, z], 0.022);
             put(new SphereGeometry(size, 8, 6), '#3f8f90', [x + dx, base + dy, z]);
             around(3, (angle) => {
                 const spot = [
@@ -166,10 +239,27 @@ function addBallTrees(put: Put): void {
 export function addToontownHills(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addPaintedWall(put);
-    addMounds(put);
+    addRooms(put);
+    addRidge(put);
     addLetters(pieces);
     addBallTrees(put);
 }
 
-export const hillFootprints = (): readonly Flat[] =>
-    MOUNDS.map(([x, z, wide]) => circle(x, z, wide * 0.8));
+export const hillFootprints = (): readonly Flat[] => [
+    ...RIDGE.slice(1).map((station, i) => {
+        const before = RIDGE[i] ?? station;
+        return [
+            ...[station[0], station[1], before[0], before[1]],
+            ...[onSlope(before, 1), onSlope(station, 1)].flatMap(([x, , z]) => [x, z]),
+        ];
+    }),
+    ...ROOMS.map(([x, z, wide, deep]) =>
+        placed({ x, z, turn: 0 }, [
+            [-wide / 2, -deep / 2],
+            [wide / 2, -deep / 2],
+            [wide / 2, deep / 2],
+            [-wide / 2, deep / 2],
+        ]),
+    ),
+    ...BOULDERS.map(([x, z, size]) => circle(x, z, size)),
+];

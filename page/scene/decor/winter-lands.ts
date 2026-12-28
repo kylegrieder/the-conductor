@@ -127,7 +127,9 @@ function addAdventureland({ put, bulb }: Decor): void {
 
 const TOYS = ['#d8332c', '#2f6fd0', '#f2c02c'] as const;
 function addToontown(decor: Decor): void {
-    const mickeys = placeIn(MICKEYS);
+    const front = placeIn(MICKEYS);
+    const mickeys = (at: Point) =>
+        front([at[0] * MICKEYS.scale, at[1] * MICKEYS.scale, at[2] * MICKEYS.scale]);
     for (const side of [-1, 1]) {
         const foot: Point = [side * 0.54, 0.46, 0.25];
         decor.swag(mickeys(foot), mickeys([0, 1.3, 0.25]), 0.02, { bulbs: TOYS, thick: 0.05 });
@@ -140,10 +142,10 @@ function addToontown(decor: Decor): void {
         const at = mickeys([side * 0.54 * (1 - share), 0.44 + 0.84 * share, 0.285]);
         decor.put(new IcosahedronGeometry(0.03, 0), TOYS[i % 3] ?? RED, at);
     }
-    decor.tree(mickeys([0.84, 0, 0.36]), { tall: 0.6, wide: 0.17, balls: TOYS });
+    decor.tree(mickeys([0.86, 0, 0.2]), { tall: 0.42, wide: 0.11, balls: TOYS });
     const minnies = placeIn(MINNIES);
     const pinks = ['#ef6fa8', '#f6a8c8', '#e0408a'];
-    decor.tree(minnies([0.36, 0, 0.34]), { tall: 0.56, wide: 0.15, balls: pinks, bulbs: pinks });
+    decor.tree(minnies([0.62, 0, 0.42]), { tall: 0.56, wide: 0.15, balls: pinks, bulbs: pinks });
 }
 
 // Garlands of whitewalled tyres, and a great ring of them round the window of the fire station.

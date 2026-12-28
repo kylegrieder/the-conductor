@@ -19,51 +19,42 @@ interface Shop {
     readonly height: number;
     readonly wall: string;
     readonly trim: string;
-    readonly top: 'gable' | 'round' | 'steps';
+    readonly top: 'gable' | 'round' | 'steps' | 'crest';
     readonly awning: string;
 }
 
 // Crooked shopfronts, each walked past with the shop on the left.
 const SHOPS: readonly Shop[] = [
     {
-        from: [7.02, -70.25],
-        to: [7.02, -70.95],
-        height: 0.98,
-        wall: '#e8a04a',
-        trim: '#f1e3c0',
-        top: 'steps',
-        awning: '#c8403a',
-    },
-    {
-        from: [7.24, -69.62],
-        to: [7.02, -70.25],
-        height: 1.16,
-        wall: '#4fa8a8',
-        trim: '#f1e3c0',
-        top: 'round',
+        from: [7.36, -69.73],
+        to: [7.12, -70.42],
+        height: 0.84,
+        wall: '#b9523c',
+        trim: '#f0dfb8',
+        top: 'gable',
         awning: '#e8c84a',
     },
     {
-        from: [7.72, -69.15],
-        to: [7.24, -69.62],
-        height: 1.02,
-        wall: '#e6cf9c',
-        trim: '#7a62b0',
-        top: 'gable',
-        awning: '#4e9e3e',
-    },
-    {
-        from: [7.78, -68.5],
-        to: [7.72, -69.15],
-        height: 1.12,
-        wall: '#a5502f',
-        trim: '#e0c29a',
-        top: 'steps',
+        from: [7.84, -69.18],
+        to: [7.36, -69.73],
+        height: 1,
+        wall: '#a8382c',
+        trim: '#ecd7a8',
+        top: 'crest',
         awning: '#2f6f85',
     },
     {
-        from: [9.2, -65.72],
-        to: [8.76, -66.1],
+        from: [7.86, -68.5],
+        to: [7.84, -69.18],
+        height: 0.9,
+        wall: '#5f9fb0',
+        trim: '#d3a890',
+        top: 'gable',
+        awning: '#c98a7a',
+    },
+    {
+        from: [9.17, -66.2],
+        to: [8.76, -66.55],
         height: 1.02,
         wall: '#7fb8d8',
         trim: '#f1e3c0',
@@ -71,8 +62,8 @@ const SHOPS: readonly Shop[] = [
         awning: '#c8403a',
     },
     {
-        from: [9.66, -65.32],
-        to: [9.2, -65.72],
+        from: [9.58, -65.85],
+        to: [9.17, -66.2],
         height: 1.18,
         wall: '#e07a4a',
         trim: '#f1e3c0',
@@ -80,8 +71,8 @@ const SHOPS: readonly Shop[] = [
         awning: '#e8c84a',
     },
     {
-        from: [10.12, -64.92],
-        to: [9.66, -65.32],
+        from: [9.99, -65.5],
+        to: [9.58, -65.85],
         height: 0.96,
         wall: '#e8d2a8',
         trim: '#4e9e3e',
@@ -129,6 +120,17 @@ function addShopTop(put: Put, { top, wall, trim, height }: Shop, width: number):
         put(crown(width * 0.36, DEEP), trim, [0, height, 0]);
         put(crown(width * 0.29, DEEP + 0.02), wall, [0, height, 0]);
         put(new SphereGeometry(0.05, 8, 6), trim, [0, height + width * 0.38, 0]);
+        return;
+    }
+    if (top === 'crest') {
+        // A broad curled crown round a dark medallion, above clapboards
+        put(new BoxGeometry(width * 0.98, 0.1, DEEP + 0.03), trim, [0, height + 0.07, 0]);
+        const arch = new CylinderGeometry(width * 0.27, width * 0.3, DEEP + 0.03, 14);
+        put(arch.rotateX(Math.PI / 2), trim, [0, height + 0.12, 0]);
+        const medal = new CylinderGeometry(0.075, 0.075, 0.03, 12).rotateX(Math.PI / 2);
+        put(medal, '#5a4a40', [0, height + 0.2, DEEP / 2 + 0.02]);
+        for (const y of [0.56, 0.66, 0.88])
+            put(new BoxGeometry(width, 0.012, 0.03), '#7e2a22', [0, height * y, DEEP / 2 + 0.004]);
         return;
     }
     put(new BoxGeometry(width * 0.62, 0.12, DEEP), wall, [0, height + 0.06, 0]);
@@ -267,6 +269,69 @@ function addTurret(put: Put): void {
     }
 }
 
+// The turquoise round house beside the theater, with a rose-coloured cone for a roof.
+const ROUND_HOUSE = { x: 6.88, z: -70.72, turn: -0.75 } as const;
+function addRoundHouse(put: Put): void {
+    const [wall, deep, roof] = ['#58b5bf', '#2f8f9a', '#c8606a'];
+    put(new CylinderGeometry(0.27, 0.31, 0.4, 12), FLUTES, [0, 0.2, 0]);
+    put(new CylinderGeometry(0.33, 0.29, 0.08, 14), deep, [0, 0.43, 0]);
+    put(new CylinderGeometry(0.3, 0.28, 0.4, 14), wall, [0, 0.66, 0]);
+    put(new CylinderGeometry(0.36, 0.31, 0.07, 14), deep, [0, 0.89, 0]);
+    put(new ConeGeometry(0.39, 0.22, 10), roof, [0, 1.03, 0]);
+    put(new SphereGeometry(0.035, 7, 5), '#e8c84a', [0, 1.16, 0]);
+    for (const angle of [-0.8, 0, 0.8]) {
+        const at = [Math.sin(angle) * 0.285, 0.66, Math.cos(angle) * 0.285] as const;
+        put(new BoxGeometry(0.13, 0.24, 0.04), '#f0e2b8', at, (pane) => {
+            pane.rotation.y = angle;
+        });
+        const inner = [Math.sin(angle) * 0.305, 0.66, Math.cos(angle) * 0.305] as const;
+        put(new BoxGeometry(0.08, 0.17, 0.03), '#3e6e8a', inner, (pane) => {
+            pane.rotation.y = angle;
+        });
+    }
+}
+
+// Two landmarks behind the shops: a turret striped like a screw, and a crooked factory chimney.
+function addSkyline(put: Put): void {
+    const [x, z] = [8.32, -69.55];
+    put(new CylinderGeometry(0.17, 0.2, 0.62, 12), '#ead6a4', [x, 1.15, z]);
+    for (const y of [0.98, 1.14, 1.3])
+        put(new CylinderGeometry(0.185, 0.2, 0.06, 12), '#4f8f7c', [x, y, z]);
+    put(new CylinderGeometry(0.21, 0.18, 0.05, 12), '#ead6a4', [x, 1.47, z]);
+    put(new SphereGeometry(0.17, 10, 5, 0, 7, 0, Math.PI / 2), '#4f8f7c', [x, 1.49, z]);
+    put(new CylinderGeometry(0.006, 0.01, 0.2, 4), DARK, [x, 1.72, z]);
+    addTimber(put, '#7d8a94', [7.72, 0.85, -70.68], [7.66, 1.3, -70.7], 0.16);
+    addTimber(put, '#7d8a94', [7.66, 1.26, -70.7], [7.72, 1.68, -70.66], 0.13);
+    put(new CylinderGeometry(0.11, 0.08, 0.07, 9), '#5f6a74', [7.72, 1.69, -70.66]);
+}
+
+// The clock mender's sign, which hangs over the street from the blue shop.
+const CLOCK_SIGN = { x: 7.69, z: -68.72, turn: -Math.PI / 2 } as const;
+function addClockSign(put: Put): void {
+    addTimber(put, '#8a5f3a', [0, 0.76, -0.1], [0, 0.76, 0.06], 0.03);
+    put(new BoxGeometry(0.14, 0.42, 0.05), '#c98a4a', [0, 0.78, 0.06]);
+    put(new BoxGeometry(0.1, 0.36, 0.05), '#f4ecd0', [0, 0.78, 0.072]);
+    for (const y of [0.68, 0.75, 0.82, 0.89])
+        put(new BoxGeometry(0.05, 0.045, 0.02), '#4fa884', [0, y, 0.095]);
+    const face = new CylinderGeometry(0.1, 0.1, 0.05, 14).rotateX(Math.PI / 2);
+    put(face, '#7fb89a', [0, 1.05, 0.06]);
+    const dial = new CylinderGeometry(0.08, 0.08, 0.05, 14).rotateX(Math.PI / 2);
+    put(dial, '#f8f2dc', [0, 1.05, 0.075], undefined, WALL.neon);
+}
+
+// The grocer's stand in the square: a round cream roof under two red balls.
+const GROCER = { x: 6.42, z: -69.08, turn: -0.5 } as const;
+function addGrocer(put: Put): void {
+    const [cream, coral, orange] = ['#efe0bd', '#e06a62', '#e8a24a'];
+    put(new CylinderGeometry(0.4, 0.42, 0.4, 16), '#58a8b8', [0, 0.2, 0]);
+    put(new BoxGeometry(0.46, 0.2, 0.06), '#39474a', [0, 0.24, 0.395]);
+    put(new CylinderGeometry(0.5, 0.46, 0.09, 18), cream, [0, 0.44, 0]);
+    put(new CylinderGeometry(0.38, 0.42, 0.08, 16), orange, [0, 0.52, 0]);
+    put(new SphereGeometry(0.17, 10, 7), coral, [-0.24, 0.66, -0.12]);
+    put(new SphereGeometry(0.12, 9, 6), coral, [0, 0.62, 0.02]);
+    put(new BoxGeometry(0.16, 0.14, 0.12), '#3f77b0', [0.14, 0.62, 0.14]);
+}
+
 const UMBRELLA = [0.42, 0.42] as const;
 
 export function addToontownDowntown(pieces: Pieces): void {
@@ -279,6 +344,10 @@ export function addToontownDowntown(pieces: Pieces): void {
     cab(new CylinderGeometry(0.012, 0.012, 0.4, 5), DARK, [x, 0.2, z]);
     cab(new ConeGeometry(0.24, 0.09, 8), '#7a2e3a', [x, 0.42, z]);
     addTurret(pieces.group(...TURRET, 1, { turn: CAB_FRONT.turn - 0.3 }));
+    addRoundHouse(pieces.group(ROUND_HOUSE.x, ROUND_HOUSE.z, 1, { turn: ROUND_HOUSE.turn }));
+    addClockSign(pieces.group(CLOCK_SIGN.x, CLOCK_SIGN.z, 1, { turn: CLOCK_SIGN.turn }));
+    addGrocer(pieces.group(GROCER.x, GROCER.z, 1, { turn: GROCER.turn }));
+    addSkyline(pieces.group(0, 0));
 }
 
 export const downtownFootprints = (): readonly Flat[] => [
@@ -299,6 +368,8 @@ export const downtownFootprints = (): readonly Flat[] => [
         [-CAB.half, 0.05],
     ]),
     circle(...TURRET, 0.34),
+    circle(ROUND_HOUSE.x, ROUND_HOUSE.z, 0.33),
+    circle(GROCER.x, GROCER.z, 0.48),
     circle(...umbrellaSpot(), 0.05),
 ];
 
