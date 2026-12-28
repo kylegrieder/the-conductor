@@ -206,7 +206,9 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
         isFollowing(state) && watching && at !== undefined
             ? showView(map, snapshot?.shows ?? [], watching, at)
             : undefined;
-    return near ?? (show && small ? liftedShow(show) : show) ?? areaView(area) ?? viewOf(park);
+    return (
+        near ?? (show && small ? liftedShow(show) : show) ?? areaView(area, lifted) ?? viewOf(park)
+    );
 }
 
 export async function startPark(options: ParkOptions): Promise<Stage> {
@@ -490,7 +492,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             meter.reset();
         }
         if (state.saver !== before.saver) restart();
-        const resized = state.panel !== before.panel || state.ride !== before.ride;
+        const resized =
+            state.panel !== before.panel ||
+            state.ride !== before.ride ||
+            state.area !== before.area;
         const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
         const talked = state.telling !== before.telling;
         const hid = state.mickey !== before.mickey || state.bare !== before.bare;
@@ -519,8 +524,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         columns.setShown(state.towers && !clear);
         const named = state.labels && !clear;
         labels.setShown(named && namesShown(state) === 'rides');
-        const far = namesShown(state);
-        names.setTier(named && far !== 'rides' ? far : undefined);
+        names.setTier(named ? namesShown(state) : undefined);
         markers.setShown(state.clips && !clear);
     }
 

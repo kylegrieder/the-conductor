@@ -1,6 +1,7 @@
 import { RIDES } from '../shared/rides';
 import { press } from './controls';
-import { rideDetails } from './ride-details';
+import { HOTEL_FACTS, type HotelFacts } from './hotel-facts';
+import { hotelDetails, rideDetails, type RideDetails } from './ride-details';
 import { RIDE_FACTS, type RideFacts } from './ride-facts';
 import { createPlayer } from './video-player';
 import type { AppState, Store } from './store';
@@ -33,6 +34,29 @@ function write(node: HTMLElement, text = ''): void {
     node.hidden = text === '';
 }
 
+interface Subject {
+    readonly key: string;
+    readonly title: string;
+    readonly facts: Omit<HotelFacts, 'rooms' | 'style' | 'dining'> | RideFacts | undefined;
+    details(hasPlayer: boolean): RideDetails;
+}
+
+// The ride or the hotel that the card is about.
+export function subjectOf(state: AppState): Subject | undefined {
+    if (state.panel !== 'ride') return undefined;
+    const ride = RIDES.find(({ id }) => id === state.ride);
+    if (ride) {
+        const facts = RIDE_FACTS[ride.id];
+        const title = facts?.fullName ?? ride.name;
+        const details = (hasPlayer: boolean) => rideDetails(state, ride, facts, hasPlayer);
+        return { key: ride.id, title, facts, details };
+    }
+    const facts = state.area === undefined ? undefined : HOTEL_FACTS[state.area];
+    if (!facts || state.area === undefined) return undefined;
+    const details = (hasPlayer: boolean) => hotelDetails(facts, hasPlayer);
+    return { key: state.area, title: facts.fullName, facts, details };
+}
+
 export function showRide(store: Store<AppState>): { stop(): void } {
     const panel = find<HTMLElement>('#ride');
     const title = find<HTMLElement>('#ride-title');
@@ -48,10 +72,8 @@ export function showRide(store: Store<AppState>): { stop(): void } {
     let shown: string | undefined;
     let opener: Element | null = null;
 
-    function paintRows(state: AppState): void {
-        const ride = RIDES.find(({ id }) => id === state.ride);
-        if (!ride) return;
-        const { rows } = rideDetails(state, ride, RIDE_FACTS[ride.id]);
+    function paintRows({ details }: Subject): void {
+        const { rows } = details(true);
         const text = JSON.stringify(rows);
         // The clock ticks constantly, and rewriting the same words would reset a text selection.
         if (parts.rows.dataset.shown === text) return;
@@ -61,7 +83,7 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         );
     }
 
-    function showVideo(facts: RideFacts | undefined): void {
+    function showVideo(facts: Subject['facts']): void {
         const { youtube, fullName } = facts ?? {};
         // A phone on its side has room for the waits or a video, so there the card links to one instead.
         const roomy = window.innerHeight > SHORT_SCREEN;
@@ -71,16 +93,13 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         parts.video.replaceChildren(createPlayer(video));
     }
 
-    function open(state: AppState): void {
-        const ride = RIDES.find(({ id }) => id === state.ride);
-        if (!ride) return;
-        const facts = RIDE_FACTS[ride.id];
-        title.textContent = facts?.fullName ?? ride.name;
+    function open({ title: name, facts, details }: Subject): void {
+        title.textContent = name;
         showVideo(facts);
         write(parts.about, facts?.about);
         write(parts.fact, facts?.fact);
         write(parts.note, facts?.openedNote);
-        const { links } = rideDetails(state, ride, facts, !parts.video.hidden);
+        const { links } = details(!parts.video.hidden);
         parts.links.hidden = links.length === 0;
         parts.links.replaceChildren(...links.map(({ label, href }) => linkTo(label, href)));
         panel.scrollTop = 0;
@@ -89,20 +108,20 @@ export function showRide(store: Store<AppState>): { stop(): void } {
     }
 
     function update(state: AppState): void {
-        const ride = state.panel === 'ride' ? state.ride : undefined;
+        const subject = subjectOf(state);
         const hadFocus = panel.contains(document.activeElement);
-        panel.hidden = ride === undefined;
+        panel.hidden = !subject;
         // A hidden player would go on playing.
-        if (ride === undefined) parts.video.replaceChildren();
-        if (ride !== undefined) paintRows(state);
-        if (ride !== undefined && ride !== shown) open(state);
+        if (!subject) parts.video.replaceChildren();
+        if (subject) paintRows(subject);
+        if (subject && subject.key !== shown) open(subject);
         // Hiding the focused panel drops keyboard visitors at the top of the page.
-        if (ride === undefined && shown !== undefined && hadFocus) {
+        if (!subject && shown !== undefined && hadFocus) {
             if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
             // The label that opened this may have left the screen since.
             if (document.activeElement !== opener) park.focus({ preventScroll: true });
         }
-        shown = ride;
+        shown = subject?.key;
     }
 
     const listeners = new AbortController();

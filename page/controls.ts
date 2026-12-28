@@ -1,4 +1,4 @@
-import type { Park } from '../shared/contract';
+import type { AreaName } from './scene/areas';
 import { NO_ROUTE, type AppState, type Store } from './store';
 
 export type Button =
@@ -123,17 +123,21 @@ export function chooseRide(state: AppState, ride: string): Partial<AppState> {
     };
 }
 
-// Pressing a name on the map always goes there, even from the same place a second time.
-export const chooseArea = (
+// Pressing a name on the map goes there even a second time, unless that closes its card.
+export function chooseArea(
     state: AppState,
-    { name, park }: { readonly name: string; readonly park?: Park },
-): Partial<AppState> => ({
-    ...UNFLOWN,
-    park,
-    area: park ? undefined : name,
-    flights: state.flights + 1,
-    ...(state.panel === 'ride' && { panel: undefined }),
-});
+    { name, park, hasCard }: Pick<AreaName, 'name' | 'park' | 'hasCard'>,
+): Partial<AppState> {
+    if (hasCard && state.panel === 'ride' && state.area === name) return press(state, 'ride');
+    return {
+        ...UNFLOWN,
+        park,
+        area: park ? undefined : name,
+        flights: state.flights + 1,
+        ...(state.panel === 'ride' && { panel: undefined }),
+        ...(hasCard && { panel: 'ride', telling: false }),
+    };
+}
 
 export const startsWithIntro = (seen: boolean, calm: boolean): boolean => !seen && !calm;
 

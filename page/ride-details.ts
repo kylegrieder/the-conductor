@@ -1,6 +1,7 @@
 import { lookLabel, parkNow } from '../shared/park-now';
 import { clockAt, isWait } from '../shared/ride-rows';
 import type { Ride } from '../shared/rides';
+import type { HotelFacts } from './hotel-facts';
 import type { RideFacts } from './ride-facts';
 import type { AppState } from './store';
 
@@ -41,7 +42,11 @@ function heightRow(inches: number | null | undefined): [string, string][] {
 }
 
 function linksFor(
-    { wikipedia, wikipediaIsBroader, youtube }: RideFacts,
+    {
+        wikipedia,
+        wikipediaIsBroader,
+        youtube,
+    }: Pick<RideFacts, 'wikipedia' | 'wikipediaIsBroader' | 'youtube'>,
     hasPlayer: boolean,
 ): RideLink[] {
     const video = !hasPlayer &&
@@ -54,6 +59,19 @@ function linksFor(
         href: `https://en.wikipedia.org/wiki/${article(wikipedia)}`,
     };
     return [video, reading].filter((link) => typeof link === 'object');
+}
+
+export function hotelDetails(facts: HotelFacts, hasPlayer = false): RideDetails {
+    const { style, rooms, opened, dining } = facts;
+    return {
+        rows: [
+            ['Style', style],
+            ['Rooms', rooms],
+            ['Opened', String(opened)],
+            ['Dining', dining.join(', ')],
+        ],
+        links: linksFor(facts, hasPlayer),
+    };
 }
 
 export function rideDetails(

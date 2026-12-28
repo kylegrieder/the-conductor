@@ -1,5 +1,5 @@
 import type { Park } from '../../shared/contract';
-import type { Orbit } from './camera';
+import { LIFT, type Orbit } from './camera';
 
 // Which names the map shows: the rides from close by, then the lands, then only the parks.
 export type Tier = 'rides' | 'lands' | 'parks';
@@ -32,6 +32,8 @@ export interface AreaName {
     // A park is entered at its gates, and anywhere else is seen from this far away.
     readonly park?: Park;
     readonly distance: number;
+    // Whether pressing it also opens a card about it, as a ride's name does.
+    readonly hasCard?: true;
 }
 
 const land = (name: string, x: number, z: number, y = 3, distance = 32): AreaName => ({
@@ -39,6 +41,13 @@ const land = (name: string, x: number, z: number, y = 3, distance = 32): AreaNam
     tiers: ['lands'],
     at: [x, y, z],
     distance,
+});
+
+// Hotels keep their names from close by too, because no ride stands there to be named instead.
+const hotel = (name: string, x: number, z: number, y: number, distance: number): AreaName => ({
+    ...land(name, x, z, y, distance),
+    tiers: ['rides', 'lands'],
+    hasCard: true,
 });
 
 export const AREAS: readonly AreaName[] = [
@@ -73,11 +82,23 @@ export const AREAS: readonly AreaName[] = [
     land('Paradise Gardens Park', -29, 35),
     land('San Fransokyo Square', -12, 38),
     land('Grizzly Peak', -14, 19, 6),
+    hotel('Disneyland Hotel', -74, 2, 6.8, 38),
+    hotel('Grand Californian Hotel', -29.5, 12.5, 4, 32),
+    hotel('Pixar Place Hotel', -55, 32.5, 7.4, 32),
 ];
 
-export function areaView(name: string | undefined): Orbit | undefined {
+export function areaView(name: string | undefined, lifted = false): Orbit | undefined {
     const area = AREAS.find((each) => each.name === name);
     if (!area) return undefined;
     const [x, , z] = area.at;
-    return { x, y: 1, z, distance: area.distance, turn: 0.2, tilt: 0.6 };
+    const turn = 0.2;
+    const short = lifted ? LIFT : 0;
+    return {
+        x: x + Math.sin(turn) * short,
+        y: 1,
+        z: z + Math.cos(turn) * short,
+        distance: area.distance,
+        turn,
+        tilt: 0.6,
+    };
 }

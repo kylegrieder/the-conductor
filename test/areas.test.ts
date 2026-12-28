@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseArea } from '../page/controls';
+import { chooseArea, chooseRide } from '../page/controls';
+import { subjectOf } from '../page/ride-panel';
 import { placeAside, touched } from '../page/scene/area-names';
 import { inReach } from '../page/scene/clip-markers';
 import { AREAS, areaView, isBeyond, tierAt, ZOOMS } from '../page/scene/areas';
@@ -46,6 +47,54 @@ describe('the names on the map', () => {
             const view = area.park ? viewOf(area.park) : areaView(area.name);
             expect(tierAt(view?.distance ?? Infinity, 'lands', ZOOMS), area.name).toBe('rides');
         }
+    });
+});
+
+describe('the names of the hotels', () => {
+    const hotels = AREAS.filter(({ hasCard }) => hasCard);
+
+    it('show from the lands inwards, but not over the whole resort', () => {
+        expect(hotels).toHaveLength(3);
+        for (const { tiers } of hotels) expect(tiers).toEqual(['rides', 'lands']);
+    });
+
+    it('stand over the hotels themselves', () => {
+        const inside = {
+            'Disneyland Hotel': [-84.1, -66, -11.1, 17.9],
+            'Grand Californian Hotel': [-42.4, -13.1, 3.7, 27.7],
+            'Pixar Place Hotel': [-61.3, -48.5, 26.4, 39],
+        } as const;
+        for (const [name, [west, east, north, south]] of Object.entries(inside)) {
+            const [x, , z] = named(name).at;
+            expect(x > west && x < east && z > north && z < south, name).toBe(true);
+        }
+    });
+
+    it('open a card about the hotel, which a second press closes', () => {
+        const hotel = named('Pixar Place Hotel');
+        const before = { ...freshState(0), ride: 'x', panel: 'ride' } as const;
+        const open = { ...before, ...chooseArea(before, hotel) };
+        expect(open).toMatchObject({ area: hotel.name, ride: undefined, panel: 'ride' });
+        expect(subjectOf(open)?.title).toBe('Pixar Place Hotel');
+        const closed = { ...open, ...chooseArea(open, hotel) };
+        expect(subjectOf(closed)).toBeUndefined();
+    });
+
+    it('all have facts, and give way to a ride or a land', () => {
+        for (const hotel of hotels) {
+            const open = { ...freshState(0), ...chooseArea(freshState(0), hotel) };
+            const rows = subjectOf(open)?.details(true).rows ?? [];
+            expect(rows.map(([label]) => label)).toEqual(['Style', 'Rooms', 'Opened', 'Dining']);
+            const left = { ...open, ...chooseArea(open, named('Cars Land')) };
+            expect(subjectOf(left)).toBeUndefined();
+            const ride = RESORT.rides[0]?.id ?? '';
+            expect(subjectOf({ ...open, ...chooseRide(open, ride) })?.key).toBe(ride);
+        }
+    });
+
+    it('are drawn above the card on a phone', () => {
+        const [plain, lifted] = [false, true].map((up) => areaView('Pixar Place Hotel', up));
+        expect(lifted?.z).toBeGreaterThan((plain?.z ?? 0) + 5);
     });
 });
 
