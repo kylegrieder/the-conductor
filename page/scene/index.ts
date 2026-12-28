@@ -83,6 +83,8 @@ export interface ParkOptions {
     // Called while everything is still on the page.
     readonly onFailing: () => void;
     readonly onLost: () => void;
+    // Called once there is a picture of the park to look at.
+    onOpen(): void;
     onFigures(figures: Figures): void;
 }
 
@@ -455,6 +457,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             film: frame,
             staged: onStage,
         });
+        if (frames === 1) options.onOpen();
         if (frames++ % 2 === 0) placeNames();
     }
 

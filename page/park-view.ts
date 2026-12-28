@@ -3,6 +3,7 @@ import { showControls } from './controls';
 import { showFlyMenu } from './fly-menu';
 import { startGreeting } from './greeting';
 import { showHood } from './hood-panel';
+import { endLoading } from './loading';
 import { unpackMap } from './map/packed-map';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
@@ -61,6 +62,7 @@ const PARK_PARTS =
 const focusInPark = () => document.activeElement?.closest(PARK_PARTS) != null;
 
 function fallBack(wasFocused: boolean): void {
+    endLoading('once');
     setParkVisible(false);
     showNote(STOPPED);
     showSwitch('Try the 3D park again', '/');
@@ -75,7 +77,6 @@ async function loadMap(): Promise<ResortMap> {
 }
 
 function openParkOver(store: Store<AppState>): Promise<void> {
-    showNote('Loading the 3D park.');
     showSwitch('List view', '/?view=list');
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controls = showControls(store, calm);
@@ -133,10 +134,6 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             ride = showLater(store, RIDE_DETAILS, showNote);
             bubble = showLater(store, MICKEYS_FACTS, showNote);
             calendar = showLater(store, CROWD_CALENDAR, showNote);
-            greeting = startGreeting(
-                store,
-                () => document.activeElement?.closest('main > p') instanceof Element,
-            );
             const stage = await startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),
@@ -150,6 +147,14 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 cardShownFor: () => (performance.now() - opened) / 1000,
                 onFailing: noteFocus,
                 onLost: giveUp,
+                onOpen() {
+                    endLoading('gently');
+                    // The map's credit has to be seen, so its time starts with the park.
+                    greeting = startGreeting(
+                        store,
+                        () => document.activeElement?.closest('main > p') instanceof Element,
+                    );
+                },
                 onFigures: hood.show,
             });
             // Only previews and local runs set this, and elsewhere the build drops the tools.
@@ -169,6 +174,10 @@ export function showView(store: Store<AppState>): void {
     const wantsPark = chooseView(search, true).view === 'park';
     const { view, note } = chooseView(search, wantsPark && has3d());
     showNote(note);
-    if (view === 'park') void openParkOver(store);
-    else if (!note) showSwitch('3D park', '/');
+    if (view === 'park') {
+        void openParkOver(store);
+        return;
+    }
+    endLoading('once');
+    if (!note) showSwitch('3D park', '/');
 }
