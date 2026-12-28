@@ -1941,6 +1941,10 @@ button[aria-disabled='true'] {
     display: grid;
     gap: 10px;
     width: min(20rem, 100%);
+    /* The page itself never scrolls, and on its side a phone is shorter than this menu. */
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 10px 14px 14px;
     border: 1px solid var(--line);
     border-radius: 8px;
