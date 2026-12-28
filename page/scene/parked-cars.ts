@@ -110,7 +110,10 @@ export function lotBays(
     planted: readonly SurroundingTree[] = surroundingTrees(map),
 ): readonly Parked[] {
     const known = obstacles(map);
-    const trees: Spot[] = [...planted, ...points(map.trees).map(({ x, y: z }) => ({ x, z }))];
+    const trees: Spot[] = [
+        ...planted,
+        ...points([...map.trees, ...map.surveyedTrees]).map(({ x, y: z }) => ({ x, z })),
+    ];
     return [...map.parking, ...map.surroundings.parking].flatMap((lot) => {
         const clearAlong = clearIn(known, trees, lot);
         const rows = new Map<number, (x: number) => boolean>();

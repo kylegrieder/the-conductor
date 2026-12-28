@@ -105,10 +105,8 @@ function addLift(put: Put, map: ResortMap): void {
             [-0.25, 0, 0.25].every((dx) => [-0.25, 0, 0.25].every((dz) => !guests(x + dx, z + dz))),
     });
     LIFT_LAMPS.forEach((share) => addLiftLamp(put, share));
-    // The rock at the top, which the river runs into
-    addButte(put, [-9.75, 25.05], [1.5, 1.3], [0, 1.5], CANYON);
-    put(new BoxGeometry(0.06, 0.3, 0.34), '#3a3028', [-10.36, 1.56, 25.03]);
-    addButte(put, [-9.7, 25.05], [1.1, 1], [1.4, 2.1], CANYON);
+    // The rock that the river starts out from, which holds up the end of the trough
+    addButte(put, [-9.88, 25.05], [1.1, 1.15], [0, 1.2], CANYON);
 }
 
 function addAqueduct(put: Put): void {
@@ -183,7 +181,7 @@ export const riverRideFootprints = (map: ResortMap): readonly Flat[] => {
     );
     return [
         millFootprint(),
-        circle(-9.75, 25.05, 0.85),
+        circle(-9.88, 25.05, 0.62),
         circle(-12.3, 14.5, 0.42),
         circle(HEAD.x, HEAD.z, 0.3),
         circle(TURNTABLE.x, TURNTABLE.z, 0.13),
