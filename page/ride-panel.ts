@@ -3,6 +3,9 @@ import { press } from './controls';
 import { HOTEL_FACTS, type HotelFacts } from './hotel-facts';
 import { hotelDetails, rideDetails, type RideDetails } from './ride-details';
 import { RIDE_FACTS, type RideFacts } from './ride-facts';
+import { startRideData } from './ride-data-feed';
+import { paintAhead, paintRecord } from './ride-outlook';
+import { laneRow, outlookOf, recordOf } from './ride-prospects';
 import { createPlayer } from './video-player';
 import type { AppState, Store } from './store';
 
@@ -68,12 +71,28 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         fact: find<HTMLElement>('#ride-fact'),
         note: find<HTMLElement>('#ride-note'),
         links: find<HTMLElement>('#ride-links'),
+        ahead: find<HTMLElement>('#ride-ahead'),
+        record: find<HTMLElement>('#ride-record'),
+        source: find<HTMLElement>('#ride-source'),
     };
+    const rideData = startRideData(() => update(store.get()));
     let shown: string | undefined;
     let opener: Element | null = null;
 
-    function paintRows({ details }: Subject): void {
-        const { rows } = details(true);
+    function paintProspects({ key }: Subject, now: number): void {
+        const data = rideData.latest();
+        const outlook = outlookOf(data, key, now);
+        const record = recordOf(data, key, now);
+        paintAhead(parts.ahead, outlook);
+        paintRecord(parts.record, record);
+        parts.source.hidden = !outlook && !record;
+    }
+
+    function paintRows({ key, details }: Subject, now: number): void {
+        const [wait, ...others] = details(true).rows;
+        const rows = [wait, ...laneRow(rideData.latest(), key, now), ...others].filter(
+            (row) => row !== undefined,
+        );
         const text = JSON.stringify(rows);
         // The clock ticks constantly, and rewriting the same words would reset a text selection.
         if (parts.rows.dataset.shown === text) return;
@@ -113,7 +132,11 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         panel.hidden = !subject;
         // A hidden player would go on playing.
         if (!subject) parts.video.replaceChildren();
-        if (subject) paintRows(subject);
+        if (subject) {
+            rideData.want();
+            paintRows(subject, state.now);
+            paintProspects(subject, state.now);
+        }
         if (subject && subject.key !== shown) open(subject);
         // Hiding the focused panel drops keyboard visitors at the top of the page.
         if (!subject && shown !== undefined && hadFocus) {
@@ -135,6 +158,7 @@ export function showRide(store: Store<AppState>): { stop(): void } {
     return {
         stop() {
             listeners.abort();
+            rideData.stop();
             stopUpdates();
             panel.hidden = true;
             parts.video.replaceChildren();

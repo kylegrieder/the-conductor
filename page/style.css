@@ -1853,6 +1853,59 @@ button[aria-disabled='true'] {
     color: var(--dim);
 }
 
+:is(#ride-ahead, #ride-record) h3 {
+    margin: 14px 0 2px;
+    font-size: 1rem;
+}
+
+:is(#ride-ahead, #ride-record) p {
+    margin: 2px 0;
+}
+
+#ride-source {
+    margin: 8px 0;
+    font-size: 0.875rem;
+}
+
+/* One hue throughout, with the best hour or the worst day picked out by brightness. */
+.bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 52px;
+    margin-top: 6px;
+    border-bottom: 1px solid var(--line);
+    touch-action: pan-y;
+}
+
+.bars i {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    height: 100%;
+}
+
+.bars i::before {
+    width: 100%;
+    height: var(--tall);
+    min-height: 1px;
+    border-radius: 3px 3px 0 0;
+    background: #a98a55;
+    content: '';
+}
+
+.bars .best::before,
+.bars .picked::before {
+    background: var(--amber);
+}
+
+.bar-ends {
+    display: flex;
+    justify-content: space-between;
+    color: var(--dim);
+    font-size: 0.8125rem;
+}
+
 #ride-fact {
     padding-left: 10px;
     border-left: 3px solid var(--amber);

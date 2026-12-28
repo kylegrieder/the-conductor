@@ -66,3 +66,7 @@ export const PARKY_RIDES: Readonly<Record<string, string>> = {
         'disney-california-adventure_the-little-mermaid-ariel-s-undersea-adventure',
     'f44a5072-3cda-4c7c-8574-33ad09d16cca': 'disney-california-adventure_goofy-s-sky-school',
 };
+
+const OURS = new Map(Object.entries(PARKY_RIDES).map(([ours, theirs]) => [theirs, ours]));
+
+export const oursFor = (theirs: string): string | undefined => OURS.get(theirs);
