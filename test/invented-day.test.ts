@@ -15,7 +15,7 @@ describe('inventedDay', () => {
         expect(day.rides.map((ride) => ride.id).sort()).toEqual(
             RIDES.map((ride) => ride.id).sort(),
         );
-        expect(day.rides).toHaveLength(56);
+        expect(day.rides).toHaveLength(57);
         expect(day.rides.every((ride) => ride.series.length === SAMPLES)).toBe(true);
 
         const labels = parkNow(day, afternoon).rides.map(lookLabel);

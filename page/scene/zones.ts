@@ -35,6 +35,7 @@ const COLOURS: Readonly<Record<string, string>> = {
     'Avengers Campus': '#ff4a3a',
     "Mickey's Toontown": '#ffce2e',
     'Pixar Pier': '#ffce2e',
+    'Main Street, U.S.A.': '#ffce2e',
     'Bayou Country': '#3fdc98',
     'Grizzly Peak': '#3fdc98',
 };

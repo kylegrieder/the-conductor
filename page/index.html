@@ -338,7 +338,12 @@
             <section id="timeline" aria-label="Timeline" hidden>
                 <p id="moment-now">
                     <b id="clock"></b> <span>Anaheim time</span> <span id="moment"></span>
-                    <a id="data-by" href="https://parkypass.com/">Data by Parky</a>
+                    <small id="sources">
+                        <a id="data-by" href="https://parkypass.com/">Data by Parky</a>
+                        <a id="map-by" href="https://www.openstreetmap.org/copyright"
+                            >© OpenStreetMap</a
+                        >
+                    </small>
                 </p>
                 <div id="day">
                     <svg id="stems" aria-hidden="true"></svg>
@@ -380,6 +385,15 @@
                         Share
                     </button>
                 </div>
+                <button
+                    type="button"
+                    id="slim"
+                    data-press="slim"
+                    aria-label="Timeline details"
+                    title="Show or hide the graph"
+                    aria-expanded="true"
+                    aria-controls="timeline"
+                ></button>
             </section>
             <section id="credits" aria-label="Credits">
                 <div class="panel-top">

@@ -34,6 +34,9 @@ export interface AreaName {
     readonly distance: number;
     // Whether pressing it also opens a card about it, as a ride's name does.
     readonly hasCard?: true;
+    // For a station: the ride whose card it opens, and that ride's name, which is all the map shows.
+    readonly ride?: string;
+    readonly label?: string;
 }
 
 const land = (name: string, x: number, z: number, y = 3, distance = 32): AreaName => ({
@@ -49,6 +52,16 @@ const hotel = (name: string, x: number, z: number, y: number, distance: number):
     tiers: ['rides', 'lands'],
     hasCard: true,
 });
+
+const station = (label: string, ride: string, where: string, x: number, z: number): AreaName => ({
+    ...land(`${label}, ${where}`, x, z, 2.2, 26),
+    tiers: ['rides'],
+    hasCard: true,
+    ride,
+    label,
+});
+const RAILROAD = ['Disneyland Railroad', 'e2d460e9-2bef-4613-b126-092ab7cb37e5'] as const;
+const MONORAIL = ['Disneyland Monorail', '56d0bd6d-5106-4420-8f60-0005475c04c3'] as const;
 
 export const AREAS: readonly AreaName[] = [
     { name: 'Disneyland Park', tiers: ['parks'], at: [-4, 6, -42], park: 'dl', distance: 22 },
@@ -85,7 +98,17 @@ export const AREAS: readonly AreaName[] = [
     hotel('Disneyland Hotel', -74, 2, 6.8, 38),
     hotel('Grand Californian Hotel', -29.5, 12.5, 4, 32),
     hotel('Pixar Place Hotel', -55, 32.5, 7.4, 32),
+    station(...RAILROAD, 'Main Street Station', 0, -9),
+    station(...RAILROAD, 'New Orleans Square Station', -26.8, -23),
+    station(...RAILROAD, 'Toontown Station', 2.3, -64.2),
+    station(...RAILROAD, 'Tomorrowland Station', 27.5, -29.8),
+    // The map already names its other station, where its wait is posted.
+    station(...MONORAIL, 'Downtown Disney Station', -51.6, -3.7),
 ];
+
+// Where to go for a ride that has stations and no place of its own on the map.
+export const stationOf = (ride: string): string | undefined =>
+    AREAS.find((area) => area.ride === ride && area.label === RAILROAD[0])?.name;
 
 export function areaView(name: string | undefined, lifted = false): Orbit | undefined {
     const area = AREAS.find((each) => each.name === name);

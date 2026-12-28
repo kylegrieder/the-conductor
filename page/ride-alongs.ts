@@ -2,8 +2,8 @@ import type { AppState } from './store';
 
 interface RideAlong {
     readonly name: string;
-    // The ride whose card offers it, for all but the railroad, which the map gives no wait.
-    readonly ride?: string;
+    // The ride whose card offers it.
+    readonly ride: string;
 }
 
 export const RIDE_ALONGS = {
@@ -13,7 +13,7 @@ export const RIDE_ALONGS = {
     sky: { name: 'Goofy’s Sky School', ride: 'f44a5072-3cda-4c7c-8574-33ad09d16cca' },
     gadget: { name: 'Gadgetcoaster', ride: '59647168-d239-4161-8b24-92eb128e96fb' },
     monorail: { name: 'Disneyland Monorail', ride: '56d0bd6d-5106-4420-8f60-0005475c04c3' },
-    railroad: { name: 'Disneyland Railroad' },
+    railroad: { name: 'Disneyland Railroad', ride: 'e2d460e9-2bef-4613-b126-092ab7cb37e5' },
 } as const satisfies Record<string, RideAlong>;
 export type RideAlongKey = keyof typeof RIDE_ALONGS;
 

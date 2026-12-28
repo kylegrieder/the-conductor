@@ -12,6 +12,7 @@ export const PARKY_RIDES: Readonly<Record<string, string>> = {
     '52a8ef64-d54c-4974-883f-027c3026e3f1':
         'disneyland-park_the-many-adventures-of-winnie-the-pooh',
     '56d0bd6d-5106-4420-8f60-0005475c04c3': 'disneyland-park_disneyland-monorail',
+    'e2d460e9-2bef-4613-b126-092ab7cb37e5': 'disneyland-park_disneyland-railroad',
     '59647168-d239-4161-8b24-92eb128e96fb': 'disneyland-park_chip-n-dale-s-gadgetcoaster',
     '5bd95ae8-181d-449c-8f04-a621e2448961': 'disneyland-park_davy-crockett-s-explorer-canoes',
     '64d44aaa-6857-4693-b24b-bcff6c6dcfa1': 'disneyland-park_finding-nemo-submarine-voyage',

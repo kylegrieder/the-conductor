@@ -61,13 +61,15 @@ function listen(parts: Parts, conversation: Conversation, signal: AbortSignal): 
     }
 }
 
-function watchKeyboard(panel: HTMLElement, signal: AbortSignal): void {
+function watchKeyboard(signal: AbortSignal): void {
+    // On the whole page, because Mickey stands on top of the sheet.
+    const { style } = document.documentElement;
     const viewport = window.visualViewport;
     if (!viewport) return;
     const fit = () => {
         const { covered, room } = sheetRoom(window.innerHeight, viewport);
-        panel.style.setProperty('--covered', `${covered}px`);
-        panel.style.setProperty('--room', `${room}px`);
+        style.setProperty('--covered', `${covered}px`);
+        style.setProperty('--room', `${room}px`);
     };
     viewport.addEventListener('resize', fit, { signal });
     viewport.addEventListener('scroll', fit, { signal });
@@ -110,7 +112,7 @@ export function showGuide(store: Store<AppState>, calm: boolean): { stop(): void
 
     input.maxLength = LONGEST_QUESTION;
     listen(parts, conversation, signal);
-    watchKeyboard(panel, signal);
+    watchKeyboard(signal);
     const stopUpdates = store.subscribe(show);
     show(store.get());
     void loadStatus().then((status) => {

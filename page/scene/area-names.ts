@@ -74,8 +74,9 @@ export interface AreaNames {
 function createName(area: AreaName, onChoose: (area: AreaName) => void) {
     const node = document.createElement('button');
     node.type = 'button';
-    node.textContent = area.name;
+    node.textContent = area.label ?? area.name;
     if (!area.hasCard) node.ariaLabel = `Fly to ${area.name}`;
+    else if (area.label) node.ariaLabel = area.name;
     // The pointer goes to the park below, so only the keyboard and screen readers press these.
     node.addEventListener('click', () => onChoose(area));
     return { area, node, at: new Vector3(...area.at), shown: false };

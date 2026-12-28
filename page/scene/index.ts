@@ -217,7 +217,7 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
     // On small screens the panel is a sheet over the middle of the park.
     const small = window.innerWidth <= SMALL_SCREEN;
     const lifted = panel !== undefined && small;
-    const near = ride ? rideView(map, ride, feet.get(ride), lifted) : undefined;
+    const near = ride && !area ? rideView(map, ride, feet.get(ride), lifted) : undefined;
     const show =
         isFollowing(state) && watching && at !== undefined
             ? showView(map, snapshot?.shows ?? [], watching, at)

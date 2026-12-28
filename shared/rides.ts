@@ -75,6 +75,12 @@ export const RIDES: readonly Ride[] = [
         land: 'Tomorrowland',
     },
     {
+        id: 'e2d460e9-2bef-4613-b126-092ab7cb37e5',
+        name: 'Disneyland Railroad',
+        park: 'dl',
+        land: 'Main Street, U.S.A.',
+    },
+    {
         id: '59647168-d239-4161-8b24-92eb128e96fb',
         name: 'Gadgetcoaster',
         park: 'dl',
