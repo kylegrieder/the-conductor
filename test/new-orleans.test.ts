@@ -95,12 +95,12 @@ describe('New Orleans Square', () => {
     });
 
     it('keeps the big ride buildings, painted plainly', () => {
-        for (const [x, z] of [
-            [-34, -27],
-            [-26, -16],
-            [-22, -8],
+        for (const [x, z, look] of [
+            [-34, -27, 'backstage'],
+            [-26, -16, 'sagehall'],
+            [-22, -8, 'whitehall'],
         ] as const) {
-            expect(blocksAt(x, z).map(({ style }) => style)).toContain('backstage');
+            expect(blocksAt(x, z).map(({ style }) => style)).toContain(look);
         }
     });
 });

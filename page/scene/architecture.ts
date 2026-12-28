@@ -229,6 +229,14 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
 const STONE: Palette = ['#a08e78', '#94836e', '#ab9a82'];
 const { tomorrow } = KITS;
 
+const hall = (wall: string, roof: string): Kit => ({
+    ...KITS.plain,
+    walls: [wall],
+    roofs: [roof],
+    pattern: WALL.bare,
+    largest: Infinity,
+});
+
 // Buildings people know on sight, which their land's own mix of colours would get wrong.
 const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     timber: kit(['#75563d'], ['#4f6350', '#465a4a'], '#5a4029', WALL.grid, 'gable', {
@@ -313,6 +321,10 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.bare,
         largest: 0,
     },
+    // The halls of Pirates of the Caribbean and Indiana Jones Adventure, and the latter's green sheds.
+    sagehall: hall('#c6c4b4', '#b9c3be'),
+    whitehall: hall('#cfd2cc', '#eceeea'),
+    greenhall: hall('#8b9c85', '#9cae95'),
     // North African mud brick around the Adventureland Bazaar.
     adobe: {
         ...KITS.vineyard,
@@ -326,7 +338,7 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     cottage: {
         ...KITS.street,
         walls: ['#ebd3bf'],
-        roofs: ['#8a7d78'],
+        roofs: ['#bfa987'],
         trim: '#ffffff',
         fronts: { width: 1.4, parapet: 0.03 },
     },

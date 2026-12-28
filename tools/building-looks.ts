@@ -41,8 +41,11 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [372931495, 'spaceport'],
     // The ride buildings of the Haunted Mansion, Pirates of the Caribbean and Indiana Jones
     [178254960, 'backstage'],
-    [824031784, 'backstage'],
+    [824031784, 'sagehall'],
     [824031782, 'backstage'],
+    [146447324, 'whitehall'],
+    [592205496, 'greenhall'],
+    [199305706, 'greenhall'],
     // Those of Tiana's Bayou Adventure, Winnie the Pooh and Big Thunder Mountain, with its train shed
     [361504826, 'backstage'],
     [178238509, 'backstage'],

@@ -27,8 +27,8 @@ type Brush = CanvasRenderingContext2D;
 
 const PAVING: Readonly<Record<Zone, string>> = {
     street: '#b08a7c',
-    adventure: '#a98d68',
-    orleans: '#b3a596',
+    adventure: '#a39383',
+    orleans: '#a39d97',
     bayou: '#a08a6b',
     frontier: '#b98a5f',
     galaxy: '#8f8276',

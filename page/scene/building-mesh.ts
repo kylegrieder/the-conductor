@@ -176,6 +176,9 @@ export interface Box {
     readonly size: readonly [width: number, height: number, depth: number];
 }
 
+// Halls whose roofs are drawn as the aerial photograph shows them.
+const SURVEYED: ReadonlySet<string> = new Set(['sagehall', 'whitehall', 'greenhall']);
+
 // Air conditioners and vents, so the big show buildings do not look like blank slabs.
 export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
     const { zoneAt } = createZones(map);
@@ -203,7 +206,7 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
             };
         });
         // Its dice are thrown all the same, or everything planted afterwards would move.
-        if (style === 'drawn') return [];
+        if (style === 'drawn' || SURVEYED.has(style ?? '')) return [];
         if (style !== 'backlot' && style !== 'backstage') return units;
         return units.filter(({ at, size: [width, , depth] }) => {
             return edgeDistance(corners, at[0], at[2]) > SHOP_DEPTH + Math.max(width, depth) / 2;

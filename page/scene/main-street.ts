@@ -72,7 +72,7 @@ const jolly = {
     storeys: 1.4,
     wall: '#e9ddb5',
     trim: WHITE,
-    roof: { kind: 'hip', colour: '#5f5c66' },
+    roof: { kind: 'hip', colour: '#bfa987' },
 } as const;
 
 const row = (

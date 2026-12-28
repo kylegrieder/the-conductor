@@ -2,6 +2,7 @@ import { Box3, Raycaster, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { createAdventureland, adventurelandFootprints, SHOPS } from '../page/scene/adventureland';
+import { HEIGHT_SCALE, roofUnits } from '../page/scene/building-mesh';
 import { FALLS } from '../page/scene/jungle-cruise';
 import { createUniforms } from '../page/scene/materials';
 import { coveredGround } from '../page/scene/land-footprints';
@@ -12,6 +13,7 @@ import { queueLines } from '../page/scene/queue-lines';
 import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { QUEUE_BRIDGE, raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
+import { HALL_SPOTS } from '../page/scene/ride-hall-roofs';
 import { RESORT } from './map-fixture';
 import { insideAny } from './sweep';
 
@@ -36,7 +38,8 @@ describe('Adventureland', () => {
     it('stands on the ground, with the rocks of its waterfall sunk in the bank', () => {
         const { min, max } = new Box3().setFromObject(land);
         expect(min.y).toBeGreaterThan(-0.15);
-        expect(max.y).toBeLessThan(2);
+        // The hoods on the great hall of Indiana Jones Adventure are its highest part
+        expect(max.y).toBeLessThan(3.4);
     });
 
     it('arches over the way in from the hub, high enough to walk under', () => {
@@ -193,5 +196,27 @@ describe('what stands around the new models', () => {
             const inside = line.filter(([x, z]) => solids.some((solid) => contains(solid, x, z)));
             expect(inside).toEqual([]);
         }
+    });
+});
+
+describe('the halls behind the two lands', () => {
+    const halls = RESORT.buildings.filter(({ style }) => /^(sage|white)hall$/.test(style ?? ''));
+
+    it('carry their drains and machines on their own roofs', () => {
+        const astray = HALL_SPOTS.filter(
+            ([high, x, z]) =>
+                !halls.some(
+                    ({ outline, height }) =>
+                        contains(ring(outline), x, z) &&
+                        Math.abs(height * HEIGHT_SCALE - high) < 0.005,
+                ),
+        );
+        expect(halls).toHaveLength(2);
+        expect(astray).toEqual([]);
+    });
+
+    it('have no machines scattered at random', () => {
+        const units = roofUnits({ ...RESORT, buildings: halls }, createRandom(7));
+        expect(units).toEqual([]);
     });
 });
