@@ -122,7 +122,7 @@ const BLOCKS: readonly Block[] = [
     },
     {
         outline: rectangle([6.56, 9.56], [10.42, 13.58]),
-        from: 0.885,
+        from: 0.85,
         high: 1.5,
         wall: '#d8c4a0',
         roof: '#eceeec',
@@ -170,7 +170,7 @@ const BLOCKS: readonly Block[] = [
     },
     {
         outline: rectangle([4.72, 7.24], [17.66, 19.2]),
-        from: 0.655,
+        from: 0.62,
         high: 1.1,
         wall: '#ede3c4',
         roof: '#eceeec',
