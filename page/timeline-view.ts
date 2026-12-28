@@ -18,6 +18,7 @@ import {
 import { needsRedraw, pickShowings } from './timeline-points';
 import { colourOf, createShowPoints } from './timeline-shows';
 import { clockAt } from '../shared/ride-rows';
+import { weatherText } from '../shared/weather';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -168,6 +169,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     const slider = byId('time', HTMLInputElement);
     const clock = byId('clock', HTMLElement);
     const detail = byId('moment', HTMLElement);
+    const weather = byId('weather', HTMLElement);
     const traffic = byId('traffic-note', HTMLElement);
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-time]')];
     const points = createShowPoints(
@@ -214,6 +216,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
         const text = describeTime(state);
         clock.textContent = text.clock;
         detail.textContent = text.detail;
+        weather.textContent = weatherText(state.snapshot?.weather ?? [], state.at ?? state.now);
         traffic.textContent = text.traffic;
         slider.value = String(((state.at ?? state.now) - range.from) / MINUTE);
         const at = performance.now();

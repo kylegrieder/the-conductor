@@ -21,17 +21,34 @@ jobs:
             - run: npm ci --prefix functions
             - run: npm run format:check
             - run: npm run typecheck
-            - run: npm test
             - run: npm run build
             - name: Check the download size
               env:
                   CHECK_BUILD: 1
               run: npx vitest run test/build-size.test.ts
 
+    test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        strategy:
+            # One failure must not hide the others.
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4]
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: npm ci --prefix functions
+            - run: npm test -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
     preview:
         # Pull requests from other people's copies get no sign-in, so they cannot publish anything.
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        needs: check
+        needs: [check, test]
         runs-on: ubuntu-latest
         timeout-minutes: 10
         permissions:
@@ -98,7 +115,7 @@ jobs:
 
     deploy:
         if: github.event_name == 'push'
-        needs: check
+        needs: [check, test]
         runs-on: ubuntu-latest
         timeout-minutes: 15
         environment:
