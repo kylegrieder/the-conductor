@@ -134,6 +134,7 @@ export function chooseRide(state: AppState, ride: string): Partial<AppState> {
         park: undefined,
         flights: state.flights + 1,
         telling: false,
+        menu: undefined,
     };
 }
 
@@ -148,6 +149,7 @@ export function chooseArea(
         park,
         area: park ? undefined : name,
         flights: state.flights + 1,
+        menu: undefined,
         ...(state.panel === 'ride' && { panel: undefined }),
         ...(hasCard && { panel: 'ride', telling: false }),
     };
@@ -233,21 +235,24 @@ function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButto
         store.set(press(store.get(), panel));
         focusOn(buttons, openerOf(buttons, panel));
     };
-    const pressOutside = ({ target }: MouseEvent) => {
-        if (target instanceof Element && target.closest(MENUS)) return;
-        store.set({ menu: undefined });
+    // The filters stay open, so that visitors can look around the map as they change it.
+    const pressOutside = ({ target }: PointerEvent) => {
+        if (store.get().menu !== 'main') return;
+        if (target instanceof Element && !target.closest(MENUS)) store.set({ menu: undefined });
     };
     for (const { name, opener, tray } of findMenus()) {
         const tabOutside = ({ relatedTarget }: FocusEvent) => {
             if (!(relatedTarget instanceof Element) || store.get().menu !== name) return;
+            // Dragging the map takes the focus there.
+            if (relatedTarget.id === 'park') return;
             if (relatedTarget !== opener && !tray.contains(relatedTarget))
                 store.set({ menu: undefined });
         };
         tray.addEventListener('focusout', tabOutside, { signal });
     }
     document.addEventListener('keydown', escape, { signal });
-    // An open menu's header covers the page, and closing any sooner lets the tap land beneath it.
-    document.querySelector('header')?.addEventListener('click', pressOutside, { signal });
+    // The map keeps its touches to itself, so these are caught on the way down.
+    document.addEventListener('pointerdown', pressOutside, { signal, capture: true });
     return buttons;
 }
 
@@ -323,6 +328,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         if (unfold) unfold.ariaExpanded = String(state.details);
         document.body.classList.toggle('intro', playing);
         document.body.classList.toggle('no-mickey', !state.mickey);
+        document.body.classList.toggle('filmed', state.film);
         if (state.saver !== wasSaving) rememberSaver(state.saver);
         wasSaving = state.saver;
         showBare(state);

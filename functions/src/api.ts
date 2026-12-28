@@ -42,9 +42,12 @@ export function rememberSnapshot(
 
 export async function handleApi(
     request: { readonly method: string; readonly path: string; readonly hasQuery?: boolean },
-    store: Pick<Store, 'snapshot'>,
+    park: Pick<Store, 'snapshot'>,
+    rideData: Pick<Store, 'snapshot'>,
 ): Promise<ApiResponse> {
-    if (request.path !== '/api/park') return failure(404, 'not_found');
+    const { path } = request;
+    const store = path === '/api/park' ? park : path === '/api/rides' ? rideData : undefined;
+    if (!store) return failure(404, 'not_found');
     if (request.method !== 'GET' && request.method !== 'HEAD') {
         return failure(405, 'method_not_allowed', { Allow: 'GET, HEAD' });
     }

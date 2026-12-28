@@ -7,7 +7,7 @@ const inWords = (options: Intl.DateTimeFormatOptions) => {
     return (date: string) => format.format(noon(date));
 };
 export const dayName = inWords({ weekday: 'long', month: 'long', day: 'numeric' });
-const shortDay = inWords({ weekday: 'short', month: 'short', day: 'numeric' });
+export const shortDay = inWords({ weekday: 'short', month: 'short', day: 'numeric' });
 const monthDay = inWords({ month: 'short', day: 'numeric' });
 
 export interface DayCell extends DayCrowd {
