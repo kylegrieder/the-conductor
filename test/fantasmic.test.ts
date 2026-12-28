@@ -201,6 +201,40 @@ describe('when Fantasmic! is on', () => {
         expect(shown()).not.toContain('sorcerer');
     });
 
+    it('shows every act of a scene that stands still where motion is reduced', () => {
+        for (const [seconds, names] of [
+            [260, ['snake', 'neon raft']],
+            [850, ['beauty', 'mermaid', 'lanterns']],
+            [1420, ['sorcerer', 'sparks']],
+        ] as const) {
+            show.move(now({ seconds, pace: 'still' }));
+            expect(shown()).toEqual(expect.arrayContaining([...names]));
+        }
+        const lit = show.object.getObjectByName('sparks') as Mesh<never, ShaderMaterial>;
+        const spots = lit.material.uniforms.spots?.value as readonly { w: number }[];
+        expect(spots.filter(({ w }) => w > 0).length).toBeGreaterThan(3);
+    });
+
+    it('lets each cast fade from view, and flattens nothing to a sheet', () => {
+        const sizeOf = (name: string, seconds: number) => {
+            show.move(now({ seconds }));
+            return show.object.getObjectByName(name)?.scale.y ?? 0;
+        };
+        for (const [name, end] of [
+            ['pirates', 720],
+            ['finale', 1430],
+        ] as const) {
+            expect(sizeOf(name, end - 5)).toBeCloseTo(1);
+            expect(sizeOf(name, end - 0.3)).toBeLessThan(0.3);
+        }
+        for (let seconds = -70; seconds < 1500; seconds += 0.5) {
+            show.move(now({ seconds }));
+            show.object.traverseVisible(({ scale }) => {
+                expect(Math.min(scale.x, scale.y, scale.z)).toBeGreaterThan(0);
+            });
+        }
+    });
+
     it('holds one picture while time is hurried past', () => {
         const pictures = [100, 600, 860, 1320].map((seconds) => {
             show.move(now({ seconds, pace: 'held', time: seconds }));

@@ -342,6 +342,33 @@ describe('fetching the show', () => {
         now.mockRestore();
     });
 
+    it('leaves the picture for dragging on a page that keeps still and seldom draws', async () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(100_000);
+        const redraw = vi.fn();
+        const { object, move } = createWorldOfColor(
+            RESORT,
+            uniforms,
+            redraw,
+            async () => buildShow,
+        );
+        const colours = (minutes: number) => {
+            move(tonight, NINE + minutes * MINUTE, true, 'still');
+            const drawn = object.getObjectByName('wheel lights') as Mesh<never, ShaderMaterial>;
+            return JSON.stringify(drawn?.material.uniforms);
+        };
+        colours(1);
+        await settle();
+        redraw.mockClear();
+        const held = colours(15);
+        expect(redraw).toHaveBeenCalled();
+        now.mockReturnValue(130_000);
+        const settled = colours(15);
+        expect(settled).not.toBe(held);
+        now.mockReturnValue(160_000);
+        expect(colours(15)).toBe(settled);
+        now.mockRestore();
+    });
+
     it('starts at once when a show is chosen, however far the time has jumped', async () => {
         const now = vi.spyOn(performance, 'now').mockReturnValue(100_000);
         const { object, move } = createWorldOfColor(

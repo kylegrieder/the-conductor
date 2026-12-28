@@ -15,7 +15,7 @@ import {
     type Range,
     type TimelineButton,
 } from './timeline';
-import { pickShowings } from './timeline-points';
+import { needsRedraw, pickShowings } from './timeline-points';
 import { colourOf, createShowPoints } from './timeline-shows';
 import { clockAt } from '../shared/ride-rows';
 
@@ -175,7 +175,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
         byId('stems', SVGSVGElement),
         store,
     );
-    let drawnFor: Pick<AppState, 'snapshot' | 'now'> | undefined;
+    let drawnFor: AppState | undefined;
     let range = rangeOf(undefined, store.get().now);
     let showings: readonly Show[] = [];
     let frame = 0;
@@ -201,7 +201,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     }
 
     function show(state: AppState): void {
-        if (drawnFor?.snapshot !== state.snapshot || drawnFor?.now !== state.now) redraw(state);
+        if (needsRedraw(drawnFor, state)) redraw(state);
         // A time left at the far end would otherwise slip off it as the day moves on.
         if (state.at !== undefined && state.at < range.from) {
             store.set({ at: range.from });

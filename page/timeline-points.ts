@@ -1,5 +1,6 @@
 import type { Show } from '../shared/contract';
 import { FANTASMIC, lightsCastle, showLasts, WORLD_OF_COLOR } from './shows';
+import type { AppState } from './store';
 import type { Range } from './timeline';
 
 export interface Point {
@@ -72,6 +73,14 @@ export function pickShowings(
         })
         .toSorted((a, b) => a.at - b.at || rankOf(a) - rankOf(b));
 }
+
+type Drawn = Pick<AppState, 'snapshot' | 'now' | 'watching'>;
+// A show that somebody watches keeps its point, so the points also change once they stop.
+export const needsRedraw = (drawn: Drawn | undefined, state: Drawn): boolean =>
+    drawn === undefined ||
+    drawn.snapshot !== state.snapshot ||
+    drawn.now !== state.now ||
+    drawn.watching !== state.watching;
 
 export function layPoints(
     showings: readonly Show[],
