@@ -7,7 +7,6 @@ import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
 import type { AppState, Store } from '../store';
 import { isFollowing, isWatching } from '../shows';
-import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
 import { createAreaNames } from './area-names';
 import { areaView, isBeyond, tierAt, ZOOMS, type AreaName, type Tier } from './areas';
@@ -21,7 +20,7 @@ import { createColumns } from './columns';
 import { createCrowd, islandShare } from './crowd';
 import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
-import { beforeFireworks, castleNight, createCastleShow, FIREWORKS_OF } from './castle-show';
+import { burstsAt, castleNight, createCastleShow, FIREWORKS_OF } from './castle-show';
 import { createFantasmic, riverTime } from './fantasmic';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
@@ -430,7 +429,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const castle = castleNight(shows, now);
         castleShow.move(castle, paceOf(calm, hurried), watched ? shown.watching : undefined);
         if (!calm) {
-            const bursting = fireworksAt(shown.snapshot, now) && !beforeFireworks(castle);
+            const bursting = burstsAt(shown.snapshot, now);
             fireworks.move(step, bursting, castle && FIREWORKS_OF[castle.style]);
         }
         const name = isFollowing(shown) ? shown.watching?.name : undefined;
@@ -512,7 +511,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             celebrated = false;
         }
         if (state.at !== before.at) {
-            const passed = fireworksAt(state.snapshot, state.at ?? state.now);
+            const passed = burstsAt(state.snapshot, state.at ?? state.now);
             // Playback crosses a whole show in a moment, so its bursts are queued.
             if (state.playing && state.playing !== 'show' && passed)
                 fireworks.launch(PLAYED_VOLLEY);

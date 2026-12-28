@@ -1,6 +1,6 @@
 import { Group } from 'three';
 
-import type { Show } from '../../shared/contract';
+import type { ParkSnapshot, Show } from '../../shared/contract';
 import {
     DREAMS_COME_TRUE,
     HALLOWEEN_SCREAMS,
@@ -9,6 +9,7 @@ import {
     lightsCastle,
     showLasts,
 } from '../shows';
+import { fireworksAt } from '../timeline';
 import type { CastleLights } from './castle-lights';
 import { fetchLater } from './fetch-later';
 import type { FireworksStyle } from './fireworks';
@@ -41,8 +42,11 @@ export function castleNight(shows: readonly Show[], now: number): CastleNight | 
 }
 
 // Halloween Screams opens with two minutes of projections alone.
-export const beforeFireworks = (night: CastleNight | undefined): boolean =>
+const beforeFireworks = (night: CastleNight | undefined): boolean =>
     night?.style === 'screams' && night.seconds < 120;
+
+export const burstsAt = (snapshot: ParkSnapshot | undefined, at: number): boolean =>
+    fireworksAt(snapshot, at) && !beforeFireworks(castleNight(snapshot?.shows ?? [], at));
 
 export const FIREWORKS_OF: Readonly<Record<CastleStyle, FireworksStyle>> = {
     screams: { colours: ['#ff2a14', '#ff9a2a', '#ffc24a', '#5cff4a', '#a03aff'], comets: 0.4 },

@@ -7,7 +7,7 @@ import type { DevSettings } from '../page/dev/settings';
 import { createCastleLights } from '../page/scene/castle-lights';
 import { CASTLE_SCENES, castleLook } from '../page/scene/castle-scenes';
 import {
-    beforeFireworks,
+    burstsAt,
     castleNight,
     createCastleShow,
     type CastleStyle,
@@ -61,8 +61,9 @@ describe('the show on the castle', () => {
     });
 
     it('opens Halloween Screams with projections before any fireworks', () => {
-        expect(beforeFireworks(castleNight([screams], AT + MINUTE))).toBe(true);
-        expect(beforeFireworks(castleNight([screams], AT + 3 * MINUTE))).toBe(false);
+        const night = makeSnapshot({ shows: [screams] });
+        expect(burstsAt(night, AT + MINUTE)).toBe(false);
+        expect(burstsAt(night, AT + 3 * MINUTE)).toBe(true);
     });
 
     it.each(STYLES)('fades up, changes gently and fades away: %s', (style) => {
