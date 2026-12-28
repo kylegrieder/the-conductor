@@ -1,5 +1,6 @@
 import { RIDES } from '../shared/rides';
-import { press } from './controls';
+import { board, press } from './controls';
+import { rideAlongOf } from './ride-alongs';
 import { HOTEL_FACTS, type HotelFacts } from './hotel-facts';
 import { hotelDetails, rideDetails, type RideDetails } from './ride-details';
 import { RIDE_FACTS, type RideFacts } from './ride-facts';
@@ -68,7 +69,10 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         fact: find<HTMLElement>('#ride-fact'),
         note: find<HTMLElement>('#ride-note'),
         links: find<HTMLElement>('#ride-links'),
+        along: find<HTMLButtonElement>('#ride-along'),
     };
+    // The trains stand still for visitors who asked for less motion.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let shown: string | undefined;
     let opener: Element | null = null;
 
@@ -93,8 +97,9 @@ export function showRide(store: Store<AppState>): { stop(): void } {
         parts.video.replaceChildren(createPlayer(video));
     }
 
-    function open({ title: name, facts, details }: Subject): void {
+    function open({ key, title: name, facts, details }: Subject): void {
         title.textContent = name;
+        parts.along.hidden = calm || rideAlongOf(key) === undefined;
         showVideo(facts);
         write(parts.about, facts?.about);
         write(parts.fact, facts?.fact);
@@ -128,6 +133,14 @@ export function showRide(store: Store<AppState>): { stop(): void } {
     find<HTMLButtonElement>('#ride-close').addEventListener(
         'click',
         () => store.set(press(store.get(), 'ride')),
+        { signal: listeners.signal },
+    );
+    parts.along.addEventListener(
+        'click',
+        () => {
+            const along = rideAlongOf(store.get().ride);
+            if (along) store.set(board(store.get(), along));
+        },
         { signal: listeners.signal },
     );
     const stopUpdates = store.subscribe(update);

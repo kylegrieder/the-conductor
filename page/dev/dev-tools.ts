@@ -6,10 +6,9 @@ import type { ResortMap } from '../map/types';
 import type { Overrides, Stage } from '../scene/overrides';
 import type { AppState, Store } from '../store';
 import { createClock } from './dev-clock';
-import { button, createControls, element, section } from './panel';
+import { button, createControls, element } from './panel';
 import { swapShows } from './example-shows';
 import { landsOf, ridesOf } from './places';
-import { createRideAlong, JOURNEYS } from './ride-along';
 import {
     actionSection,
     cameraSection,
@@ -173,7 +172,7 @@ function createShell(signal: AbortSignal) {
         event.stopPropagation();
         open(false);
     });
-    return { root, panel, body: element('div', panel), shut: () => open(false) };
+    return { root, panel, body: element('div', panel) };
 }
 
 function shareSection(panel: Panel, body: HTMLElement, clear: () => void): void {
@@ -226,14 +225,6 @@ export function startDevTools(
         const [home] = landsOf(map);
         if (home) stage.viewer.flyTo(home.view);
     });
-    const rideAlong = createRideAlong(store, stage, map);
-    const trial = section(shell.body, 'Ride along, or walk (a trial)', true);
-    for (const [journey, name] of JOURNEYS) {
-        button(trial, name, () => {
-            shell.shut();
-            rideAlong.start(journey);
-        });
-    }
     timeSection(panel, shell.body);
     parkSection(panel, shell.body);
     layerSection(panel, shell.body);
@@ -241,14 +232,8 @@ export function startDevTools(
     drawingSection(panel, shell.body);
     actionSection(panel, shell.body);
     cameraSection(panel, shell.body, landsOf(map), ridesOf(map, stage.feet));
-    stage.override({
-        ...overridesFor(panel, readout.frame, () => held),
-        camera: rideAlong.camera,
-    });
+    stage.override(overridesFor(panel, readout.frame, () => held));
     held = restore(panel);
-    const wanted = decodeURIComponent(window.location.hash.slice(1));
-    const asked = JOURNEYS.find(([journey]) => journey === wanted);
-    if (asked) rideAlong.start(asked[0]);
     panel.apply();
     const stopUpdates = store.subscribe(() => {
         showSeason();
@@ -264,7 +249,6 @@ export function startDevTools(
             listeners.abort();
             stopUpdates();
             clearInterval(timer);
-            rideAlong.stop();
             shell.root.remove();
         },
     };

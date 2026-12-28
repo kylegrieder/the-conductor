@@ -15,8 +15,8 @@ const SEASONS = [
     /^(magic-happens|mulan)[-.]/,
 ];
 const OCCASIONAL_LIMIT = 40_000;
-// What is fetched once a visitor opens a ride or asks Mickey for a fact.
-const OPENED = /^(ride-facts|ride-panel|mickey-bubble|crowd-panel)[-.]/;
+// What is fetched once a visitor opens or boards a ride, or asks Mickey for a fact.
+const OPENED = /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|ride-path)[-.]/;
 const OPENED_LIMIT = 20_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
@@ -37,7 +37,7 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
             (file) => !OCCASIONAL.test(file) && !OPENED.test(file) && !MINI.test(file),
         );
         expect(occasional.length).toBeGreaterThan(3);
-        expect(opened.length).toBe(4);
+        expect(opened.length).toBe(5);
         expect(always.length).toBeGreaterThan(1);
         expect(sizeOf(always)).toBeLessThan(LIMIT);
         for (const season of SEASONS) {

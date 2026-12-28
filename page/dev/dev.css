@@ -120,17 +120,3 @@
         border-radius: 12px 12px 0 0;
     }
 }
-
-.conductor-dev-walk {
-    position: fixed;
-    bottom: 32px;
-    left: 50%;
-    min-width: 10rem;
-    min-height: 56px;
-    border-radius: 28px;
-    opacity: 0.85;
-    translate: -50%;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-}

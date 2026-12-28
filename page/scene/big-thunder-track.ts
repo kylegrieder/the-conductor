@@ -1,5 +1,6 @@
 import { BoxGeometry, CatmullRomCurve3, Vector3 } from 'three';
 
+import { evenPace } from './even-pace';
 import type { Put } from './pieces';
 import { band } from './shapes';
 import { addBents, beside, raise, type Line, type Point } from './timber';
@@ -276,6 +277,19 @@ export function thunderCurve(): CatmullRomCurve3 {
         true,
     );
 }
+
+// Whether the train is out of sight there, by the share of the ride's length.
+export function thunderHides(share: number): boolean {
+    known ??= {
+        curve: evenPace(thunderCurve()),
+        // The curve's first point is the second of the first run.
+        hidden: RUNS.flatMap(({ line, hidden = false }) => line.slice(1).map(() => hidden)),
+    };
+    const { curve, hidden } = known;
+    const at = Math.floor(curve.getUtoTmapping(share, 0) * hidden.length);
+    return hidden[(at + 1) % hidden.length] ?? false;
+}
+let known: { readonly curve: CatmullRomCurve3; readonly hidden: readonly boolean[] } | undefined;
 
 interface Stretch {
     readonly line: Line;

@@ -5,6 +5,7 @@ import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../../shared/park-now';
 import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
+import { aboard } from '../ride-alongs';
 import type { AppState, Store } from '../store';
 import { isFollowing, isWatching } from '../shows';
 import { SMALL_SCREEN } from '../view';
@@ -54,6 +55,7 @@ import {
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
+import { createRideAlong } from './ride-along';
 import { createRideBoats } from './ride-boats';
 import { createRoute } from './route';
 import { createStreets } from './streets';
@@ -80,6 +82,8 @@ export interface ParkOptions {
     readonly calm: boolean;
     // Where Mickey stands, laid out by the page's own styles.
     readonly spot: HTMLElement;
+    // Covers the park with darkness, for riding through tunnels.
+    readonly tunnel: HTMLElement;
     cardShownFor(): number;
     // Called while everything is still on the page.
     readonly onFailing: () => void;
@@ -257,6 +261,13 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     };
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
     const viewer = createViewer(canvas, calm, moveCamera, held);
+    const dim = (dark: number) => {
+        const opacity = dark.toFixed(2);
+        if (options.tunnel.style.opacity !== opacity) options.tunnel.style.opacity = opacity;
+    };
+    const rideAlong = createRideAlong(options.map, viewer, canvas, dim, () =>
+        store.set({ bare: false, riding: undefined }),
+    );
     const mickey = createMickey(options.spot, stillness.wake);
     const film = createFilm(calm, options.cardShownFor());
     const choose = (ride: string) => {
@@ -439,7 +450,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const name = isFollowing(shown) ? shown.watching?.name : undefined;
         viewer.follow(name === undefined ? undefined : paradeSpot(shows, name, now));
         viewer.move(step);
-        overrides.camera?.(viewer.camera, step);
+        rideAlong.move(step, uniforms.time.value);
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
@@ -491,6 +502,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         ) {
             viewer.flyTo(goalFor(options.map, park.feet, state));
         }
+        if (aboard(state) !== aboard(before)) rideAlong.board(aboard(state));
         showParts(state);
         attention.notice(before, state);
         if (state.route !== before.route) park.route.show(state.route);
@@ -550,6 +562,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         loop.stop();
         listeners.abort();
         viewer.stop();
+        rideAlong.stop();
         stopTaps();
         stopUpdates();
         panels.disconnect();

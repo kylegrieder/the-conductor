@@ -23,9 +23,9 @@ import { monorailCurve, monorailPosts, POST_TOP } from './monorail-line';
 import { createPieces } from './pieces';
 import { sweep } from './sweep';
 
-export const TRAINS = ['#9c1b2a', '#1c4e7c', '#e2461e'].map((colour) => new Color(colour));
+const TRAINS = ['#9c1b2a', '#1c4e7c', '#e2461e'].map((colour) => new Color(colour));
 const CARS = 5;
-export const CAR_LENGTH = 0.74;
+const CAR_LENGTH = 0.74;
 export const SPEED = 0.8;
 
 function build(uniforms: Uniforms, draw: (put: ReturnType<typeof group>) => void): Mesh {

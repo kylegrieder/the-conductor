@@ -1,4 +1,5 @@
 import { isCurrent } from '../shared/ride-rows';
+import { aboard, type RideAlongKey } from './ride-alongs';
 import type { AreaName } from './scene/areas';
 import { NO_ROUTE, type AppState, type Store } from './store';
 
@@ -103,9 +104,10 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return { menu: state.menu === 'filters' ? undefined : 'filters' };
         case 'bare':
             return state.bare
-                ? { bare: false }
+                ? { bare: false, riding: undefined }
                 : {
                       bare: true,
+                      riding: undefined,
                       intro: 'none',
                       panel: undefined,
                       route: NO_ROUTE,
@@ -114,6 +116,11 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                   };
     }
 }
+
+export const board = (state: AppState, riding: RideAlongKey): Partial<AppState> => ({
+    ...(state.bare ? {} : press(state, 'bare')),
+    riding,
+});
 
 export const keepsMenu = (button: Button): boolean =>
     ['film', 'sound', 'towers', 'labels', 'clips', 'mickey', 'saver'].includes(button);
@@ -258,13 +265,15 @@ function findMenus() {
     });
 }
 
-function showBare(bare: boolean): void {
+function showBare(state: AppState): void {
+    const { bare } = state;
     const { classList } = document.body;
     if (classList.contains('bare') === bare) return;
     const back = document.querySelector<HTMLElement>('#unbare');
     const wasFocused = document.activeElement === back;
     classList.toggle('bare', bare);
-    if (back) back.hidden = !bare;
+    // Aboard a ride there is another button, which gets off.
+    if (back) back.hidden = !bare || aboard(state) !== undefined;
     // Whatever was pressed has just been hidden, and would take the focus with it.
     if (bare) back?.focus(QUIETLY);
     else if (wasFocused) document.querySelector<HTMLElement>('#filter-button')?.focus(QUIETLY);
@@ -316,7 +325,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
         document.body.classList.toggle('no-mickey', !state.mickey);
         if (state.saver !== wasSaving) rememberSaver(state.saver);
         wasSaving = state.saver;
-        showBare(state.bare);
+        showBare(state);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;
         if (playing && !wasPlaying) skip?.focus(QUIETLY);
