@@ -27,7 +27,7 @@ interface Stack {
 export const THUNDER: RockPaint = { side: '#c98a68', ledge: '#ddb48e', shade: '#96573f' };
 export const BOULDER: RockPaint = { side: '#a99a86', ledge: '#c2b49e', shade: '#7f7263' };
 
-const noise = (seed: number, i: number) => {
+export const noise = (seed: number, i: number) => {
     const value = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
     return value - Math.floor(value);
 };
@@ -63,11 +63,20 @@ export function carved(
             return c && d ? [a, b, c, a, c, d] : [a, b, top];
         }),
     );
-    const geometry = new BufferGeometry().setFromPoints(faces);
+    return paintRock(faces, rings[0]?.length ?? 1, seed, paint);
+}
+
+// Faces of rock, painted by which way they look, with a grain that repeats after so many of them.
+export function paintRock(
+    faces: readonly Vector3[],
+    sides: number,
+    seed: number,
+    paint: RockPaint,
+): BufferGeometry {
+    const geometry = new BufferGeometry().setFromPoints([...faces]);
     geometry.computeVertexNormals();
     const [side, ledge, shade] = [paint.side, paint.ledge, paint.shade].map((c) => new Color(c));
     const streaks = paint.streaks?.map((c) => new Color(c)) ?? [];
-    const sides = rings[0]?.length ?? 1;
     const grain = (face: number) =>
         streaks[Math.floor(noise(seed, face % sides) * streaks.length)] ?? side;
     const normal = geometry.getAttribute('normal');

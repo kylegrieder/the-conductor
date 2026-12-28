@@ -22,6 +22,7 @@ import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
 import { burstsAt, castleNight, createCastleShow, FIREWORKS_OF } from './castle-show';
 import { createFantasmic, riverTime } from './fantasmic';
+import { createFences } from './fences';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
 import { createGround } from './ground';
@@ -133,6 +134,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
         ground,
         createStreets(map, uniforms),
         createBridges(map, uniforms),
+        createFences(map, uniforms),
         surroundings.object,
         createEmbankment(uniforms),
         cars.object,

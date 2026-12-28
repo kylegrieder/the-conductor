@@ -68,6 +68,23 @@ const AUTOPIA: Flat = [
     13.6, -47.2, 18.2, -46.2, 25.4, -46, 25.6, -42.4, 24.6, -41, 27.6, -39.2, 29, -39, 29.6, -42.6,
     31, -47.5, 30.6, -52.5, 27.5, -56.6, 22, -57.2, 17, -56.8, 15.4, -54, 13.6, -50.4,
 ];
+// The two parks and the yards behind them, inside the roads that run round them.
+const RESORT_GROUNDS: Flat = [
+    -45.4, -59.5, -40.5, -65.5, -31.2, -70.8, -28.3, -79.4, 20.3, -79.8, 21.4, -66.5, 24.2, -61.5,
+    30.6, -56, 31, -19.2, 28.6, -18.6, 27.9, 45.5, 24.6, 48.2, 9.4, 54.9, 9.4, 61.2, -38.4, 61.2,
+    -44.6, 57.5, -45.4, 38, -45.3, 28.4, -38.5, 27.4, -28, 28.2, -15.3, 4, -15.6, 1.8, -7, 2.8, 7,
+    4, 9, -5, -9, -7.6, -16, -5.2, -28, -3.4, -34, -9.6, -42.3, -20.6, -44.1, -26,
+];
+const BACKSTAGE = '#77797a';
+export const BEDS = '#56713c';
+// The wooded banks of Grizzly River Run, between its buildings and its channels.
+const GRIZZLY_WOODS: Flat = [
+    -20, 19, -17, 12.5, -12, 11, -5.4, 15.5, -5, 21, -6, 25.5, -13, 27, -18.5, 25.6,
+];
+// The desert floor under Big Thunder Mountain's track.
+const THUNDER_DESERT: Flat = [
+    -15.5, -50.5, -10, -51, -7.3, -49.3, -7.6, -42, -12, -41.5, -15.8, -43, -16.5, -46.5,
+];
 const FORECOURT: Flat = [
     21.2, -40.6, 22.9, -41, 24.6, -41, 27.6, -39.2, 28, -38, 27.2, -36.6, 21.8, -36.6, 21.2, -38.4,
 ];
@@ -168,10 +185,20 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
     const planted = ring(AUTOPIA);
     const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
     const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
+        fill(brush, RESORT_GROUNDS, BACKSTAGE);
+        for (const outline of map.ground.planted) {
+            fill(brush, outline, BEDS);
+            stroke(brush, outline, 0.08, BEDS);
+        }
+        for (const outline of map.ground.paved) {
+            fill(brush, outline, paving(outline));
+            stroke(brush, outline, 0.12, paving(outline));
+        }
+        fill(brush, THUNDER_DESERT, '#c3a377');
+        fill(brush, GRIZZLY_WOODS, BEDS);
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
         fill(brush, FORECOURT, '#b9b6ac');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
-        paintBusBays(brush);
         map.parking.forEach((outline) => paintParking(brush, outline));
         fill(brush, ORNAMENT_VALLEY, '#c69a72');
         map.paths.forEach((path) => stroke(brush, path, 0.62, paving(path)));
@@ -179,6 +206,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             fill(brush, plaza, paving(plaza));
             stroke(brush, plaza, 0.12, paving(plaza));
         }
+        paintBusBays(brush);
         paintRoute66(brush);
         paintDowntown(brush);
         paintEsplanade(brush);
@@ -216,7 +244,7 @@ export function paintShade(map: ResortMap): Texture {
             brush.stroke();
         }
         brush.globalAlpha = 0.35;
-        for (const { x, y } of points(map.trees)) {
+        for (const { x, y } of points([...map.trees, ...map.surveyedTrees])) {
             brush.beginPath();
             brush.arc(x, y, 0.55, 0, 7);
             brush.fill();

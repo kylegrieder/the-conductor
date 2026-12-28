@@ -1,8 +1,10 @@
 import type { Flat } from '../map/types';
 import { WATER } from './boat-course';
+import { GRANITE } from './grizzly-peak';
 import type { Pieces, Put } from './pieces';
 import { addStrip } from './raised-deck';
-import { addCaveMouth, type RockPaint } from './rock-shapes';
+import type { RockPaint } from './rock-shapes';
+import { addRockTunnel, stretch } from './river-tunnel';
 import { band } from './shapes';
 import { mitred, spaced, type Line, type Point } from './timber';
 
@@ -21,6 +23,8 @@ export const LIFT: Line = [
     [-19.28, 0.02, 24.46],
     [-17.26, 0.3, 24.62],
     [-10.35, 1.42, 25.03],
+    // Over its crest, where it tips the rafts into the river
+    [-9.98, 1.36, 25.05],
 ];
 
 // The trough that carries the river over Washout Falls, between two rocks.
@@ -33,6 +37,8 @@ export const AQUEDUCT: Line = [
 
 // The river from the top of the lift, once round the mountain's shoulder and over Bear Claw Falls.
 export const HIGH_RIVER: Line = [
+    [-10.02, 1.35, 25.05],
+    [-9.74, 1.27, 25.04],
     [-9.39, 1.24, 25],
     [-8.69, 1.23, 24.7],
     [-8.54, 1.22, 23.98],
@@ -59,6 +65,7 @@ export const HIGH_RIVER: Line = [
 ];
 // Its lower half, from the mountain's foot to the aqueduct.
 export const LOW_RIVER: Line = [
+    [-7.17, 0.76, 20.44],
     [-7.3, 0.75, 21.18],
     [-7.22, 0.75, 22.39],
     [-7.61, 0.75, 22.95],
@@ -145,19 +152,22 @@ function addFoam(put: Put): void {
     addStrip(put, FOAM, lift(FROG_JUMP.slice(8, 11)), 0.26);
 }
 
+// Where the river runs through the bear's mountain, high up and lower down, and under itself.
+export const TUNNELS = [
+    { line: stretch(HIGH_RIVER, 3.25, 6.5), paint: GRANITE, swell: 0.3 },
+    {
+        line: stretch([...HIGH_RIVER, ...LOW_RIVER.slice(1)], 12.8, 15.3),
+        paint: GRANITE,
+        swell: 0.2,
+    },
+    { line: stretch(LOW_RIVER, 2.72, 5.4), paint: CANYON, below: 1.12 },
+] as const;
+
 export function addRapids(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     [HIGH_RIVER, LOW_RIVER, FROG_JUMP].forEach((line) => addRun(put, line));
     addFoam(put);
-    for (const [x, z, base, turn] of [
-        [-8.98, 22.95, 1.2, 0.1],
-        [-8.29, 19.98, 1.16, 3.1],
-        [-7.13, 20.28, 0.77, 3],
-        [-7.74, 23, 0.75, 1.5],
-        [-10.2, 22.4, 0.73, -1.1],
-    ] as const) {
-        addCaveMouth(pieces.group(x, z, 1, { turn, base }), [0.4, 0.3], CANYON);
-    }
+    for (const tunnel of TUNNELS) addRockTunnel(put, tunnel);
 }
 
 export const rapidsRoofs = (): readonly Flat[] =>

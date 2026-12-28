@@ -1,3 +1,5 @@
+import type { Vector2 } from 'three';
+
 import type { GreenKind, ResortMap } from '../map/types';
 import { crownRoom } from './crown-room';
 import { onBank } from './embankment';
@@ -5,7 +7,7 @@ import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
-import { between, type Random } from './random';
+import { between, createRandom, type Random } from './random';
 import { STREET_TREES, takenByStreetTree } from './street-trees';
 import { createZones, type Zone } from './zones';
 
@@ -230,25 +232,26 @@ const trimOf = (x: number, z: number) =>
 
 export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const zones = createZones(map);
-    const tree = (x: number, z: number, size: number): Plant => {
+    const tree = (x: number, z: number, size: number, dice = random): Plant => {
         const { id, distance } = zones.nearest(x, z);
         const alpine =
             !trimOf(x, z)?.round &&
             distance < 7 &&
             (id === MATTERHORN || ALPINE.has(zones.zoneAt(x, z)));
-        return { kind: alpine && random() < 0.55 ? 'conifer' : 'round', x, z, size };
+        return { kind: alpine && dice() < 0.55 ? 'conifer' : 'round', x, z, size };
     };
-    const mapped = points(map.trees).map(({ x, y: z }): Plant => {
+    const planted = ({ x, y: z }: Vector2, dice: Random): Plant => {
         const trim = trimOf(x, z);
         const palm =
-            random() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) ||
-            (random() < 0.03 && !PALMLESS.has(zones.zoneAt(x, z)));
+            dice() < (PALM_SHARE[zones.zoneAt(x, z)] ?? 0) ||
+            (dice() < 0.03 && !PALMLESS.has(zones.zoneAt(x, z)));
         // Rolls the same dice as any other tree, so that the plants after it stay as they are
-        if (inPalmRow(x, z)) return { kind: 'palm', x, z, size: between(random, 0.62, 0.8) };
+        if (inPalmRow(x, z)) return { kind: 'palm', x, z, size: between(dice, 0.62, 0.8) };
         if (palm && (!trim || trim.palms))
-            return { kind: 'palm', x, z, size: between(random, 0.9, 1.25) };
-        return tree(x, z, between(random, 0.6, 1.15) * (trim?.share ?? 1));
-    });
+            return { kind: 'palm', x, z, size: between(dice, 0.9, 1.25) };
+        return tree(x, z, between(dice, 0.6, 1.15) * (trim?.share ?? 1), dice);
+    };
+    const mapped = points(map.trees).map((at) => planted(at, random));
     const scattered = map.green.flatMap(({ kind, outline }) => {
         const corners = points(outline);
         const { x0, x1, z0, z1 } = extent(corners);
@@ -283,9 +286,16 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
         !inside(x, z);
     const fitted = crownRoom(map);
-    const growing = [...mapped, ...scattered].filter(clear).flatMap((plant) => {
-        const fits = fitted(plant);
-        return (fits && besideParade(fits)) ?? [];
-    });
-    return shuffled([...growing, ...STREET_TREES], random);
+    const growing = (all: readonly Plant[]) =>
+        all.filter(clear).flatMap((plant) => {
+            const fits = fitted(plant);
+            return (fits && besideParade(fits)) ?? [];
+        });
+    // Rolled apart from the rest, so that a new survey changes no tree that already stands
+    const dice = createRandom(71);
+    const surveyed = points(map.surveyedTrees).map((at) => planted(at, dice));
+    return [
+        ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
+        ...growing(surveyed),
+    ];
 }
