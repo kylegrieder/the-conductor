@@ -5,6 +5,7 @@ import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../../shared/park-now';
 import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
+import { aboard } from '../ride-alongs';
 import type { AppState, Store } from '../store';
 import { isFollowing, isWatching } from '../shows';
 import { SMALL_SCREEN } from '../view';
@@ -54,6 +55,7 @@ import {
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { createRenderer } from './renderer';
+import { createRideAlong } from './ride-along';
 import { createRideBoats } from './ride-boats';
 import { createRoute } from './route';
 import { createStreets } from './streets';
@@ -69,6 +71,9 @@ import { lifted as liftedShow, paradeSpot, showView } from './show-view';
 import { createWorldOfColor } from './world-of-color';
 import { paceOf } from './night-show';
 
+// The share of the picture's height that a guest right beside a train may fill.
+const NEAREST_GUEST = 0.05;
+
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
     readonly labels: HTMLElement;
@@ -80,6 +85,8 @@ export interface ParkOptions {
     readonly calm: boolean;
     // Where Mickey stands, laid out by the page's own styles.
     readonly spot: HTMLElement;
+    // Covers the park with darkness, for riding through tunnels.
+    readonly tunnel: HTMLElement;
     cardShownFor(): number;
     // Called while everything is still on the page.
     readonly onFailing: () => void;
@@ -257,6 +264,13 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     };
     const held = () => markers.inUse() || overrides.holdsCamera?.() === true;
     const viewer = createViewer(canvas, calm, moveCamera, held);
+    const dim = (dark: number) => {
+        const opacity = dark.toFixed(2);
+        if (options.tunnel.style.opacity !== opacity) options.tunnel.style.opacity = opacity;
+    };
+    const rideAlong = createRideAlong(options.map, viewer, canvas, dim, () =>
+        store.set({ bare: false, riding: undefined }),
+    );
     const mickey = createMickey(options.spot, stillness.wake);
     const film = createFilm(calm, options.cardShownFor());
     const choose = (ride: string) => {
@@ -292,6 +306,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     let current = parkNow(undefined, 0);
     let shown = early;
     let onStage = false;
+    let pixelsHigh = 0;
     let tier: Tier = 'parks';
     let clipsNear = false;
     // The rides on one of Mickey's routes keep their names from any distance.
@@ -324,6 +339,13 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         holidays = worn.season === 'winter';
     }
 
+    // Seats look through a wider lens than the map, and guests stand right beside the train.
+    function sizePoints(riding: boolean): void {
+        const { fov } = viewer.camera;
+        uniforms.pointSize.value = pixelsHigh / (2 * Math.tan((fov * Math.PI) / 360));
+        uniforms.guestCap.value = riding ? pixelsHigh * NEAREST_GUEST : 9;
+    }
+
     function resize(): void {
         const { clientWidth: width, clientHeight: height } = canvas;
         if (!width || !height) return;
@@ -334,7 +356,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             renderRatio({ width, height }, window.devicePixelRatio || 1, settings);
         park.setDetail(settings);
         uniforms.coarse.value = renderer.resize(width, height, pixelRatio, settings) ? 1 : 0;
-        uniforms.pointSize.value = height * pixelRatio * 1.45;
+        pixelsHigh = height * pixelRatio;
         viewer.resize(width / height);
         measure();
     }
@@ -400,12 +422,13 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
         const now = clock?.ms ?? shown.at ?? Date.now();
         dress(now);
+        const riding = aboard(shown) !== undefined;
         if (!calm) {
             const paced = step * (overrides.pace?.() ?? 1);
             uniforms.time.value += paced;
             park.cars.move(paced);
             park.buses.move(uniforms.time.value);
-            if (current.lamps > 0.1) park.move(uniforms.time.value);
+            if (current.lamps > 0.1 || riding) park.move(uniforms.time.value);
         }
         // Where nothing may move, the vehicles stand in the street instead of driving up
         const shows = shown.snapshot?.shows ?? [];
@@ -439,6 +462,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const name = isFollowing(shown) ? shown.watching?.name : undefined;
         viewer.follow(name === undefined ? undefined : paradeSpot(shows, name, now));
         viewer.move(step);
+        rideAlong.move(step, uniforms.time.value);
+        sizePoints(riding);
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
@@ -490,6 +515,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         ) {
             viewer.flyTo(goalFor(options.map, park.feet, state));
         }
+        if (aboard(state) !== aboard(before)) rideAlong.board(aboard(state));
         showParts(state);
         attention.notice(before, state);
         if (state.route !== before.route) park.route.show(state.route);
@@ -549,6 +575,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         loop.stop();
         listeners.abort();
         viewer.stop();
+        rideAlong.stop();
         stopTaps();
         stopUpdates();
         panels.disconnect();

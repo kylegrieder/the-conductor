@@ -1,4 +1,5 @@
 import type { Park, ParkSnapshot, Show } from '../shared/contract';
+import type { RideAlongKey } from './ride-alongs';
 
 export type Intro = 'none' | 'card' | 'opening';
 
@@ -36,6 +37,8 @@ export interface AppState {
     readonly menu: 'main' | 'filters' | undefined;
     // Whether everything but the park itself is hidden.
     readonly bare: boolean;
+    // The ride that the visitor is aboard, for as long as everything else is hidden.
+    readonly riding: RideAlongKey | undefined;
     // Whether the opening tip and map credit have had their time.
     readonly greeted: boolean;
     // Whether the words under the title are showing.
@@ -76,6 +79,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     panel: undefined,
     menu: undefined,
     bare: false,
+    riding: undefined,
     greeted: false,
     details: true,
     ride: undefined,

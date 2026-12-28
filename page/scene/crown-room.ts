@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 
 import type { ResortMap } from '../map/types';
 import { autopiaFootprints } from './autopia';
+import { thunderCurve } from './big-thunder-track';
 import { nearBeam, onBuenaVista } from './buena-ground';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { chartCourse } from './boat-course';
@@ -54,7 +55,7 @@ const onLine = (x: number, z: number) => onBuenaVista(x, z) || onHollywood(x, z)
 // Palms are checked here as well as trees.
 const onModelled = (x: number, z: number) =>
     within(WATERFRONT, x, z) || within(CARS_LAND, x, z) || onLine(x, z) || nearBeam(x, z);
-const underBeam = (x: number, z: number) => nearBeam(x, z) || onHollywood(x, z);
+const anywhere = () => true;
 const inside = (land: Land) => (x: number, z: number) => within(land, x, z);
 
 function solidsOf(map: ResortMap) {
@@ -89,13 +90,14 @@ interface Train {
 function trainsOf(map: ResortMap): readonly Train[] {
     const { pier, sky } = pierCoasters(map);
     return [
-        { curve: railroadCurve(map.railroad), half: TRAIN, here: inside(NORTH) },
+        { curve: railroadCurve(map.railroad), half: TRAIN, here: anywhere },
         ...map.coasters
             .filter(isGadgetLoop)
             .map((line) => ({ curve: gadgetCurve(line), half: CAR, here: inside(NORTH) })),
         { curve: pier, half: TRAIN, here: inside(WATERFRONT) },
         { curve: sky, half: CAR, here: inside(WATERFRONT) },
-        { curve: monorailCurve(map), half: TRAIN, here: underBeam },
+        { curve: monorailCurve(map), half: TRAIN, here: anywhere },
+        { curve: thunderCurve(), half: CAR, here: anywhere },
         { curve: TROLLEY_CURVE, half: TRAIN, here: onLine },
     ].flatMap(({ curve, half, here }) =>
         curve
@@ -197,7 +199,7 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
             .map(({ corners }) =>
                 contains(corners, x, z) ? 0 : edgeDistance(corners, x, z) - EAVES,
             );
-        const low = crowded ? trainsNear(...around).filter(({ y }) => y < TREETOPS) : [];
+        const low = trainsNear(...around).filter(({ y }) => y < TREETOPS);
         const passing = [...low, ...traffic(x, z)];
         const toTrains = passing.map((at) => aside(at, x, z));
         const room = [...toModels, ...toTrains].reduce((a, b) => Math.min(a, b), reach);

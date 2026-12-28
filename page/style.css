@@ -2079,6 +2079,57 @@ button[aria-disabled='true'] {
     opacity: 0.8;
 }
 
+/* The inside of a tunnel, over the park and under the way off. */
+#tunnel {
+    position: fixed;
+    inset: 0;
+    background: #05060c;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#aboard {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    left: 12px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 17rem) auto;
+    gap: 2px 8px;
+    align-items: center;
+    justify-content: end;
+    color: var(--ink);
+    text-shadow: 0 1px 4px var(--bg);
+    pointer-events: none;
+}
+
+#aboard :is(select, button) {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    pointer-events: auto;
+}
+
+#aboard select {
+    min-width: 0;
+    padding: 0 10px;
+}
+
+#aboard p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.875rem;
+    text-align: right;
+}
+
+#ride-along {
+    flex: none;
+    align-self: start;
+}
+
 #unbare:is(:hover, :focus-visible) {
     animation: none;
     opacity: 1;

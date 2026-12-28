@@ -40,6 +40,7 @@ import { createRailroadBed } from './railroad-bed';
 import { curveOf, railroadCurve, type Profile } from './railroad-line';
 import { createRailroadTrains } from './railroad-trains';
 import { roadCarBoxes } from './road-cars';
+import { TRAIN_SPEEDS } from './train-speeds';
 import { createTrams } from './trams';
 import { trolleyBoxes, type Way } from './trolley-line';
 
@@ -74,7 +75,7 @@ interface Train {
 
 // Big Thunder Mountain's, which has a track of its own.
 const MINE_TRAIN: Train = {
-    speed: 1.3,
+    speed: TRAIN_SPEEDS.thunder,
     colours: ['#b3242c', '#d88a2a'],
     cars: 6,
     size: 0.25,
@@ -95,7 +96,13 @@ function gadgetCoaster(line: Flat): Track {
         radius: 0.026,
         colour: GADGET_RED,
         posts: { gap: 0.62, width: 0.045, colour: '#e0522e', clear: 0.13 },
-        train: { speed: 0.8, colours: GADGET_TRAIN, cars: 6, size: 0.22, lift: 0.075 },
+        train: {
+            speed: TRAIN_SPEEDS.gadget,
+            colours: GADGET_TRAIN,
+            cars: 6,
+            size: 0.22,
+            lift: 0.075,
+        },
     };
 }
 
@@ -108,7 +115,7 @@ function pierCoaster(line: Flat): Track {
         steps: 620,
         colour: '#eceeea',
         train: {
-            speed: 2.4,
+            speed: TRAIN_SPEEDS.incredicoaster,
             colours: ['#c9141e', '#c9141e'],
             cars: 6,
             size: 0.28,
@@ -125,7 +132,13 @@ function skySchool(line: Flat): Track {
         radius: 0.026,
         steps: 220,
         colour: '#c8ccd0',
-        train: { speed: 1, colours: ['#2a62b0', '#2a62b0'], cars: 2, size: 0.22, lift: 0.08 },
+        train: {
+            speed: TRAIN_SPEEDS.sky,
+            colours: ['#2a62b0', '#2a62b0'],
+            cars: 2,
+            size: 0.22,
+            lift: 0.08,
+        },
     };
 }
 

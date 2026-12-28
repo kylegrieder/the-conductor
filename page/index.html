@@ -232,6 +232,7 @@
                     <h2 id="ride-title" tabindex="-1"></h2>
                     <button type="button" id="ride-close">Close</button>
                 </div>
+                <button type="button" id="ride-along" hidden>Ride along</button>
                 <div id="ride-video" hidden></div>
                 <p id="ride-about"></p>
                 <dl id="ride-rows"></dl>
@@ -426,6 +427,13 @@
         <div id="card" hidden>
             <p>The Conductor</p>
             <p>in which a mouse leads two parks<br />through a busy day</p>
+        </div>
+        <div id="tunnel"></div>
+        <div id="aboard" role="group" aria-label="Ride along" hidden>
+            <label for="aboard-ride">Riding</label>
+            <select id="aboard-ride"></select>
+            <button type="button" id="aboard-leave">Get off</button>
+            <p>Drag or use the arrow keys to look around</p>
         </div>
         <button type="button" id="unbare" data-press="bare" hidden>Show controls</button>
         <button type="button" id="skip" data-press="skip" hidden>Skip intro</button>

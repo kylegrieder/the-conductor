@@ -1,4 +1,5 @@
 import { createClipCard } from './clip-card';
+import { showRideHud } from './ride-hud';
 import { showControls } from './controls';
 import { showFlyMenu } from './fly-menu';
 import { startGreeting } from './greeting';
@@ -67,7 +68,7 @@ function setParkVisible(visible: boolean): void {
 }
 
 const PARK_PARTS =
-    '#park, #labels, #places, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #mickey, #bubble, #timeline, #credits';
+    '#park, #labels, #places, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #aboard, #mickey, #bubble, #timeline, #credits';
 const focusInPark = () => document.activeElement?.closest(PARK_PARTS) != null;
 
 function fallBack(wasFocused: boolean): void {
@@ -91,6 +92,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     const moment = momentFrom(window.location.search);
     const controls = showControls(store, calm, moment !== undefined);
     const flyMenu = showFlyMenu(store);
+    const rideHud = showRideHud(store);
     const stopSound = startSound(store);
     const hood = showHood(store, calm);
     const clips = createClipCard(calm);
@@ -118,6 +120,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         visit?.stop();
         controls.stop();
         flyMenu.stop();
+        rideHud.stop();
         stopSound();
         timeline?.stop();
         guide?.stop();
@@ -158,6 +161,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 store,
                 calm,
                 spot: byId('mickey', HTMLElement),
+                tunnel: byId('tunnel', HTMLElement),
                 cardShownFor: () => (performance.now() - opened) / 1000,
                 onFailing: noteFocus,
                 onLost: giveUp,

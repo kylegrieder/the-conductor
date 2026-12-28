@@ -26,7 +26,7 @@ import { sweep } from './sweep';
 const TRAINS = ['#9c1b2a', '#1c4e7c', '#e2461e'].map((colour) => new Color(colour));
 const CARS = 5;
 const CAR_LENGTH = 0.74;
-const SPEED = 0.8;
+export const SPEED = 0.8;
 
 function build(uniforms: Uniforms, draw: (put: ReturnType<typeof group>) => void): Mesh {
     const pieces = createPieces();

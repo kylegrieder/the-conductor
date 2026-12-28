@@ -8,7 +8,7 @@ const VERTEX = `
 attribute vec2 place;
 attribute vec3 color;
 varying vec3 vColour;
-uniform float time, pointSize;
+uniform float time, pointSize, guestCap;
 uniform vec2 watched;
 ${PERSON_LIGHT}
 void main() {
@@ -18,7 +18,7 @@ void main() {
     vec4 view = modelViewMatrix * vec4(world, 1.);
     vColour = personLight(color, world);
     gl_Position = here > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, 9.) * here;
+    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * here;
 }`;
 
 export interface Watcher {
@@ -53,12 +53,22 @@ export function createWatchers(
         )
         .setAttribute('color', new Float32BufferAttribute(colours, 3))
         .setAttribute('place', new Float32BufferAttribute(places, 2));
-    const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps } = uniforms;
     const watched = { value: [0, 0] };
     const object = new Points(
         geometry,
         new ShaderMaterial({
-            uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, watched },
+            uniforms: {
+                time,
+                pointSize,
+                guestCap,
+                ambient,
+                sunColour,
+                lampMap,
+                night,
+                lamps,
+                watched,
+            },
             vertexShader: VERTEX,
             fragmentShader: PERSON_DOT,
         }),
