@@ -121,6 +121,7 @@ export function createShowPoints(
             const gap = matchMedia('(pointer: coarse)').matches ? COARSE_GAP : FINE_GAP;
             const width = row.clientWidth;
             const points = width ? layPoints(shows, range, width, gap) : [];
+            const focused = placed.find(({ node }) => node === document.activeElement);
             const before = new Map(placed.map(({ show, node }) => [keyOf(show), node]));
             placed = points.map(({ show, x }) => {
                 const key = keyOf(show);
@@ -136,6 +137,9 @@ export function createShowPoints(
             placed.forEach(({ node }, i) => {
                 if (row.children[i] !== node) row.insertBefore(node, row.children[i] ?? null);
             });
+            // The next showing takes over the focus of one that has just been taken away
+            if (focused && !focused.node.isConnected)
+                placed.find(({ show }) => show.name === focused.show.name)?.node.focus();
             drawStems(stems, points);
             writeNames(placed, width, named);
             mark(store.get());

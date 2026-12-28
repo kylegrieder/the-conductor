@@ -6,7 +6,7 @@ import { press } from '../page/controls';
 import { isFollowing, isWatching, showLasts, watch } from '../page/shows';
 import { freshState, type AppState } from '../page/store';
 import { advance, choose, describeTime, pressTimeline, rangeOf } from '../page/timeline';
-import { layPoints, pickShowings, spread } from '../page/timeline-points';
+import { layPoints, needsRedraw, pickShowings, spread } from '../page/timeline-points';
 import { makeSnapshot, NOW } from './snapshot-fixture';
 
 const MINUTE = 60_000;
@@ -149,6 +149,23 @@ describe('watching a show', () => {
         expect(describeTime(past).detail).toBe('World of Color, yesterday');
         const next = after(state(), watch(state(), tonight));
         expect(describeTime(next).detail).toBe('World of Color, later today');
+    });
+});
+
+describe('drawing the timeline again', () => {
+    const watching = after(state(), watch(state(), water));
+    const isStale = (then: AppState) => needsRedraw(watching, then);
+
+    it('happens once a show that somebody watched is over, or they go back to now', () => {
+        const last = { ...watching, at: water.at + (showLasts(water) ?? 0) - 1 };
+        expect(isStale({ ...last, ...advance(last, 5) })).toBe(true);
+        expect(isStale(after(watching, pressTimeline(watching, 'now')))).toBe(true);
+    });
+
+    it('does not happen on every frame of a show', () => {
+        const next = after(watching, advance(watching, 0.02));
+        expect(next.at).not.toBe(watching.at);
+        expect(isStale(next)).toBe(false);
     });
 });
 
