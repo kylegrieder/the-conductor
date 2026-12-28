@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { tentPosts } from '../page/scene/dumbo-pavilion';
 import { landFootprints } from '../page/scene/land-footprints';
 import { contains, ring, segments } from '../page/scene/outline';
 import { roadPoints } from '../page/scene/racers-road';
@@ -96,5 +97,15 @@ describe('Casey Jr.’s crossings', () => {
             }),
         );
         expect(clashes.map(({ at }) => [at.x, at.z])).toEqual([]);
+    });
+});
+
+describe('Dumbo’s tents', () => {
+    it('stand clear of the canal and of Casey Jr.’s track', () => {
+        const line = roadPoints(LITTLE_LINE, 0.06);
+        const struck = tentPosts().filter(
+            ([x, z]) => wet(x, z) || line.some(({ at }) => Math.hypot(at.x - x, at.z - z) < 0.12),
+        );
+        expect(struck).toEqual([]);
     });
 });

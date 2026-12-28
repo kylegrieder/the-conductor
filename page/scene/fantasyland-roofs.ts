@@ -1,39 +1,75 @@
 import { CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { addBlockHouse } from './flat-roofs';
 import { circle } from './outline';
 import type { Pieces } from './pieces';
 import { addRoofPlan, type RoofPlan } from './roof-units';
 import { slopes } from './storefronts';
 
-// The drawn height of the two great halls, which hide the village's rides.
-const HIGH = 0.825;
+// The drawn heights of the two great halls, which hide the village's rides.
+const [LOW, HIGH] = [0.75, 0.825];
 
-// What the aerial photograph shows on them: weathered grey-green in the west, white in the east.
+// The western hall's roof is weathered to a grey-green, on both of its levels.
+const [SAGE, LIFT] = ['#a2a494', 0.015];
+const WEATHERED = [
+    {
+        high: LOW + LIFT,
+        outline: [
+            [-5.45, -45.1],
+            [-4.45, -43.75],
+            [-1.85, -45.7],
+            [-1.7, -46.4],
+            [-2.1, -46.7],
+            [-2.85, -47.75],
+            [-4, -47.1],
+            [-3.95, -46.2],
+        ],
+    },
+    {
+        high: HIGH + LIFT,
+        outline: [
+            [-4.3, -43.45],
+            [-3.85, -42.85],
+            [-3.05, -43.35],
+            [-2, -41.75],
+            [-1.2, -42.35],
+            [-0.85, -42.9],
+            [-1.1, -43.3],
+            [-0.95, -43.85],
+            [-2.15, -45.25],
+        ],
+    },
+] as const;
+
+// The machines that the aerial photograph shows on them, west and east.
 const HALLS: readonly RoofPlan[] = [
     {
-        high: HIGH,
+        high: LOW + LIFT,
         turn: 0.82,
         units: {
-            sage: [[-3, -45.2, 2.9, 3.3, 0.02]],
-            white: [
-                [-3.62, -45.75, 0.66, 0.28, 0.12],
-                [-3.12, -43.9, 0.34, 0.34, 0.1],
-            ],
-            dark: [
-                [-2.45, -44.85, 0.3, 0.2, 0.07],
-                [-1.75, -44.7, 0.36, 0.1, 0.06],
-                [-3.2, -44.55, 0.1, 0.9, 0.05],
-            ],
+            white: [[-3.62, -45.75, 0.66, 0.28, 0.12]],
+            dark: [[-3.5, -44.95, 0.1, 0.6, 0.05]],
             plant: [
                 [-4.3, -45.3, 0.3, 0.3, 0.1],
-                [-2.2, -43.5, 0.5, 0.22, 0.1],
                 [-2.9, -46.6, 0.24, 0.24, 0.08],
             ],
         },
     },
     {
-        high: HIGH,
+        high: HIGH + LIFT,
+        turn: 0.82,
+        units: {
+            white: [[-3.12, -43.9, 0.34, 0.34, 0.1]],
+            dark: [
+                [-2.4, -44.7, 0.3, 0.2, 0.07],
+                [-1.8, -44.6, 0.36, 0.1, 0.06],
+            ],
+            plant: [[-2.2, -43.5, 0.5, 0.22, 0.1]],
+        },
+    },
+    {
+        high: LOW,
         turn: 0.62,
         units: {
             glass: [[3.35, -46.75, 0.5, 0.26, 0.05]],
@@ -67,6 +103,9 @@ export const awningFootprints = (): readonly Flat[] =>
 
 export function addFantasylandRoofs(pieces: Pieces): void {
     const put = pieces.group(0, 0);
+    for (const { high, outline } of WEATHERED) {
+        addBlockHouse(put, { outline, from: high - LIFT, high, wall: SAGE, roof: SAGE });
+    }
     HALLS.forEach((hall) => addRoofPlan(put, hall));
     for (const [x, z, wide, deep, turn] of AWNINGS) {
         const awning = pieces.group(x, z, 1, { turn });

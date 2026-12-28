@@ -7,15 +7,15 @@ import { slopes } from './storefronts';
 
 // The circus tents over Dumbo's queue, in an arc north of the ride and down its eastern side.
 const TENTS = [
-    [-0.6, -51.98, 0.62, 0.95],
+    [-0.55, -51.85, 0.62, 0.95],
     [-0.05, -52.24, 0.52, 0.3],
     [0.42, -52.36, 0.4, 0.15],
-    [0.86, -52.42, 0.6, 0],
+    [0.86, -52.3, 0.6, 0],
     [1.3, -52.32, 0.42, -0.2],
     [1.72, -52.14, 0.56, -0.4],
     [2.12, -51.86, 0.54, -0.75],
-    [2.3, -51.2, 0.6, -1.4],
-    [2.42, -50.6, 0.56, -1.45],
+    [2.14, -51.2, 0.6, -1.4],
+    [2.28, -50.6, 0.56, -1.45],
     [2.48, -50.12, 0.42, -1.5],
 ] as const;
 const [CREAM, GOLD] = ['#f2ede0', '#d4af37'];
@@ -40,6 +40,14 @@ export function addDumboPavilion(pieces: Pieces): void {
         });
     });
 }
+
+export const tentPosts = (): readonly (readonly [x: number, z: number])[] =>
+    TENTS.flatMap(([x, z, wide, turn]) =>
+        [0.25, 0.75, 1.25, 1.75].map((share) => {
+            const [angle, reach] = [turn + share * Math.PI, (wide / 2 - 0.03) * Math.SQRT2];
+            return [x + Math.sin(angle) * reach, z + Math.cos(angle) * reach] as const;
+        }),
+    );
 
 export const pavilionRoofs = (): readonly Flat[] =>
     TENTS.map(([x, z, wide]) => circle(x, z, wide * 0.7));

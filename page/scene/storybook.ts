@@ -228,12 +228,12 @@ function addTunnels(pieces: Pieces): void {
     addButte(put, [4.1, -51.46], [0.82, 0.74], [0, 0.52], TAN);
     addButte(put, [-4.12, -52.22], [0.76, 0.72], [0, 0.46], SAND);
     addButte(put, [-4.24, -52.78], [0.7, 0.72], [0, 0.42], SAND);
-    for (const [x, z, turn, paint] of [
-        [4.1, -51.88, 3.0, TAN],
-        [-3.97, -51.83, 0.75, SAND],
-        [-4.24, -53.08, 2.6, SAND],
+    for (const [x, z, turn, wide, paint] of [
+        [4.1, -51.88, 3.0, 0.3, TAN],
+        [-3.95, -51.86, 0.75, 0.26, SAND],
+        [-4.24, -53.08, 2.6, 0.3, SAND],
     ] as const) {
-        addCaveMouth(pieces.group(x, z, 1, { turn }), [0.3, 0.27], paint);
+        addCaveMouth(pieces.group(x, z, 1, { turn }), [wide, 0.27], paint);
     }
 }
 
@@ -248,11 +248,11 @@ const QUILT = [
     '#4f7a3a',
 ] as const;
 function addQuilt(put: Put): void {
-    [-55, -54.5, -54.36].forEach((z, row) => {
+    [-55.05, -54.5, -54.36].forEach((z, row) => {
         for (let i = 0; i < 17; i++) {
             const x = -1.45 + i * 0.235 + (row % 2) * 0.08;
             const high = 0.035 + ((i + row) % 3) * 0.008;
-            const bed = new BoxGeometry(0.2, high, row ? 0.11 : 0.2);
+            const bed = new BoxGeometry(0.2, high, 0.11);
             put(bed, QUILT[(i * 3 + row * 2) % 7] ?? QUILT[0], [x, high / 2, z]);
         }
     });
