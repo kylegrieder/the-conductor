@@ -133,19 +133,14 @@ export function addRideHallRoofs(pieces: Pieces): void {
         [0, 1.31, 0],
     );
     // The hoods and the machine house on the roof of Indiana Jones Adventure
-    for (const [x, z] of [
-        [-22.65, -9.75],
-        [-22.05, -9.75],
-        [-21.45, -10.15],
-    ] as const)
-        pieces.group(x, z, 1, { turn: -0.8 })(
-            new BoxGeometry(0.72, 0.16, 0.26),
-            WHITE,
-            [0, 3.19, 0],
-        );
-    pieces.group(-21.4, -8.75, 1, { turn: -0.8 })(
-        new BoxGeometry(1.15, 0.2, 0.62),
-        SAGE,
-        [0, 3.21, 0],
-    );
+    for (const [x, z, wide, deep] of [
+        [-22.65, -9.75, 0.86, 0.38],
+        [-22.05, -9.75, 0.86, 0.38],
+        [-21.53, -10.08, 0.9, 0.36],
+    ] as const) {
+        const hood = pieces.group(x, z, 1, { turn: -0.8 });
+        hood(new BoxGeometry(wide, 0.16, deep), WHITE, [0, 3.19, 0]);
+    }
+    const house = pieces.group(-21.6, -8.8, 1, { turn: -0.8 });
+    house(new BoxGeometry(1.24, 0.2, 0.74), SAGE, [0, 3.21, 0]);
 }
