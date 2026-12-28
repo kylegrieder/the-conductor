@@ -64,6 +64,23 @@ describe('how full the parking is', () => {
         expect(dayLevel(known, at('09:00'))).toBeGreaterThan(dayLevel(early, at('09:00')) + 0.2);
     });
 
+    it('goes by the crowd level of the day where there is one', () => {
+        const on = (date: string, level: number) => [{ date, level, low: level, high: level }];
+        const level = (dl: number, dca: number) =>
+            dayLevel(
+                {
+                    ...days(30, 30),
+                    crowds: { dl: on('2026-12-23', dl), dca: on('2026-12-23', dca) },
+                },
+                END,
+            );
+        expect(level(10, 10)).toBeCloseTo(1);
+        expect(level(1, 1)).toBeLessThan(0.3);
+        expect(level(4, 8)).toBeCloseTo(level(6, 6));
+        const other = { ...days(30, 30), crowds: { dl: on('2026-12-25', 1), dca: [] } };
+        expect(dayLevel(other, END)).toBe(dayLevel(days(30, 30), END));
+    });
+
     it('is empty rather than invented when nothing is known', () => {
         expect(parkedAt(undefined, END)).toBe(0);
         expect(parkedAt(days(20, 20), END + 48 * HOUR)).toBe(0);

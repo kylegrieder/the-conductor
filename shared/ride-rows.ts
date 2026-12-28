@@ -36,7 +36,11 @@ const hourFormat = new Intl.DateTimeFormat('en-US', {
     hour: 'numeric',
     hour12: true,
 });
-const dayFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles' });
+// Canada writes its days as 2026-12-28, as the feeds do.
+const dayFormat = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Los_Angeles',
+    dateStyle: 'short',
+});
 
 const clockFormat = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles',

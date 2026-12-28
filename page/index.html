@@ -118,6 +118,14 @@
                         <a href="/?view=list">List view</a>
                         <button
                             type="button"
+                            data-press="calendar"
+                            aria-pressed="false"
+                            aria-controls="calendar"
+                        >
+                            Crowd calendar
+                        </button>
+                        <button
+                            type="button"
                             data-press="hood"
                             aria-pressed="false"
                             aria-controls="hood"
@@ -148,12 +156,12 @@
                 <ol>
                     <li>
                         <strong>Collect.</strong> Every five minutes a cloud function reads every
-                        ride's wait, and checks the shape of each answer. The weather follows every
-                        fifteen.
+                        ride's wait from Parky, and checks the shape of each answer. If Parky cannot
+                        say, ThemeParks.wiki takes over.
                     </li>
                     <li>
                         <strong>Keep.</strong> It stores the last 24 hours, and fills gaps after an
-                        outage from the source's own history.
+                        outage from ThemeParks.wiki's own history.
                     </li>
                     <li>
                         <strong>Share.</strong> Every visitor gets the same small file, so a crowd
@@ -174,6 +182,19 @@
                         >Read the code on GitHub</a
                     >
                 </p>
+            </section>
+            <section id="calendar" aria-label="Crowd calendar" hidden>
+                <div class="panel-top">
+                    <h2 tabindex="-1">Crowd calendar</h2>
+                    <button type="button" data-press="calendar">Close</button>
+                </div>
+                <p id="calendar-best"></p>
+                <p>How busy each day should be, from 1 (quiet) to 10 (packed).</p>
+                <div id="calendar-days"></div>
+                <p>
+                    <a href="https://parkypass.com/">Crowd forecast by Parky</a>
+                </p>
+                <p>These are estimates, because the parks do not publish their attendance.</p>
             </section>
             <section id="ride" aria-labelledby="ride-title" hidden>
                 <div class="panel-top">
@@ -222,11 +243,15 @@
                 </p>
             </section>
             <p id="status" role="status">Loading the latest waits.</p>
+            <p id="source">
+                Data from <a href="https://parkypass.com/">Parky</a> and
+                <a href="https://themeparks.wiki">ThemeParks.wiki</a>
+            </p>
             <p id="busiest" hidden></p>
             <p id="note" role="status" hidden></p>
             <p id="hint">Choose a ride to see its details.</p>
             <p id="brief">
-                <a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a>. Map ©
+                Map ©
                 <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
                 Unofficial.
             </p>
@@ -312,8 +337,10 @@
                     <button type="button" data-press="credits">Close</button>
                 </div>
                 <p class="credit">
-                    <a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a>.
-                    <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>.
+                    <a href="https://parkypass.com/">Live data and crowd levels by Parky</a>.
+                    <a href="https://themeparks.wiki"
+                        >Forecasts, history and backup powered by ThemeParks.wiki</a
+                    >. <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>.
                     <span id="map-credit" hidden
                         >Map ©
                         <a href="https://www.openstreetmap.org/copyright"

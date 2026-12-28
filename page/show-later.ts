@@ -17,6 +17,11 @@ export const RIDE_DETAILS: Part = {
     load: async () => (await import('./ride-panel')).showRide,
     unwanted: { panel: undefined },
 };
+export const CROWD_CALENDAR: Part = {
+    isWanted: ({ panel }) => panel === 'calendar',
+    load: async () => (await import('./crowd-panel')).showCrowds,
+    unwanted: { panel: undefined },
+};
 export const MICKEYS_FACTS: Part = {
     isWanted: ({ telling }) => telling,
     load: async () => (await import('./mickey-bubble')).showBubble,

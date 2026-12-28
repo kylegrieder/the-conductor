@@ -19,6 +19,7 @@ export type Button =
     | 'hood'
     | 'ride'
     | 'credits'
+    | 'calendar'
     | 'menu'
     | 'filters'
     | 'bare';
@@ -83,8 +84,9 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                 ? { panel: undefined }
                 : { ...UNFLOWN, panel: 'hood', park: undefined, intro: 'none', telling: false };
         case 'credits':
+        case 'calendar':
             return {
-                panel: state.panel === 'credits' ? undefined : 'credits',
+                panel: state.panel === button ? undefined : button,
                 route: NO_ROUTE,
                 telling: false,
             };
@@ -269,7 +271,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     const card = document.querySelector<HTMLElement>('#card');
     const skip = document.querySelector<HTMLElement>('#skip');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
-    const panels = [...document.querySelectorAll('#ask, #hood, #credits')];
+    const panels = [...document.querySelectorAll('#ask, #hood, #credits, #calendar')];
     const menus = findMenus();
     if (replay) replay.hidden = calm;
 

@@ -31,7 +31,7 @@ export interface AppState {
     readonly watching: Show | undefined;
     // Whether the camera is still where it flew to for that show.
     readonly seated: boolean;
-    readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | undefined;
+    readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | 'calendar' | undefined;
     // Which of the two menus is open.
     readonly menu: 'main' | 'filters' | undefined;
     // Whether everything but the park itself is hidden.

@@ -1,25 +1,19 @@
 import { SAMPLES, STEP_MS, type ParkSnapshot } from './contract';
-import { isWait } from './ride-rows';
+import { isWait, parkDay } from './ride-rows';
 
 const HOUR_MS = 3_600_000;
-// Guests leave after midnight on the busiest days, and nobody has arrived by this hour.
-const DAY_BEGINS = 4;
-
 const clock = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles',
-    day: 'numeric',
     hour: 'numeric',
     minute: 'numeric',
     hourCycle: 'h23',
 });
 
-function clockParts(at: number): { readonly day: number; readonly hour: number } {
+function hourAt(at: number): number {
     const parts = clock.formatToParts(at);
     const part = (type: string) => Number(parts.find((entry) => entry.type === type)?.value ?? 0);
-    return { day: part('day'), hour: part('hour') + part('minute') / 60 };
+    return part('hour') + part('minute') / 60;
 }
-
-const dayOf = (at: number): number => clockParts(at - DAY_BEGINS * HOUR_MS).day;
 
 // How a day fills the lots by hour, which is a guess because nobody publishes a count.
 const FILLING = [
@@ -40,7 +34,7 @@ const FILLING = [
 ] as const;
 
 function fillingAt(at: number): number {
-    const { hour } = clockParts(at);
+    const hour = hourAt(at);
     const next = FILLING.findIndex(([from]) => from > hour);
     const [from, to] = [FILLING[next - 1], FILLING[next]];
     if (!from || !to) return 0;
@@ -52,13 +46,13 @@ const FULL_WAIT = 32;
 const QUIET = 0.25;
 const FULLEST = 0.97;
 
-const measured = new WeakMap<ParkSnapshot, Map<number, number | undefined>>();
+const measured = new WeakMap<ParkSnapshot, Map<string, number | undefined>>();
 
 // The average of every wait of one day, seen or still forecast, as nobody publishes attendance.
-function averageOf({ end, rides, forecast }: ParkSnapshot, day: number): number | undefined {
+function averageOf({ end, rides, forecast }: ParkSnapshot, day: string): number | undefined {
     const today = new Map<number, boolean>();
     const isToday = (at: number): boolean => {
-        const known = today.get(at) ?? dayOf(at) === day;
+        const known = today.get(at) ?? parkDay(at) === day;
         today.set(at, known);
         return known;
     };
@@ -75,11 +69,23 @@ function averageOf({ end, rides, forecast }: ParkSnapshot, day: number): number 
     return count ? (total(seen) + total(ahead) * perHour) / count : undefined;
 }
 
+// Parky's levels run from 1 to 10, and the two parks share their parking.
+function forecastLevel({ crowds }: ParkSnapshot, day: string): number | undefined {
+    const levels = [crowds?.dl, crowds?.dca].flatMap(
+        (days) => days?.find(({ date }) => date === day)?.level ?? [],
+    );
+    if (levels.length === 0) return undefined;
+    const mean = levels.reduce((sum, level) => sum + level, 0) / levels.length;
+    return QUIET + ((1 - QUIET) * (mean - 1)) / 9;
+}
+
 // How busy a whole day is from 0 to 1, or 0 if nothing is known about it.
 export function dayLevel(snapshot: ParkSnapshot, at: number): number {
-    const days = measured.get(snapshot) ?? new Map<number, number | undefined>();
+    const day = parkDay(at);
+    const expected = forecastLevel(snapshot, day);
+    if (expected !== undefined) return expected;
+    const days = measured.get(snapshot) ?? new Map<string, number | undefined>();
     measured.set(snapshot, days);
-    const day = dayOf(at);
     if (!days.has(day)) days.set(day, averageOf(snapshot, day));
     const average = days.get(day);
     if (average === undefined) return 0;

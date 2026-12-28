@@ -16,7 +16,7 @@ const SEASONS = [
 ];
 const OCCASIONAL_LIMIT = 40_000;
 // What is fetched once a visitor opens a ride or asks Mickey for a fact.
-const OPENED = /^(ride-facts|ride-panel|mickey-bubble)[-.]/;
+const OPENED = /^(ride-facts|ride-panel|mickey-bubble|crowd-panel)[-.]/;
 const OPENED_LIMIT = 20_000;
 
 // Needs a fresh build, which the ordinary test run does not make.
@@ -32,7 +32,7 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         const opened = code.filter((file) => OPENED.test(file));
         const always = code.filter((file) => !OCCASIONAL.test(file) && !OPENED.test(file));
         expect(occasional.length).toBeGreaterThan(3);
-        expect(opened.length).toBe(3);
+        expect(opened.length).toBe(4);
         expect(always.length).toBeGreaterThan(1);
         expect(sizeOf(always)).toBeLessThan(LIMIT);
         for (const season of SEASONS) {

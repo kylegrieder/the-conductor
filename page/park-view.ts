@@ -7,7 +7,7 @@ import { unpackMap } from './map/packed-map';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
-import { MICKEYS_FACTS, RIDE_DETAILS, showLater } from './show-later';
+import { CROWD_CALENDAR, MICKEYS_FACTS, RIDE_DETAILS, showLater } from './show-later';
 import { startSound } from './sound';
 import type { AppState, Store } from './store';
 import { chooseView } from './view';
@@ -89,6 +89,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     let ride: { stop(): void } | undefined;
     let greeting: { stop(): void } | undefined;
     let bubble: { stop(): void } | undefined;
+    let calendar: { stop(): void } | undefined;
     let devTools: { stop(): void } | undefined;
     let gone = false;
     // Asked before anything is taken away, because removing a control drops its focus.
@@ -108,6 +109,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         ride?.stop();
         greeting?.stop();
         bubble?.stop();
+        calendar?.stop();
         hood.stop();
         clips.stop();
         fallBack(wasFocused);
@@ -130,6 +132,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             guide = showGuide(store, calm);
             ride = showLater(store, RIDE_DETAILS, showNote);
             bubble = showLater(store, MICKEYS_FACTS, showNote);
+            calendar = showLater(store, CROWD_CALENDAR, showNote);
             greeting = startGreeting(store, () =>
                 byId('brief', HTMLElement).contains(document.activeElement),
             );

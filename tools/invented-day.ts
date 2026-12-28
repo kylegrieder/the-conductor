@@ -4,11 +4,13 @@ import {
     OPEN_NO_WAIT,
     SAMPLES,
     STEP_MS,
+    type DayCrowd,
     type ForecastPoint,
     type ParkSnapshot,
     type WeatherHour,
     type Show,
 } from '../shared/contract';
+import { calendarDay } from '../shared/ride-rows';
 import { RIDES } from '../shared/rides';
 
 const HOUR = 3_600_000;
@@ -72,6 +74,14 @@ function timedShows(now: number): Show[] {
     );
 }
 
+function inventedCrowds(now: number, shift: number): DayCrowd[] {
+    return Array.from({ length: 30 }, (_, i) => {
+        const level = 1 + ((i * 7 + shift) % 10);
+        const [low, high] = [Math.max(level - 1, 1), Math.min(level + 1, 10)];
+        return { date: calendarDay(now + (i - 1) * 24 * HOUR), level, low, high };
+    });
+}
+
 export function inventedDay(now: number): ParkSnapshot {
     const end = Math.floor(now / STEP_MS) * STEP_MS;
     const hours = Array.from({ length: SAMPLES }, (_, i) =>
@@ -89,6 +99,8 @@ export function inventedDay(now: number): ParkSnapshot {
             .concat(timedShows(now)),
         weather: weather(now),
         traffic: hours.map(mph),
+        crowds: { dl: inventedCrowds(now, 0), dca: inventedCrowds(now, 2) },
+        sources: { dl: 'parky', dca: 'parky' },
         forecast: RIDES.map(({ id }, ride) => ({ id, points: forecast(ride, now) })),
     };
 }

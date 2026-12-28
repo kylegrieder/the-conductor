@@ -3,17 +3,19 @@ import {
     NOT_OBSERVED,
     SAMPLES,
     STEP_MS,
+    type DayCrowd,
     type ForecastPoint,
     type Park,
     type ParkSnapshot,
     type Show,
+    type Source,
     type WeatherHour,
 } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 
 import { toShows } from './feed/shows';
 import { futurePoints } from './feed/themeparks';
-import type { LiveResult, Reading } from './feed/types';
+import type { LiveResult, RawShowtimes, Reading } from './feed/types';
 import {
     buildSeries,
     extendSpans,
@@ -41,6 +43,17 @@ export interface ParkState {
     readonly forecast: Readonly<Record<string, readonly ForecastPoint[]>>;
     // Missing from states saved before traffic was read.
     readonly traffic?: readonly TimedValue[];
+    // Missing from states saved before Parky was read.
+    readonly listings?: Partial<Readonly<Record<Park, Listing>>>;
+    readonly crowds?: Readonly<Record<Park, readonly DayCrowd[]>>;
+    readonly crowdsDueAt?: number;
+    readonly sources?: Readonly<Record<Park, Source>>;
+}
+
+// The shows that Parky listed when it was last asked.
+export interface Listing {
+    readonly at: number;
+    readonly shows: readonly RawShowtimes[];
 }
 
 export interface HistoryInput {
@@ -151,6 +164,8 @@ export function toSnapshot(state: ParkState): ParkSnapshot {
         shows: state.shows,
         weather: state.weather,
         traffic: buildSeries(state.traffic ?? [], state.spans, end),
+        ...(state.crowds && { crowds: state.crowds }),
+        ...(state.sources && { sources: state.sources }),
         forecast: RIDES.flatMap(({ id }) => {
             const points = futurePoints(state.forecast[id] ?? [], end);
             return points.length > 0 ? [{ id, points }] : [];
