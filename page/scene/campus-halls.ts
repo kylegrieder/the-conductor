@@ -59,17 +59,6 @@ const BLOCKS: readonly Block[] = [
     // Stalls along the avenue
     {
         outline: [
-            [8.17, 28.76],
-            [7.96, 28.5],
-            [8.11, 28.38],
-            [8.32, 28.65],
-        ],
-        high: 0.27,
-        wall: '#e9e6de',
-        roof: '#f1efe9',
-    },
-    {
-        outline: [
             [8.98, 27.39],
             [9.3, 27.12],
             [9.19, 27],
