@@ -7,7 +7,8 @@ import { addFalconBerth } from '../page/scene/falcon-berth';
 import type { Pieces } from '../page/scene/pieces';
 import { addResistanceForest } from '../page/scene/resistance-forest';
 import { addSpireYard } from '../page/scene/spire-yard';
-import { awing, echelon, falcon, xwing } from '../page/scene/starships';
+import { echelon } from '../page/scene/first-order-shuttle';
+import { awing, falcon, xwing } from '../page/scene/starships';
 import { RESORT } from './map-fixture';
 import { flickering, floating, mappedParts, partsOf } from './parts';
 

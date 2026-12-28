@@ -84,6 +84,11 @@ describe('the resort', () => {
         expect(buried).toEqual([]);
     });
 
+    it('turns the nose of Kylo Ren’s ship to the court west of it', () => {
+        const ship = RESORT.props.find(({ kind }) => kind === 'echelon');
+        expect(Math.sin(ship?.turn ?? 0)).toBeCloseTo(-1, 1);
+    });
+
     it('has the ships of Galaxy’s Edge, with no building in their place', () => {
         const ships = RESORT.props.filter(({ kind }) =>
             ['falcon', 'xwing', 'awing', 'echelon'].includes(kind),
