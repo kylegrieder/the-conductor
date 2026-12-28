@@ -261,7 +261,10 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         paintHollywood(brush);
         map.green.forEach(({ kind, outline }, i) => {
             const [x = 0, z = 0] = outline;
-            const shades = EARTH[zones.zoneAt(x, z)]?.[kind] ?? GREENS[kind];
+            // Fantasyland's border cuts through the desert
+            const desert = contains(ring(THUNDER_DESERT), ...middle(outline));
+            const earth = EARTH[desert ? 'frontier' : zones.zoneAt(x, z)];
+            const shades = earth?.[kind] ?? GREENS[kind];
             // Nothing on Batuu is mown
             const wild = kind !== 'wood' && zones.zoneAt(...middle(outline)) === 'galaxy';
             fill(brush, outline, wild ? '#4f5f3a' : (shades[i % shades.length] ?? '#5f8a3a'));
