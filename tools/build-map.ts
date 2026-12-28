@@ -472,7 +472,7 @@ export function buildMap(
     elements: readonly OsmElement[],
     places: RidePlaces,
     heights: Heights = {},
-): Omit<ResortMap, 'streets' | 'surroundings' | 'fences' | 'ground'> {
+): Omit<ResortMap, 'streets' | 'surroundings' | 'fences' | 'ground' | 'surveyedTrees'> {
     const ways = elements.flatMap(({ type, id, tags, geometry }): Way[] => {
         const points = type === 'way' ? (geometry ?? []).filter(isPoint).map(project) : [];
         if (!points.length || !inResort(points)) return [];

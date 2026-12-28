@@ -34,7 +34,7 @@ describe('the surroundings of the resort', () => {
         const inside = centres.filter(({ x, y }) => x > -52 && x < 36 && y > -80 && y < 62);
         expect(inside).toEqual([]);
         expect(buildings).toHaveLength(510);
-        expect(trees).toHaveLength(6890);
+        expect(trees).toHaveLength(6646);
     });
 
     it('reach past the hotels, the parking structures and the streets on every side', () => {

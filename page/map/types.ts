@@ -121,6 +121,8 @@ export interface ResortMap {
     readonly rocks: readonly Flat[];
     readonly mesas: readonly Mesa[];
     readonly trees: Flat;
+    // Trees that nobody has mapped, but that stand in the survey from the air.
+    readonly surveyedTrees: Flat;
     readonly railroad: Flat;
     readonly monorail: readonly Flat[];
     // The disused elevated track in Tomorrowland.

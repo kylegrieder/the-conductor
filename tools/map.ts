@@ -99,7 +99,8 @@ if (process.argv.some((flag) => flag === '--fetch' || flag === '--fetch-streets'
 const elements = await read(DOWNLOAD);
 const mapped = buildMap(elements, RIDE_PLACES, survey.heights);
 const streets = buildStreets(await read(STREETS_DOWNLOAD));
-const trees = clearOf(streets, [...mapped.trees, ...survey.trees]);
+const trees = clearOf(streets, mapped.trees);
+const surveyedTrees = clearOf(streets, survey.trees);
 const surroundings = buildSurroundings(elements, streets);
 const props = [...mapped.props, ...EXTRA_PROPS];
 const parades = PROGRAMMES.map(({ curve }) =>
@@ -115,7 +116,18 @@ const fences = buildFences(
     },
     EXTRA_FENCES,
 );
-const map = { ...mapped, streets, trees, props, surroundings, fences, ground: survey.ground };
+const map = {
+    ...mapped,
+    streets,
+    trees,
+    props,
+    surroundings,
+    fences,
+    ground: survey.ground,
+    surveyedTrees,
+};
 await writeFile('page/map/resort.json', `${packMap(map)}\n`);
-process.stdout.write(`${map.buildings.length} buildings, ${map.trees.length / 2} trees\n`);
+process.stdout.write(
+    `${map.buildings.length} buildings, ${(map.trees.length + surveyedTrees.length) / 2} trees\n`,
+);
 if (process.argv.includes('--check')) await compare(map.rides);

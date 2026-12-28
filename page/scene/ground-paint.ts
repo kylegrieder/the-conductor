@@ -238,7 +238,7 @@ export function paintShade(map: ResortMap): Texture {
             brush.stroke();
         }
         brush.globalAlpha = 0.35;
-        for (const { x, y } of points(map.trees)) {
+        for (const { x, y } of points([...map.trees, ...map.surveyedTrees])) {
             brush.beginPath();
             brush.arc(x, y, 0.55, 0, 7);
             brush.fill();
