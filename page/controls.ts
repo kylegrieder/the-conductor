@@ -279,7 +279,12 @@ function showBare(bare: boolean): void {
 export const isStale = ({ snapshot, now }: AppState): boolean =>
     !snapshot || !isCurrent(snapshot.updatedAt, now);
 
-export function showControls(store: Store<AppState>, calm: boolean): { stop(): void } {
+export function showControls(
+    store: Store<AppState>,
+    calm: boolean,
+    // Whoever follows a shared link came for that view, and gets the intro another time.
+    isInvited: boolean,
+): { stop(): void } {
     const listeners = new AbortController();
     const buttons = listen(store, listeners.signal);
     const card = document.querySelector<HTMLElement>('#card');
@@ -334,7 +339,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     }
 
     const stopUpdates = store.subscribe(show);
-    if (startsWithIntro(seenBefore(), calm)) store.set({ intro: 'card' });
+    if (!isInvited && startsWithIntro(seenBefore(), calm)) store.set({ intro: 'card' });
     show(store.get());
     return {
         stop() {

@@ -8,6 +8,21 @@
             name="description"
             content="A living 3D map of the Disneyland Resort in Anaheim, with live ride waits as columns of light."
         />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="The Conductor" />
+        <meta property="og:title" content="The Conductor" />
+        <meta
+            property="og:description"
+            content="A living 3D map of the Disneyland Resort, with live ride waits as columns of light. Unofficial."
+        />
+        <meta property="og:url" content="https://disneyland.kyleg.net/" />
+        <meta
+            property="og:image"
+            content="https://disneyland.kyleg.net/share/disneyland-resort-night.jpg"
+        />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <title>The Conductor</title>
         <script type="module" src="./main.ts"></script>
@@ -354,6 +369,15 @@
                     </button>
                     <button type="button" data-time="show" hidden>Pause show</button>
                     <button type="button" data-time="now">Now</button>
+                    <button
+                        type="button"
+                        id="share"
+                        aria-live="polite"
+                        title="Get a link to this view at this time"
+                        hidden
+                    >
+                        Share
+                    </button>
                 </div>
             </section>
             <section id="credits" aria-label="Credits">
