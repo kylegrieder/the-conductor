@@ -2098,6 +2098,21 @@ button[aria-disabled='true'] {
     translate: 0 -14px;
 }
 
+/* The shade is only there for those words, and the title and buttons can be read without it. */
+.park-view :is(header, #labels)::before {
+    transition: opacity 0.4s;
+}
+
+.park-view h1 {
+    text-shadow:
+        0 1px 2px var(--bg),
+        0 0 7px var(--bg);
+}
+
+.park-view.folded:not(.stale, :has(#note:not([hidden]))) :is(header, #labels)::before {
+    opacity: 0;
+}
+
 .park-view.folded.stale main > #status {
     display: block;
     opacity: 1;
@@ -2106,6 +2121,7 @@ button[aria-disabled='true'] {
 
 @media (prefers-reduced-motion: reduce) {
     .park-view :is(header > div > p, main > p),
+    .park-view :is(header, #labels)::before,
     #unfold::before {
         transition: none;
     }
