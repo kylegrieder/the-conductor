@@ -5,16 +5,26 @@ import { circle, contains, points, ring } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { addDeck } from './raised-deck';
 import { CANAL_BRIDGES } from './raised-ways';
-import { addPlanks, addTimber, beside, spaced, type Line, type Point } from './timber';
+import {
+    addFence,
+    addPlanks,
+    addTimber,
+    alongLine,
+    beside,
+    spaced,
+    type Line,
+    type Point,
+} from './timber';
 
 const [KERB, SEAT, LEAF, CLIPPED] = ['#efece2', '#d8cfc0', '#3f7a3c', '#558f45'];
+const [DECK, LANE, PINK] = ['#d5dbea', '#b9c6de', '#d79aa6'];
 interface Shop {
     readonly x: number;
     readonly z: number;
     readonly radius: number;
 }
 // The round shop beside the canal, and the striped kiosk further south.
-const SHOP: Shop = { x: 8.55, z: -59.5, radius: 0.52 };
+const SHOP: Shop = { x: 8.56, z: -59.44, radius: 0.62 };
 const KIOSK: Shop = { x: 8.1, z: -56.9, radius: 0.32 };
 
 const SEATS: readonly { readonly line: Line; readonly tiers: number }[] = [
@@ -25,15 +35,46 @@ const SEATS: readonly { readonly line: Line; readonly tiers: number }[] = [
         ],
         tiers: 2,
     },
-    {
-        line: [
-            [10.2, 0, -59.28],
-            [11.2, 0, -59.02],
-        ],
-        tiers: 2,
-    },
 ];
 const TIER = 0.09;
+
+// The white wall round the topiary garden beside the toy shop.
+const GARDEN_WALL: Line = [
+    [9.62, 0.05, -59.42],
+    [9.68, 0.05, -59.05],
+    [9.9, 0.05, -58.78],
+    [10.25, 0.05, -58.66],
+    [10.6, 0.05, -58.72],
+    [10.9, 0.05, -58.92],
+];
+// The pale blue lanes where guests queue between the canal and the mall.
+const LANES: readonly Line[] = [
+    [
+        [11.15, 0.028, -59.22],
+        [12.3, 0.028, -59.16],
+    ],
+    [
+        [11.2, 0.028, -59.02],
+        [12.36, 0.028, -58.98],
+    ],
+    [
+        [11.25, 0.028, -58.8],
+        [12.1, 0.028, -58.8],
+    ],
+];
+// The flower beds on the canal's two islands, which paintGround fills.
+export const CANAL_BEDS: readonly Flat[] = [
+    [
+        8.72, -61.55, 9.05, -61.6, 10.05, -61.36, 10.05, -60.98, 9.1, -60.76, 8.72, -60.84, 8.56,
+        -61.15,
+    ],
+    [
+        11.72, -60.98, 12.55, -60.78, 12.85, -60.66, 13.02, -60.4, 12.98, -60.1, 12.62, -59.9,
+        12.34, -59.98, 11.75, -60.42,
+    ],
+];
+// The yellow court west of the canal.
+export const YELLOW_COURT: Flat = [7.66, -61.5, 7.98, -61.5, 8.06, -60.9, 8.3, -60.62, 7.98, -60.5];
 
 // Clipped shrubs on the lawns inside and beside the canal.
 const SHRUBS: readonly (readonly [x: number, z: number, shape: 'cone' | 'balls' | 'drum'])[] = [
@@ -41,17 +82,21 @@ const SHRUBS: readonly (readonly [x: number, z: number, shape: 'cone' | 'balls' 
     [9.15, -61.2, 'cone'],
     [9.6, -61.3, 'drum'],
     [10, -61.12, 'balls'],
-    [11.75, -60.8, 'drum'],
-    [12.05, -60.55, 'cone'],
-    [12.35, -60.32, 'balls'],
+    [12.2, -60.8, 'drum'],
+    [12.74, -60.62, 'cone'],
+    [12.4, -60.12, 'balls'],
     [7.75, -62.35, 'cone'],
     [13.75, -61.2, 'cone'],
     [13.72, -60.75, 'balls'],
+    [10.26, -59.3, 'balls'],
+    [10.16, -58.9, 'cone'],
 ];
 const UMBRELLAS = [
-    [10.55, -60.28],
-    [10.95, -60.1],
-    [11.35, -59.95],
+    [11.02, -60.22],
+    [11.2, -59.98],
+    [10.86, -59.3],
+    [10.65, -58.4],
+    [13.05, -58.78],
     [14.3, -60.62],
 ] as const;
 
@@ -119,13 +164,26 @@ function addBanks(put: Put, map: ResortMap): void {
     }
 }
 
+function addQueue(put: Put): void {
+    alongLine(GARDEN_WALL, (from, to) => addTimber(put, KERB, from, to, 0.05, 0.1));
+    for (const lane of LANES) {
+        addPlanks(put, LANE, lane, 0.15, 0.028);
+        const rail = { colour: KERB, height: 0.1, gap: 0.2, thick: 0.01 };
+        const beyond = beside(lane, 0.09).map(([x, , z]): Point => [x, 0, z]);
+        addFence(put, beyond, rail);
+    }
+    const [from, to] = [LANES[2]?.[0], LANES[2]?.[1]];
+    if (from && to) addPlanks(put, PINK, beside([from, to], -0.12), 0.05, 0.045);
+}
+
 export function addSmallWorldGrounds(pieces: Pieces, map: ResortMap): void {
     const put = pieces.group(0, 0);
     addBanks(put, map);
     addSeats(put);
+    addQueue(put);
     for (const bridge of CANAL_BRIDGES) {
         const fence = { colour: KERB, height: 0.1, gap: 0.16, thick: 0.012 };
-        addDeck(put, bridge, { deck: SEAT, side: KERB, thick: 0.03, fence });
+        addDeck(put, bridge, { deck: DECK, side: KERB, thick: 0.03, fence });
     }
     SHRUBS.forEach(([x, z, shape]) => addShrub(pieces.group(x, z), shape));
     for (const [x, z] of UMBRELLAS) {

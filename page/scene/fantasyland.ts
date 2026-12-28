@@ -8,6 +8,7 @@ import { addCaseyStation, addDarkRides } from './dark-rides';
 import { addDumboPavilion } from './dumbo-pavilion';
 import { addFantasylandRoofs } from './fantasyland-roofs';
 import { addDumbo, addTeaParty, DUMBO, TEA_CUPS } from './fantasyland-rides';
+import { addMallGardens } from './mall-gardens';
 import { circle } from './outline';
 import { around, createPieces, type Put } from './pieces';
 import { addSmallWorldGrounds } from './small-world-grounds';
@@ -481,6 +482,7 @@ export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
     addTeaParty(group(...TEA_CUPS));
     addWishingWell(group(2.9, -40.8));
     addSmallWorldGrounds(pieces, map);
+    addMallGardens(pieces);
     addStorybook(pieces);
     return pieces.build(uniforms);
 }

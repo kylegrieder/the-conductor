@@ -142,6 +142,8 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     // awnings, and the rocks under Storybook Land's gardens
     583353737, 583353738, 107526334, 584215492, 584215493, 584108083, 584090313, 583353802,
     109193425, 123417666, 131172299, 332488616, 338874826,
+    // The stalls and shelters of the gardens north of the Matterhorn, drawn in mall-gardens.ts
+    107526236, 107526253, 107955639, 131170967, 131234742, 292675007, 308926001, 651621899,
     // San Fransokyo's gate house, and lower parts that share walls with their own blocks
     108865270, 229747056, 122091407, 122091402, 122091411, 122091412, 534139872,
     // The base of the "it's a small world" clock tower

@@ -20,6 +20,7 @@ import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
 import { paintMainStreet } from './street-paving';
+import { CANAL_BEDS, YELLOW_COURT } from './small-world-grounds';
 import { FOUNTAIN } from './toontown-park';
 import type { Zone, Zones } from './zones';
 
@@ -47,6 +48,9 @@ const PAVING: Readonly<Record<Zone, string>> = {
     downtown: '#bba99a',
     plain: '#b1aca2',
 };
+// The grey asphalt of the mall in front of the canal boat ride, and a red court west of it.
+const MALL_PAVING = '#979096';
+const FLOWER_COURT: Flat = [6.4, -60.7, 7.3, -60.65, 7.5, -60.1, 6.5, -60.05];
 const GREENS: Readonly<Record<GreenKind, readonly string[]>> = {
     grass: ['#5f8a3a', '#6d9445', '#557f38'],
     wood: ['#3d6330', '#456b35'],
@@ -229,7 +233,8 @@ function middle(outline: Flat): readonly [x: number, z: number] {
 
 export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
     const planted = ring(AUTOPIA);
-    const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
+    const paving = ([x = 0, z = 0]: Flat) =>
+        x > 4.2 && x < 17 && z > -62 && z < -46.5 ? MALL_PAVING : PAVING[zones.zoneAt(x, z)];
     const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
         fill(brush, RESORT_GROUNDS, BACKSTAGE);
         for (const outline of map.ground.planted) {
@@ -275,6 +280,12 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         });
         paintOverLawns(brush);
         fill(brush, BEACH, '#cdb894');
+        for (const bed of CANAL_BEDS) {
+            fill(brush, bed, '#5f4b42');
+            stroke(brush, [...bed, ...bed.slice(0, 2)], 0.09, '#4f7a3c');
+        }
+        fill(brush, YELLOW_COURT, '#cbb85a');
+        fill(brush, FLOWER_COURT, '#806461');
         paintSpeckles(brush, small ? 9_000 : 34_000, random);
     });
     texture.colorSpace = SRGBColorSpace;

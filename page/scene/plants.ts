@@ -66,6 +66,9 @@ const TRIMMED: readonly Trim[] = [
     { west: 5, east: 19.5, north: -37.6, south: -28.6, share: 0.5 },
     // The storybook canal's islands, and the little train beside it
     { west: -4.6, east: 7.4, north: -56, south: -50.4, share: 0.42, woods: 0.45, round: true },
+    // The gardens beside the mall, and the chalet of the bobsleds
+    { west: 9.4, east: 13.5, north: -57.2, south: -50.9, share: 0.5, woods: 0.5, round: true },
+    { west: 8.9, east: 13.9, north: -50.9, south: -47.2, share: 0.55, woods: 0.55 },
     // The canal and the mall in front of the boat ride, and the bank beside its wall
     { west: 7.2, east: 16.4, north: -62.4, south: -57.2, share: 0.34, woods: 0.4, round: true },
     // Autopia, whose roads run between the trees
@@ -259,6 +262,39 @@ const PINES = [
 ] as const;
 // Drawn shorter than they grow, so that the land behind them stays in view.
 const PINE_SIZE = 0.036;
+// The trees of the mall and its gardens as the aerial photograph shows them, by size.
+const MALL_TREES = [
+    // In the planters
+    [11.4, -56.5, 0.5],
+    [10.5, -55.8, 0.55],
+    [10.5, -55.28, 0.45],
+    [10.85, -53.92, 0.55],
+    [11.35, -52.85, 0.4],
+    [10.45, -52.95, 0.5],
+    [10.5, -52.42, 0.5],
+    // The grove west of the mall
+    [7.35, -56.35, 0.85],
+    [8.45, -55.9, 0.7],
+    [7.75, -55.35, 0.85],
+    [8.45, -54.85, 0.65],
+    [7.6, -54.3, 0.85],
+    [8.45, -53.7, 0.65],
+    [7.7, -53.35, 0.75],
+    [7.2, -51.4, 0.6],
+    [7.65, -50.8, 0.6],
+    // Between the mall and the bobsleds
+    [9.6, -50.4, 0.65],
+    [10.2, -50.2, 0.55],
+    [11.7, -50.9, 0.65],
+    [12.4, -50.35, 0.7],
+    [13.3, -48.75, 0.6],
+    [8.7, -48.35, 0.5],
+    // Round the canal
+    [9, -58.4, 0.45],
+    [12.5, -59.08, 0.4],
+    [13.05, -59.33, 0.35],
+    [13.45, -59.8, 0.35],
+] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
 function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
@@ -341,9 +377,15 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         z,
         size: metres * PINE_SIZE,
     }));
+    const hand = MALL_TREES.flatMap(([x, z, size]): readonly Plant[] => {
+        const fits = inside(x, z) ? undefined : fitted({ kind: 'round', x, z, size });
+        const passed = fits && besideParade(fits);
+        return passed ? [passed] : [];
+    });
     return [
         ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
         ...growing(surveyed),
         ...growing(pines),
+        ...hand,
     ];
 }

@@ -5,13 +5,13 @@ import { addBlackSpireOutpost, outpostFootprints, outpostRoofs } from './black-s
 import { addBlackSpireRocks, blackSpireRockFootprints } from './black-spire-rocks';
 import { addFalconBerth, falconFootprints, falconRoofs } from './falcon-berth';
 import { addGadgetStation, gadgetFootprints, gadgetRoofs } from './gadget-coaster';
+import { mallFootprints, mallRoofs } from './mall-gardens';
 import type { Uniforms } from './materials';
 import { createPieces } from './pieces';
 import { addResistanceForest, forestFootprints, forestRoofs } from './resistance-forest';
 import { boatFootprint } from './toontown-boat';
 import { addSpireYard, yardFootprints } from './spire-yard';
 import { pavilionRoofs } from './dumbo-pavilion';
-import { awningFootprints } from './fantasyland-roofs';
 import { addToontownDowntown, downtownFootprints, downtownRoofs } from './toontown-downtown';
 import { addToontownHills, hillFootprints } from './toontown-hills';
 import { addToontownHouses, houseFootprints } from './toontown-houses';
@@ -53,13 +53,14 @@ export const northFootprints = (map: ResortMap): readonly Flat[] => [
     ...houseFootprints(),
     ...downtownFootprints(),
     ...gadgetFootprints(),
+    ...mallFootprints(),
     ...map.props.filter(({ kind }) => kind === 'boat').map(boatFootprint),
 ];
 
 // Roofs and bridges that guests walk under but nothing grows through.
 export const northRoofs = (map: ResortMap): readonly Flat[] => [
     ...pavilionRoofs(),
-    ...awningFootprints(),
+    ...mallRoofs(),
     ...falconRoofs(),
     ...outpostRoofs(),
     ...forestRoofs(),

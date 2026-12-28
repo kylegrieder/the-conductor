@@ -1,11 +1,6 @@
-import { CylinderGeometry } from 'three';
-
-import type { Flat } from '../map/types';
 import { addBlockHouse } from './flat-roofs';
-import { circle } from './outline';
 import type { Pieces } from './pieces';
 import { addRoofPlan, type RoofPlan } from './roof-units';
-import { slopes } from './storefronts';
 
 // The drawn heights of the two great halls, which hide the village's rides.
 const [LOW, HIGH] = [0.75, 0.825];
@@ -91,29 +86,10 @@ const HALLS: readonly RoofPlan[] = [
     },
 ];
 
-// The green awnings over the queue on the north side of the Matterhorn.
-const AWNINGS = [
-    [10.15, -48.02, 1, 0.34, 0.2],
-    [11.05, -48.42, 0.42, 0.42, 0],
-    [12.0, -48.02, 1.1, 0.34, -0.2],
-] as const;
-
-export const awningFootprints = (): readonly Flat[] =>
-    AWNINGS.map(([x, z, wide]) => circle(x, z, wide * 0.55));
-
 export function addFantasylandRoofs(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     for (const { high, outline } of WEATHERED) {
         addBlockHouse(put, { outline, from: high - LIFT, high, wall: SAGE, roof: SAGE });
     }
     HALLS.forEach((hall) => addRoofPlan(put, hall));
-    for (const [x, z, wide, deep, turn] of AWNINGS) {
-        const awning = pieces.group(x, z, 1, { turn });
-        awning(slopes(wide, 0.15, deep, 0.35), '#8fc09a', [0, 0.46, 0]);
-        for (const side of [-1, 1])
-            for (const front of [-1, 1]) {
-                const post = new CylinderGeometry(0.014, 0.014, 0.4, 5);
-                awning(post, '#6a4a3a', [side * (wide / 2 - 0.05), 0.2, front * (deep / 2 - 0.05)]);
-            }
-    }
 }
