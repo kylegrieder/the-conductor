@@ -169,7 +169,12 @@ describe('the points on the timeline', () => {
 
     it('are one for each different show', () => {
         const names = picked.map(({ name }) => name).toSorted();
-        const all = ['A Christmas Fantasy Parade', 'Holiday fireworks', 'World of Color'];
+        const all = [
+            'A Christmas Fantasy Parade',
+            'Fantasmic!',
+            'Holiday fireworks',
+            'World of Color',
+        ];
         expect(names).toEqual([...all, '¡Viva Navidad!'].toSorted());
     });
 
