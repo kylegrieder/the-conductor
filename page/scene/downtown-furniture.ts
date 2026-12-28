@@ -14,7 +14,6 @@ import { boxFootprint, type Spot } from './downtown-fronts';
 import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { addParasol } from './pool-deck';
-import { UNDERPASS } from './underpass';
 
 const [GREEN, DARK] = ['#2c6a58', '#2e3032'];
 const [RED, LIME, ORANGE, TEAL, CREAM] = ['#b6303a', '#a9c25a', '#e07a3c', '#3fa9c0', '#efe9dc'];
@@ -204,48 +203,8 @@ function addShelter(put: Put): void {
     }
 }
 
-// Planted walls where the avenue dives beneath the street, with a dark mouth for each road.
-function addUnderpass(put: Put): void {
-    const { x, north, south, roads } = UNDERPASS;
-    for (const [span, mouth] of [
-        [north, north[0]],
-        [south, south[1]],
-    ] as const) {
-        addBox(put, '#c3b7a4', x, [0, 0.42], span);
-        addBox(
-            put,
-            '#a99c88',
-            [x[0] - 0.03, x[1] + 0.03],
-            [0.4, 0.45],
-            [span[0] - 0.03, span[1] + 0.03],
-        );
-        addBox(
-            put,
-            '#4d7a3a',
-            [x[0] + 0.06, x[1] - 0.06],
-            [0.44, 0.52],
-            [span[0] + 0.06, span[1] - 0.06],
-        );
-        for (const road of roads) {
-            addBox(
-                put,
-                '#1d1f22',
-                [road - 0.4, road + 0.4],
-                [0, 0.36],
-                [mouth - 0.01, mouth + 0.01],
-            );
-        }
-        for (let i = 0; i < 7; i++) {
-            const at = x[0] + 0.3 + i * 0.27;
-            const bloom = i % 2 ? '#c95a86' : '#6b9a48';
-            put(new IcosahedronGeometry(0.1, 0), bloom, [at, 0.53, (span[0] + span[1]) / 2]);
-        }
-    }
-}
-
 export function addDowntownFurniture(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    addUnderpass(put);
     CARTS.forEach((cart, i) => addCart(put, cart, i));
     LAMPS.forEach((lamp) => addLamp(put, lamp));
     PLANTERS.forEach((planter, i) => addPlanter(put, planter, i));
@@ -271,6 +230,4 @@ export const downtownFurnitureFootprints = (): readonly Flat[] => [
     ...TABLES.map(([x, z]) => circle(x, z, 0.155)),
     ...PALMS.map(([x, z]) => circle(x, z, 0.045)),
     ...FOUNTAINS.map(([x, z]) => circle(x, z, 0.22)),
-    boxFootprint(UNDERPASS.x, UNDERPASS.north),
-    boxFootprint(UNDERPASS.x, UNDERPASS.south),
 ];

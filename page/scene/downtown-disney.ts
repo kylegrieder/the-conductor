@@ -9,6 +9,7 @@ import { addDowntownRoofs } from './downtown-roofs';
 import { addDowntownSigns } from './downtown-signs';
 import { addDisneyStore, disneyStoreCovers } from './downtown-store';
 import { addDowntownTrees, figCovers, figFootprints } from './downtown-trees';
+import { addUnderpass, underpassFootprints } from './downtown-underpass';
 import { addDowntownWest, downtownWestCovers, downtownWestFootprints } from './downtown-west';
 import { addDowntownYards, downtownYardCovers, downtownYardFootprints } from './downtown-yards';
 import type { Pieces } from './pieces';
@@ -23,6 +24,7 @@ export function addDowntownDisney(pieces: Pieces): void {
     addDowntownYards(pieces);
     addDowntownSigns(pieces);
     addDowntownTrees(pieces);
+    addUnderpass(pieces);
 }
 
 export const downtownDisneyFootprints = (): readonly Flat[] => [
@@ -31,6 +33,7 @@ export const downtownDisneyFootprints = (): readonly Flat[] => [
     ...downtownFurnitureFootprints(),
     ...downtownYardFootprints(),
     ...figFootprints(),
+    ...underpassFootprints(),
 ];
 
 // What stands over open ground, where guests can walk but nothing should grow.

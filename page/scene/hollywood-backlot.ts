@@ -235,6 +235,7 @@ export function addHollywoodBacklot(pieces: Pieces): void {
 
 export const backlotFootprints = (): readonly Flat[] => [
     ...BLOCKS.map(({ outline }) => flatOf(outline)),
+    ...STAGE_FOOT.map(([x, z]) => flatOf(rectangle(x, z))),
     ...SAILS.flatMap(sailPosts),
     flatOf(PLATFORM),
     flatOf(rectangle([18.1, 18.66], [9.96, 10.38])),

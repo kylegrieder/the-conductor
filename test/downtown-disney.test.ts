@@ -1,4 +1,4 @@
-import { DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { addDowntownDisney, downtownDisneyFootprints } from '../page/scene/downtown-disney';
@@ -6,14 +6,15 @@ import { HUT, DRUM, TEMPLE } from '../page/scene/downtown-west';
 import { RING_BAR } from '../page/scene/downtown-east';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { inDowntown, walkers } from '../page/scene/crowd';
+import { landGeometry } from '../page/scene/ground';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { monorailCurve, monorailPosts, POST_TOP } from '../page/scene/monorail-line';
 import { points, segments } from '../page/scene/outline';
-import { CAR_LENGTH, lanesOf } from '../page/scene/cars';
+import { lanesOf } from '../page/scene/cars';
 import { streetLamps } from '../page/scene/street-furniture';
 import { bridges } from '../page/scene/streets';
-import { UNDERPASS } from '../page/scene/underpass';
+import { CUTTING, UNDERPASS } from '../page/scene/underpass';
 import { createPieces } from '../page/scene/pieces';
 import { createRandom } from '../page/scene/random';
 import { isRedrawn } from '../page/scene/redrawn';
@@ -149,29 +150,64 @@ describe('Disneyland Drive beneath the street', () => {
         .filter(([a, b]) => Math.min(a.y, b.y) < -3 && Math.max(a.y, b.y) > 3)
         .filter(([a, b]) => Math.max(a.x, b.x) < -45 && Math.min(a.x, b.x) > -48);
 
-    it('takes every lane below the ground wherever guests cross', () => {
-        expect(across).toHaveLength(4);
-        for (const [a, b] of across) {
-            for (let z = UNDERPASS.north[1]; z <= UNDERPASS.south[0]; z += 0.05) {
+    const [north, south] = [UNDERPASS.north[0], UNDERPASS.south[1]];
+    const steps = (from: number, to: number) =>
+        Array.from({ length: Math.round((to - from) / 0.1) + 1 }, (_, i) => from + i * 0.1);
+    const placesOn = (zs: readonly number[]) =>
+        across.flatMap(([a, b]) =>
+            zs.map((z) => {
                 const x = a.x + ((b.x - a.x) * (z - a.y)) / (b.y - a.y);
-                // A car's roof is 0.29 above its road, and its nose or tail 0.31 from its middle.
-                expect(rise(x, z)).toBeLessThan(-0.3);
-            }
-        }
+                return new Vector3(x, rise(x, z), z);
+            }),
+        );
+    const under = placesOn(steps(north + 0.05, south - 0.1));
+    const ramps = placesOn([
+        ...steps(CUTTING.north, north - 0.1),
+        ...steps(south + 0.1, CUTTING.south),
+    ]);
+    const UP = new Vector3(0, 1, 0);
+    const [ROAD_TOP, CAR_ROOF] = [0.07, 0.44];
+
+    it('runs beneath a deck that clears the tallest car', () => {
+        expect(across).toHaveLength(4);
+        const roofs = under.map(({ x, y, z }) => {
+            const road = new Vector3(x, y + ROAD_TOP, z);
+            return { at: round(road), room: (firstHit(scenery, road, UP, 1)?.y ?? 9) - y };
+        });
+        const wrong = roofs.filter(({ room }) => room < CAR_ROOF || room > UNDERPASS.depth);
+        expect(wrong).toEqual([]);
     });
 
-    it('hides each car between the walls while it sinks', () => {
-        const [outer, inner] = UNDERPASS.north;
-        for (let z = outer - 1; z < 0; z += 0.01) {
-            const depth = -rise(-46, z);
-            if (depth > 0) expect(z - CAR_LENGTH / 2).toBeGreaterThanOrEqual(outer);
-            if (depth < 0.29) expect(z + CAR_LENGTH / 2).toBeLessThanOrEqual(inner + 0.01);
-        }
+    it('lies in the open on its ramps', () => {
+        const covered = ramps.filter(({ x, y, z }) =>
+            firstHit(scenery, new Vector3(x, y + ROAD_TOP, z), UP, 1),
+        );
+        expect(covered.map(round)).toEqual([]);
     });
 
-    it('stays level outside its walls', () => {
-        expect(rise(-46, UNDERPASS.north[0] - 0.1)).toBe(0);
-        expect(rise(-47.2, UNDERPASS.south[1] + 0.1)).toBe(0);
+    it('shows through the ground on its ramps, and nowhere else', () => {
+        const land = new Mesh(landGeometry(), new MeshBasicMaterial({ side: DoubleSide }));
+        const isOpen = ({ x, z }: Vector3) =>
+            !new Raycaster(new Vector3(x, 1, z), UP.clone().negate()).intersectObject(land).length;
+        expect(ramps.filter(({ y }) => y < -0.01).every(isOpen)).toBe(true);
+        expect(under.filter(isOpen).map(round)).toEqual([]);
+        const beyond = placesOn([CUTTING.north - 0.1, CUTTING.south + 0.1]);
+        expect(beyond.filter(isOpen).map(round)).toEqual([]);
+    });
+
+    it('slopes no more than one in ten, and is level beyond its ramps', () => {
+        for (const z of steps(CUTTING.north - 1, CUTTING.south + 1)) {
+            expect(Math.abs(rise(-46, z + 0.1) - rise(-46, z))).toBeLessThan(0.0101);
+        }
+        expect(rise(-46, CUTTING.north)).toBeCloseTo(0);
+        expect(rise(-47.2, CUTTING.south)).toBeCloseTo(0);
+    });
+
+    it('keeps its lamps on the ground above', () => {
+        const beside = streetLamps(RESORT).filter(
+            ({ x, z }) => x > -48 && x < -45 && z > CUTTING.north && z < CUTTING.south,
+        );
+        expect(beside.length).toBeGreaterThanOrEqual(5);
         expect(streetLamps(RESORT).every(({ base }) => base >= 0)).toBe(true);
     });
 });
