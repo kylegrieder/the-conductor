@@ -687,6 +687,28 @@ footer {
     background: var(--amber);
 }
 
+@media (forced-colors: active) {
+    #time::-webkit-slider-runnable-track {
+        background: GrayText;
+        forced-color-adjust: none;
+    }
+
+    #time::-moz-range-track {
+        background: GrayText;
+        forced-color-adjust: none;
+    }
+
+    #time::-webkit-slider-thumb {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+
+    #time::-moz-range-thumb {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+}
+
 #time:focus-visible {
     outline: 3px solid var(--amber);
 }

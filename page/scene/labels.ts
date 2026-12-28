@@ -12,6 +12,8 @@ export interface LabelBox {
     readonly x: number;
     readonly y: number;
     readonly width: number;
+    // For a name that runs to more lines than the usual two.
+    readonly height?: number;
     readonly priority: number;
 }
 export interface Area {
@@ -21,7 +23,7 @@ export interface Area {
     readonly bottom: number;
 }
 
-const LABEL_HEIGHT = 44;
+export const LABEL_HEIGHT = 44;
 const LETTER_WIDTH = 7.8;
 const WAIT_LETTER_WIDTH = 12;
 const NARROWEST = 64;
@@ -35,9 +37,9 @@ const STAYING_BONUS = 4;
 const FOCUS_BONUS = 1000;
 const COLUMN_RADIUS = 0.62;
 
-export const areaOf = ({ x, y, width }: LabelBox): Area => ({
+export const areaOf = ({ x, y, width, height = LABEL_HEIGHT }: LabelBox): Area => ({
     left: x - width / 2,
-    top: y - LABEL_HEIGHT,
+    top: y - height,
     right: x + width / 2,
     bottom: y,
 });
