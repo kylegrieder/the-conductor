@@ -1,7 +1,8 @@
 import { isCurrent } from '../shared/ride-rows';
 import { aboard, type RideAlongKey } from './ride-alongs';
-import type { AreaName } from './scene/areas';
-import { NO_ROUTE, type AppState, type Store } from './store';
+import { stationOf, type AreaName } from './scene/areas';
+import { NO_ROUTE, PHONE_START, seesMickey, type AppState, type Store } from './store';
+import { PHONE } from './view';
 
 export type Button =
     | 'dl'
@@ -24,6 +25,7 @@ export type Button =
     | 'calendar'
     | 'records'
     | 'details'
+    | 'slim'
     | 'menu'
     | 'filters'
     | 'bare';
@@ -56,7 +58,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
         case 'saver':
             return { saver: !state.saver };
         case 'mickey':
-            return { mickey: !state.mickey, telling: false };
+            return { mickey: !state.mickey, shy: false, telling: false };
         case 'fact':
             return { telling: true, facts: state.facts + 1 };
         case 'hush':
@@ -71,7 +73,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                 bare: false,
                 towers: true,
                 labels: true,
-                mickey: true,
+                mickey: !state.shy,
                 telling: false,
                 at: undefined,
                 playing: undefined,
@@ -81,7 +83,7 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return { intro: 'none' };
         case 'ask':
             return state.panel === 'ask'
-                ? { panel: undefined, route: NO_ROUTE }
+                ? { panel: undefined, route: NO_ROUTE, ...(state.shy && { telling: false }) }
                 : { panel: 'ask', telling: false };
         case 'hood':
             return state.panel === 'hood'
@@ -100,6 +102,8 @@ export function press(state: AppState, button: Button): Partial<AppState> {
         case 'details':
             // Whoever has used the button decides from then on.
             return { details: !state.details, greeted: true };
+        case 'slim':
+            return { slim: !state.slim };
         case 'menu':
             return { menu: state.menu === 'main' ? undefined : 'main' };
         case 'filters':
@@ -133,6 +137,7 @@ export function chooseRide(state: AppState, ride: string): Partial<AppState> {
         ...UNFLOWN,
         panel: 'ride',
         ride,
+        area: stationOf(ride),
         park: undefined,
         flights: state.flights + 1,
         telling: false,
@@ -143,7 +148,7 @@ export function chooseRide(state: AppState, ride: string): Partial<AppState> {
 // Pressing a name on the map goes there even a second time, unless that closes its card.
 export function chooseArea(
     state: AppState,
-    { name, park, hasCard }: Pick<AreaName, 'name' | 'park' | 'hasCard'>,
+    { name, park, hasCard, ride }: Pick<AreaName, 'name' | 'park' | 'hasCard' | 'ride'>,
 ): Partial<AppState> {
     if (hasCard && state.panel === 'ride' && state.area === name) return press(state, 'ride');
     return {
@@ -153,7 +158,7 @@ export function chooseArea(
         flights: state.flights + 1,
         menu: undefined,
         ...(state.panel === 'ride' && { panel: undefined }),
-        ...(hasCard && { panel: 'ride', telling: false }),
+        ...(hasCard && { panel: 'ride', telling: false, ride }),
     };
 }
 
@@ -301,6 +306,7 @@ export function showControls(
     const card = document.querySelector<HTMLElement>('#card');
     const skip = document.querySelector<HTMLElement>('#skip');
     const unfold = document.querySelector<HTMLElement>('#unfold');
+    const slim = document.querySelector<HTMLElement>('#slim');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
     const panels = [...document.querySelectorAll('#ask, #hood, #credits, #calendar, #records')];
     const menus = findMenus();
@@ -308,7 +314,7 @@ export function showControls(
 
     let wasPlaying = false;
     let wasSaving = rememberedSaver();
-    store.set({ saver: wasSaving });
+    store.set({ saver: wasSaving, ...(window.matchMedia(PHONE).matches && PHONE_START) });
     let lastPanel: AppState['panel'];
 
     function show(state: AppState): void {
@@ -334,7 +340,10 @@ export function showControls(
         document.body.classList.toggle('stale', isStale(state));
         if (unfold) unfold.ariaExpanded = String(state.details);
         document.body.classList.toggle('intro', playing);
-        document.body.classList.toggle('no-mickey', !state.mickey);
+        document.body.classList.toggle('no-mickey', !seesMickey(state));
+        document.body.classList.toggle('slim', state.slim);
+        if (slim) slim.ariaExpanded = String(!state.slim);
+        document.body.classList.toggle('asking', state.panel === 'ask');
         document.body.classList.toggle('filmed', state.film);
         if (state.saver !== wasSaving) rememberSaver(state.saver);
         wasSaving = state.saver;

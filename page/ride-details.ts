@@ -82,6 +82,7 @@ export function rideDetails(
     hasPlayer = false,
 ): RideDetails {
     const opened: [string, string][] = facts?.opened ? [['Opened', String(facts.opened)]] : [];
+    const stations = facts?.stations?.join('; ');
     const kind: [string, string][] = facts ? [['Kind of ride', facts.kind]] : [];
     return {
         rows: [
@@ -90,7 +91,7 @@ export function rideDetails(
             ...kind,
             ...opened,
             ...heightRow(facts?.minHeightInches),
-            ['Land', land],
+            stations ? ['Stations', stations] : ['Land', land],
         ],
         links: facts ? linksFor(facts, hasPlayer) : [],
     };

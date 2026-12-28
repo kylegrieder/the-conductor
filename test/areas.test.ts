@@ -4,9 +4,10 @@ import { chooseArea, chooseRide } from '../page/controls';
 import { subjectOf } from '../page/ride-panel';
 import { placeAside, touched } from '../page/scene/area-names';
 import { inReach } from '../page/scene/clip-markers';
-import { AREAS, areaView, isBeyond, tierAt, ZOOMS } from '../page/scene/areas';
+import { AREAS, areaView, isBeyond, tierAt, ZOOMS, type AreaName } from '../page/scene/areas';
 import { rideView, viewOf, WHOLE_RESORT } from '../page/scene/camera';
-import { freshState } from '../page/store';
+import { railroadCurve } from '../page/scene/railroad-line';
+import { freshState, type AppState } from '../page/store';
 import { decodeSettings, encodeSettings } from '../page/dev/settings';
 import { RESORT } from './map-fixture';
 
@@ -50,8 +51,57 @@ describe('the names on the map', () => {
     });
 });
 
+describe('the stations', () => {
+    const [railroad, monorail] = ['Disneyland Railroad', 'Disneyland Monorail'].map((label) =>
+        AREAS.filter((area) => area.label === label),
+    ) as [AreaName[], AreaName[]];
+    const press = (state: AppState, area: AreaName) => ({ ...state, ...chooseArea(state, area) });
+
+    it('name the railroad at all four, and the monorail where its ride has no name yet', () => {
+        expect(railroad).toHaveLength(4);
+        expect(monorail).toHaveLength(1);
+        const track = railroadCurve(RESORT.railroad).getSpacedPoints(400);
+        for (const { name, at } of railroad) {
+            const away = track.map((spot) => Math.hypot(spot.x - at[0], spot.z - at[2]));
+            expect(Math.min(...away), name).toBeLessThan(2);
+        }
+    });
+
+    it('all open the card of their ride, and fly to the station that was pressed', () => {
+        for (const area of [...railroad, ...monorail]) {
+            const open = press(freshState(0), area);
+            expect(subjectOf(open)?.title).toBe(area.label);
+            expect(open).toMatchObject({ area: area.name, ride: area.ride });
+        }
+    });
+
+    it('keep the card open from one station to the next, and close it on a second press', () => {
+        const [first, second] = railroad;
+        if (!first || !second) throw new Error('There are no stations');
+        const next = press(press(freshState(0), first), second);
+        expect(next).toMatchObject({ panel: 'ride', area: second.name });
+        expect(subjectOf(press(next, second))).toBeUndefined();
+    });
+
+    it('give a ride without a place of its own somewhere to fly to', () => {
+        const id = railroad[0]?.ride ?? '';
+        expect(rideView(RESORT, id)).toBeUndefined();
+        const chosen = { ...freshState(0), ...chooseRide(freshState(0), id) };
+        expect(areaView(chosen.area)).toBeDefined();
+    });
+
+    it('list every stop on the card', () => {
+        const [first] = railroad;
+        if (!first) throw new Error('There are no stations');
+        const rows = subjectOf(press(freshState(0), first))?.details(true).rows ?? [];
+        const stops = rows.find(([label]) => label === 'Stations')?.[1] ?? '';
+        expect(stops.split('; ')).toHaveLength(4);
+        expect(rows.map(([label]) => label)).not.toContain('Land');
+    });
+});
+
 describe('the names of the hotels', () => {
-    const hotels = AREAS.filter(({ hasCard }) => hasCard);
+    const hotels = AREAS.filter(({ hasCard, ride }) => hasCard && !ride);
 
     it('show from the lands inwards, but not over the whole resort', () => {
         expect(hotels).toHaveLength(3);

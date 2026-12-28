@@ -1,6 +1,8 @@
 export type View = 'park' | 'list';
 
 export const SMALL_SCREEN = 820;
+// Matches the widths and heights at which the style sheet folds the buttons into a menu.
+export const PHONE = '(max-width: 730px), (max-height: 480px)';
 export const DEFAULT_VIEW: View = 'park';
 const NO_3D = "This browser can't show the 3D park, so here are the waits as a list.";
 

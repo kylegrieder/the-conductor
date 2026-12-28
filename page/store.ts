@@ -19,6 +19,8 @@ export interface AppState {
     // Whether the park is drawn more plainly and less often, to spare the battery.
     readonly saver: boolean;
     readonly mickey: boolean;
+    // Whether he stays away until he is asked something, unless the visitor has chosen for themselves.
+    readonly shy: boolean;
     // Whether his speech bubble is open, and how many facts he has been asked for.
     readonly telling: boolean;
     readonly facts: number;
@@ -43,6 +45,8 @@ export interface AppState {
     readonly greeted: boolean;
     // Whether the words under the title are showing.
     readonly details: boolean;
+    // Whether the timeline is one line, without its graph.
+    readonly slim: boolean;
     // The land the camera has flown to, by its name on the map.
     readonly area: string | undefined;
     // The ride the camera has flown to.
@@ -68,6 +72,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     clips: true,
     saver: false,
     mickey: true,
+    shy: false,
     telling: false,
     facts: 0,
     asking: false,
@@ -82,10 +87,23 @@ export const freshState = (now: number, status = ''): AppState => ({
     riding: undefined,
     greeted: false,
     details: true,
+    slim: false,
     ride: undefined,
     route: NO_ROUTE,
     flights: 0,
 });
+
+// A phone has room for little besides the park, so everything else starts out of its way.
+export const PHONE_START = {
+    details: false,
+    greeted: true,
+    mickey: false,
+    shy: true,
+    slim: true,
+} as const satisfies Partial<AppState>;
+
+export const seesMickey = ({ mickey, shy, panel }: AppState): boolean =>
+    mickey || (shy && panel === 'ask');
 
 export interface Store<T> {
     get(): T;

@@ -217,7 +217,7 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
     // On small screens the panel is a sheet over the middle of the park.
     const small = window.innerWidth <= SMALL_SCREEN;
     const lifted = panel !== undefined && small;
-    const near = ride ? rideView(map, ride, feet.get(ride), lifted) : undefined;
+    const near = ride && !area ? rideView(map, ride, feet.get(ride), lifted) : undefined;
     const show =
         isFollowing(state) && watching && at !== undefined
             ? showView(map, snapshot?.shows ?? [], watching, at)
@@ -625,7 +625,9 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const stopUpdates = store.subscribe(update);
     // These show themselves after the park has heard, and the names must keep clear of them.
     const panels = new ResizeObserver(measure);
-    document.querySelectorAll('#ride, #bubble').forEach((panel) => panels.observe(panel));
+    document
+        .querySelectorAll('#ride, #bubble, #timeline')
+        .forEach((panel) => panels.observe(panel));
     canvas.addEventListener('webglcontextlost', fail, { signal });
     window.addEventListener('resize', reshape, { signal });
     canvas.addEventListener(
