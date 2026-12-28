@@ -7,7 +7,13 @@ const ASSETS = 'dist/assets';
 const LIMIT = 560_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
-    /^(winter|halloween|mansion|small-world|kit|surfaces|street-fleet|parade|world-of-color)[-.]/;
+    /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|world-of-color)[-.]/;
+// The parts of those that belong to one season, of which a visitor only ever sees one.
+const SEASONS = [
+    /^(winter|christmas|navidad|small-world)[-.]/,
+    /^(halloween|mansion|frightful)[-.]/,
+    /^(magic-happens|mulan)[-.]/,
+];
 const OCCASIONAL_LIMIT = 40_000;
 // What is fetched once a visitor opens a ride or asks Mickey for a fact.
 const OPENED = /^(ride-facts|ride-panel|mickey-bubble)[-.]/;
@@ -29,7 +35,12 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         expect(opened.length).toBe(3);
         expect(always.length).toBeGreaterThan(1);
         expect(sizeOf(always)).toBeLessThan(LIMIT);
-        expect(sizeOf(occasional)).toBeLessThan(OCCASIONAL_LIMIT);
+        for (const season of SEASONS) {
+            const others = SEASONS.filter((each) => each !== season);
+            const fetched = occasional.filter((file) => !others.some((each) => each.test(file)));
+            expect(fetched.length).toBeLessThan(occasional.length);
+            expect(sizeOf(fetched)).toBeLessThan(OCCASIONAL_LIMIT);
+        }
         expect(sizeOf(opened)).toBeLessThan(OPENED_LIMIT);
     });
 
