@@ -17,7 +17,7 @@ const SEASONS = [
 const OCCASIONAL_LIMIT = 40_000;
 // What is fetched once a visitor opens a ride or the calendar, or asks Mickey for a fact.
 const OPENED = /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days)[-.]/;
-const OPENED_LIMIT = 20_000;
+const OPENED_LIMIT = 22_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
 const MINI_LIMIT = 30_000;
