@@ -43,12 +43,23 @@ const OUTSIDE: Record<MatterhornSide, readonly (readonly [from: number, to: numb
 export const isOutside = (side: MatterhornSide, along: number): boolean =>
     OUTSIDE[side].some(([from, to]) => along >= from && along <= to);
 
+// Each step is three letters, whose codes are this much above how far it goes, to keep the file small.
+const NOWHERE = 80;
+// Steps are counted in hundredths of a map unit, and in tenths of a metre of height.
+const [ACROSS, UPWARD] = [0.01, 0.1];
+
 export function matterhornCurve(side: MatterhornSide): CatmullRomCurve3 {
-    const line: readonly number[] = survey[side];
-    const stops = Array.from({ length: line.length / 3 }, (_, i) => {
-        const [x = 0, z = 0, metres = 0] = line.slice(i * 3, i * 3 + 3);
-        return new Vector3(x, metres * METRE + BED, z);
-    });
+    const { start, steps } = survey[side];
+    const at = [...start];
+    const stop = () => {
+        const [x = 0, z = 0, high = 0] = at;
+        return new Vector3(x * ACROSS, high * UPWARD * METRE + BED, z * ACROSS);
+    };
+    const stops = [stop()];
+    for (let i = 0; i < steps.length; i++) {
+        at[i % 3] = (at[i % 3] ?? 0) + steps.charCodeAt(i) - NOWHERE;
+        if (i % 3 === 2) stops.push(stop());
+    }
     return new CatmullRomCurve3(stops, true, 'centripetal');
 }
 
