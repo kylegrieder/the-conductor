@@ -207,7 +207,7 @@ function createWheelLights(map: ResortMap, { pointSize }: Uniforms) {
 
 const AUDIENCE = 620;
 // Paradise Park, whose terraces face the wheel across the bay.
-const TERRACES = { west: -29.5, east: -15.6, north: 33.2, south: 38.8 } as const;
+const TERRACES = { west: -29.5, east: -15.6, north: 33.2, south: 38.8, best: 'south' } as const;
 export const audience = (map: ResortMap): readonly Watcher[] => gather(map, TERRACES, AUDIENCE, 73);
 
 // Where nothing may move, each scene stands still once it has fully begun.

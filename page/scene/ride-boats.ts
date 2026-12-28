@@ -27,6 +27,7 @@ import {
 import { face } from './facing';
 import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
+import { cruiseAt } from './river-show';
 import { AXLE, canoe, columbia, markTwain, paddlewheel, raft } from './river-boats';
 
 export interface Fleet {
@@ -56,13 +57,15 @@ export interface Fleet {
 
 const NAUTICAL = ['#d9667a', '#3f86b8', '#3fa39a', '#e0a13c'] as const;
 
+const RIVER = chartCourse(ROUTES.river);
+
 // Every visit begins with all the boats under way, and none waiting at its dock.
 export const UNDER_WAY = 195;
 export const FLEETS: readonly Fleet[] = [
     {
         name: 'Mark Twain',
         ride: 'Mark Twain Riverboat',
-        course: chartCourse(ROUTES.river),
+        course: RIVER,
         boats: 1,
         draw: markTwain,
         wheel: AXLE,
@@ -72,7 +75,7 @@ export const FLEETS: readonly Fleet[] = [
     {
         name: 'Columbia',
         ride: 'Mark Twain Riverboat',
-        course: chartCourse(ROUTES.river),
+        course: RIVER,
         boats: 1,
         phase: 0.5,
         draw: columbia,
@@ -224,6 +227,28 @@ export function berthOf(fleet: Fleet, boat: number, place: Place): void {
     place.rotation.setFromAxisAngle(UP, turn);
 }
 
+const river = FLEETS.filter(({ course }) => course === RIVER);
+const berth: Place = { at: new Vector3(), rotation: new Quaternion() };
+
+// Where a ship is on its way during Fantasmic!, by the seconds since the show began.
+export function sailPlace(ship: string, seconds: number, place: Place): boolean {
+    const fleet = river.find(({ name }) => name === ship);
+    const cruise = fleet && cruiseAt(ship, seconds, fleet.course.length);
+    if (!fleet || !cruise) return false;
+    float(fleet.course, cruise.along, fleet.reach, place);
+    if (cruise.berthed > 0) {
+        berthOf(fleet, 0, berth);
+        place.at.lerp(berth.at, cruise.berthed);
+        place.rotation.slerp(berth.rotation, cruise.berthed);
+    }
+    return true;
+}
+
+// Where something that drifts down the river lies, some way along from the landing.
+export function driftPlace(along: number, place: Place): void {
+    float(RIVER, along, 0.2, place);
+}
+
 // Everywhere that a fleet goes, so that nothing of it is drawn while all of that is out of view.
 function waters({ course }: Fleet): Sphere {
     const count = Math.ceil(course.length);
@@ -255,11 +280,19 @@ function meshesOf(fleet: Fleet, uniforms: Uniforms): readonly InstancedMesh[] {
     return [main, painted];
 }
 
+const ON_THE_RIVER: ReadonlySet<string> = new Set([
+    'Mark Twain',
+    'Columbia',
+    'canoes',
+    'island raft',
+]);
 const IDLE: ReadonlySet<RideLook['kind']> = new Set(['closed', 'down', 'no-forecast']);
 
 export interface RideBoats {
     readonly object: Object3D;
     move(seconds: number): void;
+    // Clears the river for Fantasmic!, by the seconds since it began, or opens it again.
+    stage(seconds: number | undefined): void;
     show(looks: readonly RideLook[]): void;
 }
 
@@ -272,15 +305,20 @@ export function createRideBoats(uniforms: Uniforms): RideBoats {
     const place = { at: new Vector3(), rotation: new Quaternion() };
     const [matrix, whole, turning] = [new Matrix4(), new Vector3(1, 1, 1), new Matrix4()];
     let now = UNDER_WAY;
-    function turn(wheel: InstancedMesh, { course, phase = 0 }: Fleet, idle: boolean): void {
-        const along = idle ? 0 : course.alongAt(now + phase * course.lap);
+    let staged: number | undefined;
+    const cleared = (fleet: Fleet) => staged !== undefined && ON_THE_RIVER.has(fleet.name);
+    function turn(wheel: InstancedMesh, { name, course, phase = 0 }: Fleet, idle: boolean): void {
+        const cruise = staged === undefined ? undefined : cruiseAt(name, staged, course.length);
+        const along = cruise?.along ?? (idle ? 0 : course.alongAt(now + phase * course.lap));
         turning.makeRotationX(along / AXLE.radius).setPosition(0, AXLE.y, AXLE.z);
         wheel.setMatrixAt(0, matrix.multiply(turning));
         wheel.instanceMatrix.needsUpdate = true;
     }
     function set({ fleet, meshes, wheel, idle }: (typeof fleets)[number]): void {
         for (let boat = 0; boat < fleet.boats; boat++) {
-            if (idle) berthOf(fleet, boat, place);
+            if (staged !== undefined && sailPlace(fleet.name, staged, place)) {
+                // The show has said where it is
+            } else if (idle || cleared(fleet)) berthOf(fleet, boat, place);
             else boatPlace(fleet, boat, now, place);
             matrix.compose(place.at, place.rotation, whole);
             for (const mesh of meshes) mesh.setMatrixAt(boat, matrix);
@@ -295,7 +333,12 @@ export function createRideBoats(uniforms: Uniforms): RideBoats {
         ),
         move(seconds) {
             now = UNDER_WAY + seconds;
-            for (const one of fleets) if (!one.idle) set(one);
+            for (const one of fleets) if (!one.idle && !cleared(one.fleet)) set(one);
+        },
+        stage(seconds) {
+            if (seconds === undefined && staged === undefined) return;
+            staged = seconds;
+            for (const one of fleets) if (ON_THE_RIVER.has(one.fleet.name)) set(one);
         },
         show(looks) {
             for (const one of fleets) {

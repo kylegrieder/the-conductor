@@ -1,6 +1,6 @@
 import type { Show } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
-import { lightsCastle, WORLD_OF_COLOR } from '../shows';
+import { FANTASMIC, lightsCastle, WORLD_OF_COLOR } from '../shows';
 import type { Orbit } from './camera';
 import { paradesAt, PROGRAMMES } from './parade-route';
 import type { Spot } from './viewer';
@@ -49,6 +49,9 @@ export function showView(
     // Among the audience in Paradise Park, facing the wheel across the water
     if (name === WORLD_OF_COLOR)
         return { ...MIDDLE, y: 2.6, distance: 23, turn: Math.atan2(OUT.x, OUT.z), tilt: 0.32 };
+    // From the promenade, over the heads of the audience
+    if (name === FANTASMIC)
+        return { x: -20.15, y: 0.6, z: -30.4, distance: 9.6, turn: 0.08, tilt: 0.36 };
     const spot = paradeSpot(shows, name, now);
     if (!spot) return undefined;
     if (park === 'dl') return { ...spot, y: 0.4, ...DOWN_THE_STREET };

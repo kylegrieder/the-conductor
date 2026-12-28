@@ -43,8 +43,15 @@ describe('where to watch a show from', () => {
         expect(paradeSpot(shows, name, later)).toMatchObject({ x: end?.x, z: end?.z });
     });
 
-    it('has no place for a show that is not drawn', () => {
+    it('looks across the river at Fantasmic!', () => {
         const show: Show = { ...parade('Fantasmic!'), kind: 'show' };
+        const view = showView(RESORT, [show], show, START);
+        expect(view?.x).toBeCloseTo(-20.15);
+        expect(view?.z).toBeLessThan(-29);
+    });
+
+    it('has no place for a show that is not drawn', () => {
+        const show: Show = { ...parade('Storytelling at Royal Theatre'), kind: 'show' };
         expect(showView(RESORT, [show], show, START)).toBeUndefined();
     });
 });

@@ -37,7 +37,7 @@ describe('how long a show lasts', () => {
     });
 
     it('is unknown for a show that is not drawn', () => {
-        expect(showLasts(listed('Fantasmic!', 0))).toBeUndefined();
+        expect(showLasts(listed('Storytelling at Royal Theatre', 0))).toBeUndefined();
         expect(showLasts(listed('Any name', 0, 'fireworks'))).toBeGreaterThan(0);
     });
 });

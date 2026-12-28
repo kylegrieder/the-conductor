@@ -7,7 +7,7 @@ const ASSETS = 'dist/assets';
 const LIMIT = 560_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
-    /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|world-of-color)[-.]/;
+    /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|fantasmic-show|world-of-color)[-.]/;
 // The parts of those that belong to one season, of which a visitor only ever sees one.
 const SEASONS = [
     /^(winter|christmas|navidad|small-world)[-.]/,

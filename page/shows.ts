@@ -2,10 +2,12 @@ import type { Show } from '../shared/contract';
 import { NO_ROUTE, type AppState } from './store';
 
 export const WORLD_OF_COLOR = 'World of Color';
+export const FANTASMIC = 'Fantasmic!';
 const MINUTE = 60_000;
 
 // The longer of its two versions, whose last minute is dark.
 export const WORLD_OF_COLOR_LASTS = 25 * MINUTE;
+export const FANTASMIC_LASTS = 25 * MINUTE;
 const FIREWORKS_LAST = 16 * MINUTE;
 export const HOLIDAY_FIREWORKS = 'Holiday fireworks';
 export const HALLOWEEN_SCREAMS = 'Halloween Screams';
@@ -15,6 +17,7 @@ export const DREAMS_COME_TRUE = 'Remember... Dreams Come True';
 // Kept apart from the 3D code that draws them, which the timeline should not have to wait for.
 const LASTS: Readonly<Record<string, number>> = {
     [WORLD_OF_COLOR]: WORLD_OF_COLOR_LASTS,
+    [FANTASMIC]: FANTASMIC_LASTS,
     'A Christmas Fantasy Parade': 44 * MINUTE,
     '¡Viva Navidad!': 12 * MINUTE,
     'Magic Happens': 42 * MINUTE,

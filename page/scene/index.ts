@@ -22,6 +22,7 @@ import { createCrowd, islandShare } from './crowd';
 import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
 import { beforeFireworks, castleNight, createCastleShow, FIREWORKS_OF } from './castle-show';
+import { createFantasmic, riverTime } from './fantasmic';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
 import { createGround } from './ground';
@@ -176,6 +177,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
             crowd.setAmount({ ...crowds, gates, downtown, island }, rides);
             cars.setTraffic(traffic);
         },
+        stage: boats.stage,
         move(seconds: number) {
             landmarks.move(seconds);
             tracks.move(seconds);
@@ -229,8 +231,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     uniforms.vehicles.value = [...streetVehicles.places];
     const parades = createParades(options.map, uniforms, redraw);
     const water = createWorldOfColor(options.map, uniforms, redraw);
+    const fantasmic = createFantasmic(options.map, uniforms, redraw);
     const castleShow = createCastleShow(uniforms, redraw);
     scene.add(streetVehicles.object, parades.object, water.object, castleShow.object);
+    scene.add(fantasmic.object);
     scene.add(decorations.object);
     const meter = createMeter();
     const stillness = createStillness(calm);
@@ -407,6 +411,14 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             paceOf(calm, hurried),
             watched ? shown.watching : undefined,
         );
+        park.stage(riverTime(shows, now));
+        fantasmic.move(
+            shows,
+            now,
+            holidays,
+            paceOf(calm, hurried),
+            watched ? shown.watching : undefined,
+        );
         const castle = castleNight(shows, now);
         castleShow.move(castle, paceOf(calm, hurried), watched ? shown.watching : undefined);
         if (!calm) {
@@ -534,6 +546,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         castleShow.stop();
         parades.stop();
         water.stop();
+        fantasmic.stop();
         lampDress.dispose();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);

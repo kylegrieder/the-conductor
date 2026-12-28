@@ -1,5 +1,5 @@
 import type { Show } from '../shared/contract';
-import { lightsCastle, showLasts, WORLD_OF_COLOR } from './shows';
+import { FANTASMIC, lightsCastle, showLasts, WORLD_OF_COLOR } from './shows';
 import type { Range } from './timeline';
 
 export interface Point {
@@ -34,7 +34,13 @@ export function spread(
 
 // The rarer a show is in a day, the sooner its name gets a place.
 export const rankOf = ({ name, kind }: Show): number =>
-    name === WORLD_OF_COLOR ? 0 : kind === 'fireworks' ? 1 : name.startsWith('¡') ? 3 : 2;
+    name === WORLD_OF_COLOR || name === FANTASMIC
+        ? 0
+        : kind === 'fireworks'
+          ? 1
+          : name.startsWith('¡')
+            ? 3
+            : 2;
 
 const isSame = (a: Show | undefined, b: Show) => a?.name === b.name && a.at === b.at;
 

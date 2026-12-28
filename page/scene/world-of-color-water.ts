@@ -96,7 +96,12 @@ function playIn(scene: Scene | undefined, { kind, along, odd }: Jet, seconds: nu
         };
     if (kind === 'flame') {
         if (scene.flame === 'wall')
-            return { height: 0.62 + 0.16 * Math.sin(seconds * 1.3 + along * 7), lean: 0 };
+            return {
+                // Uneven along its length, and each part swells at its own slow pace
+                height:
+                    0.5 + 0.2 * Math.sin(along * 23) + 0.14 * Math.sin(seconds * 1.3 + along * 41),
+                lean: 0,
+            };
         const burst = Math.max(Math.sin(seconds * 0.7 + Math.abs(along) * 2.4), 0) ** 6;
         return { height: scene.flame ? TALLEST.flame * burst : 0, lean: 0 };
     }

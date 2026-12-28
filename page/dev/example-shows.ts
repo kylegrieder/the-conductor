@@ -8,6 +8,7 @@ type Listed = Omit<Show, 'at'> & { readonly hours: readonly number[] };
 
 const NIGHTLY: readonly Listed[] = [
     { name: 'World of Color', park: 'dca', kind: 'show', hours: [21, 22.25] },
+    { name: 'Fantasmic!', park: 'dl', kind: 'show', hours: [21, 22.5] },
 ];
 // A typical day of each season, for looking at shows that the park is not putting on today.
 const TYPICAL: Readonly<Record<Season, readonly Listed[]>> = {

@@ -9,15 +9,16 @@ import type { Watcher } from './watchers';
 export interface Terrace {
     readonly west: number;
     readonly east: number;
-    // The side where the view is best.
     readonly north: number;
     readonly south: number;
+    // The side that the show is on, where the view is best.
+    readonly best: 'north' | 'south';
 }
 
 // Finds places to stand on open paving, with more of them towards the show.
 export function gather(
     map: ResortMap,
-    { west, east, north, south }: Terrace,
+    { west, east, north, south, best }: Terrace,
     wanted: number,
     seed: number,
 ): readonly Watcher[] {
@@ -31,9 +32,11 @@ export function gather(
         });
     const guests: Watcher[] = [];
     for (let tries = 0; tries < wanted * 12 && guests.length < wanted; tries++) {
+        const across = random();
+        const near = Math.sqrt(random());
         const [x, z] = [
-            west + random() * (east - west),
-            north + Math.sqrt(random()) * (south - north),
+            west + across * (east - west),
+            best === 'south' ? north + near * (south - north) : south - near * (south - north),
         ];
         if (
             !dry(x, z) ||
