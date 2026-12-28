@@ -45,6 +45,13 @@ function showNote(text: string): void {
     note.textContent = text;
 }
 
+function showOwnNote(text: string): () => void {
+    showNote(text);
+    return () => {
+        if (byId('note', HTMLElement).textContent === text) showNote('');
+    };
+}
+
 function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
     byId('park', HTMLCanvasElement).hidden = !visible;
@@ -167,7 +174,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             const { orbit, flyTo } = stage.viewer;
             if (!gone) {
                 share = showShare(store, orbit);
-                if (moment) visit = openMoment(store, moment, flyTo, showNote);
+                if (moment) visit = openMoment(store, moment, flyTo, showOwnNote);
             }
             // Only previews and local runs set this, and elsewhere the build drops the tools.
             if (import.meta.env.VITE_DEV_TOOLS) {

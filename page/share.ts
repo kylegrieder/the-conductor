@@ -4,7 +4,8 @@ import type { AppState, Store } from './store';
 
 const SAID_FOR_MS = 2500;
 const NOTED_FOR_MS = 12_000;
-const GONE = 'The day in this link has passed, so here is the same view of the park now.';
+const PASSED = 'The day in this link has passed, so here is the same view of the park now.';
+const UNREACHED = 'The timeline does not reach the time in this link, so here is the park now.';
 
 // Phones have a sheet of their own for sharing, and on a computer a copied link is quicker.
 const hasSheet = () =>
@@ -63,7 +64,8 @@ export function openMoment(
     store: Store<AppState>,
     { at, view, film }: Moment,
     fly: (view: Orbit) => void,
-    tell: (note: string) => void,
+    // Shows a note, and gives back what takes away that note but no later one.
+    tell: (note: string) => () => void,
 ): { stop(): void } {
     let stopUpdates: (() => void) | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -74,17 +76,19 @@ export function openMoment(
     const settle = (state: AppState) => {
         if (at === undefined || !state.snapshot) return;
         stopUpdates?.();
+        // By now the visitor may have chosen another time.
+        if (state.at !== undefined || state.playing) return;
         const time = timeOf(state, at);
         if (time) return store.set(time);
-        tell(GONE);
-        timer = setTimeout(() => tell(''), NOTED_FOR_MS);
+        timer = setTimeout(tell(at < state.now ? PASSED : UNREACHED), NOTED_FOR_MS);
     };
     // Its address would otherwise bring back this moment however far the visitor has moved on.
     const url = new URL(window.location.href);
     for (const name of ['at', 'from', 'film']) url.searchParams.delete(name);
     window.history.replaceState(null, '', `/${url.search}${url.hash}`);
     store.set({ film });
-    fly(view);
+    // The menu for flying works while the park is still loading.
+    if (store.get().flights === 0) fly(view);
     stopUpdates = store.subscribe(settle);
     settle(store.get());
     return { stop };

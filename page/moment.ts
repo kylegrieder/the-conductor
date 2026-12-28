@@ -26,7 +26,8 @@ const PARTS = [
     ['x', -84, 48],
     ['y', 0, 30],
     ['z', -80, 64],
-    ['distance', 14, 240],
+    // The seats for the shows are nearer than any other view.
+    ['distance', 8, 240],
     ['turn', -FULL_TURN, FULL_TURN],
     ['tilt', 0.12, 1.45],
 ] as const;

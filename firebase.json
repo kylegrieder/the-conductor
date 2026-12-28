@@ -4,7 +4,8 @@
         "predeploy": ["npm run build:page"],
         "ignore": ["firebase.json", "**/.*"],
         "rewrites": [
-            { "source": "/api/**", "function": { "functionId": "api", "region": "us-central1" } }
+            { "source": "/api/**", "function": { "functionId": "api", "region": "us-central1" } },
+            { "source": "/see/**", "destination": "/index.html" }
         ],
         "headers": [
             {
