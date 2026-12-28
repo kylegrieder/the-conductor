@@ -4,7 +4,8 @@ const SECONDS_ROUND = 100;
 const TILT = 0.52;
 const FIELD = 0.5;
 const DISTANCE = 166;
-const START = 0.5;
+// Opens with the castle in front and the wheel behind, before anyone has scrolled away.
+const START = 2;
 const [NEAR, FAR] = [20, 400];
 
 // Looks at the middle of the park from a point that circles it, as a matrix in column order.
