@@ -8,7 +8,8 @@ import {
     DRUMS,
     longRoofOutline,
 } from '../page/scene/black-spire-outpost';
-import { blackSpireRockFootprints, FALCON_CLIFF } from '../page/scene/black-spire-rocks';
+import { rockTop } from '../page/scene/surveyed-rock';
+import { blackSpireRockFootprints, PINNACLES } from '../page/scene/black-spire-rocks';
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { RING } from '../page/scene/columns';
@@ -216,11 +217,7 @@ describe('the raised walks of Black Spire Outpost', () => {
         DRUMS.some(({ at, radius, tall }) => {
             const wall = radius * (1 - (0.06 * y) / tall);
             return y < tall && Math.hypot(x - at[0], z - at[1]) < wall * Math.cos(Math.PI / 20);
-        }) ||
-        FALCON_CLIFF.some(({ at, size, top }) => {
-            const reach = Math.hypot((x - at[0]) / size[0], (z - at[1]) / size[1]);
-            return y < top * 0.6 && reach < 0.4;
-        });
+        }) || rockTop(x, z) > y;
     const guest = new Vector3(0.08, 0.24, 0.08);
     it.each([
         ['the covered link between two domes', COVERED_LINK, 0.5],
@@ -428,6 +425,8 @@ describe('guests and plants in the northern lands', () => {
     const DOORS = [
         [-0.9, -67.5, 0.5],
         [-23.2, -58.8, 1.15],
+        // Through the rock east of the Millennium Falcon
+        [-16.7, -66.2, 0.65],
     ] as const;
     it('leaves a way through on every path', () => {
         const blocks = landFootprints(RESORT).map(ring);
@@ -509,8 +508,12 @@ describe('the models of the northern lands', () => {
     });
 
     it('rise above the roofs that they grow out of', () => {
+        const strips = new Set(blackSpireRockFootprints().map((outline) => outline.join()));
         const down = new Vector3(0, -1, 0);
-        const lost = grown.filter((outline) => {
+        // Parts of the cliffs lean against a wall, but every spire has to show
+        const spires = PINNACLES.map(({ at: [x, z] }) => circle(x, z, 0.1));
+        const standing = [...grown.filter((outline) => !strips.has(outline.join())), ...spires];
+        const lost = standing.filter((outline) => {
             const spots = samples(outline);
             const roof = Math.max(...spots.map(([x, z]) => roofAt(x, z)));
             const tops = spots.map(

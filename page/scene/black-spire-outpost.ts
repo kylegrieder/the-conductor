@@ -26,8 +26,8 @@ interface Drum {
     readonly door?: number;
 }
 
-const [DARK_DOME, SILVER, BROWN, GREY] = ['#6e6a64', '#9a9da0', '#8e7a62', '#82817d'];
-const [ADOBE, SAND, STAIN] = ['#bba582', '#ccb492', '#7a6044'];
+const [DARK_DOME, SILVER, BROWN, GREY] = ['#6e6a64', '#9a9da0', '#857666', '#82817d'];
+const [ADOBE, SAND, STAIN] = ['#b0a28b', '#c0b39d', '#75644f'];
 const [RUST, IRON, HOLLOW, CANVAS] = ['#7a4a32', '#55524c', '#2a241e', '#b8a888'];
 const WINE = '#7a2e33';
 
