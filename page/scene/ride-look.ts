@@ -48,9 +48,11 @@ export function createRideLook(
     function press({ pointerId: id, clientX: x, clientY: y }: PointerEvent): void {
         finger ??= { id, x, y };
     }
-    function drag({ pointerId: id, clientX: x, clientY: y }: PointerEvent): void {
+    function drag({ pointerId: id, pointerType, clientX: x, clientY: y }: PointerEvent): void {
         if (finger?.id !== id) return;
-        if (isActive()) lookBy((x - finger.x) * LOOK_SPEED, (y - finger.y) * LOOK_SPEED);
+        // A finger pulls the view along with it, but a mouse points to where the guest should look.
+        const speed = pointerType === 'mouse' ? -LOOK_SPEED : LOOK_SPEED;
+        if (isActive()) lookBy((x - finger.x) * speed, (y - finger.y) * speed);
         finger = { id, x, y };
     }
     function release({ pointerId }: PointerEvent): void {

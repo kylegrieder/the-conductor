@@ -1,4 +1,13 @@
-import { Group, InstancedMesh, Mesh, Points, Scene } from 'three';
+import {
+    BufferAttribute,
+    BufferGeometry,
+    Group,
+    InstancedMesh,
+    Mesh,
+    Points,
+    Scene,
+    type Object3D,
+} from 'three';
 
 import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
@@ -18,7 +27,9 @@ import { rideView, viewOf, type Move } from './camera';
 import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
-import { createCrowd, islandShare } from './crowd';
+import { createCrowd, createCrowdMaterial } from './crowd';
+import { islandShare } from './crowd-plan';
+import { planInBackground } from './crowd-planner';
 import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
 import { burstsAt, castleNight, createCastleShow, FIREWORKS_OF } from './castle-show';
@@ -54,7 +65,8 @@ import {
 } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
-import { createRenderer } from './renderer';
+import { releaseCopies } from './release-copies';
+import { createRenderer, type SceneRenderer } from './renderer';
 import { createRideAlong } from './ride-along';
 import { createRideBoats } from './ride-boats';
 import { createRoute } from './route';
@@ -104,39 +116,75 @@ const PLAYED_VOLLEY = 9;
 // How much further off than the middle of the picture a window onto a video may be.
 const CLIP_REACH = 1.4;
 
-async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
+// The decorations are a download of their own, which a slow connection may hold up.
+const LONGEST_SEASON_WAIT = 1500;
+// A lost graphics card never reports that it is ready.
+const LONGEST_SHADER_WAIT = 5000;
+const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+interface Size {
+    readonly small: boolean;
+    readonly calm: boolean;
+    readonly people: number;
+}
+
+async function buildPark(
+    map: ResortMap,
+    { small, calm, people }: Size,
+    warmIn: (object: Object3D, scene: Scene) => void,
+) {
     const breathe = createBreather();
+    const guests = planInBackground(map, 13, people);
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
+    // The shaders depend on the light, so it comes before anything that is warmed up.
+    const lighting = createLighting(scene, uniforms);
+    const warm = (object: Object3D) => warmIn(object, scene);
+    const guestLook = createCrowdMaterial(uniforms);
+    // Three.js makes another shader for points that have no place.
+    const somewhere = new BufferGeometry().setAttribute(
+        'position',
+        new BufferAttribute(new Float32Array(3), 3),
+    );
+    warm(new Points(somewhere, guestLook));
+    warm(scene);
     const landmarks = createLandmarks(map, uniforms);
+    warm(landmarks.object);
     await breathe();
     const tracks = createTracks(map, uniforms);
     const boats = createRideBoats(uniforms);
+    warm(tracks.object);
+    warm(boats.object);
     const buildings = new Group();
     for (const build of buildingParts(map, uniforms, random)) {
         await breathe();
-        buildings.add(build());
+        const part = build();
+        warm(part);
+        buildings.add(part);
     }
     await breathe();
     const feet = footings(map, [buildings, landmarks.solid]);
     await breathe();
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms);
-    const crowd = createCrowd(map, uniforms, createRandom(13), people);
     await breathe();
     const ground = createGround(map, uniforms, random, small);
+    warm(ground);
     await breathe();
     const cars = createCars(map, uniforms, createRandom(23));
     const buses = createBuses(map, uniforms);
+    warm(cars.object);
     await breathe();
     const parkedCars = createParkedCars(map, uniforms);
+    warm(parkedCars.object);
     const planting = createPlanting(map, uniforms, random);
+    warm(planting.object);
     await breathe();
     const surroundings = createSurroundings(map, uniforms);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
-    const lighting = createLighting(scene, uniforms);
+    const crowd = createCrowd(guestLook, await guests());
     scene.add(
         ground,
         createStreets(map, uniforms),
@@ -158,6 +206,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
         fireworks.object,
         route.object,
     );
+    releaseCopies(scene);
     crowd.object.name = 'guests';
     cars.object.name = 'cars';
     parkedCars.object.name = 'parked cars';
@@ -227,6 +276,18 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
     );
 }
 
+// Nothing else listens for the graphics card going away until the park is standing.
+async function buildOn(renderer: SceneRenderer, map: ResortMap, size: Size) {
+    try {
+        const park = await buildPark(map, size, renderer.warm);
+        if (renderer.lost()) throw new Error('The graphics card went away');
+        return park;
+    } catch (error) {
+        renderer.dispose();
+        throw new Error('The park could not be built', { cause: error });
+    }
+}
+
 export async function startPark(options: ParkOptions): Promise<Stage> {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
@@ -236,9 +297,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     let level = governor.level();
     // Visitors can press things while the park is being built, and it catches up at the end.
     const early = store.get();
-    const park = await buildPark(options.map, small, calm, LEVELS[level].people);
-    const { scene, uniforms, lighting, columns, fireworks, standing } = park;
     const renderer = createRenderer(canvas);
+    const size = { small, calm, people: LEVELS[level].people };
+    const park = await buildOn(renderer, options.map, size);
+    const { scene, uniforms, lighting, columns, fireworks, standing } = park;
     const xray = createXray(scene);
     const decorations = createDecorations(
         { map: options.map, uniforms, sources: standing },
@@ -647,7 +709,17 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     showParts(shown);
     viewer.flyTo(viewOf(shown.park));
     update(store.get());
-    void renderer.prepare(scene, viewer.camera).then(
+    // Before the first picture, so that the season is in place by the time the park is seen.
+    dress(shown.at ?? Date.now());
+    const late = waitFor(LONGEST_SHADER_WAIT);
+    const seasonIn = Promise.race([decorations.settled(), waitFor(LONGEST_SEASON_WAIT)]);
+    const ready = async () => {
+        await Promise.all([renderer.prepare(scene, viewer.camera, late), seasonIn]);
+        if (signal.aborted) return;
+        renderer.warm(decorations.object, scene);
+        await renderer.prepare(scene, viewer.camera, late);
+    };
+    void ready().then(
         () => signal.aborted || run(),
         (error: unknown) => {
             if (!signal.aborted) fail();

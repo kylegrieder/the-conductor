@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Mesh, Object3D, Points, Vector2, Vector3 } from 'th
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { buildingParts } from '../page/scene/buildings';
-import { walkers } from '../page/scene/crowd';
+import { walkers } from '../page/scene/crowd-plan';
 import { createDecorations, outfitsFor, type Builders } from '../page/scene/decor';
 import { dressForHalloween } from '../page/scene/decor/halloween';
 import { createDecor } from '../page/scene/decor/kit';
@@ -111,6 +111,18 @@ describe('dressing the resort', () => {
         return { arrivals, only, decorations };
     }
     const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+    it('tells when everything worn has arrived', async () => {
+        const { arrivals, only, decorations } = delayed();
+        const settled = vi.fn();
+        decorations.wear(only);
+        void decorations.settled().then(settled);
+        await settle();
+        expect(settled).not.toHaveBeenCalled();
+        arrivals[0]?.arrive();
+        await settle();
+        expect(settled).toHaveBeenCalled();
+    });
 
     it('adds nothing that arrives after the park has gone', async () => {
         const { arrivals, only, decorations } = delayed();

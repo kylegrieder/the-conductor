@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { nearRides, pullOf } from '../page/scene/crowd-pull';
-import { clearWalks } from '../page/scene/crowd';
+import { clearWalks } from '../page/scene/crowd-plan';
 import { createRandom } from '../page/scene/random';
 import { createTrips, legLength, STOPS, tripLength } from '../page/scene/trips';
 import { createWalkways } from '../page/scene/walkways';

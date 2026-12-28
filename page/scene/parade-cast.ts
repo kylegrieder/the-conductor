@@ -9,7 +9,7 @@ import {
 } from 'three';
 
 import type { ResortMap } from '../map/types';
-import { clearWalks } from './crowd';
+import { clearWalks } from './crowd-plan';
 import { createDecor } from './decor/kit';
 import { face } from './facing';
 import type { Uniforms } from './materials';

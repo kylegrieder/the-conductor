@@ -5,7 +5,7 @@ import { BARREL_BRIDGE, SUSPENSION, trailDeck } from '../page/scene/river-bridge
 import { LODGE } from '../page/scene/bayou-country';
 import { visibleTrack } from '../page/scene/big-thunder-track';
 import { createBridges } from '../page/scene/bridges';
-import { walkers } from '../page/scene/crowd';
+import { walkers } from '../page/scene/crowd-plan';
 import { trackHeight } from '../page/scene/embankment';
 import { coveredGround, landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';

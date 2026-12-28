@@ -1,4 +1,17 @@
-import { Color, DirectionalLight, Fog, HemisphereLight, Vector3, type Scene } from 'three';
+import {
+    Color,
+    DepthTexture,
+    DirectionalLight,
+    Fog,
+    HemisphereLight,
+    LessEqualCompare,
+    LinearFilter,
+    RedFormat,
+    UnsignedIntType,
+    Vector3,
+    WebGLRenderTarget,
+    type Scene,
+} from 'three';
 
 import { skyAt, type Sky, type Vec3 } from './astronomy';
 import { lightAt, type Light } from './light';
@@ -40,6 +53,14 @@ function brightestSource({ sun, moon }: Sky, light: Light, cloud: number): Sourc
     };
 }
 
+// Three.js would add a colour layer as large as the depths, though nothing ever looks at it.
+function createShadowMap(size: number): WebGLRenderTarget {
+    const depthTexture = new DepthTexture(size, size, UnsignedIntType);
+    depthTexture.compareFunction = LessEqualCompare;
+    depthTexture.minFilter = depthTexture.magFilter = LinearFilter;
+    return new WebGLRenderTarget(size, size, { format: RedFormat, depthTexture });
+}
+
 function createSun(): DirectionalLight {
     const sun = new DirectionalLight();
     sun.castShadow = true;
@@ -48,6 +69,8 @@ function createSun(): DirectionalLight {
     sun.shadow.autoUpdate = false;
     const { camera } = sun.shadow;
     Object.assign(camera, { left: -72, right: 72, top: 84, bottom: -84, near: 1, far: 420 });
+    // Three.js does this only for a shadow map that it makes itself.
+    camera.updateProjectionMatrix();
     sun.target.position.set(-16, 0, -8);
     return sun;
 }
@@ -72,14 +95,16 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
     const shadowsFrom = new Vector3();
     let shadows = true;
     scene.fog = fog;
+    // After all that is solid, which hides most of it, but before the town's ground at 1.
+    dome.object.renderOrder = 0.5;
     scene.add(sun, sun.target, fill, dome.object);
     return {
         setShadowSize(size) {
             if (sun.shadow.mapSize.x === size) return;
             sun.shadow.mapSize.setScalar(size);
-            // Three.js only makes a map of the new size once the old one is gone.
+            sun.shadow.map?.depthTexture?.dispose();
             sun.shadow.map?.dispose();
-            sun.shadow.map = null;
+            sun.shadow.map = createShadowMap(size);
             sun.shadow.needsUpdate = true;
         },
         setShadows(on) {

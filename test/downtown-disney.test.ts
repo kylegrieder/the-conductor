@@ -5,7 +5,7 @@ import { addDowntownDisney, downtownDisneyFootprints } from '../page/scene/downt
 import { HUT, DRUM, TEMPLE } from '../page/scene/downtown-west';
 import { RING_BAR } from '../page/scene/downtown-east';
 import { buildingMesh } from '../page/scene/building-mesh';
-import { inDowntown, walkers } from '../page/scene/crowd';
+import { inDowntown, walkers } from '../page/scene/crowd-plan';
 import { landGeometry } from '../page/scene/ground';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';

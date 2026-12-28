@@ -138,9 +138,12 @@ const pixelsOf = (brush: Brush) =>
     brush.getImageData(0, 0, brush.canvas.width, brush.canvas.height);
 
 function paint(scale: number, background: string, draw: (brush: Brush) => void): Texture {
-    const texture = new CanvasTexture(drawn(PAINTED, scale, background, draw).canvas);
+    const { canvas } = drawn(PAINTED, scale, background, draw);
+    const texture = new CanvasTexture(canvas);
     texture.flipY = false;
     texture.anisotropy = 8;
+    // Tens of megabytes, which nobody looks at again once the graphics card has the picture.
+    texture.onUpdate = () => (canvas.width = canvas.height = 1);
     return texture;
 }
 

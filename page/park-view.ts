@@ -86,7 +86,11 @@ async function loadMap(): Promise<ResortMap> {
     return unpackMap(await response.json());
 }
 
-function openParkOver(store: Store<AppState>): Promise<void> {
+const loadParts = () =>
+    Promise.all([import('./scene'), import('./timeline-view'), import('./guide-panel'), loadMap()]);
+type Parts = ReturnType<typeof loadParts>;
+
+function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
     showSwitch('List view', '/?view=list');
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const moment = momentFrom(window.location.search);
@@ -135,13 +139,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         fallBack(wasFocused);
     };
     return openPark({
-        load: () =>
-            Promise.all([
-                import('./scene'),
-                import('./timeline-view'),
-                import('./guide-panel'),
-                loadMap(),
-            ]),
+        load: () => parts,
         show() {
             showNote('');
             setParkVisible(true);
@@ -198,10 +196,14 @@ export function showView(store: Store<AppState>): void {
     const { search } = window.location;
     // Ordinary visitors to the list shouldn't start the graphics hardware just to test it.
     const wantsPark = chooseView(search, true).view === 'park';
+    // Checking for 3D holds up the page, so what the park needs is on its way by then.
+    const parts = wantsPark ? loadParts() : undefined;
+    // Whoever opens the park hears of a failure, and nobody else needs to.
+    parts?.catch(() => {});
     const { view, note } = chooseView(search, wantsPark && has3d());
     showNote(note);
-    if (view === 'park') {
-        void openParkOver(store);
+    if (view === 'park' && parts) {
+        void openParkOver(store, parts);
         return;
     }
     endLoading('once');

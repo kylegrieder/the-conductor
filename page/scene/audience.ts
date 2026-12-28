@@ -1,5 +1,5 @@
 import type { ResortMap } from '../map/types';
-import { clearWalks } from './crowd';
+import { clearWalks } from './crowd-plan';
 import { dryLand } from './dry-land';
 import { contains, extent, ring } from './outline';
 import { raisedAt } from './raised-ways';

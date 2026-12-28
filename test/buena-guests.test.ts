@@ -6,7 +6,7 @@ import { onBuenaVista } from '../page/scene/buena-ground';
 import { buenaFootprints, createBuenaVista } from '../page/scene/buena-vista';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { POOL } from '../page/scene/circle-fountain';
-import { clearWalks, standsAt, walkers, type Walker } from '../page/scene/crowd';
+import { clearWalks, standsAt, walkers, type Walker } from '../page/scene/crowd-plan';
 import { GATE_LANES } from '../page/scene/entrance-gate';
 import { keepsOffRails } from '../page/scene/keep-off-rails';
 import { landFootprints } from '../page/scene/land-footprints';
