@@ -141,6 +141,36 @@ describe('a plan from Mickey', () => {
         expect(made?.stops.find(({ ride }) => ride === thunder)?.trouble).toBe('closed');
     });
 
+    describe('late at night', () => {
+        // 11:05 pm, with the park open until 1 am
+        const LATE = Date.parse('2026-07-16T06:05:00Z');
+        const MIDNIGHT = Date.parse('2026-07-16T07:00:00Z');
+        const lateSnapshot = makeSnapshot({
+            rides: [{ id: space, series: flatSeries(20) }],
+            forecast: [{ id: space, points: [{ at: MIDNIGHT, wait: 15 }] }],
+            updatedAt: LATE,
+        });
+
+        it('still plans the rest of the night', () => {
+            const { plan: made } = plan({ rides: NAMES }, { snapshot: lateSnapshot, now: LATE });
+            expect(made?.day).toBe('today');
+            expect(made?.stops.map(({ ride }) => ride)).toEqual([space]);
+        });
+
+        it('reads a start after midnight as tonight', () => {
+            const over = { snapshot: lateSnapshot, now: LATE };
+            const { plan: made } = plan({ rides: NAMES, start: '00:15' }, over);
+            expect(made?.stops[0]?.at).toBe(MIDNIGHT + HOUR / 4);
+        });
+
+        it('plans the coming day for somebody who asks in the small hours', () => {
+            const now = MIDNIGHT + 2 * HOUR;
+            const over = { snapshot: makeSnapshot({ updatedAt: now }), now };
+            const { plan: made } = plan({ rides: NAMES, day: 'today' }, over);
+            expect(made?.stops[0]?.at).toBe(Date.parse('2026-07-16T15:00:00Z'));
+        });
+    });
+
     it('fails in words when there is no forecast', () => {
         const none = plan({ rides: NAMES }, { snapshot: makeSnapshot() });
         expect(none.plan?.day ?? 'tomorrow').toBe('tomorrow');
@@ -153,7 +183,9 @@ describe('the clock of a plan', () => {
     it('is right on both sides of a clock change', () => {
         expect(momentOn('2026-11-01', '09:00')).toBe(Date.parse('2026-11-01T17:00:00Z'));
         expect(momentOn('2026-07-16', '09:00')).toBe(Date.parse('2026-07-16T16:00:00Z'));
-        expect(dateOf('tomorrow', Date.parse('2026-11-01T07:30:00Z'))).toBe('2026-11-02');
+        expect(dateOf('tomorrow', Date.parse('2026-11-01T13:00:00Z'))).toBe('2026-11-02');
+        // Half past midnight still belongs to the park day before
+        expect(dateOf('tomorrow', Date.parse('2026-11-01T07:30:00Z'))).toBe('2026-11-01');
     });
 });
 

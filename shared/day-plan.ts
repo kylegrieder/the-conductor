@@ -10,10 +10,10 @@ export interface PlanRide {
     readonly id: string;
     readonly park: Park;
     readonly land: string;
-    // When it first runs, for a ride that opens later than the others.
-    readonly opensAt?: number | undefined;
     // Nothing for a time when it is not expected to run.
     waitAt(at: number): number | undefined;
+    // When it next starts to run after a time, for a ride that opens late or pauses.
+    nextAt?(at: number): number | undefined;
 }
 
 export interface PlanStop {
@@ -50,7 +50,9 @@ export function planDay(rides: readonly PlanRide[], from: number, until = Infini
         const here = last && rides.find(({ id }) => id === last.ride);
         for (const ride of left) {
             const there = end + walkBetween(here, ride) * MINUTE;
-            const at = onStep(Math.max(there, ride.opensAt ?? there));
+            const soonest = onStep(there);
+            const isRunning = ride.waitAt(soonest) !== undefined;
+            const at = isRunning ? soonest : onStep(ride.nextAt?.(soonest) ?? soonest);
             const wait = ride.waitAt(at);
             if (wait === undefined) continue;
             const done = at + (wait + ON_BOARD) * MINUTE;

@@ -50,6 +50,17 @@ describe('a plan for the day', () => {
         expect(plan.left).toEqual(['shut', 'long']);
     });
 
+    it('waits for a ride to run again rather than leaving it out', () => {
+        const pauses: PlanRide = {
+            ...ride('pauses', (hour) => (hour < 0.1 || hour >= 3 ? 10 : undefined)),
+            nextAt: (at) => (at < NINE + 3 * HOUR ? NINE + 3 * HOUR : undefined),
+        };
+        const early = ride('early', (hour) => (hour < 0.1 ? 10 : undefined));
+        const plan = planDay([early, pauses], NINE, NINE + 5 * HOUR);
+        expect(plan.stops.map(({ at }) => (at - NINE) / HOUR)).toEqual([0, 3]);
+        expect(planDay([early, pauses], NINE, NINE + 2 * HOUR).left).toHaveLength(1);
+    });
+
     it('plans the most rides it can hold in a blink', () => {
         const eight = Array.from({ length: 8 }, (_, i) =>
             ride(`r${i}`, (hour) => 10 + ((i * 13 + Math.floor(hour) * 7) % 50)),

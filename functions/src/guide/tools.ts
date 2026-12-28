@@ -380,7 +380,11 @@ function planRides(input: z.infer<typeof PLAN>, context: ToolContext): ToolResul
     needFresh(context);
     const rides = [...new Set(input.rides.map(findRide))];
     const sources = { snapshot, rideData: context.rideData, now };
-    const day: PlanDay = input.day ?? (hasForecast(sources, rides, 'today') ? 'today' : 'tomorrow');
+    // In the small hours the park's day is still the one before, but a visitor may mean the coming one
+    const isNight = calendarDay(now) !== parkDay(now);
+    const hasToday = hasForecast(sources, rides, 'today');
+    const asked = isNight && !hasToday ? undefined : input.day;
+    const day: PlanDay = asked ?? (hasToday ? 'today' : 'tomorrow');
     const plan = planFor(sources, { ...input, rides, day });
     if (!plan?.stops.length) {
         const times = input.start || input.until ? ' between the times given' : '';
