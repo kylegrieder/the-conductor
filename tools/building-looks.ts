@@ -1,4 +1,5 @@
-import type { BuildingStyle, Flat, MesaKind, ResortMap } from '../page/map/types';
+import type { BuildingStyle, FenceKind, Flat, MesaKind, ResortMap } from '../page/map/types';
+import type { Point } from './map-geometry';
 
 // Buildings with a look of their own, by OpenStreetMap way.
 export const BUILDING_STYLES = new Map<number, BuildingStyle>([
@@ -585,4 +586,107 @@ export const MESA_WAYS: ReadonlyMap<number, { readonly kind: MesaKind; readonly 
 // Scenery that nobody has mapped, placed by eye.
 export const EXTRA_PROPS: ResortMap['props'] = [
     { kind: 'rotunda', x: -19.1, z: 31.9, turn: 0, base: 0 },
+];
+
+// Gates and ends of walls that nobody has mapped, read off the aerial photograph.
+export const EXTRA_FENCES: readonly {
+    readonly kind: FenceKind;
+    readonly line: readonly Point[];
+}[] = [
+    // Galaxy's Edge
+    {
+        kind: 'wall',
+        line: [
+            [-13.85, -61.69],
+            [-15.1, -61.7],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [-39.21, -55.0],
+            [-39.17, -54.6],
+        ],
+    },
+    // Between Big Thunder and Fantasyland, and behind Frontierland
+    {
+        kind: 'wall',
+        line: [
+            [-6.95, -49.31],
+            [-6.55, -48.99],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [-10.76, -38.21],
+            [-11.05, -37.95],
+        ],
+    },
+    // Beside Main Street and New Orleans Square
+    // Hollywood Land
+    {
+        kind: 'wall',
+        line: [
+            [8.89, 8.25],
+            [8.89, 9.0],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [19.24, 9.05],
+            [20.06, 10.26],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [19.73, 12.45],
+            [19.69, 12.9],
+        ],
+    },
+    // Avengers Campus, and the yard between the Ancient Sanctum and the Cozy Cone Motel
+    {
+        kind: 'wall',
+        line: [
+            [14.37, 23.79],
+            [14.5, 24.05],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [-0.4, 24.82],
+            [0.05, 24.83],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [21.0, 25.3],
+            [20.6, 25.6],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [5.6, 29.7],
+            [5.4, 30.05],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [6.08, 29.9],
+            [6.7, 30.45],
+        ],
+    },
+    {
+        kind: 'wall',
+        line: [
+            [6.6, 33.55],
+            [6.95, 32.75],
+        ],
+    },
 ];

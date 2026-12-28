@@ -20,7 +20,52 @@ function follow(brush: Brush, line: readonly Spot[], width: number, colour: stri
     brush.stroke();
 }
 
+// The open asphalt between the monorail and the shelters, where the buses turn.
+const YARD = [
+    [10.1, -4.6],
+    [13.5, -6],
+    [17, -7.9],
+    [20, -10],
+    [22.5, -12],
+    [27.1, -12],
+    [27.1, -2.1],
+    [12.4, -2.1],
+    [11, -0.8],
+    [11, 1],
+    [12, 2.5],
+    [10.1, 2.5],
+] as const;
+// Where guests wait, on red paving with pale ends.
+const PLATFORMS = [
+    { west: 23.5, east: 25.9, z: -9.75 },
+    { west: 20.4, east: 25.8, z: -7.3 },
+    { west: 15.8, east: 25.8, z: -4.85 },
+    { west: 11.1, east: 26.2, z: -2.45 },
+] as const;
+const [RED, DIAMOND, PALE] = ['#a5574c', '#c98a6a', '#c9b394'];
+const HALF = 0.3;
+
+function paintPlatform(brush: Brush, { west, east, z }: (typeof PLATFORMS)[number]): void {
+    brush.fillStyle = RED;
+    brush.fillRect(west, z - HALF, east - west, HALF * 2);
+    brush.fillStyle = DIAMOND;
+    for (let x = west + 0.3; x < east - 1.2; x += 0.6) {
+        brush.beginPath();
+        brush.moveTo(x - 0.24, z);
+        brush.lineTo(x, z - 0.22);
+        brush.lineTo(x + 0.24, z);
+        brush.lineTo(x, z + 0.22);
+        brush.fill();
+    }
+    brush.fillStyle = PALE;
+    brush.fillRect(east - 1, z - HALF, 1, HALF * 2);
+}
+
 export function paintBusBays(brush: Brush): void {
+    brush.beginPath();
+    YARD.forEach(([x, z]) => brush.lineTo(x, z));
+    brush.fillStyle = ASPHALT;
+    brush.fill();
     BUS_ROUTES.forEach(({ off }) => follow(brush, off, 0.62, ASPHALT));
     brush.fillStyle = ASPHALT;
     brush.fillRect(25.8, BAYS[0].north, EAST - 25.8, BAYS[2].south - BAYS[0].north);
@@ -44,4 +89,5 @@ export function paintBusBays(brush: Brush): void {
             LINE,
         );
     }
+    PLATFORMS.forEach((platform) => paintPlatform(brush, platform));
 }

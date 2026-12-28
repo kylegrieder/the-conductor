@@ -186,6 +186,32 @@ function findBuildings(ways: readonly Way[]): ResortMap['buildings'] {
         });
 }
 
+type Heights = Readonly<Record<string, number>>;
+type Drawn = ResortMap['buildings'][number];
+
+// Buildings measured from the air stand as high as they really do, given in metres by way.
+function measured(
+    elements: readonly OsmElement[],
+    ways: readonly Way[],
+    heights: Heights,
+): (building: Drawn) => Drawn {
+    const known = ({ id }: { readonly id: number }) => heights[id] !== undefined;
+    const named = (id: number, drawn: ResortMap['buildings']) =>
+        drawn.map(({ outline }) => [outline.join(), heights[id]] as const);
+    const byOutline = new Map([
+        ...ways.filter(known).flatMap((way) => named(way.id, findBuildings([way]))),
+        ...elements
+            .filter((element) => element.type === 'relation' && known(element))
+            .flatMap((group) => named(group.id, findGroupedBuildings([group], ways))),
+    ]);
+    return (building) => {
+        const metres = byOutline.get(building.outline.join());
+        return metres === undefined
+            ? building
+            : { ...building, height: round1(Math.max(metres, 2.8) / 10) };
+    };
+}
+
 function findProps(ways: readonly Way[]): ResortMap['props'] {
     const buildings = findBuildings(ways);
     return ways.flatMap(({ id, points: corners }) => {
@@ -270,22 +296,32 @@ function coverage(building: Building, others: readonly Building[]): number {
     return covered.length / Math.max(samples.length, 1);
 }
 
+// How far a part must rise above the rest of its building to be a tower and not a repeat.
+const TALLER = 0.3;
+
 // Some buildings are mapped again as a part of themselves, with a second roof at the same height.
-function withoutRepeats(pieces: readonly Building[]): readonly Building[] {
-    const measured = pieces.map((piece) => {
+function withoutRepeats(
+    pieces: readonly Building[],
+    standing: (piece: Building) => Building = (piece) => piece,
+): readonly Building[] {
+    const sized = pieces.map((piece) => {
         const corners = points(piece.outline);
         return {
             ...piece,
+            real: standing(piece).height,
             size: ringArea(corners),
             box: bounds(corners.map(({ x, y }): Point => [x, y])),
         };
     });
     return pieces.filter((piece, i) => {
-        const size = measured[i]?.size ?? 0;
+        const { size = 0, real = 0 } = sized[i] ?? {};
         if (piece.style) return true;
-        return !measured.some((other, j) => {
+        return !sized.some((other, j) => {
             const larger = other.size > size || (other.size === size && j < i);
-            const level = other.height === piece.height && other.style !== 'canopy';
+            const level =
+                other.height === piece.height &&
+                real - other.real < TALLER &&
+                other.style !== 'canopy';
             const [x = 0, z = 0] = piece.outline;
             const { x: midX, z: midZ, halfWidth, halfDepth } = other.box;
             const near =
@@ -452,7 +488,8 @@ const findRocks = (ways: readonly Way[]): ResortMap['rocks'] =>
 export function buildMap(
     elements: readonly OsmElement[],
     places: RidePlaces,
-): Omit<ResortMap, 'streets' | 'surroundings'> {
+    heights: Heights = {},
+): Omit<ResortMap, 'streets' | 'surroundings' | 'fences' | 'ground' | 'surveyedTrees'> {
     const ways = elements.flatMap(({ type, id, tags, geometry }): Way[] => {
         const points = type === 'way' ? (geometry ?? []).filter(isPoint).map(project) : [];
         if (!points.length || !inResort(points)) return [];
@@ -473,11 +510,15 @@ export function buildMap(
     if (!railroad) throw new Error('The map has no railroad');
     const water = findWater(elements, ways);
     const bridges = findBridges(ways);
+    const known = measured(elements, ways, heights);
     return {
         version: 1,
-        buildings: withoutOverlaps(
-            withoutRepeats(findBuildings(ways)),
-            findGroupedBuildings(elements, ways),
+        // Looked at again once measured, when more of them turn out to share a height
+        buildings: withoutRepeats(
+            withoutOverlaps(
+                withoutRepeats(findBuildings(ways), known),
+                findGroupedBuildings(elements, ways),
+            ).map(known),
         ),
         props: findProps(ways),
         water,
