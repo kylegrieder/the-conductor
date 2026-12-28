@@ -4,7 +4,15 @@ import type { FeedClient } from '../feed/client';
 import { attempt } from '../feed/sources';
 import { parseHistory } from '../feed/themeparks';
 import { log } from '../log';
-import { addDay, digestDay, dueDate, type DayDigest, type Tried } from './digest';
+import {
+    addDay,
+    daysFrom,
+    digestDay,
+    dueDate,
+    isLastChance,
+    type DayDigest,
+    type Tried,
+} from './digest';
 
 const PARKS: readonly Park[] = ['dl', 'dca'];
 
@@ -23,20 +31,24 @@ export interface RecordStore {
 
 type History = Pick<FeedClient, 'history' | 'knownGaps'>;
 
-async function readDay(client: History, date: string): Promise<DayDigest> {
+async function readDay(client: History, date: string, now: number): Promise<DayDigest> {
     const parks = await Promise.all(
         PARKS.map(async (park) => {
-            const [payload, gaps] = await Promise.all([
+            const [day, next, gaps] = await Promise.all([
                 client.history(park, date),
+                // Its first hours are the end of a park day that ran past midnight.
+                client.history(park, daysFrom(date, 1)),
                 client.knownGaps(park),
             ]);
-            return { readings: parseHistory(payload).readings, gaps };
+            const readings = [day, next].flatMap((payload) => parseHistory(payload).readings);
+            return { readings, gaps };
         }),
     );
     return digestDay(
         date,
         parks.flatMap(({ readings }) => readings),
         parks.flatMap(({ gaps }) => gaps),
+        isLastChance(date, now),
     );
 }
 
@@ -51,7 +63,7 @@ export async function updateRecords(
         const { book, tried } = await store.load();
         const date = dueDate(book, tried, now, reach);
         if (!date) return;
-        const day = await attempt(`history of ${date}`, () => readDay(client, date));
+        const day = await attempt(`history of ${date}`, () => readDay(client, date, now));
         if (!day) return store.save({ book, tried: { ...tried, [date]: now } });
         const { [date]: _, ...others } = tried;
         await store.save({ book: addDay(book, day), tried: others }, day);

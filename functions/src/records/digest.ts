@@ -8,9 +8,11 @@ import type { Span } from '../series';
 const [MINUTE, HOUR, DAY] = [60_000, 3_600_000, 86_400_000];
 // A few rides post a wait before the gates open, and after they close.
 const RIDES_WHEN_OPEN = 5;
-// The parks may stay open past midnight, and the history needs a while to be complete.
-const SETTLED = 28 * HOUR;
+// A park day runs until 4 am, and the history needs a while to be complete.
+const SETTLED = 30 * HOUR;
 const RETRY = HOUR;
+// How many days back ThemeParks.wiki tells anyone of, key or no key.
+export const REACH_WITHOUT_KEY = 6;
 const PARKS: readonly Park[] = ['dl', 'dca'];
 
 export interface RideDay {
@@ -37,12 +39,13 @@ const mean = (values: readonly number[]): number | undefined =>
     values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
 const tenth = (value: number) => Math.round(value * 10) / 10;
 
+// Four in the morning, when one park day ends and the next begins.
 function startOf(date: string): number {
-    const summer = Date.parse(`${date}T07:00:00Z`);
-    return calendarDay(summer) === date ? summer : summer + HOUR;
+    const summer = Date.parse(`${date}T11:00:00Z`);
+    return hourFormat.format(summer) === '04' ? summer : summer + HOUR;
 }
 
-const daysFrom = (date: string, days: number) =>
+export const daysFrom = (date: string, days: number) =>
     new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
 function valuesAt(
@@ -94,6 +97,7 @@ export function digestDay(
     date: string,
     readings: readonly Reading[],
     gaps: readonly Span[],
+    mayLackAPark = false,
 ): DayDigest {
     const [start, end] = [startOf(date), startOf(daysFrom(date, 1))];
     const times = Array.from({ length: (end - start) / STEP_MS }, (_, i) => start + i * STEP_MS);
@@ -117,6 +121,9 @@ export function digestDay(
         });
         return { rides, average: tenth(mean(waits) ?? 0) };
     });
+    if (!mayLackAPark && parks.some(({ average }) => average === null)) {
+        throw new FeedError(`Only one park is known on ${date}`);
+    }
     const rides = parks.flatMap((park) => park.rides);
     const [longest] = rides
         .flatMap(([ride, day]) => (day.longest ? [{ ride, ...day.longest }] : []))
@@ -153,7 +160,12 @@ export function addDay(book: RecordBook, { rides, ...day }: DayDigest): RecordBo
 
 export type Tried = Readonly<Record<string, number>>;
 
-// The oldest missing day, because the history forgets that one first.
+const keylessEdge = (now: number) => daysFrom(calendarDay(now), -REACH_WITHOUT_KEY);
+
+// A park that is still missing by now was most likely shut.
+export const isLastChance = (date: string, now: number): boolean => date <= keylessEdge(now);
+
+// The days that anyone may read come first, or a dead key would hold them up until they are gone.
 export function dueDate(
     book: RecordBook,
     tried: Tried,
@@ -161,10 +173,11 @@ export function dueDate(
     reach: number,
 ): string | undefined {
     const latest = calendarDay(now - SETTLED);
-    const earliest = daysFrom(calendarDay(now), -reach);
     const held = new Set(book.days.map(({ date }) => date));
-    for (let date = earliest; date <= latest; date = daysFrom(date, 1)) {
-        if (!held.has(date) && now - (tried[date] ?? 0) >= RETRY) return date;
-    }
-    return undefined;
+    const missing = Array.from({ length: reach + 1 }, (_, i) =>
+        daysFrom(calendarDay(now), i - reach),
+    ).filter((date) => {
+        return date <= latest && !held.has(date) && now - (tried[date] ?? 0) >= RETRY;
+    });
+    return missing.find((date) => date >= keylessEdge(now)) ?? missing[0];
 }

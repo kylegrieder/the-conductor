@@ -80,7 +80,10 @@ function chartOf(name: string, bars: readonly Bar[]): HTMLElement {
     };
     plot.addEventListener('pointermove', follow);
     plot.addEventListener('pointerdown', follow);
-    plot.addEventListener('pointerleave', () => point(last));
+    // A finger that lifts has left too, and its visitor still wants to read the answer.
+    plot.addEventListener('pointerleave', ({ pointerType }) => {
+        if (pointerType === 'mouse') point(last);
+    });
     // The table below says the same to whoever cannot see the bars.
     plot.ariaHidden = 'true';
     plot.append(...nodes);
@@ -167,25 +170,26 @@ async function fetchBook(): Promise<RecordBook | undefined> {
 export function showRecords(store: Store<AppState>): { stop(): void } {
     const panel = document.querySelector<HTMLElement>('#records');
     const body = document.querySelector<HTMLElement>('#records-body');
-    if (!panel || !body) throw new Error('Missing the record book');
+    const note = document.querySelector<HTMLElement>('#records-note');
+    if (!panel || !body || !note) throw new Error('Missing the record book');
     let [readAt, stopped] = [-Infinity, false];
 
     async function refresh(): Promise<void> {
         const now = performance.now();
-        if (!body || now - readAt < REFRESH_MS) return;
+        if (!body || !note || now - readAt < REFRESH_MS) return;
         readAt = now;
-        const isFirst = body.childElementCount === 0 || body.dataset.empty === 'true';
-        if (isFirst) body.replaceChildren(element('p', 'Opening the record book…'));
+        const isFirst = body.childElementCount === 0;
+        if (isFirst) note.textContent = 'Opening the record book…';
         const book = await fetchBook();
         if (stopped) return;
         const pages = book ? pagesOf(book) : [];
         if (pages.length === 0) readAt = -Infinity;
         if (pages.length === 0 && !isFirst) return;
-        body.dataset.empty = String(pages.length === 0);
         const nothing = book
             ? 'The first day has not been written yet. Please come back in an hour.'
             : 'The record book did not arrive. Please try again later.';
-        body.replaceChildren(...(pages.length ? pages : [element('p', nothing)]));
+        note.textContent = pages.length ? '' : nothing;
+        body.replaceChildren(...pages);
     }
 
     let wasOpen = false;

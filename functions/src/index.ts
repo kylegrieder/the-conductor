@@ -12,6 +12,7 @@ import { createSecrets } from './guide/secrets';
 import { createFeedClient } from './feed/client';
 import { rememberKey, THEMEPARKS_KEY } from './feed/parky-key';
 import { poll as runPoll } from './poll';
+import { REACH_WITHOUT_KEY } from './records/digest';
 import { updateRecords } from './records/update';
 import { updateRideData } from './ride-data';
 import { createRecordStore, createRideDataStore, createStore } from './store';
@@ -34,8 +35,8 @@ const guide = createGuide(
 const secret = createSecrets(PROJECT);
 const parkyKey = rememberKey(() => secret('parky-api-key'));
 const themeparksKey = rememberKey(() => secret('themeparks-api-key'), 'themeparks', THEMEPARKS_KEY);
-// How many days back ThemeParks.wiki tells of the past, with a key and without.
-const REACH = { withKey: 29, without: 6 };
+// How many days back ThemeParks.wiki tells of to someone with a free key.
+const REACH_WITH_KEY = 29;
 
 export const api = onRequest(
     {
@@ -76,7 +77,7 @@ export const poll = onSchedule(
         const now = Date.now();
         const [parky, themeparks] = await Promise.all([parkyKey(now), themeparksKey(now)]);
         const client = createFeedClient(fetch, parky, themeparks);
-        const reach = themeparks ? REACH.withKey : REACH.without;
+        const reach = themeparks ? REACH_WITH_KEY : REACH_WITHOUT_KEY;
         await runPoll(client, store, now);
         await Promise.all([
             updateRideData(client.rideData, rideData, now),

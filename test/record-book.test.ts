@@ -17,9 +17,11 @@ const [star = '', second = '', ...others] = inPark('dl');
 const day = (rideId: string, ...values: readonly (readonly [hour: number, value: number])[]) =>
     values.map(([hour, value]): Reading => ({ rideId, at: at(hour), value }));
 // Enough rides for the park to count as open from 8 am to midnight.
-const crowd = others.slice(0, 6).flatMap((id) => day(id, [0, CLOSED], [8, 20], [24, CLOSED]));
+const openDay = (ids: readonly string[]) =>
+    ids.slice(0, 6).flatMap((id) => day(id, [0, CLOSED], [8, 20], [24, CLOSED]));
+const crowd = openDay(others);
 const digest = (...readings: readonly Reading[][]) =>
-    digestDay(DATE, [...crowd, ...readings.flat()], []);
+    digestDay(DATE, [...crowd, ...readings.flat()], [], true);
 
 describe('a day in the record book', () => {
     it('keeps the longest wait and when it was first posted', () => {
@@ -51,21 +53,36 @@ describe('a day in the record book', () => {
     it('does not guess at the time that nothing was recorded', () => {
         const readings = [...crowd, ...day(star, [8, 90], [12, 20])];
         const gaps = [{ from: at(9), to: at(12) }];
-        const { hours } = digestDay(DATE, readings, gaps).rides[star] ?? {};
+        const { hours } = digestDay(DATE, readings, gaps, true).rides[star] ?? {};
         expect([hours?.[8], hours?.[10], hours?.[12]]).toEqual([90, null, 20]);
     });
 
     it('is as long as the day is when the clocks change', () => {
-        const start = Date.parse('2026-11-01T07:00:00Z');
+        const start = Date.parse('2026-10-31T07:00:00Z');
         const readings = others.slice(0, 6).flatMap((rideId) => [
             { rideId, at: start + 9 * HOUR, value: 20 },
-            { rideId, at: start + 24.5 * HOUR, value: 70 },
+            { rideId, at: start + 28.5 * HOUR, value: 70 },
         ]);
-        expect(digestDay('2026-11-01', readings, []).longest.wait).toBe(70);
+        expect(digestDay('2026-10-31', readings, [], true).longest.wait).toBe(70);
     });
 
     it('is refused when no park was open, so that it is asked for again', () => {
-        expect(() => digestDay(DATE, day(star, [0, OPEN_NO_WAIT]), [])).toThrow();
+        expect(() => digestDay(DATE, day(star, [8, OPEN_NO_WAIT]), [], true)).toThrow();
+    });
+
+    it('is refused when one park is missing, until there is no more time to ask', () => {
+        expect(() => digestDay(DATE, crowd, [])).toThrow();
+        expect(digestDay(DATE, [...crowd, ...openDay(inPark('dca'))], []).average.dca).toBe(20);
+        expect(digestDay(DATE, crowd, [], true).average.dca).toBeNull();
+    });
+
+    it('leaves the small hours to the evening they belong to', () => {
+        const late = others.slice(0, 6).flatMap((id) => day(id, [0, 45], [1, CLOSED], [8, 20]));
+        const stuck = day(star, [0, 30], [0.5, DOWN], [8, 20]);
+        const { rides } = digestDay(DATE, [...late, ...stuck], [], true);
+        expect(rides[star]).toMatchObject({ breakdowns: 0, down: 0, average: 20 });
+        const party = others.slice(0, 6).flatMap((id) => day(id, [8, 20], [25, 90], [26, CLOSED]));
+        expect(digestDay(DATE, party, [], true).longest).toMatchObject({ wait: 90, at: at(25) });
     });
 });
 
@@ -97,8 +114,15 @@ describe('the record book', () => {
         expect(dueDate(held, {}, at(24 + 5), 6)).toBe('2026-12-23');
         const all = ['22', '23', '24', '25', '26'].map((d) => made(`2026-12-${d}`, 50));
         const book = { ...EMPTY_BOOK, days: all };
-        expect(dueDate(book, {}, at(24 + 3), 6)).toBeUndefined();
-        expect(dueDate(book, {}, at(24 + 5), 6)).toBe(DATE);
+        expect(dueDate(book, {}, at(24 + 5), 6)).toBeUndefined();
+        expect(dueDate(book, {}, at(24 + 7), 6)).toBe(DATE);
+    });
+
+    it('asks first for the days that anyone may read, in case the key has stopped working', () => {
+        const now = at(24 + 7);
+        expect(dueDate(EMPTY_BOOK, {}, now, 29)).toBe('2026-12-22');
+        const recent = ['22', '23', '24', '25', '26', '27'].map((d) => made(`2026-12-${d}`, 50));
+        expect(dueDate({ ...EMPTY_BOOK, days: recent }, {}, now, 29)).toBe('2026-11-29');
     });
 
     it('leaves a day that failed alone for an hour', () => {
@@ -109,7 +133,7 @@ describe('the record book', () => {
 });
 
 describe('keeping the record book', () => {
-    const now = at(24 + 5);
+    const now = at(24 + 7);
     const entity = (date: string) => (id: string) => ({
         ...{ id, name: id, entityType: 'ATTRACTION' },
         history: [
@@ -150,6 +174,18 @@ describe('keeping the record book', () => {
         live.history.mockClear();
         await updateRecords(live, store, now, 6);
         expect(live.history).not.toHaveBeenCalled();
+    });
+
+    it('reads the next date as well, for the hours past midnight', async () => {
+        const { store } = memory();
+        const live = client(async (park, date) => ({
+            entities: inPark(park).map(entity(date)),
+        }));
+        await updateRecords(live, store, now, 6);
+        expect(live.history.mock.calls.map(([, date]) => date).sort()).toEqual([
+            ...['2026-12-22', '2026-12-22'],
+            ...['2026-12-23', '2026-12-23'],
+        ]);
     });
 
     it('carries on after a day that cannot be read', async () => {
