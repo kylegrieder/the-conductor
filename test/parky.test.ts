@@ -71,9 +71,13 @@ describe("Parky's shows and crowds", () => {
                 ['2026-07-15', 7],
                 ['tomorrow', 5],
                 ['2026-07-17', 44],
+                ['2026-07-18', 4.6],
             ]),
         );
-        expect(days).toEqual([{ date: '2026-07-15', level: 7, low: 6, high: 8 }]);
+        expect(days).toEqual([
+            { date: '2026-07-15', level: 7, low: 6, high: 8 },
+            { date: '2026-07-18', level: 5, low: 4, high: 6 },
+        ]);
         expect(() => parseCrowds({})).toThrow(FeedError);
     });
 });

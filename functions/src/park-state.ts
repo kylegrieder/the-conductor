@@ -15,7 +15,7 @@ import { RIDES } from '../../shared/rides';
 
 import { toShows } from './feed/shows';
 import { futurePoints } from './feed/themeparks';
-import type { LiveResult, RawShowtimes, Reading } from './feed/types';
+import type { MergedLive, RawShowtimes, Reading } from './feed/types';
 import {
     buildSeries,
     extendSpans,
@@ -50,9 +50,10 @@ export interface ParkState {
     readonly sources?: Readonly<Record<Park, Source>>;
 }
 
-// The shows that Parky listed when it was last asked.
+// The shows that Parky listed when it last answered.
 export interface Listing {
     readonly at: number;
+    readonly triedAt: number;
     readonly shows: readonly RawShowtimes[];
 }
 
@@ -75,7 +76,7 @@ export const EMPTY_STATE: ParkState = {
 
 export function applyLive(
     state: ParkState,
-    live: Readonly<Record<Park, LiveResult>>,
+    live: Readonly<Record<Park, MergedLive>>,
     now: number,
 ): ParkState {
     if (now <= state.updatedAt) return state;
@@ -93,7 +94,12 @@ export function applyLive(
             return [id, valueAt(known, now) === value ? known : [...known, [now, value] as const]];
         }),
     );
-    const announced = [...toShows(live.dl.showtimes, 'dl'), ...toShows(live.dca.showtimes, 'dca')];
+    const announced = (['dl', 'dca'] as const).flatMap((park) => {
+        const { showtimes } = live[park];
+        // With no list to go by, the shows already known are the best there is.
+        if (!showtimes) return state.shows.filter((show) => show.park === park);
+        return toShows(showtimes, park);
+    });
     const forecast = Object.fromEntries([...live.dl.forecast, ...live.dca.forecast]);
     return prune(
         {

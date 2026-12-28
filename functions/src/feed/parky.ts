@@ -26,7 +26,7 @@ const showEntry = z.object({
     times: z.array(z.object({ start_at: lenient(z.string()) })),
 });
 const crowdsEnvelope = z.object({ days: z.array(z.unknown()) });
-const level = z.number().int().min(1).max(10);
+const level = z.number().min(1).max(10).transform(Math.round);
 const crowdEntry = z.object({
     date: z.iso.date(),
     crowd_level: level,

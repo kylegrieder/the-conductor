@@ -83,7 +83,8 @@ export function showCrowds(store: Store<AppState>): { stop(): void } {
         if (isOpen) paint(state);
         if (panel) panel.hidden = !isOpen;
         // It can arrive after the press that asked for it, whose menu has closed by then.
-        if (opening && document.activeElement === document.body) {
+        const focused = document.activeElement;
+        if (opening && (focused === document.body || focused?.id === 'menu')) {
             panel?.querySelector('h2')?.focus({ preventScroll: true });
         }
     }

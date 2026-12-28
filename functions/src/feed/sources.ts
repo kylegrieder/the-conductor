@@ -1,11 +1,11 @@
 import {
+    CALLED_OFF_MS,
     NOT_OBSERVED,
     type DayCrowd,
     type Park,
-    type ParkSnapshot,
     type Source,
 } from '../../../shared/contract';
-import { calendarDay } from '../../../shared/ride-rows';
+import { parkDay } from '../../../shared/ride-rows';
 import { RIDES } from '../../../shared/rides';
 
 import { log } from '../log';
@@ -13,7 +13,7 @@ import type { Listing, ParkState } from '../park-state';
 import type { FeedClient } from './client';
 import { parseCrowds, parseShowtimes, parseWaits } from './parky';
 import { parseLive } from './themeparks';
-import { FeedError, type LiveResult, type Reading } from './types';
+import { FeedError, type LiveResult, type MergedLive, type Reading } from './types';
 
 const [MINUTE, HOUR] = [60_000, 3_600_000];
 // Parky allows a thousand requests a day without a key, and the waits alone need 576.
@@ -52,29 +52,38 @@ function savedForecast({ forecast }: ParkState, park: Park): LiveResult['forecas
     );
 }
 
-// Parky's readings, with the other source's for any ride that Parky knows nothing of just now.
+// Parky lists a ride even when it knows nothing of it just now.
+function knownToParky(park: Park, payload: unknown, now: number): readonly Reading[] {
+    const seen = parseWaits(payload, now).filter(({ value }) => value !== NOT_OBSERVED);
+    return known(park, seen, 'Parky');
+}
+
 function filled(parky: readonly Reading[], backup: readonly Reading[]): readonly Reading[] {
-    const seen = parky.filter(({ value }) => value !== NOT_OBSERVED);
-    const ids = new Set(seen.map(({ rideId }) => rideId));
-    return [...seen, ...backup.filter(({ rideId }) => !ids.has(rideId))];
+    const ids = new Set(parky.map(({ rideId }) => rideId));
+    return [...parky, ...backup.filter(({ rideId }) => !ids.has(rideId))];
 }
 
 async function listingFor(
     client: FeedClient,
-    held: Listing | undefined,
+    { listings, shows }: ParkState,
     park: Park,
     now: number,
-): Promise<Listing | undefined> {
-    if (held && now - held.at < LIST_EVERY_MS - SLACK_MS) return held;
-    const shows = await attempt('parky shows', async () =>
+): Promise<Listing> {
+    const held = listings?.[park] ?? { at: 0, triedAt: 0, shows: [] };
+    // A show called off late has to be noticed before its start is taken as proof that it ran.
+    const hasJustStarted = shows.some(
+        (show) => show.park === park && show.at <= now && show.at > now - CALLED_OFF_MS,
+    );
+    if (!hasJustStarted && now - held.triedAt < LIST_EVERY_MS - SLACK_MS) return held;
+    const next = await attempt('parky shows', async () =>
         parseShowtimes(await client.parkyShows(park)),
     );
-    return shows ? { at: now, shows } : held;
+    return next ? { at: now, triedAt: now, shows: next } : { ...held, triedAt: now };
 }
 
-export interface ParkReading extends LiveResult {
+export interface ParkReading extends MergedLive {
     readonly source: Source;
-    readonly listing: Listing | undefined;
+    readonly listing: Listing;
 }
 
 // Parky first, and ThemeParks.wiki for all that Parky lacks or cannot say.
@@ -85,23 +94,21 @@ export async function readPark(
     now: number,
 ): Promise<ParkReading> {
     const [parky, backup, listing] = await Promise.all([
-        attempt('parky waits', async () =>
-            known(park, parseWaits(await client.parkyWaits(park), now), 'Parky'),
-        ),
+        attempt('parky waits', async () => knownToParky(park, await client.parkyWaits(park), now)),
         attempt('themeparks', async () => {
             const live = parseLive(await client.live(park), now);
             known(park, live.readings, 'ThemeParks.wiki');
             return live;
         }),
-        listingFor(client, state.listings?.[park], park, now),
+        listingFor(client, state, park, now),
     ]);
     if (!parky && !backup) throw new FeedError(`Neither source could be read for ${park}`);
-    const isFresh = listing && now - listing.at < LISTING_LASTS_MS && listing.shows.length > 0;
+    const isFresh = now - listing.at < LISTING_LASTS_MS && listing.shows.length > 0;
     return {
         source: parky ? 'parky' : 'themeparks',
         readings: parky ? filled(parky, backup?.readings ?? []) : (backup?.readings ?? []),
         forecast: backup?.forecast ?? savedForecast(state, park),
-        showtimes: isFresh ? listing.shows : (backup?.showtimes ?? listing?.shows ?? []),
+        showtimes: isFresh ? listing.shows : backup?.showtimes,
         listing,
     };
 }
@@ -109,11 +116,11 @@ export async function readPark(
 function merged(
     before: readonly DayCrowd[],
     next: readonly DayCrowd[],
-    yesterday: string,
+    oldest: string,
 ): readonly DayCrowd[] {
     const days = new Map([...before, ...next].map((day) => [day.date, day]));
     return [...days.values()]
-        .filter(({ date }) => date >= yesterday)
+        .filter(({ date }) => date >= oldest)
         .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -122,24 +129,20 @@ export async function readCrowds(
     state: ParkState,
     now: number,
 ): Promise<Pick<ParkState, 'crowds' | 'crowdsDueAt'>> {
-    const yesterday = calendarDay(now - 24 * HOUR);
+    // The timeline goes back a day, and its small hours belong to the day before that.
+    const oldest = parkDay(now - 24 * HOUR);
     const isDue = now >= (state.crowdsDueAt ?? 0) - SLACK_MS;
-    const next = isDue
-        ? await attempt('parky crowds', async () => {
-              const [dl, dca] = await Promise.all(
-                  (['dl', 'dca'] as const).map(async (park) =>
-                      parseCrowds(await client.parkyCrowds(park)),
-                  ),
-              );
-              return { dl: dl ?? [], dca: dca ?? [] };
-          })
-        : null;
-    const held: ParkSnapshot['crowds'] = state.crowds;
-    if (!held && !next) return isDue ? { crowdsDueAt: now + CROWDS_RETRY_MS } : {};
+    const read = async (park: Park) =>
+        isDue
+            ? attempt('parky crowds', async () => parseCrowds(await client.parkyCrowds(park)))
+            : null;
+    const [dl, dca] = await Promise.all([read('dl'), read('dca')]);
+    const wait = dl && dca ? CROWDS_EVERY_MS : CROWDS_RETRY_MS;
+    const due = isDue ? { crowdsDueAt: now + wait } : {};
+    if (!state.crowds && !dl && !dca) return due;
     const crowds = {
-        dl: merged(held?.dl ?? [], next?.dl ?? [], yesterday),
-        dca: merged(held?.dca ?? [], next?.dca ?? [], yesterday),
+        dl: merged(state.crowds?.dl ?? [], dl ?? [], oldest),
+        dca: merged(state.crowds?.dca ?? [], dca ?? [], oldest),
     };
-    if (!isDue) return { crowds };
-    return { crowds, crowdsDueAt: now + (next ? CROWDS_EVERY_MS : CROWDS_RETRY_MS) };
+    return { crowds, ...due };
 }

@@ -248,6 +248,72 @@ describe('the two sources of waits', () => {
         expect(asked).toBeLessThan(850);
     });
 
+    it('stay inside that limit when every request to Parky fails', async () => {
+        const { store } = makeStore();
+        const client = makeClient();
+        for (let i = 0; i < 288; i++) await poll(client, store, NOW + i * 5 * MINUTE);
+        const asked = [client.parkyWaits, client.parkyShows, client.parkyCrowds].reduce(
+            (sum, call) => sum + vi.mocked(call).mock.calls.length,
+            0,
+        );
+        expect(asked).toBeLessThan(900);
+    });
+
+    it("keep tonight's shows when neither source can list them", async () => {
+        const { saved, store } = makeStore();
+        await poll(withParky(), store, NOW);
+        const empty = withParky({ live: fail, parkyShows: async () => parkyShows([]) });
+        await poll(empty, store, NOW + 20 * MINUTE);
+        expect(saved.snapshot?.shows).toHaveLength(1);
+        const down = withParky({ live: fail, parkyShows: fail });
+        await poll(down, store, NOW + 180 * MINUTE);
+        expect(saved.snapshot?.shows).toHaveLength(1);
+    });
+
+    it('drop a show that is called off just after it should have started', async () => {
+        const { saved, store } = makeStore();
+        const start = Date.parse(START);
+        await poll(withParky(), store, start + 2 * MINUTE);
+        const off = withParky({
+            live: fail,
+            parkyShows: async () =>
+                parkyShows([
+                    {
+                        name: 'Magic Happens Parade',
+                        starts: [new Date(start + 60 * MINUTE).toISOString()],
+                    },
+                ]),
+        });
+        for (const after of [7, 12, 17, 22]) await poll(off, store, start + after * MINUTE);
+        expect(saved.snapshot?.shows.map(({ name }) => name)).not.toContain('Fantasmic!');
+    });
+
+    it('do not count a park where Parky knows nothing as an answer', async () => {
+        const { saved, store } = makeStore();
+        const parkyBlank = async (park: Park) =>
+            parkyWaits([{ ride_id: slug(park), status: 'unavailable', wait_minutes: null }]);
+        await poll(withParky({ parkyWaits: parkyBlank }), store, NOW);
+        expect(saved.snapshot?.sources).toEqual({ dl: 'themeparks', dca: 'themeparks' });
+        const neither = withParky({ parkyWaits: parkyBlank, live: fail });
+        await expect(poll(neither, store, NOW + 5 * MINUTE)).rejects.toThrow(FeedError);
+    });
+
+    it("keep one park's crowd levels when only the other's fail", async () => {
+        const { saved, store } = makeStore();
+        const parkyCrowdsOf = async (park: Park) => (park === 'dl' ? parkyCrowds(DAYS) : fail());
+        await poll(withParky({ parkyCrowds: parkyCrowdsOf }), store, NOW);
+        expect(saved.snapshot?.crowds?.dl).toHaveLength(2);
+        expect(saved.snapshot?.crowds?.dca).toEqual([]);
+    });
+
+    it('keep the crowd level for the start of the timeline after midnight', async () => {
+        const { saved, store } = makeStore();
+        await poll(withParky(), store, NOW);
+        // Half past midnight on the 17th, when the timeline still begins on the park day of the 15th.
+        await poll(withParky({ parkyCrowds: fail }), store, Date.parse('2026-07-17T07:30:00Z'));
+        expect(saved.snapshot?.crowds?.dl.map(({ date }) => date)).toContain('2026-07-15');
+    });
+
     it('keep the shows between looks, and use the other list once they are old', async () => {
         const { saved, store } = makeStore();
         await poll(withParky(), store, NOW);

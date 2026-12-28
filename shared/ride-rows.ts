@@ -36,10 +36,11 @@ const hourFormat = new Intl.DateTimeFormat('en-US', {
     hour: 'numeric',
     hour12: true,
 });
-// Canada writes its days as 2026-12-28, as the feeds do.
-const dayFormat = new Intl.DateTimeFormat('en-CA', {
+const dayFormat = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles',
-    dateStyle: 'short',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
 });
 
 const clockFormat = new Intl.DateTimeFormat('en-US', {
@@ -71,11 +72,16 @@ function highText(series: readonly number[]): string {
     return waits.length === 0 ? '–' : `${Math.max(...waits)} min`;
 }
 
-export const calendarDay = (at: number): string => dayFormat.format(at);
+// Written as 2026-12-28, as the feeds do, whatever order the browser puts the parts in.
+export function calendarDay(at: number): string {
+    const parts = dayFormat.formatToParts(at);
+    const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+}
 
 // Late nights belong to the day before, so a park day runs from 4 am to 4 am.
 export function parkDay(at: number): string {
-    return dayFormat.format(at - 4 * 60 * MINUTE);
+    return calendarDay(at - 4 * 60 * MINUTE);
 }
 
 export function laterToday(points: readonly ForecastPoint[], now: number): ForecastPoint[] {
