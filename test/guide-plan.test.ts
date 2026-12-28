@@ -123,6 +123,22 @@ describe('a plan from Mickey', () => {
         expect(made?.left).toEqual([]);
     });
 
+    it('reads hour 24 as the midnight that ends the day', () => {
+        const rideData: RideData = {
+            ...NO_RIDE_DATA,
+            records: {
+                [space]: {
+                    at: NOW,
+                    days: [{ date: '2026-07-16', hours: [{ hour: 24, wait: 15 }] }],
+                },
+            },
+        };
+        const { plan: made } = plan({ rides: NAMES, day: 'tomorrow' }, { rideData });
+        expect(made?.stops).toEqual([
+            { ride: space, at: Date.parse('2026-07-17T07:00:00Z'), wait: 15 },
+        ]);
+    });
+
     it('trusts the forecast over a wait that was posted a while ago', () => {
         const old = { snapshot: { ...today, updatedAt: NOW - 40 * 60_000 } };
         expect(plan({ rides: NAMES }, old).plan?.stops.map(({ wait }) => wait)).not.toContain(40);

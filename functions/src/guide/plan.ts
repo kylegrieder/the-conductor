@@ -21,11 +21,14 @@ const clock = new Intl.DateTimeFormat('en-GB', {
     minute: '2-digit',
 });
 
-// By the calendar, because a day is not always 24 hours long, and late nights belong to the day before.
+// By the calendar, because a day is not always 24 hours long.
+const dayAfter = (date: string) =>
+    new Date(Date.parse(`${date}T12:00:00Z`) + DAY).toISOString().slice(0, 10);
+
+// Late nights belong to the day before.
 export function dateOf(day: PlanDay, now: number): string {
     const today = parkDay(now);
-    if (day === 'today') return today;
-    return new Date(Date.parse(`${today}T12:00:00Z`) + DAY).toISOString().slice(0, 10);
+    return day === 'today' ? today : dayAfter(today);
 }
 
 // Anaheim is seven or eight hours behind, and only one of those gives the time asked for.
@@ -48,7 +51,9 @@ function forecastOf(
     const hours = rideData?.records[ride]?.days.find((each) => each.date === date)?.hours ?? [];
     return new Map(
         hours.flatMap(({ hour, wait }) => {
-            const at = momentOn(date, `${String(hour).padStart(2, '0')}:00`);
+            // The forecasts call the midnight that ends a day its hour 24
+            const on = hour < 24 ? date : dayAfter(date);
+            const at = momentOn(on, `${String(hour % 24).padStart(2, '0')}:00`);
             return at === undefined ? [] : [[at, wait]];
         }),
     );
@@ -100,7 +105,8 @@ function rideFor(
     look: RideLook | undefined,
     { snapshot, now }: PlanSources,
 ): PlanRide {
-    const first = Math.min(...hours.keys());
+    const starts = [...hours.keys()].sort((a, b) => a - b);
+    const first = starts[0] ?? NaN;
     const runsNow = look?.kind === 'wait' || look?.kind === 'open' || look?.kind === 'down';
     // The live forecast starts at the next full hour, and that one speaks for the minutes until then.
     const covered = runsNow && first - now <= HOUR;
@@ -110,14 +116,11 @@ function rideFor(
         waitAt(at) {
             if (!Number.isFinite(first)) return undefined;
             if (look?.kind === 'wait' && isFresh && at - now < POSTED_HOLDS) return look.minutes;
-            const hour = [...hours.keys()].find((start) => at >= start && at < start + HOUR);
+            const hour = starts.find((start) => at >= start && at < start + HOUR);
             const wait = hours.get(hour ?? (covered && at < first ? first : NaN));
             return wait === undefined ? undefined : roughly(wait);
         },
-        nextAt(at) {
-            const next = Math.min(...[...hours.keys()].filter((start) => start > at));
-            return Number.isFinite(next) ? next : undefined;
-        },
+        nextAt: (at) => starts.find((start) => start > at),
     };
 }
 

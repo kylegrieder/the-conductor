@@ -12,7 +12,7 @@ export interface PlanRide {
     readonly land: string;
     // Nothing for a time when it is not expected to run.
     waitAt(at: number): number | undefined;
-    // When it next starts to run after a time, for a ride that opens late or pauses.
+    // When its wait may next change after a time, or when it next starts to run.
     nextAt?(at: number): number | undefined;
 }
 
@@ -37,6 +37,26 @@ export function walkBetween(from: PlanRide | undefined, to: PlanRide): number {
 
 const onStep = (at: number) => Math.ceil(at / STEP) * STEP;
 
+interface Turn {
+    readonly at: number;
+    readonly wait: number;
+    readonly done: number;
+}
+
+// When to join a line to be off the ride soonest, which may be after the line has dropped.
+function soonestTurn(ride: PlanRide, from: number): Turn | undefined {
+    let best: Turn | undefined;
+    let at: number | undefined = from;
+    while (at !== undefined && at < (best?.done ?? Infinity)) {
+        const wait = ride.waitAt(at);
+        const done = at + ((wait ?? 0) + ON_BOARD) * MINUTE;
+        if (wait !== undefined && done < (best?.done ?? Infinity)) best = { at, wait, done };
+        const next: number | undefined = ride.nextAt?.(at);
+        at = next === undefined ? undefined : onStep(next);
+    }
+    return best;
+}
+
 // Tries every order, which is quick enough for the few rides that fit in a day.
 export function planDay(rides: readonly PlanRide[], from: number, until = Infinity): DayPlan {
     let best: Pick<DayPlan, 'stops' | 'end'> = { stops: [], end: from };
@@ -50,13 +70,9 @@ export function planDay(rides: readonly PlanRide[], from: number, until = Infini
         const here = last && rides.find(({ id }) => id === last.ride);
         for (const ride of left) {
             const there = end + walkBetween(here, ride) * MINUTE;
-            const soonest = onStep(there);
-            const isRunning = ride.waitAt(soonest) !== undefined;
-            const at = isRunning ? soonest : onStep(ride.nextAt?.(soonest) ?? soonest);
-            const wait = ride.waitAt(at);
-            if (wait === undefined) continue;
-            const done = at + (wait + ON_BOARD) * MINUTE;
-            if (done > until) continue;
+            const turn = soonestTurn(ride, onStep(there));
+            if (!turn || turn.done > until) continue;
+            const { at, wait, done } = turn;
             const rest = left.filter((other) => other !== ride);
             visit([...stops, { ride: ride.id, at, wait }], done, rest);
         }

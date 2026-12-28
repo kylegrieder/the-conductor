@@ -61,10 +61,24 @@ describe('a plan for the day', () => {
         expect(planDay([early, pauses], NINE, NINE + 2 * HOUR).left).toHaveLength(1);
     });
 
+    it('joins a line once it has dropped, when that is over sooner', () => {
+        const nextAt = (at: number) => NINE + (Math.floor((at - NINE) / HOUR) + 1) * HOUR;
+        const drops = { ...ride('drops', (hour) => (hour < 1 ? 120 : 5)), nextAt };
+        const short = { ...ride('short', () => 5), nextAt };
+        const plan = planDay([drops, short], NINE, NINE + 1.5 * HOUR);
+        expect(names(plan)).toEqual(['short', 'drops']);
+        expect((plan.stops[1]?.at ?? 0) - NINE).toBe(HOUR);
+    });
+
     it('plans the most rides it can hold in a blink', () => {
-        const eight = Array.from({ length: 8 }, (_, i) =>
-            ride(`r${i}`, (hour) => 10 + ((i * 13 + Math.floor(hour) * 7) % 50)),
-        );
+        const nextAt = (at: number) => {
+            const next = Math.floor((at - NINE) / HOUR) + 1;
+            return next < 15 ? NINE + next * HOUR : undefined;
+        };
+        const eight = Array.from({ length: 8 }, (_, i) => ({
+            ...ride(`r${i}`, (hour) => 10 + ((i * 13 + Math.floor(hour) * 7) % 50)),
+            nextAt,
+        }));
         const before = performance.now();
         expect(planDay(eight, NINE).stops).toHaveLength(8);
         expect(performance.now() - before).toBeLessThan(1000);
