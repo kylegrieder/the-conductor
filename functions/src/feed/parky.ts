@@ -1,13 +1,12 @@
 import { z } from 'zod';
 
 import type { DayCrowd } from '../../../shared/contract';
-import { PARKY_RIDES } from './parky-rides';
+import { oursFor } from './parky-rides';
 import { encode, lenient, parseEntities, parseEnvelope } from './themeparks';
 import { FeedError, type RawShowtimes, type Reading } from './types';
 
 // Parky says it checks every few seconds, so an answer this old means that it has stopped.
 const OLDEST_SECONDS = 900;
-const OURS = new Map(Object.entries(PARKY_RIDES).map(([ours, theirs]) => [theirs, ours]));
 
 const waitsEnvelope = z.object({
     data_status: z.literal('live'),
@@ -37,7 +36,7 @@ const crowdEntry = z.object({
 export function parseWaits(payload: unknown, now: number): Reading[] {
     const { rides } = parseEnvelope(waitsEnvelope, payload, 'Parky waits');
     return parseEntities(waitEntry, rides).flatMap(({ ride_id, status, wait_minutes }) => {
-        const rideId = OURS.get(ride_id);
+        const rideId = oursFor(ride_id);
         return rideId ? [{ rideId, at: now, value: encode(status, wait_minutes) }] : [];
     });
 }

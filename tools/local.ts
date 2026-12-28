@@ -11,6 +11,7 @@ import type { ParkState } from '../functions/src/park-state';
 import { poll, type Store } from '../functions/src/poll';
 import config from '../firebase.json';
 import { inventedDay } from './invented-day';
+import { inventedRideData } from './invented-ride-data';
 import { LOCAL_SERVER, localGuide } from './local-guide';
 
 let saved: { state: ParkState; snapshot: ParkSnapshot } | null = null;
@@ -26,6 +27,10 @@ const invented = process.argv.includes('--invented');
 const served: Pick<Store, 'snapshot'> = invented
     ? { snapshot: async () => JSON.stringify(inventedDay(Date.now())) }
     : store;
+// Real ride data takes a Parky key, which nothing here has.
+const rideData: Pick<Store, 'snapshot'> = {
+    snapshot: async () => (invented ? JSON.stringify(inventedRideData(Date.now())) : null),
+};
 const run = () =>
     poll(createFeedClient(), store, Date.now()).catch((err: unknown) => {
         process.stderr.write(`${String(err)}\n`);
@@ -88,7 +93,7 @@ createServer(async (request, response) => {
         return;
     }
     const result = pathname.startsWith('/api/')
-        ? await handleApi({ method: request.method ?? 'GET', path: pathname }, served)
+        ? await handleApi({ method: request.method ?? 'GET', path: pathname }, served, rideData)
         : await handleFile(pathname);
     response.writeHead(result.status, result.headers).end(result.body);
 }).listen(8787, '127.0.0.1');
