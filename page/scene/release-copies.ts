@@ -9,8 +9,9 @@ export function releaseCopies(object: Object3D): void {
         if (!(mesh instanceof Mesh) || mesh instanceof InstancedMesh) return;
         for (const name of ONLY_DRAWN) {
             const attribute = mesh.geometry.getAttribute(name);
-            if (!(attribute instanceof BufferAttribute)) continue;
-            attribute.onUpload(() => (attribute.array = attribute.array.slice(0, 0)));
+            if (!attribute) continue;
+            const held = attribute instanceof BufferAttribute ? attribute : attribute.data;
+            held.onUpload(() => (held.array = held.array.slice(0, 0)));
         }
     });
 }

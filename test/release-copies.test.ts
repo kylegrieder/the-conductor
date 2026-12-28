@@ -1,7 +1,15 @@
-import { BoxGeometry, BufferAttribute, Group, InstancedMesh, Mesh } from 'three';
+import {
+    BoxGeometry,
+    BufferAttribute,
+    Group,
+    InstancedMesh,
+    InterleavedBufferAttribute,
+    Mesh,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { releaseCopies } from '../page/scene/release-copies';
+import { slimGeometry } from '../page/scene/slim-geometry';
 
 const painted = () => {
     const geometry = new BoxGeometry();
@@ -26,6 +34,17 @@ describe('letting go of copies', () => {
         // The decorations and the drawing in lines still look at these.
         expect(wall.geometry.getAttribute('position').array).toHaveLength(72);
         expect(wall.geometry.index?.array).toHaveLength(36);
+    });
+
+    it('drops the padded colours that the buildings have', () => {
+        const wall = new Mesh(slimGeometry(painted()));
+        const colour = wall.geometry.getAttribute('color');
+        if (!(colour instanceof InterleavedBufferAttribute)) throw new Error('No longer padded');
+        releaseCopies(new Group().add(wall));
+        expect(colour.data.array).toHaveLength(96);
+        colour.data.onUploadCallback();
+        expect(colour.data.array).toHaveLength(0);
+        expect(colour.count).toBe(24);
     });
 
     it('leaves alone what is drawn many times over', () => {

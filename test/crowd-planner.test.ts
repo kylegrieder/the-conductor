@@ -19,16 +19,18 @@ function hired(reply: Reply) {
 
 describe('planning the crowd in the background', () => {
     it('gets the very same guests from a worker', async () => {
+        const planned = planCrowd(RESORT, 13, 300);
         const worker = hired((self, { map, seed, count }) => {
-            const data = structuredClone(planCrowd(map, seed, count));
+            expect([map, seed, count]).toEqual([RESORT, 13, 300]);
+            const data = structuredClone(planned);
             self.dispatchEvent(Object.assign(new Event('message'), { data }));
         });
         const plan = await planInBackground(RESORT, 13, 300, () => worker);
-        expect(plan).toEqual(planCrowd(RESORT, 13, 300));
+        expect(plan).toEqual(planned);
         // Stops that share their rides must still do so, because each list is only weighed once.
         const lists = ({ stops }: typeof plan) =>
             new Set(stops.flat().map(({ near }) => near)).size;
-        expect(lists(plan)).toBe(lists(planCrowd(RESORT, 13, 300)));
+        expect(lists(plan)).toBe(lists(planned));
         expect(worker.terminate).toHaveBeenCalled();
     });
 
