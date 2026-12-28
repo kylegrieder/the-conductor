@@ -44,7 +44,7 @@ export const HOLLYWOOD_WALKS: readonly HollywoodWalk[] = [
     walk(1.05, 0.5, [8.2, 28.1], [6.4, 28.4], [4.6, 28.4]),
     // Under the white canopies of the workshop, and the round roof of the lounge
     walk(1.5, 0.2, [6, 28.1], [6.02, 27], [5.85, 26.2], [6.05, 25.5]),
-    walk(1.24, 0.12, [17.3, 10.56], [19.5, 10.56]),
+    walk(2.5, 0.12, [17.3, 10.56], [19.5, 10.56]),
     // Through the stone gateway into its court, and out past the stalls
     walk(1.24, 0.16, [7.7, 29.95], [7.78, 30.56], [7.8, 31.3]),
     walk(0.99, 0.3, [7.8, 31.35], [9.1, 31.35]),

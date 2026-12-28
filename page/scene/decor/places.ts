@@ -39,12 +39,16 @@ export const GARLANDS = Array.from({ length: 7 }, (_, i) => ({
     posts: [onRoute66(1.6 + i * 1.9, -POST), onRoute66(1.6 + i * 1.9, POST)] as const,
 }));
 
+// Beside the porch of Mickey's House.
+export const MICKEYS_TREE = { x: -1.025, z: -71.045, radius: 0.11 } as const;
+
 // Kept clear of guests all year, so that nobody has to move when a season begins.
 export const decorFootprints = (): readonly Flat[] => {
     const { x, z, half } = DOWNTOWN_TREE;
     return [
         circle(TOWN_TREE.x, TOWN_TREE.z, TOWN_TREE.radius + 0.04),
         circle(POINSETTIAS.x, POINSETTIAS.z, POINSETTIAS.radius + 0.07),
+        circle(MICKEYS_TREE.x, MICKEYS_TREE.z, MICKEYS_TREE.radius + 0.04),
         [x - half, z - half, x + half, z - half, x + half, z + half, x - half, z + half],
         ...GARLANDS.flatMap(({ posts }) => posts.map(([px, pz]) => circle(px, pz, 0.035))),
     ];
