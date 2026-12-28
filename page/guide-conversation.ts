@@ -1,4 +1,10 @@
-import type { GuideEvent, GuideQuestion, SceneAction, StopReason } from '../shared/guide';
+import type {
+    GuideEvent,
+    GuidePlan,
+    GuideQuestion,
+    SceneAction,
+    StopReason,
+} from '../shared/guide';
 import { plainAnswer, type Example } from './plain-answers';
 import { NO_ROUTE, type AppState, type Store } from './store';
 import { choose, rangeOf } from './timeline';
@@ -16,6 +22,7 @@ export const STOP_WORDS: Readonly<Record<StopReason, string>> = {
 export interface Entry {
     step(detail: string): void;
     text(delta: string): void;
+    plan(plan: GuidePlan): void;
     finish(note?: string): void;
     plain(answer: string): void;
 }
@@ -60,6 +67,7 @@ const RETRY_MS = 1200;
 function show(store: Store<AppState>, entry: Entry, event: GuideEvent): void {
     if (event.type === 'step') entry.step(event.detail);
     if (event.type === 'text') entry.text(event.delta);
+    if (event.type === 'plan') entry.plan(event.plan);
     if (event.type === 'scene') store.set(changeFor(store.get(), event.action));
 }
 

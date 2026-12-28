@@ -7,7 +7,7 @@ import {
     type Park,
     type ParkSnapshot,
 } from '../../../shared/contract';
-import type { SceneAction } from '../../../shared/guide';
+import type { GuidePlan, SceneAction } from '../../../shared/guide';
 import { parkNow, type RideLook } from '../../../shared/park-now';
 import {
     calendarDay,
@@ -17,11 +17,15 @@ import {
     parkDay,
     STALE_MS,
 } from '../../../shared/ride-rows';
+import type { RideData } from '../../../shared/ride-data';
 import { RIDES, type Ride } from '../../../shared/rides';
+import { hasForecast, planFor, type PlanDay } from './plan';
 import type { References } from './references';
 
 export interface ToolContext {
     readonly snapshot: ParkSnapshot;
+    // Holds tomorrow's forecast, and may be missing.
+    readonly rideData?: RideData | undefined;
     readonly now: number;
     readonly viewingAt: number;
     readonly references: References;
@@ -32,6 +36,7 @@ export interface ToolResult {
     readonly failed?: boolean;
     readonly step?: { readonly tool: string; readonly detail: string };
     readonly scene?: SceneAction;
+    readonly plan?: GuidePlan;
 }
 
 const HOUR = 3_600_000;
@@ -359,6 +364,49 @@ function drawRoute({ rides: names }: { rides: string[] }, context: ToolContext):
     };
 }
 
+const CLOCK = z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional();
+const PLAN = z.object({
+    rides: z.array(z.string().max(80)).min(2).max(LONGEST_ROUTE),
+    day: z.enum(['today', 'tomorrow']).optional(),
+    start: CLOCK,
+    until: CLOCK,
+});
+
+function planRides(input: z.infer<typeof PLAN>, context: ToolContext): ToolResult {
+    const { snapshot, now, references } = context;
+    needFresh(context);
+    const rides = [...new Set(input.rides.map(findRide))];
+    const sources = { snapshot, rideData: context.rideData, now };
+    const day: PlanDay = input.day ?? (hasForecast(sources, rides, 'today') ? 'today' : 'tomorrow');
+    const plan = planFor(sources, { ...input, rides, day });
+    if (!plan?.stops.length) {
+        throw new ToolFailure(`There is no forecast to plan with for that part of ${day}.`);
+    }
+    const looks = lookOf(context, now);
+    const nameOf = (id: string) => RIDES_BY_ID.get(id)?.name ?? '';
+    const stops = plan.stops.map(({ ride, at, wait }) => {
+        const text = `${nameOf(ride)} (forecast: about ${wait} min${timeWords(at, now)})`;
+        const isDown = day === 'today' && looks.get(ride)?.kind === 'down';
+        return { ref: references.add(text, nameOf(ride)), ...(isDown && { note: 'down now' }) };
+    });
+    const { end, left } = plan;
+    return {
+        content: JSON.stringify({
+            day,
+            order: stops,
+            finished: references.add(`about ${clockAt(end)}`, 'the end of the plan'),
+            left_out: left.map(nameOf),
+            shown: 'The visitor now sees this whole plan as a list, and its route on the map.',
+        }),
+        step: { tool: 'plan_day', detail: `Tried every order of ${rides.length} rides for ${day}` },
+        scene: { kind: 'route', rides: plan.stops.map(({ ride }) => ride) },
+        plan: { day, stops: plan.stops, end, left },
+    };
+}
+
 function tool<T extends z.ZodType>(
     name: string,
     description: string,
@@ -419,6 +467,12 @@ export const TOOLS = [
         'Draws a path between rides in the 3D park, in the order given, and adds up their waits right now.',
         z.object({ rides: z.array(z.string().max(80)).min(2).max(LONGEST_ROUTE) }),
         drawRoute,
+    ),
+    tool(
+        'plan_day',
+        'Finds the order of two to eight rides with the least waiting, from the forecast for today or tomorrow, with time to walk and ride. Shows the visitor the plan and draws its route. Leave day out for today, or tomorrow once today is over. Give start and until as HH:MM on a 24-hour clock only when the visitor says when they arrive or leave.',
+        PLAN,
+        planRides,
     ),
 ] as const;
 

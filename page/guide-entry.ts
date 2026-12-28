@@ -1,3 +1,6 @@
+import type { GuidePlan } from '../shared/guide';
+import { clockAt } from '../shared/ride-rows';
+import { RIDES } from '../shared/rides';
 import type { Entry } from './guide-conversation';
 import { createReveal } from './reveal';
 
@@ -54,6 +57,40 @@ function stepList() {
             summary.textContent = `Steps taken (${list.childElementCount})`;
         },
     };
+}
+
+const rideName = (ride: string) => RIDES.find(({ id }) => id === ride)?.name ?? '';
+
+function planList({ day, stops, end, left }: GuidePlan): HTMLElement {
+    const node = element('div', 'ask-plan');
+    const list = element('ol', '');
+    list.append(
+        ...stops.map(({ ride, at, wait }) => {
+            const item = element('li', '');
+            item.append(
+                element('b', '', clockAt(at)),
+                ' ',
+                element('span', '', rideName(ride)),
+                ' ',
+                element('i', '', `about ${wait} min`),
+            );
+            return item;
+        }),
+    );
+    const missing = left.map(rideName).join(', ');
+    node.append(
+        element('h3', '', `Your plan for ${day}`),
+        list,
+        ...(missing
+            ? [element('p', '', `Left out, with no forecast or no time: ${missing}.`)]
+            : []),
+        element(
+            'p',
+            '',
+            `Done around ${clockAt(end)}. These are forecast waits with time to walk and ride, so check again as you go.`,
+        ),
+    );
+    return node;
 }
 
 export interface LogParts {
@@ -119,7 +156,13 @@ export function createLog({ log, said, calm }: LogParts): (question: string) => 
             }
             node.ariaBusy = 'false';
             if (node === log.lastElementChild) {
-                said.textContent = [answer.textContent, note].filter(Boolean).join(' ');
+                said.textContent = [
+                    answer.textContent,
+                    node.querySelector('.ask-plan')?.textContent,
+                    note,
+                ]
+                    .filter(Boolean)
+                    .join(' ');
             }
             follow();
         };
@@ -136,6 +179,12 @@ export function createLog({ log, said, calm }: LogParts): (question: string) => 
                 });
             },
             text: (delta) => reveal.push(delta),
+            plan(found) {
+                // A second plan in one answer is a better one.
+                node.querySelector('.ask-plan')?.remove();
+                answer.after(planList(found));
+                follow();
+            },
             plain(words) {
                 node.insertBefore(element('p', 'ask-label', 'Answered without Claude'), answer);
                 answer.textContent = words;

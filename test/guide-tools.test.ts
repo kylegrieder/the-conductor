@@ -110,7 +110,7 @@ describe('guide tools', () => {
     });
 
     it('describes each tool to Claude', () => {
-        expect(TOOLS.map(({ name }) => name)).toHaveLength(8);
+        expect(TOOLS.map(({ name }) => name)).toHaveLength(9);
     });
 });
 

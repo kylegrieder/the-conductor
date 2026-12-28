@@ -60,7 +60,7 @@ const headersAt = (...sources: readonly string[]) =>
 const siteHeaders = headersAt('**', '!/mini/**');
 const miniHeaders = headersAt('**', '/mini/**');
 
-const guide = localGuide(served.snapshot);
+const guide = localGuide(served.snapshot, rideData.snapshot);
 
 async function bodyOf(request: IncomingMessage): Promise<unknown> {
     const chunks: Buffer[] = [];

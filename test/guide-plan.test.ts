@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+
+import { dateOf, momentOn } from '../functions/src/guide/plan';
+import { createReferences } from '../functions/src/guide/references';
+import { runTool } from '../functions/src/guide/tools';
+import { readEvents } from '../page/guide-client';
+import { CLOSED, DOWN } from '../shared/contract';
+import { NO_RIDE_DATA, type RideData } from '../shared/ride-data';
+import { RIDES } from '../shared/rides';
+import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';
+
+const HOUR = 3_600_000;
+const idOf = (name: string) => RIDES.find((ride) => ride.name === name)?.id ?? '';
+const [space, thunder, haunted] = ['Space Mountain', 'Big Thunder Mountain', 'Haunted Mansion'].map(
+    idOf,
+) as [string, string, string];
+const NAMES = ['Space Mountain', 'Big Thunder Mountain'];
+
+const hourly = (id: string, waits: readonly number[]) => ({
+    id,
+    points: waits.map((wait, i) => ({ at: NOW + i * HOUR, wait })),
+});
+const today = makeSnapshot({
+    rides: [
+        { id: space, series: flatSeries(40) },
+        { id: thunder, series: flatSeries(DOWN) },
+    ],
+    forecast: [hourly(space, [40, 90, 90, 90]), hourly(thunder, [30, 32, 30, 30])],
+});
+const nextDay: RideData = {
+    ...NO_RIDE_DATA,
+    records: Object.fromEntries(
+        [space, thunder].map((id, i) => [
+            id,
+            {
+                at: NOW,
+                days: [
+                    {
+                        date: '2026-07-16',
+                        hours: [8, 9, 10, 11].map((hour) => ({ hour, wait: 10 + i * 20 })),
+                    },
+                ],
+            },
+        ]),
+    ),
+};
+
+function plan(input: object, over: { snapshot?: typeof today; now?: number } = {}) {
+    const references = createReferences();
+    const context = {
+        ...{ snapshot: today, rideData: nextDay, now: NOW, viewingAt: NOW, references },
+        ...over,
+    };
+    const result = runTool('plan_day', input, context);
+    const filled = result.content.replace(/\{\{w\d+\}\}/g, (ref) => references.filler().push(ref));
+    return { ...result, filled };
+}
+
+describe('a plan from Mickey', () => {
+    it('starts now, before a line grows, and shows the whole of it', () => {
+        const { plan: made, scene, filled } = plan({ rides: NAMES });
+        expect(made?.day).toBe('today');
+        expect(made?.stops[0]).toEqual({ ride: space, at: NOW, wait: 40 });
+        expect(scene).toEqual({ kind: 'route', rides: [space, thunder] });
+        expect(filled).toContain('Space Mountain (forecast: about 40 min at 2:00 pm)');
+        expect(filled).toContain('down now');
+    });
+
+    it('names what does not fit', () => {
+        const { plan: made, filled } = plan({
+            rides: [...NAMES, 'Haunted Mansion'],
+            until: '15:00',
+        });
+        expect(made?.stops).toHaveLength(1);
+        expect(filled).toContain('"left_out":[');
+        expect(made?.left).toContain(haunted);
+    });
+
+    it('turns to tomorrow once nothing is left of today', () => {
+        const over = {
+            snapshot: makeSnapshot({
+                rides: [{ id: space, series: flatSeries(CLOSED) }],
+                updatedAt: NOW + 9 * HOUR,
+            }),
+            now: NOW + 9 * HOUR,
+        };
+        const { plan: made, filled } = plan({ rides: NAMES }, over);
+        expect(made?.day).toBe('tomorrow');
+        expect(made?.stops[0]?.at).toBe(Date.parse('2026-07-16T15:00:00Z'));
+        expect(filled).toContain('8:00 am tomorrow');
+    });
+
+    it('starts when the visitor arrives', () => {
+        const { plan: made } = plan({ rides: NAMES, day: 'tomorrow', start: '09:30' });
+        expect(made?.stops[0]?.at).toBe(Date.parse('2026-07-16T16:30:00Z'));
+    });
+
+    it('fails in words when there is no forecast', () => {
+        const none = plan({ rides: NAMES }, { snapshot: makeSnapshot() });
+        expect(none.plan?.day ?? 'tomorrow').toBe('tomorrow');
+        const past = plan({ rides: NAMES, until: '09:00', day: 'today' });
+        expect(past.failed).toBe(true);
+    });
+});
+
+describe('the clock of a plan', () => {
+    it('is right on both sides of a clock change', () => {
+        expect(momentOn('2026-11-01', '09:00')).toBe(Date.parse('2026-11-01T17:00:00Z'));
+        expect(momentOn('2026-07-16', '09:00')).toBe(Date.parse('2026-07-16T16:00:00Z'));
+        expect(dateOf('tomorrow', Date.parse('2026-11-01T07:30:00Z'))).toBe('2026-11-02');
+    });
+});
+
+describe('a plan on its way to the page', () => {
+    const read = async (plan: unknown) => {
+        const body = new Response(`data: ${JSON.stringify({ type: 'plan', plan })}\n\n`).body;
+        const events = [];
+        if (body) for await (const event of readEvents(body)) events.push(event);
+        return events;
+    };
+
+    it('arrives whole, or not at all', async () => {
+        const whole = {
+            day: 'today',
+            stops: [{ ride: space, at: NOW, wait: 40 }],
+            end: NOW,
+            left: [haunted],
+        };
+        expect(await read(whole)).toEqual([{ type: 'plan', plan: whole }]);
+        expect(await read({ ...whole, stops: [{ ride: space }] })).toEqual([]);
+        expect(await read({ ...whole, day: 'someday' })).toEqual([]);
+    });
+});

@@ -1,6 +1,7 @@
 import {
     SESSION_HEADER,
     type GuideEvent,
+    type GuidePlan,
     type GuideQuestion,
     type GuideStatus,
     type SceneAction,
@@ -30,8 +31,22 @@ function sceneAction(value: unknown): SceneAction | undefined {
     return rides.every((id) => typeof id === 'string') ? { kind, rides } : undefined;
 }
 
+function guidePlan(value: unknown): GuidePlan | undefined {
+    const { day, stops, end, left } = fieldsOf(value);
+    if ((day !== 'today' && day !== 'tomorrow') || typeof end !== 'number') return undefined;
+    if (!Array.isArray(stops) || !Array.isArray(left)) return undefined;
+    if (!left.every((id) => typeof id === 'string')) return undefined;
+    const read = stops.flatMap((stop) => {
+        const { ride, at, wait } = fieldsOf(stop);
+        const isWhole =
+            typeof ride === 'string' && typeof at === 'number' && typeof wait === 'number';
+        return isWhole ? [{ ride, at, wait }] : [];
+    });
+    return read.length === stops.length ? { day, stops: read, end, left } : undefined;
+}
+
 function guideEvent(value: unknown): GuideEvent | undefined {
-    const { type, tool, detail, delta, reason, action } = fieldsOf(value);
+    const { type, tool, detail, delta, reason, action, plan } = fieldsOf(value);
     if (type === 'done') return { type };
     if (type === 'text' && typeof delta === 'string') return { type, delta };
     if (type === 'step' && typeof tool === 'string' && typeof detail === 'string') {
@@ -40,6 +55,8 @@ function guideEvent(value: unknown): GuideEvent | undefined {
     if (type === 'stopped' && REASONS.includes(reason)) {
         return { type, reason: reason as StopReason };
     }
+    const planned = type === 'plan' ? guidePlan(plan) : undefined;
+    if (planned) return { type: 'plan', plan: planned };
     const scene = type === 'scene' ? sceneAction(action) : undefined;
     return scene ? { type: 'scene', action: scene } : undefined;
 }

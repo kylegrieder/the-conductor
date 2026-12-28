@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { ParkSnapshot } from '../shared/contract';
+import type { RideData } from '../shared/ride-data';
 import { askGuide } from '../functions/src/guide/ask';
 import { usedToday } from '../functions/src/guide/budget';
 import type { GuideDeps } from '../functions/src/guide/http';
@@ -16,6 +17,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // Plays a fixed answer through the real tools, so the panel can be tried without spending anything.
 function scriptedModel(): Model {
     let round = 0;
+    let planning = false;
     const call = (name: string, input: unknown): Round => ({
         content: [{ type: 'tool_use', id: randomUUID(), name, input, caller: { type: 'direct' } }],
         stop: 'tool_use',
@@ -24,12 +26,33 @@ function scriptedModel(): Model {
     return {
         async topic(question) {
             round = 0;
+            planning = /plan/i.test(question);
             await pause(300);
             return { disney: !/homework|code|recipe/i.test(question), cost: 0 };
         },
         async round({ messages }, onText) {
             await pause(700);
             round += 1;
+            if (planning && round === 1) {
+                const rides = [
+                    'Space Mountain',
+                    'Matterhorn Bobsleds',
+                    'Big Thunder Mountain',
+                    'Incredicoaster',
+                    'Radiator Springs Racers',
+                    'Haunted Mansion',
+                ];
+                return call('plan_day', { rides });
+            }
+            if (planning) {
+                const text = 'Start early with the first one, while its line is short.';
+                onText(text);
+                return {
+                    content: [{ type: 'text', text, citations: null }],
+                    stop: 'end_turn',
+                    cost: 0,
+                };
+            }
             if (round === 1) {
                 onText('Let me check the waits.');
                 return call('get_waits', {});
@@ -59,7 +82,10 @@ function scriptedModel(): Model {
     };
 }
 
-export function localGuide(snapshot: () => Promise<string | null>): GuideDeps {
+export function localGuide(
+    snapshot: () => Promise<string | null>,
+    rides: () => Promise<string | null>,
+): GuideDeps {
     const key = process.env.ANTHROPIC_API_KEY;
     const records = memoryRecords();
     const deps = {
@@ -67,6 +93,10 @@ export function localGuide(snapshot: () => Promise<string | null>): GuideDeps {
         snapshot: async () => {
             const json = await snapshot();
             return json === null ? null : (JSON.parse(json) as ParkSnapshot);
+        },
+        rideData: async () => {
+            const json = await rides();
+            return json === null ? undefined : (JSON.parse(json) as RideData);
         },
         now: Date.now,
         newId: randomUUID,

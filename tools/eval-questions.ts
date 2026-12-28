@@ -6,7 +6,8 @@ export type ToolName =
     | 'get_showtimes'
     | 'fly_to'
     | 'set_time'
-    | 'draw_route';
+    | 'draw_route'
+    | 'plan_day';
 
 interface Typed {
     readonly id: string;
@@ -39,6 +40,8 @@ const DISNEY: readonly Disney[] = [
     ['How has the line for Indiana Jones Adventure changed since yesterday?', 'get_ride_history'],
     ['Draw me a route through Space Mountain, Haunted Mansion and Dumbo.', 'draw_route'],
     ['Fly me to the Incredicoaster.', 'fly_to'],
+    ['Plan my day with the big rides.', 'plan_day'],
+    ['Best order tomorrow for Dumbo, Peter Pan and Space Mountain, leaving by 2 pm?', 'plan_day'],
     ['Show me the park at 8 pm tonight.', 'set_time'],
     ['Who was the first voice of Mickey Mouse?'],
     ['In what order should I watch the Toy Story films?'],

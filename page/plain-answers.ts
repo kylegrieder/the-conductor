@@ -2,7 +2,7 @@ import { CLOSED, DOWN, NOT_OBSERVED, OPEN_NO_WAIT, type ParkSnapshot } from '../
 import { clockAt, isWait, laterToday, parkDay, STALE_MS } from '../shared/ride-rows';
 import { RIDES } from '../shared/rides';
 
-export type Example = 'ride' | 'quiet' | 'broken';
+export type Example = 'ride' | 'quiet' | 'broken' | 'plan';
 
 const NAMES = new Map(RIDES.map(({ id, name }) => [id, name]));
 const MINUTE = 60_000;
@@ -88,6 +88,7 @@ export function plainAnswer(
     if (now - snapshot.updatedAt > STALE_MS) {
         return "My live data is more than two hours old, so I can't answer that fairly right now.";
     }
+    if (which === 'plan') return `I need Claude to plan a day. ${shortest(snapshot)}`;
     if (which === 'ride') return shortest(snapshot);
     return which === 'quiet' ? quietest(snapshot, now) : broken(snapshot, now);
 }
