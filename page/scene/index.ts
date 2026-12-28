@@ -65,6 +65,7 @@ import {
 } from './quality';
 import { createQueues } from './queues';
 import { createRandom } from './random';
+import { releaseCopies } from './release-copies';
 import { createRenderer } from './renderer';
 import { createRideAlong } from './ride-along';
 import { createRideBoats } from './ride-boats';
@@ -203,6 +204,7 @@ async function buildPark(
         fireworks.object,
         route.object,
     );
+    releaseCopies(scene);
     crowd.object.name = 'guests';
     cars.object.name = 'cars';
     parkedCars.object.name = 'parked cars';

@@ -4,6 +4,7 @@ import { extname, join, normalize } from 'node:path';
 
 import type { ParkSnapshot } from '../shared/contract';
 import { handleApi } from '../functions/src/api';
+import { compress } from '../functions/src/compress';
 import { GUIDE_PATHS } from '../functions/src/guide/http';
 import { serveGuide } from '../functions/src/guide/serve';
 import { createFeedClient } from '../functions/src/feed/client';
@@ -97,9 +98,12 @@ createServer(async (request, response) => {
         return;
     }
     const result = pathname.startsWith('/api/')
-        ? await handleApi(
-              { method: request.method ?? 'GET', path: pathname },
-              { '/api/park': served, '/api/rides': rideData, '/api/records': records },
+        ? compress(
+              await handleApi(
+                  { method: request.method ?? 'GET', path: pathname },
+                  { '/api/park': served, '/api/rides': rideData, '/api/records': records },
+              ),
+              String(request.headers['accept-encoding']).includes('gzip'),
           )
         : await handleFile(pathname);
     response.writeHead(result.status, result.headers).end(result.body);
