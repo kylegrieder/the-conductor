@@ -14,6 +14,7 @@ import { filedBoxes } from './filed-boxes';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
 import { onHollywood } from './hollywood-ground';
 import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
+import { trackSpots } from './matterhorn-track';
 import { monorailCurve } from './monorail-line';
 import { northFootprints, northRoofs } from './north-lands';
 import { contains, edgeDistance, extent, points } from './outline';
@@ -87,6 +88,12 @@ interface Train {
     readonly z: number;
     readonly half: number;
 }
+const bobsledsOf = (): Train[] =>
+    trackSpots().flatMap((spots) =>
+        spots
+            .filter(({ at, outside }, i) => outside && i % 2 === 0 && at.y < PALM.high)
+            .map(({ at: { x, y, z } }) => ({ x, y, z, half: CAR })),
+    );
 function trainsOf(map: ResortMap): readonly Train[] {
     const { pier, sky } = pierCoasters(map);
     return [
@@ -99,12 +106,14 @@ function trainsOf(map: ResortMap): readonly Train[] {
         { curve: monorailCurve(map), half: TRAIN, here: anywhere },
         { curve: thunderCurve(), half: CAR, here: anywhere },
         { curve: TROLLEY_CURVE, half: TRAIN, here: onLine },
-    ].flatMap(({ curve, half, here }) =>
-        curve
-            .getSpacedPoints(Math.ceil(curve.getLength() / 0.1))
-            .filter(({ x, y, z }) => y < PALM.high && here(x, z))
-            .map(({ x, y, z }) => ({ x, y, z, half })),
-    );
+    ]
+        .flatMap(({ curve, half, here }) =>
+            curve
+                .getSpacedPoints(Math.ceil(curve.getLength() / 0.1))
+                .filter(({ x, y, z }) => y < PALM.high && here(x, z))
+                .map(({ x, y, z }) => ({ x, y, z, half })),
+        )
+        .concat(bobsledsOf());
 }
 
 // Where boats go, apart from the raised river of Grizzly River Run, which its own banks keep clear.
