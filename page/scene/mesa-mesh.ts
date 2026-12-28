@@ -21,7 +21,7 @@ interface Rock {
 const STEP = 0.19;
 const LEDGES = 3;
 const ROCKS: Readonly<Record<MesaKind | 'granite' | 'badlands' | 'riverbank', Rock>> = {
-    thunder: { bands: ['#cf9672', '#dbab86', '#b0714f'], top: '#c9a487', climb: 0.9, fins: 0 },
+    thunder: { bands: ['#c5815c', '#d09c74', '#a5674a'], top: '#bf8f6b', climb: 0.9, fins: 0 },
     bayou: { bands: ['#a06a40', '#8b7a45', '#7a5434'], top: '#56732f', climb: 1.2, fins: 0 },
     castlerock: { bands: ['#c3a58a', '#cfb59c', '#9e968a'], climb: 0.8, fins: 0 },
     riverbank: { bands: ['#c4ae92', '#d0bda3', '#9f8b74'], top: '#7c8a52', climb: 1, fins: 0 },

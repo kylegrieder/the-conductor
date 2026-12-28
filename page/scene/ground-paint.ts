@@ -30,7 +30,7 @@ const PAVING: Readonly<Record<Zone, string>> = {
     adventure: '#a98d68',
     orleans: '#b3a596',
     bayou: '#a08a6b',
-    frontier: '#b98a5f',
+    frontier: '#a28c78',
     galaxy: '#8f8276',
     fantasy: '#c4a5a0',
     toon: '#92908c',
@@ -61,7 +61,11 @@ const ORNAMENT_VALLEY: Flat = [
 ];
 // The little beach beside Golden Zephyr.
 const BEACH: Flat = BEACH_SHORE.flat();
-const DESERT = ['#b99a6c', '#c09f74'] as const;
+// The dry lands' own earth, where the map has scrub or sand.
+const EARTH: Readonly<Partial<Record<Zone, Partial<Record<GreenKind, readonly string[]>>>>> = {
+    cars: { scrub: ['#b99a6c', '#c09f74'] },
+    frontier: { scrub: ['#a5805e', '#ad8a66'], sand: ['#b28d69'] },
+};
 const ASPHALT = '#44464a';
 
 // Autopia is planted all over, except where its own roads are drawn.
@@ -235,7 +239,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             stroke(brush, outline, 0.12, paving(outline));
         }
         fill(brush, SPIRE_COURTS, PAVING.galaxy);
-        fill(brush, THUNDER_DESERT, '#c3a377');
+        fill(brush, THUNDER_DESERT, '#a97f5c');
         fill(brush, GRIZZLY_WOODS, BEDS);
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
         fill(brush, FORECOURT, '#b9b6ac');
@@ -256,10 +260,8 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         paintBuenaStreet(brush);
         paintHollywood(brush);
         map.green.forEach(({ kind, outline }, i) => {
-            const dry =
-                kind === 'scrub' && zones.zoneAt(outline[0] ?? 0, outline[1] ?? 0) === 'cars';
-            const shades = dry ? DESERT : GREENS[kind];
             const [x = 0, z = 0] = outline;
+            const shades = EARTH[zones.zoneAt(x, z)]?.[kind] ?? GREENS[kind];
             // Nothing on Batuu is mown
             const wild = kind !== 'wood' && zones.zoneAt(...middle(outline)) === 'galaxy';
             fill(brush, outline, wild ? '#4f5f3a' : (shades[i % shades.length] ?? '#5f8a3a'));

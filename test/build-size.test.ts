@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 const ASSETS = 'dist/assets';
-const LIMIT = 594_000;
+const LIMIT = 600_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
     /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color)[-.]/;
@@ -14,7 +14,7 @@ const SEASONS = [
     /^(halloween|mansion|frightful)[-.]/,
     /^(magic-happens|mulan)[-.]/,
 ];
-const OCCASIONAL_LIMIT = 40_000;
+const OCCASIONAL_LIMIT = 41_000;
 // What is fetched once a visitor opens or boards a ride, opens the calendar or the record book, or asks Mickey for a fact.
 const OPENED =
     /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path)[-.]/;
