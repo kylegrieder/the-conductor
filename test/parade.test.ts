@@ -16,18 +16,20 @@ import type { Show } from '../shared/contract';
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { buildingParts } from '../page/scene/buildings';
+import { dressForHalloween } from '../page/scene/decor/halloween';
 import { dressForWinter } from '../page/scene/decor/winter';
 import { clearWalks, CROWD_VERTEX } from '../page/scene/crowd';
 import { createLandmarks } from '../page/scene/landmarks';
 import { KEEPS_OFF, NARROWS, noStretches, ropeOff, STRETCHES } from '../page/scene/make-way';
 import { createUniforms } from '../page/scene/materials';
-import { createParades } from '../page/scene/parade';
-import { buildCast, type Cast } from '../page/scene/parade-cast';
+import { createParades, loadParade } from '../page/scene/parade';
+import type { Cast } from '../page/scene/parade-cast';
 import {
     lastsMs,
     paradesAt,
     PROGRAMMES,
     streetIsClosed,
+    type ParadeName,
     type Programme,
 } from '../page/scene/parade-route';
 import { createProps } from '../page/scene/props';
@@ -86,12 +88,21 @@ describe('the parades', () => {
     });
 });
 
+// What the resort wears when each parade comes out, which it must not run into.
+const DRESSED: Readonly<Record<ParadeName, 'winter' | 'halloween' | 'plain'>> = {
+    christmas: 'winter',
+    navidad: 'winter',
+    magic: 'plain',
+    mulan: 'plain',
+    frightful: 'halloween',
+};
+
 describe('the floats and performers', () => {
     const casts = new Map<Programme, Cast>();
-    let scenery: Scenery = new Map();
+    const scenery = new Map<string, readonly Scenery[]>();
     beforeAll(async () => {
         for (const programme of PROGRAMMES)
-            casts.set(programme, buildCast(programme, RESORT, uniforms));
+            casts.set(programme, (await loadParade(programme))(RESORT, uniforms));
         const mapped = new Mesh(
             toGeometry(buildingMesh(RESORT, createRandom(3))),
             new MeshBasicMaterial({ side: DoubleSide }),
@@ -105,19 +116,23 @@ describe('the floats and performers', () => {
             createTracks(RESORT, uniforms).object,
         ];
         const near = (x: number, z: number) =>
-            (x > -5 && x < 18 && z > -62 && z < -10) || (x > -27 && x < -13 && z > 32 && z < 38);
-        scenery = sceneryOf(
+            (x > -5 && x < 18 && z > -62 && z < -10) || (x > -28 && x < 18 && z > 14 && z < 38);
+        const always = sceneryOf(
             ...solid,
-            await dressForWinter({ map: RESORT, uniforms, sources: solid }),
             ...plantedOnPage(RESORT, false, near),
             ...plantedOnPage(RESORT, true, near),
         );
+        const site = { map: RESORT, uniforms, sources: solid };
+        scenery.set('plain', [always]);
+        scenery.set('winter', [always, sceneryOf(await dressForWinter(site))]);
+        scenery.set('halloween', [always, sceneryOf(dressForHalloween(site))]);
     }, 60_000);
 
     it('pass through nothing that is drawn, in either direction', () => {
         const struck = new Set<string>();
         for (const [programme, { object, move }] of casts) {
             const way = programme.curve.getLength();
+            const inTheWay = scenery.get(DRESSED[programme.name]) ?? [];
             // A step of about the width of a float
             for (let head = 0; head < way + programme.long; head += 0.35) {
                 for (const back of programme.alternates ? [false, true] : [false]) {
@@ -135,7 +150,7 @@ describe('the floats and performers', () => {
                         size.y -= 0.06;
                         middle.y += 0.03;
                         at.add(middle.applyQuaternion(turn));
-                        if (strikes(scenery, at, turn, size))
+                        if (inTheWay.some((each) => strikes(each, at, turn, size)))
                             struck.add(`${float.name} ${at.x.toFixed(1)},${at.z.toFixed(1)}`);
                     }
                 }
@@ -310,21 +325,34 @@ describe('the guests in the way', () => {
 
     it('are kept off every bend, with pieces to spare when both parades are out', () => {
         const rope = { stretches: noStretches(), ropes: new Vector3() };
-        const both = PROGRAMMES.map((programme) => ({
-            programme,
-            head: programme.curve.getLength() * 0.7,
-            back: false,
-            closed: 1,
-        }));
-        const whole = PROGRAMMES.reduce(
-            (sum, { curve, long }) => sum + Math.min(curve.getLength(), long + 1.4),
-            0,
+        // One in each park, of those that come out in the same season
+        const pairs = PROGRAMMES.flatMap((one) =>
+            PROGRAMMES.filter(
+                (other) =>
+                    other !== one &&
+                    DRESSED[other.name] === DRESSED[one.name] &&
+                    one.alternates &&
+                    !other.alternates,
+            ).map((other) => [one, other]),
         );
-        expect(whole / 0.75 + 2).toBeLessThan(STRETCHES);
-        ropeOff(rope, both);
-        expect(rope.stretches.at(-1)?.y).toBe(9999);
-        expect(rope.ropes.y).toBe(KEEPS_OFF);
-        expect(rope.ropes.z).toBe(KEEPS_OFF);
+        expect(pairs).toHaveLength(2);
+        for (const pair of pairs) {
+            const both = pair.map((programme) => ({
+                programme,
+                head: programme.curve.getLength() * 0.7,
+                back: false,
+                closed: 1,
+            }));
+            const whole = pair.reduce(
+                (sum, { curve, long }) => sum + Math.min(curve.getLength(), long + 1.4),
+                0,
+            );
+            expect(whole / 0.75 + 2).toBeLessThan(STRETCHES);
+            ropeOff(rope, both);
+            expect(rope.stretches.at(-1)?.y).toBe(9999);
+            expect(rope.ropes.y).toBe(KEEPS_OFF);
+            expect(rope.ropes.z).toBe(KEEPS_OFF);
+        }
     });
 
     it('end up somewhere they can stand, or leave', () => {
@@ -354,7 +382,7 @@ describe('fetching the parade', () => {
     const settle = () => new Promise((resolve) => setTimeout(resolve));
 
     it('waits until there is one, and asks once', async () => {
-        const load = vi.fn(async () => buildCast);
+        const load = vi.fn(loadParade);
         const { object, move } = createParades(RESORT, uniforms, undefined, load);
         const stretches = uniforms.stretches.value;
         move(shows, FIRST - MINUTE, 0);
@@ -391,12 +419,7 @@ describe('fetching the parade', () => {
     });
 
     it('builds nothing once the park has gone', async () => {
-        const { object, move, stop } = createParades(
-            RESORT,
-            uniforms,
-            undefined,
-            async () => buildCast,
-        );
+        const { object, move, stop } = createParades(RESORT, uniforms, undefined, loadParade);
         move(shows, FIRST + MINUTE, 0);
         stop();
         await settle();

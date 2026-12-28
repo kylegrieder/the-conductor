@@ -1,10 +1,10 @@
 import type { Park, ParkSnapshot } from '../../shared/contract';
-import { RIDES } from '../../shared/rides';
+import { calendarDay } from '../../shared/ride-rows';
 
 import type { FeedClient } from './feed/client';
 import { toShows } from './feed/shows';
-import { parseHistory, parseLive } from './feed/themeparks';
-import { FeedError, type LiveResult } from './feed/types';
+import { attempt, readCrowds, readPark } from './feed/sources';
+import { parseHistory } from './feed/themeparks';
 import { parseTraffic } from './feed/traffic';
 import { parseWeather } from './feed/weather';
 import { log } from './log';
@@ -22,10 +22,6 @@ import {
 const WEATHER_EVERY_MS = 900_000;
 const DAY_MS = 86_400_000;
 const PARKS: readonly Park[] = ['dl', 'dca'];
-const losAngelesDay = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Los_Angeles',
-    dateStyle: 'short',
-});
 
 export interface Store {
     load(): Promise<ParkState | null>;
@@ -34,13 +30,18 @@ export interface Store {
 }
 
 export async function poll(client: FeedClient, store: Store, now: number): Promise<void> {
-    const [previous, dl, dca] = await Promise.all([
-        store.load(),
-        client.live('dl'),
-        client.live('dca'),
+    const previous = (await store.load()) ?? EMPTY_STATE;
+    const [dl, dca, crowds] = await Promise.all([
+        readPark(client, previous, 'dl', now),
+        readPark(client, previous, 'dca', now),
+        readCrowds(client, previous, now),
     ]);
-    const live = { dl: readPark('dl', dl, now), dca: readPark('dca', dca, now) };
-    let state = applyLive(previous ?? EMPTY_STATE, live, now);
+    let state: ParkState = {
+        ...applyLive(previous, { dl, dca }, now),
+        ...crowds,
+        listings: { dl: dl.listing, dca: dca.listing },
+        sources: { dl: dl.source, dca: dca.source },
+    };
     const [weather, history, mph] = await Promise.all([
         now - state.weatherAt >= WEATHER_EVERY_MS
             ? attempt('weather', async () => parseWeather(await client.weather()))
@@ -54,23 +55,14 @@ export async function poll(client: FeedClient, store: Store, now: number): Promi
     if (history) state = applyHistory(state, history, now);
     await store.save(state, toSnapshot(state));
     log('info', 'poll.saved', {
-        readings: live.dl.readings.length + live.dca.readings.length,
+        readings: dl.readings.length + dca.readings.length,
+        sources: state.sources,
         backfilled: history !== null,
     });
 }
 
-// Saving an empty answer would blank a whole park and call it up to date.
-function readPark(park: Park, payload: unknown, now: number): LiveResult {
-    const result = parseLive(payload, now);
-    const reported = new Set(result.readings.map((reading) => reading.rideId));
-    if (!RIDES.some((ride) => ride.park === park && reported.has(ride.id))) {
-        throw new FeedError(`No known rides in the live data for ${park}`);
-    }
-    return result;
-}
-
 async function readHistory(client: FeedClient, now: number): Promise<HistoryInput> {
-    const days = [...new Set([now - DAY_MS, now].map((at) => losAngelesDay.format(at)))];
+    const days = [...new Set([now - DAY_MS, now].map((at) => calendarDay(at)))];
     const parks = await Promise.all(
         PARKS.map(async (park) => {
             const [gaps, ...payloads] = await Promise.all([
@@ -89,14 +81,4 @@ async function readHistory(client: FeedClient, now: number): Promise<HistoryInpu
             parsed.flatMap(({ showtimes }) => toShows(showtimes, park)),
         ),
     };
-}
-
-// Live waits are worth saving even when an optional feed is down.
-async function attempt<T>(feed: string, read: () => Promise<T>): Promise<T | null> {
-    try {
-        return await read();
-    } catch (err) {
-        log('warn', 'poll.feed_failed', { feed, error: String(err) });
-        return null;
-    }
 }

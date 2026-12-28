@@ -17,6 +17,11 @@ export interface LiveResult {
     readonly showtimes: readonly RawShowtimes[];
 }
 
+// What the sources say together, with no showtimes when none of them could list any.
+export interface MergedLive extends Omit<LiveResult, 'showtimes'> {
+    readonly showtimes: readonly RawShowtimes[] | undefined;
+}
+
 export class FeedError extends Error {
     override readonly name = 'FeedError';
 }

@@ -1,4 +1,4 @@
-import type { Flat, ResortMap } from '../map/types';
+import type { Flat, ResortMap, Surroundings } from '../map/types';
 import { PAINTED } from './materials';
 import { contains, extent, points, segments, type Ring } from './outline';
 
@@ -50,17 +50,23 @@ const solidOf = (outline: Flat): Solid => {
     return { corners, box: extent(corners) };
 };
 
-function nearLine(line: Flat, x: number, z: number, reach: number): boolean {
-    return segments(line).some(([a, b]) => {
-        const [dx, dz] = [b.x - a.x, b.y - a.y];
-        const share = ((x - a.x) * dx + (z - a.y) * dz) / (dx * dx + dz * dz || 1);
-        const t = Math.min(Math.max(share, 0), 1);
-        return Math.hypot(a.x + dx * t - x, a.y + dz * t - z) < reach;
-    });
+export function nearSegment(
+    [a, b]: ReturnType<typeof segments>[number],
+    x: number,
+    z: number,
+    reach: number,
+): boolean {
+    const [dx, dz] = [b.x - a.x, b.y - a.y];
+    const share = ((x - a.x) * dx + (z - a.y) * dz) / (dx * dx + dz * dz || 1);
+    const t = Math.min(Math.max(share, 0), 1);
+    return Math.hypot(a.x + dx * t - x, a.y + dz * t - z) < reach;
 }
 
+const nearLine = (line: Flat, x: number, z: number, reach: number): boolean =>
+    segments(line).some((segment) => nearSegment(segment, x, z, reach));
+
 // Tall fan palms line the avenues, and other trees stand everywhere else.
-export function surroundingTrees({
+function plant({
     surroundings,
     streets,
 }: Pick<ResortMap, 'surroundings' | 'streets'>): readonly SurroundingTree[] {
@@ -76,4 +82,15 @@ export function surroundingTrees({
         const lined = avenues.some(({ line }) => nearLine(line, x, z, 1.6));
         return [{ kind: lined ? 'palm' : 'round', x, z }];
     });
+}
+
+const planted = new WeakMap<Surroundings, readonly SurroundingTree[]>();
+
+// The trees and the parked cars ask about the same map, which takes a while to go through.
+export function surroundingTrees(
+    map: Pick<ResortMap, 'surroundings' | 'streets'>,
+): readonly SurroundingTree[] {
+    const known = planted.get(map.surroundings) ?? plant(map);
+    planted.set(map.surroundings, known);
+    return known;
 }

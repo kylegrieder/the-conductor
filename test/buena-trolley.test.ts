@@ -24,6 +24,7 @@ import {
     TROLLEY_STANDS,
     trolleyBoxes,
     WIRE_HEIGHT,
+    wireHigh,
 } from '../page/scene/trolley-line';
 import { addTrolleyRails } from '../page/scene/trolley-rails';
 import { RESORT } from './map-fixture';
@@ -67,7 +68,9 @@ describe('the line of the Red Car Trolley', () => {
                     new Vector3(size, size, size),
                 );
             return (
-                !near(0.07, 0.01, 0.02) || !near(-0.07, 0.01, 0.02) || !near(0, WIRE_HEIGHT, 0.03)
+                !near(0.07, 0.01, 0.02) ||
+                !near(-0.07, 0.01, 0.02) ||
+                !near(0, wireHigh(at.z), 0.03)
             );
         });
         expect(bare).toEqual([]);

@@ -56,6 +56,12 @@ describe('the details of a ride', () => {
         expect(links).toHaveLength(1);
     });
 
+    it('leave the link to the video out beside its player', () => {
+        const { links } = rideDetails(freshState(0), ride, facts, true);
+        expect(links).toHaveLength(1);
+        expect(links[0]?.href).toContain('wikipedia.org');
+    });
+
     it('link to the article and the video', () => {
         const { links } = rideDetails(freshState(0), ride, {
             ...facts,

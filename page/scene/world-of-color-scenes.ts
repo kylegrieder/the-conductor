@@ -17,7 +17,8 @@ export interface Scene {
     readonly lean?: 'cross' | 'sway';
     readonly mist?: Picture;
     readonly laser?: boolean;
-    readonly flame?: boolean;
+    // Bursts of fire, or a wall of it that stands on the water.
+    readonly flame?: boolean | 'wall';
 }
 
 export const DARK = ['#16222b', '#16222b', '#16222b'] as const;
@@ -232,17 +233,17 @@ export function playing(pattern: Pattern, along: number, seconds: number): numbe
 }
 
 const CHANGES_OVER = 3;
-export interface Moment {
-    readonly scene: Scene;
-    readonly before: Scene | undefined;
+export interface Moment<S extends Scene = Scene> {
+    readonly scene: S;
+    readonly before: S | undefined;
     // How far the change from the scene before has come.
     readonly mix: number;
 }
-export function momentOf(
-    scenes: readonly Scene[],
+export function momentOf<S extends Scene>(
+    scenes: readonly S[],
     seconds: number,
     changesOver = CHANGES_OVER,
-): Moment | undefined {
+): Moment<S> | undefined {
     const now = scenes.findLastIndex(({ from }) => seconds >= from);
     const scene = scenes[now];
     if (!scene) return undefined;

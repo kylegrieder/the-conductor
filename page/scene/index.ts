@@ -4,11 +4,12 @@ import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../../shared/park-now';
 import { dressAt } from '../../shared/seasons';
-import { chooseRide } from '../controls';
+import { chooseArea, chooseRide } from '../controls';
 import type { AppState, Store } from '../store';
 import { isFollowing, isWatching } from '../shows';
-import { fireworksAt } from '../timeline';
 import { SMALL_SCREEN } from '../view';
+import { createAreaNames } from './area-names';
+import { areaView, isBeyond, tierAt, ZOOMS, type AreaName, type Tier } from './areas';
 import { createBridges } from './bridges';
 import { createBreather } from './breather';
 import { buildingParts } from './buildings';
@@ -19,6 +20,8 @@ import { createColumns } from './columns';
 import { createCrowd, islandShare } from './crowd';
 import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
+import { burstsAt, castleNight, createCastleShow, FIREWORKS_OF } from './castle-show';
+import { createFantasmic, riverTime } from './fantasmic';
 import { createFireworks } from './fireworks';
 import { footings } from './footings';
 import { createGround } from './ground';
@@ -36,6 +39,7 @@ import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createParades } from './parade';
 import { streetIsClosed } from './parade-route';
+import { createParkedCars } from './parked-cars';
 import { createPlanting } from './planting';
 import {
     createSavingGovernor,
@@ -61,11 +65,13 @@ import { createTracks } from './tracks';
 import { createViewer } from './viewer';
 import { createXray } from './xray';
 import { lifted as liftedShow, paradeSpot, showView } from './show-view';
-import { createWorldOfColor, paceOf } from './world-of-color';
+import { createWorldOfColor } from './world-of-color';
+import { paceOf } from './night-show';
 
 export interface ParkOptions {
     readonly canvas: HTMLCanvasElement;
     readonly labels: HTMLElement;
+    readonly places: HTMLElement;
     readonly windows: HTMLElement;
     readonly clips: ClipEvents;
     readonly map: ResortMap;
@@ -85,6 +91,8 @@ const HOUR_MS = 3_600_000;
 // How far the wave of colour, which starts from Mickey, has gone once it has crossed him.
 const REACHES_MICKEY = 0.15;
 const PLAYED_VOLLEY = 9;
+// How much further off than the middle of the picture a window onto a video may be.
+const CLIP_REACH = 1.4;
 
 async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: number) {
     const breathe = createBreather();
@@ -111,6 +119,8 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     await breathe();
     const cars = createCars(map, uniforms, createRandom(23));
     const buses = createBuses(map, uniforms);
+    await breathe();
+    const parkedCars = createParkedCars(map, uniforms);
     const planting = createPlanting(map, uniforms, random);
     await breathe();
     const surroundings = createSurroundings(map, uniforms);
@@ -124,6 +134,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
         surroundings.object,
         createEmbankment(uniforms),
         cars.object,
+        parkedCars.object,
         buses.object,
         buildings,
         planting.object,
@@ -138,6 +149,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     );
     crowd.object.name = 'guests';
     cars.object.name = 'cars';
+    parkedCars.object.name = 'parked cars';
     buses.object.name = 'buses';
     planting.object.name = 'trees';
     return {
@@ -159,7 +171,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
             crowd.setLimit(people);
             cars.setLimit(most);
         },
-        show({ rides, crowds, downtown, traffic }: ParkNow) {
+        show({ rides, crowds, downtown, traffic, parked }: ParkNow) {
             columns.show(rides);
             queues.show(rides);
             landmarks.show(rides);
@@ -168,7 +180,9 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
             const island = islandShare(rides, crowds.dl);
             crowd.setAmount({ ...crowds, gates, downtown, island }, rides);
             cars.setTraffic(traffic);
+            parkedCars.setShare(parked);
         },
+        stage: boats.stage,
         move(seconds: number) {
             landmarks.move(seconds);
             tracks.move(seconds);
@@ -188,7 +202,7 @@ function dispose(scene: Scene, textures: readonly { dispose(): void }[]): void {
 }
 
 function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppState) {
-    const { ride, park, panel, watching, at, snapshot } = state;
+    const { ride, park, area, panel, watching, at, snapshot } = state;
     // On small screens the panel is a sheet over the middle of the park.
     const small = window.innerWidth <= SMALL_SCREEN;
     const lifted = panel !== undefined && small;
@@ -197,7 +211,9 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
         isFollowing(state) && watching && at !== undefined
             ? showView(map, snapshot?.shows ?? [], watching, at)
             : undefined;
-    return near ?? (show && small ? liftedShow(show) : show) ?? viewOf(park);
+    return (
+        near ?? (show && small ? liftedShow(show) : show) ?? areaView(area, lifted) ?? viewOf(park)
+    );
 }
 
 export async function startPark(options: ParkOptions): Promise<Stage> {
@@ -222,7 +238,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     uniforms.vehicles.value = [...streetVehicles.places];
     const parades = createParades(options.map, uniforms, redraw);
     const water = createWorldOfColor(options.map, uniforms, redraw);
-    scene.add(streetVehicles.object, parades.object, water.object);
+    const fantasmic = createFantasmic(options.map, uniforms, redraw);
+    const castleShow = createCastleShow(uniforms, redraw);
+    scene.add(streetVehicles.object, parades.object, water.object, castleShow.object);
+    scene.add(fantasmic.object);
     scene.add(decorations.object);
     const meter = createMeter();
     const stillness = createStillness(calm);
@@ -241,13 +260,26 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (intro === 'none' && !bare) store.set(chooseRide(store.get(), ride));
     };
     const labels = createLabels(options.labels, options.map, choose, toPark);
+    const flyToArea = (area: AreaName) => {
+        const { intro, bare } = store.get();
+        if (intro === 'none' && !bare) store.set(chooseArea(store.get(), area));
+    };
+    const names = createAreaNames(options.places, flyToArea, toPark);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
     const rideAt = (point: Point) =>
-        labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
+        labels.pick(
+            point,
+            viewer.camera,
+            columns.topOf,
+            store.get().panel === 'ask' || namesShown(store.get()) !== 'rides',
+        );
     const stopTaps = listenForTaps(canvas, (point) => {
         // Until the first picture the camera is nowhere, and any ride could seem to be hit.
-        const ride = frames > 0 && rideAt(point);
-        if (ride) choose(ride);
+        if (!frames) return;
+        const area = names.pick(point);
+        const ride = area ? undefined : rideAt(point);
+        if (area) flyToArea(area);
+        else if (ride) choose(ride);
     });
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -256,6 +288,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     let current = parkNow(undefined, 0);
     let shown = early;
     let onStage = false;
+    let tier: Tier = 'parks';
+    let clipsNear = false;
+    // The rides on one of Mickey's routes keep their names from any distance.
+    const namesShown = ({ route }: AppState): Tier => (route.length ? 'rides' : tier);
     const attention = createAttention();
     let celebrated = false;
 
@@ -307,6 +343,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             mickey.resize(box.width, box.height);
         }
         labels.measure();
+        names.measure();
         stillness.wake();
     }
 
@@ -381,7 +418,20 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             paceOf(calm, hurried),
             watched ? shown.watching : undefined,
         );
-        if (!calm) fireworks.move(step, fireworksAt(shown.snapshot, now));
+        park.stage(riverTime(shows, now));
+        fantasmic.move(
+            shows,
+            now,
+            holidays,
+            paceOf(calm, hurried),
+            watched ? shown.watching : undefined,
+        );
+        const castle = castleNight(shows, now);
+        castleShow.move(castle, paceOf(calm, hurried), watched ? shown.watching : undefined);
+        if (!calm) {
+            const bursting = burstsAt(shown.snapshot, now);
+            fireworks.move(step, bursting, castle && FIREWORKS_OF[castle.style]);
+        }
         const name = isFollowing(shown) ? shown.watching?.name : undefined;
         viewer.follow(name === undefined ? undefined : paradeSpot(shows, name, now));
         viewer.move(step);
@@ -405,8 +455,23 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             film: frame,
             staged: onStage,
         });
-        if (frames++ % 2 === 0)
-            markers.place(viewer.camera, labels.place(viewer.camera, columns.topOf));
+        if (frames++ % 2 === 0) placeNames();
+    }
+
+    // The names and the windows change with how far away the camera is.
+    function placeNames(): void {
+        const { distance } = viewer.orbit();
+        const zooms = overrides.zooms?.(ZOOMS) ?? ZOOMS;
+        const next = tierAt(distance, tier, zooms);
+        const near = !isBeyond(distance, zooms.clips, !clipsNear);
+        if (next !== tier || near !== clipsNear) {
+            tier = next;
+            clipsNear = near;
+            showParts(shown);
+        }
+        const taken = labels.place(viewer.camera, columns.topOf);
+        const reach = clipsNear ? distance * viewer.pullBack() * CLIP_REACH : 0;
+        markers.place(viewer.camera, names.place(viewer.camera, taken), reach);
     }
 
     function update(state: AppState): void {
@@ -415,6 +480,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (
             state.park !== before.park ||
             state.ride !== before.ride ||
+            state.area !== before.area ||
             state.flights !== before.flights
         ) {
             viewer.flyTo(goalFor(options.map, park.feet, state));
@@ -431,7 +497,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             meter.reset();
         }
         if (state.saver !== before.saver) restart();
-        const resized = state.panel !== before.panel || state.ride !== before.ride;
+        const resized =
+            state.panel !== before.panel ||
+            state.ride !== before.ride ||
+            state.area !== before.area;
         const cleared = state.menu !== before.menu || state.greeted !== before.greeted;
         const talked = state.telling !== before.telling;
         const hid = state.mickey !== before.mickey || state.bare !== before.bare;
@@ -442,7 +511,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             celebrated = false;
         }
         if (state.at !== before.at) {
-            const passed = fireworksAt(state.snapshot, state.at ?? state.now);
+            const passed = burstsAt(state.snapshot, state.at ?? state.now);
             // Playback crosses a whole show in a moment, so its bursts are queued.
             if (state.playing && state.playing !== 'show' && passed)
                 fireworks.launch(PLAYED_VOLLEY);
@@ -458,7 +527,9 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         // The towers and names would stand in the way of a show.
         const clear = state.bare || isFollowing(state);
         columns.setShown(state.towers && !clear);
-        labels.setShown(state.labels && !clear);
+        const named = state.labels && !clear;
+        labels.setShown(named && namesShown(state) === 'rides');
+        names.setTier(named ? namesShown(state) : undefined);
         markers.setShown(state.clips && !clear);
     }
 
@@ -477,11 +548,14 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         stopUpdates();
         panels.disconnect();
         labels.stop();
+        names.stop();
         markers.stop();
         decorations.stop();
         streetVehicles.stop();
+        castleShow.stop();
         parades.stop();
         water.stop();
+        fantasmic.stop();
         lampDress.dispose();
         // The park's own materials have to be back before they can be freed.
         xray.set(false);
@@ -526,7 +600,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         'pointermove',
         ({ pointerType, buttons, clientX: x, clientY: y }) => {
             if (pointerType !== 'mouse' || buttons) return;
-            canvas.style.cursor = !shown.bare && rideAt({ x, y }) ? 'pointer' : '';
+            canvas.style.cursor =
+                !shown.bare && (names.pick({ x, y }) ?? rideAt({ x, y })) ? 'pointer' : '';
         },
         { signal },
     );

@@ -3,6 +3,7 @@ import type { Mesh } from 'three';
 import type { Flat, PropKind, ResortMap } from '../map/types';
 import { addCadillacRange, rangeFootprints } from './cadillac-range';
 import { addCarsRides, carsRidesFootprints } from './cars-rides';
+import { addCarsSigns, carsSignFootprints } from './cars-signs';
 import { addFlosCafe, flosFootprints, flosRoofs } from './flos-cafe';
 import type { Uniforms } from './materials';
 import { circle, placed } from './outline';
@@ -29,6 +30,7 @@ export function createCarsLand(uniforms: Uniforms): Mesh {
     addCarsRides(pieces);
     addRoute66(pieces);
     addRouteSigns(pieces);
+    addCarsSigns(pieces);
     return pieces.build(uniforms);
 }
 
@@ -42,6 +44,7 @@ const FOOTPRINTS: readonly Flat[] = [
     ...carsRidesFootprints(),
     ...route66Footprints(),
     ...routeSignFootprints(),
+    ...carsSignFootprints(),
 ];
 
 // The land's own models that the map places: a radius, or half a width and how far back and front.

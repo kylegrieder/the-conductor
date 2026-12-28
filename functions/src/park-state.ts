@@ -3,17 +3,19 @@ import {
     NOT_OBSERVED,
     SAMPLES,
     STEP_MS,
+    type DayCrowd,
     type ForecastPoint,
     type Park,
     type ParkSnapshot,
     type Show,
+    type Source,
     type WeatherHour,
 } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 
 import { toShows } from './feed/shows';
 import { futurePoints } from './feed/themeparks';
-import type { LiveResult, Reading } from './feed/types';
+import type { MergedLive, RawShowtimes, Reading } from './feed/types';
 import {
     buildSeries,
     extendSpans,
@@ -41,6 +43,18 @@ export interface ParkState {
     readonly forecast: Readonly<Record<string, readonly ForecastPoint[]>>;
     // Missing from states saved before traffic was read.
     readonly traffic?: readonly TimedValue[];
+    // Missing from states saved before Parky was read.
+    readonly listings?: Partial<Readonly<Record<Park, Listing>>>;
+    readonly crowds?: Readonly<Record<Park, readonly DayCrowd[]>>;
+    readonly crowdsDueAt?: number;
+    readonly sources?: Readonly<Record<Park, Source>>;
+}
+
+// The shows that Parky listed when it last answered.
+export interface Listing {
+    readonly at: number;
+    readonly triedAt: number;
+    readonly shows: readonly RawShowtimes[];
 }
 
 export interface HistoryInput {
@@ -62,7 +76,7 @@ export const EMPTY_STATE: ParkState = {
 
 export function applyLive(
     state: ParkState,
-    live: Readonly<Record<Park, LiveResult>>,
+    live: Readonly<Record<Park, MergedLive>>,
     now: number,
 ): ParkState {
     if (now <= state.updatedAt) return state;
@@ -80,7 +94,12 @@ export function applyLive(
             return [id, valueAt(known, now) === value ? known : [...known, [now, value] as const]];
         }),
     );
-    const announced = [...toShows(live.dl.showtimes, 'dl'), ...toShows(live.dca.showtimes, 'dca')];
+    const announced = (['dl', 'dca'] as const).flatMap((park) => {
+        const { showtimes } = live[park];
+        // With no list to go by, the shows already known are the best there is.
+        if (!showtimes) return state.shows.filter((show) => show.park === park);
+        return toShows(showtimes, park);
+    });
     const forecast = Object.fromEntries([...live.dl.forecast, ...live.dca.forecast]);
     return prune(
         {
@@ -151,6 +170,8 @@ export function toSnapshot(state: ParkState): ParkSnapshot {
         shows: state.shows,
         weather: state.weather,
         traffic: buildSeries(state.traffic ?? [], state.spans, end),
+        ...(state.crowds && { crowds: state.crowds }),
+        ...(state.sources && { sources: state.sources }),
         forecast: RIDES.flatMap(({ id }) => {
             const points = futurePoints(state.forecast[id] ?? [], end);
             return points.length > 0 ? [{ id, points }] : [];

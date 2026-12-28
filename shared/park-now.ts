@@ -12,6 +12,7 @@ import {
 } from './contract';
 import { RIDES } from './rides';
 import { isWait, STALE_MS } from './ride-rows';
+import { parkedAt } from './parking';
 import { trafficAt, type Traffic } from './traffic';
 
 export type RideLook = { readonly id: string } & (
@@ -29,6 +30,8 @@ export interface ParkNow {
     readonly lamps: number;
     readonly cloud: number;
     readonly traffic: Traffic;
+    // How much of the guests' parking is taken, from 0 to 1.
+    readonly parked: number;
 }
 
 const clock = new Intl.DateTimeFormat('en-US', {
@@ -157,7 +160,8 @@ export function parkNow(
     const downtown = known ? downtownCrowd(at, crowd) : 0;
     const cloud = cloudAt(snapshot?.weather ?? [], at);
     const traffic = trafficNow(snapshot, now, at);
-    return { rides, average, openShare, crowd, crowds, downtown, lamps, cloud, traffic };
+    const parked = parkedAt(snapshot, at);
+    return { rides, average, openShare, crowd, crowds, downtown, lamps, cloud, traffic, parked };
 }
 
 export function lookLabel(look: RideLook): string {

@@ -1,6 +1,7 @@
 import type { ParkNow, RideLook } from '../../shared/park-now';
 import { RIDES } from '../../shared/rides';
 import type { Dress } from '../../shared/seasons';
+import type { Zooms } from '../scene/areas';
 import type { Orbit } from '../scene/camera';
 import { LEVELS, type Level } from '../scene/quality';
 import { createRandom } from '../scene/random';
@@ -37,6 +38,7 @@ export interface DevSettings {
     noFog?: true;
     mickeyPace?: number;
     camera?: Orbit;
+    zooms?: Partial<Zooms>;
     season?: (typeof SEASONS)[number];
 }
 
@@ -83,6 +85,17 @@ function cameraFrom(text: string): Orbit | undefined {
     return { x, y, z, distance, turn, tilt };
 }
 
+export const ZOOM_KEYS = ['lands', 'parks', 'clips'] as const;
+
+function zoomsFrom(text: string): Partial<Zooms> | undefined {
+    const values = text.split('_');
+    const found = ZOOM_KEYS.flatMap((key, i) => {
+        const value = within(values[i] ?? '', 10, 260);
+        return value === undefined ? [] : [[key, value] as const];
+    });
+    return found.length ? Object.fromEntries(found) : undefined;
+}
+
 type Reader = (text: string) => Partial<DevSettings>;
 
 const READERS: Readonly<Record<string, Reader>> = {
@@ -103,6 +116,7 @@ const READERS: Readonly<Record<string, Reader>> = {
     nofog: () => ({ noFog: true }),
     m: (text) => ({ mickeyPace: within(text, 0, 4) }),
     s: (text) => ({ season: oneOf(SEASONS, text) }),
+    z: (text) => ({ zooms: zoomsFrom(text) }),
     at: (text) => ({ camera: cameraFrom(text) }),
 };
 
@@ -144,6 +158,7 @@ export function encodeSettings(s: DevSettings): string {
         ['nofog', s.noFog && ''],
         ['m', s.mickeyPace],
         ['s', s.season],
+        ['z', s.zooms && ZOOM_KEYS.map((key) => s.zooms?.[key] ?? '').join('_')],
         ['at', s.camera && CAMERA.map(([key]) => short(s.camera?.[key] ?? 0)).join('_')],
     ];
     return entries
@@ -174,7 +189,11 @@ export function tunedPark(now: ParkNow, settings: DevSettings): ParkNow {
         ...(waits && { rides: tunedRides(waits) }),
         ...(cloud !== undefined && { cloud }),
         ...(lamps && { lamps: lamps === 'on' ? 1 : 0 }),
-        ...(guests !== undefined && { crowds: { dl: guests, dca: guests }, downtown: guests }),
+        ...(guests !== undefined && {
+            crowds: { dl: guests, dca: guests },
+            downtown: guests,
+            parked: guests,
+        }),
         ...(cars !== undefined && { traffic: { ...now.traffic, level: cars } }),
     };
 }

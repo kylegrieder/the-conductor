@@ -2,6 +2,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, Mesh, type Vector2 } fro
 
 import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { DOWNTOWN_GROUNDS } from './downtown-paving';
+import { BAY, bayPairs } from './lot-bays';
 import { litMaterial, type Uniforms } from './materials';
 import { points, triangles } from './outline';
 import { beside, bridges, LANE } from './streets';
@@ -19,7 +20,7 @@ const ROAD = '#62646a';
 const PAVEMENT = '#b3aea4';
 const PLAZA = '#b7a596';
 const LOT = '#6b6d70';
-const BAY = '#a9abaa';
+const MARKING = '#a9abaa';
 const POOL = '#4fb3c9';
 const PAINT = '#dcdcd6';
 const GREENS: Readonly<Record<GreenKind, string>> = {
@@ -31,8 +32,6 @@ const GREENS: Readonly<Record<GreenKind, string>> = {
 const ROAD_WIDTH = 0.62;
 const PATH_WIDTH = 0.34;
 const PAVEMENT_WIDTH = 0.3;
-const BAY_GAP = 0.27;
-const BAY_ROWS = 1.7;
 
 type Corner = Pick<Vector2, 'x' | 'y'>;
 type Quad = readonly [Corner, Corner, Corner, Corner];
@@ -135,26 +134,12 @@ const beyondPaint = (outline: Flat): boolean => {
 
 function addLot(sheet: Sheet, outline: Flat): void {
     sheet.area(outline, LOT);
-    const corners = points(outline);
-    const [xs, zs] = [corners.map(({ x }) => x), corners.map(({ y }) => y)];
-    const [left, right] = [Math.min(...xs) + 0.6, Math.max(...xs) - 0.6];
-    const [top, bottom] = [Math.min(...zs) + 0.6, Math.max(...zs) - 1.4];
-    // Lots that are far from square would have their bays painted outside them.
-    const filled = Math.abs(areaOf(corners)) / ((right - left + 1.2) * (bottom - top + 2));
-    if (filled < 0.8) return;
-    for (let z = top; z < bottom; z += BAY_ROWS) {
-        for (let x = left; x < right; x += BAY_GAP * 2) {
-            const at = (dx: number, dz: number) => ({ x: x + dx, y: z + dz });
-            sheet.quad([at(0, 0), at(0.03, 0), at(0.03, 0.9), at(0, 0.9)], BAY);
-        }
+    for (const [x, z] of bayPairs(outline)) {
+        const at = (dx: number, dz: number) => ({ x: x + dx, y: z + dz });
+        const long = BAY.long * 2;
+        sheet.quad([at(-0.015, 0), at(0.015, 0), at(0.015, long), at(-0.015, long)], MARKING);
     }
 }
-
-const areaOf = (corners: readonly Vector2[]): number =>
-    corners.reduce((sum, a, i) => {
-        const b = corners[(i + 1) % corners.length] ?? a;
-        return sum + (a.x * b.y - b.x * a.y) / 2;
-    }, 0);
 
 export function createSurroundingGround(map: ResortMap, uniforms: Uniforms): Mesh {
     const { roads, paths, plazas, parking, green, pools } = map.surroundings;

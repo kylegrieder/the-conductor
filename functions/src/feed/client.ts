@@ -10,6 +10,8 @@ const PARK_IDS: Readonly<Record<Park, string>> = {
     dl: '7340550b-c14d-4def-80bb-acdb51d49a66',
     dca: '832fcd51-ea19-4e77-85c7-75d5843b127c',
 };
+const PARKY = 'https://api.parkypass.com/v1/parks';
+const CROWD_DAYS = 30;
 const WEATHER =
     'https://api.open-meteo.com/v1/forecast?latitude=33.81&longitude=-117.92' +
     '&hourly=temperature_2m,cloud_cover,precipitation&temperature_unit=fahrenheit' +
@@ -22,6 +24,9 @@ const coverage = z.object({
 });
 
 export interface FeedClient {
+    parkyWaits(park: Park): Promise<unknown>;
+    parkyShows(park: Park): Promise<unknown>;
+    parkyCrowds(park: Park): Promise<unknown>;
     live(park: Park): Promise<unknown>;
     history(park: Park, date: string): Promise<unknown>;
     knownGaps(park: Park): Promise<readonly Span[]>;
@@ -43,6 +48,9 @@ export function createFeedClient(fetcher: typeof fetch = fetch): FeedClient {
     }
 
     return {
+        parkyWaits: (park) => read(`${PARKY}/${park}/waits`),
+        parkyShows: (park) => read(`${PARKY}/${park}/showtimes`),
+        parkyCrowds: (park) => read(`${PARKY}/${park}/crowds?days=${CROWD_DAYS}`),
         live: (park) => read(`${THEMEPARKS}/${PARK_IDS[park]}/live`),
         history: (park, date) => read(`${THEMEPARKS}/${PARK_IDS[park]}/history?date=${date}`),
         weather: () => read(WEATHER),

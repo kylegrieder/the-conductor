@@ -2,7 +2,7 @@ import { STEP_MS, type ParkSnapshot, type Show } from '../shared/contract';
 import { parkNow } from '../shared/park-now';
 import { calendarDay, clockAt, laterToday } from '../shared/ride-rows';
 import { trafficNote } from '../shared/traffic';
-import { FIREWORKS_LAST, isWatching, SHOW_SPEED, showLasts } from './shows';
+import { isWatching, SHOW_SPEED, showLasts } from './shows';
 import type { AppState } from './store';
 
 export const STEPS_BACK = 288;
@@ -130,5 +130,6 @@ export function describeTime(state: AppState): {
 
 export const fireworksAt = (snapshot: ParkSnapshot | undefined, at: number): boolean =>
     (snapshot?.shows ?? []).some(
-        (show) => show.kind === 'fireworks' && at >= show.at && at < show.at + FIREWORKS_LAST,
+        (show) =>
+            show.kind === 'fireworks' && at >= show.at && at < show.at + (showLasts(show) ?? 0),
     );

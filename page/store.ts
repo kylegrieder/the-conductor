@@ -31,13 +31,15 @@ export interface AppState {
     readonly watching: Show | undefined;
     // Whether the camera is still where it flew to for that show.
     readonly seated: boolean;
-    readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | undefined;
+    readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | 'calendar' | undefined;
     // Which of the two menus is open.
     readonly menu: 'main' | 'filters' | undefined;
     // Whether everything but the park itself is hidden.
     readonly bare: boolean;
     // Whether the opening tip and map credit have had their time.
     readonly greeted: boolean;
+    // The land the camera has flown to, by its name on the map.
+    readonly area: string | undefined;
     // The ride the camera has flown to.
     readonly ride: string | undefined;
     readonly route: readonly string[];
@@ -53,6 +55,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     now,
     status,
     park: undefined,
+    area: undefined,
     film: false,
     sound: false,
     towers: true,

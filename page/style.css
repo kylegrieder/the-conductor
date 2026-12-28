@@ -88,6 +88,12 @@ header p {
     margin: 8px 0;
 }
 
+#source {
+    margin: -4px 0 8px;
+    color: var(--dim);
+    font-size: 0.875rem;
+}
+
 #busiest {
     color: var(--amber);
     font-weight: 600;
@@ -496,9 +502,31 @@ footer {
     stroke-width: 1.5;
 }
 
-#chart .show {
+#chart .show,
+#stems line {
     stroke: #ff8a78;
     stroke-width: 1.5;
+}
+
+#chart .show.water,
+#stems .water {
+    stroke: #6fd0ff;
+}
+
+#chart .show.fireworks,
+#stems .fireworks {
+    stroke: var(--amber);
+}
+
+/* Lies over the marks, so the line from each dot runs on into its line on the chart. */
+#stems {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 50px;
+    overflow: visible;
+    pointer-events: none;
 }
 
 #hours {
@@ -508,7 +536,7 @@ footer {
 
 #marks {
     position: relative;
-    height: 44px;
+    height: 50px;
 }
 
 #hours span {
@@ -521,7 +549,7 @@ footer {
     --dot: #ff8a78;
 
     position: absolute;
-    bottom: 0;
+    bottom: 7px;
     width: 26px;
     height: 26px;
     min-height: 0;
@@ -578,6 +606,7 @@ footer {
     padding: 0 4px;
     border-radius: 4px;
     font-size: 0.875rem;
+    color: color-mix(in srgb, var(--dot), white 45%);
     line-height: 18px;
     white-space: nowrap;
     pointer-events: none;
@@ -590,16 +619,17 @@ footer {
 
 @media (pointer: coarse) {
     .point {
-        width: 34px;
+        bottom: 3px;
+        width: 28px;
         height: 34px;
     }
 
     .point::before {
-        inset: 10px;
+        inset: 10px 7px;
     }
 
     .point:is(:hover, .chosen)::before {
-        inset: 7px;
+        inset: 7px 4px;
     }
 }
 
@@ -620,13 +650,69 @@ footer {
     translate: -100%;
 }
 
+/* A browser stops its handle half a width short of each end, so the bar sticks out by as much. */
 #time {
+    --handle: 18px;
+
     display: block;
-    width: 100%;
+    width: calc(100% + var(--handle));
     height: 24px;
-    margin: 0;
-    accent-color: var(--amber);
+    margin: 0 calc(var(--handle) / -2);
+    background: none;
     cursor: pointer;
+    appearance: none;
+}
+
+#time::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: #7f88ad;
+}
+
+#time::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: #7f88ad;
+}
+
+#time::-webkit-slider-thumb {
+    width: var(--handle);
+    height: var(--handle);
+    margin-top: -6px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--amber);
+    appearance: none;
+}
+
+#time::-moz-range-thumb {
+    width: var(--handle);
+    height: var(--handle);
+    border: 0;
+    border-radius: 50%;
+    background: var(--amber);
+}
+
+@media (forced-colors: active) {
+    #time::-webkit-slider-runnable-track {
+        background: GrayText;
+        forced-color-adjust: none;
+    }
+
+    #time::-moz-range-track {
+        background: GrayText;
+        forced-color-adjust: none;
+    }
+
+    #time::-webkit-slider-thumb {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+
+    #time::-moz-range-thumb {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
 }
 
 #time:focus-visible {
@@ -684,7 +770,7 @@ button[aria-disabled='true'] {
     translate: -50%;
 }
 
-.intro #labels {
+.intro :is(#labels, #places) {
     display: none;
 }
 
@@ -720,7 +806,7 @@ button[aria-disabled='true'] {
     user-select: none;
 }
 
-.park-view :is(input, textarea, #ask-log, #ride, #credits, #bubble p) {
+.park-view :is(input, textarea, #ask-log, #ride, #credits, #calendar, #bubble p) {
     -webkit-user-select: text;
     user-select: text;
 }
@@ -744,14 +830,14 @@ button[aria-disabled='true'] {
     border: 3px solid var(--amber);
 }
 
-#labels {
+:is(#labels, #places) {
     position: fixed;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
 }
 
-#labels button {
+:is(#labels, #places) button {
     display: block;
     visibility: hidden;
     min-height: 0;
@@ -883,9 +969,33 @@ button[aria-disabled='true'] {
     font-size: 0.875rem;
 }
 
-#labels .shown {
+:is(#labels, #places) .shown {
     visibility: visible;
     opacity: 1;
+}
+
+#places button {
+    font:
+        400 1.25rem/1.1 Limelight,
+        Georgia,
+        serif;
+}
+
+#places.far button {
+    color: var(--amber);
+    font-size: 1.5rem;
+}
+
+@media (max-width: 640px) {
+    #places button {
+        font-size: 1.0625rem;
+    }
+
+    #places.far button {
+        max-width: 8.5em;
+        font-size: 1.25rem;
+        white-space: normal;
+    }
 }
 
 #labels b {
@@ -1034,8 +1144,8 @@ button[aria-disabled='true'] {
         margin: 4px 0;
     }
 
-    #marks {
-        height: 34px;
+    :is(#marks, #stems) {
+        height: 37px;
     }
 
     .point span {
@@ -1109,7 +1219,7 @@ button[aria-disabled='true'] {
         height: 40px;
     }
 
-    #marks {
+    :is(#marks, #stems) {
         height: 38px;
     }
 
@@ -1153,7 +1263,7 @@ button[aria-disabled='true'] {
     border-radius: 4px;
 }
 
-:is(#ask, #hood, #ride) {
+:is(#ask, #hood, #ride, #calendar) {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -1168,7 +1278,7 @@ button[aria-disabled='true'] {
 }
 
 /* Fills the space between the header and the timeline, clear of Mickey on the left. */
-.park-view :is(#ask, #hood, #ride) {
+.park-view :is(#ask, #hood, #ride, #calendar) {
     position: absolute;
     top: 4px;
     right: 0;
@@ -1177,7 +1287,7 @@ button[aria-disabled='true'] {
     width: min(380px, 100%);
 }
 
-.park-view :is(#ask, #hood, #ride) p {
+.park-view :is(#ask, #hood, #ride, #calendar) p {
     margin: 0;
 }
 
@@ -1194,7 +1304,7 @@ button[aria-disabled='true'] {
     background: var(--panel);
 }
 
-:is(#ask, #hood, #ride, #credits) h2 {
+:is(#ask, #hood, #ride, #calendar, #credits) h2 {
     margin: 0;
     color: var(--amber);
     font:
@@ -1203,7 +1313,7 @@ button[aria-disabled='true'] {
         serif;
 }
 
-:is(#ask, #hood, #ride) button {
+:is(#ask, #hood, #ride, #calendar) button {
     border-radius: 4px;
 }
 
@@ -1389,13 +1499,13 @@ button[aria-disabled='true'] {
     outline: 3px solid var(--amber);
 }
 
-.intro :is(#ask, #hood, #ride, #credits) {
+.intro :is(#ask, #hood, #ride, #calendar, #credits) {
     display: none;
 }
 
 /* A sheet along the bottom, raised above the on-screen keyboard when there is one. */
 @media (max-width: 820px) {
-    .park-view :is(#ask, #hood, #ride) {
+    .park-view :is(#ask, #hood, #ride, #calendar) {
         position: fixed;
         top: auto;
         right: 0;
@@ -1444,6 +1554,102 @@ button[aria-disabled='true'] {
     text-align: right;
 }
 
+#calendar-days {
+    display: grid;
+    gap: 12px;
+}
+
+.crowd-days {
+    width: 100%;
+    border-spacing: 2px;
+    border-collapse: separate;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+}
+
+.crowd-days caption {
+    padding-bottom: 4px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.crowd-days th {
+    padding: 0;
+    border: 0;
+    color: var(--dim);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-align: center;
+}
+
+.crowd-days td {
+    height: 40px;
+    padding: 2px 0;
+    border: 0;
+    border-radius: 4px;
+    line-height: 1.1;
+    text-align: center;
+}
+
+.crowd-days :is(small, b) {
+    display: block;
+}
+
+.crowd-days small {
+    font-size: 0.6875rem;
+    white-space: nowrap;
+}
+
+.crowd-days [data-level='1'] {
+    background: color-mix(in srgb, var(--amber) 10%, var(--panel));
+}
+
+.crowd-days [data-level='2'] {
+    background: color-mix(in srgb, var(--amber) 20%, var(--panel));
+}
+
+.crowd-days [data-level='3'] {
+    background: color-mix(in srgb, var(--amber) 30%, var(--panel));
+}
+
+.crowd-days [data-level='4'] {
+    background: color-mix(in srgb, var(--amber) 40%, var(--panel));
+}
+
+.crowd-days [data-level='5'] {
+    background: color-mix(in srgb, var(--amber) 47%, var(--panel));
+}
+
+.crowd-days [data-level='6'] {
+    background: color-mix(in srgb, var(--amber) 60%, var(--panel));
+}
+
+.crowd-days [data-level='7'] {
+    background: color-mix(in srgb, var(--amber) 70%, var(--panel));
+}
+
+.crowd-days [data-level='8'] {
+    background: color-mix(in srgb, var(--amber) 80%, var(--panel));
+}
+
+.crowd-days [data-level='9'] {
+    background: color-mix(in srgb, var(--amber) 90%, var(--panel));
+}
+
+.crowd-days [data-level='10'] {
+    background: color-mix(in srgb, var(--amber) 100%, var(--panel));
+}
+
+.crowd-days
+    :is([data-level='6'], [data-level='7'], [data-level='8'], [data-level='9'], [data-level='10']) {
+    color: var(--bg);
+}
+
+.crowd-days [aria-current] {
+    outline: 2px solid var(--ink);
+    outline-offset: -1px;
+}
+
 #hood h3 {
     margin: 8px 0 0;
     font-size: 1rem;
@@ -1456,7 +1662,7 @@ button[aria-disabled='true'] {
     padding-left: 1.25rem;
 }
 
-:is(#hood, #ride) a {
+:is(#hood, #ride, #calendar) a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -1641,7 +1847,7 @@ button[aria-disabled='true'] {
 }
 
 /* Nothing but the park, and one quiet way back. */
-.bare :is(header, main, footer, #labels, #windows, #clip) {
+.bare :is(header, main, footer, #labels, #places, #windows, #clip) {
     visibility: hidden;
 }
 

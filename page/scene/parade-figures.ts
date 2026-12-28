@@ -213,4 +213,3 @@ export const WALKERS = {
         hat: { colour: BLACK, tall: 0.03 },
     }),
 } as const satisfies Readonly<Record<string, (put: Put) => void>>;
-export type Costume = keyof typeof WALKERS;

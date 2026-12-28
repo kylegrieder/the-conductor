@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { geodesic, quonset, tirestack } from '../page/scene/california-models';
 import { addCampusDetails } from '../page/scene/campus-details';
+import { addCandyBar, addCart } from '../page/scene/campus-props';
+import { addJunkyardGate, addRouteShields } from '../page/scene/cars-signs';
 import type { Pieces, Put } from '../page/scene/pieces';
 import { addRadiatorSprings } from '../page/scene/radiator-springs';
 import { addRoute66 } from '../page/scene/route-66';
@@ -13,6 +15,10 @@ const alone = (model: (put: Put) => void) => (pieces: Pieces) => model(pieces.gr
 const MODELS: readonly (readonly [string, (pieces: Pieces) => void])[] = [
     ['shops of Radiator Springs', addRadiatorSprings],
     ['signs', addRouteSigns],
+    ["gate of Mater's yard", addJunkyardGate],
+    ['road shields', addRouteShields],
+    ['shawarma cart', addCart],
+    ['candy bar', addCandyBar],
     ['steel hut', alone(quonset)],
     ['painted dome', alone(geodesic)],
     ['stack of tyres', alone(tirestack)],

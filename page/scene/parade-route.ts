@@ -4,7 +4,7 @@ import type { Show } from '../../shared/contract';
 import { calendarDay } from '../../shared/ride-rows';
 
 type Spot = readonly [x: number, z: number];
-export type ParadeName = 'christmas' | 'navidad';
+export type ParadeName = 'christmas' | 'navidad' | 'magic' | 'mulan' | 'frightful';
 
 const MINUTE_MS = 60_000;
 
@@ -65,6 +65,38 @@ const TERRACE = curveOf([
     [-22, 34],
     [-25, 34],
 ]);
+// Past Paradise Gardens, round Carthay Circle and along Hollywood Boulevard.
+const CORRIDOR: readonly Spot[] = [
+    [-26, 33.7],
+    [-23.6, 33.9],
+    [-21, 33.75],
+    [-18.4, 33.3],
+    [-16.4, 32.85],
+    [-14.4, 32.5],
+    [-12, 32.1],
+    [-10, 31.7],
+    [-8, 31],
+    [-6.3, 30.1],
+    [-5.2, 28.8],
+    [-4.55, 27.2],
+    [-4.2, 25.7],
+    [-4.1, 24],
+    [-3.85, 22.7],
+    [-3.4, 21.6],
+    [-2.85, 20.6],
+    [-2.35, 19.7],
+    [-2.32, 18.95],
+    [-2.22, 18.35],
+    [-1.85, 17.85],
+    [-1.35, 17.42],
+    [-0.9, 17.05],
+    [-0.35, 16.6],
+    [0.5, 16.22],
+    [1.6, 16.12],
+    ...[4, 6.5, 9, 11.5, 14, 16.5].map((x): Spot => [x, 16.1]),
+];
+const TO_HOLLYWOOD = curveOf(CORRIDOR);
+const FROM_HOLLYWOOD = curveOf(CORRIDOR.toReversed());
 
 export interface Programme {
     readonly name: ParadeName;
@@ -97,6 +129,33 @@ export const PROGRAMMES: readonly Programme[] = [
         crossesMs: 3 * MINUTE_MS,
         long: 3.4,
         staysMs: 7 * MINUTE_MS,
+        alternates: false,
+    },
+    {
+        name: 'magic',
+        listed: 'Magic Happens',
+        curve: DOWN_THE_PARK,
+        crossesMs: 30 * MINUTE_MS,
+        long: 20,
+        staysMs: 0,
+        alternates: true,
+    },
+    {
+        name: 'mulan',
+        listed: 'Mulan’s Lunar New Year Procession',
+        curve: FROM_HOLLYWOOD,
+        crossesMs: 22 * MINUTE_MS,
+        long: 6,
+        staysMs: 0,
+        alternates: false,
+    },
+    {
+        name: 'frightful',
+        listed: 'Frightfully Fun Parade',
+        curve: TO_HOLLYWOOD,
+        crossesMs: 20 * MINUTE_MS,
+        long: 13,
+        staysMs: 0,
         alternates: false,
     },
 ];

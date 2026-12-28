@@ -352,17 +352,27 @@ const EDGE = [
     [-26.2, -39.1, 0.13],
 ] as const;
 
+const at =
+    (pieces: Pieces) =>
+    ({ x, z, turn }: Omit<Site, 'half'>): Put =>
+        pieces.group(x, z, 1, { turn });
+
+// What stands behind the stage of Fantasmic!, which throws its light on them.
+export function addStageHouses(pieces: Pieces): void {
+    addTavern(at(pieces)(TAVERN));
+    addMill(at(pieces)(MILL));
+}
+
 export function addIsland(pieces: Pieces): void {
-    const at = ({ x, z, turn }: Omit<Site, 'half'>) => pieces.group(x, z, 1, { turn });
+    const on = at(pieces);
     const put = pieces.group(0, 0);
-    addTavern(at(TAVERN));
+    addStageHouses(pieces);
     addApron(put);
-    addMill(at(MILL));
-    addFort(at(FORT));
-    addMikeFink(at(MIKE_FINK));
-    addShack(at(SHACK));
-    addTreehouse(at(TREEHOUSE));
-    addLookout(at(LOOKOUT));
+    addFort(on(FORT));
+    addMikeFink(on(MIKE_FINK));
+    addShack(on(SHACK));
+    addTreehouse(on(TREEHOUSE));
+    addLookout(on(LOOKOUT));
     addCove(put);
     EDGE.forEach(([x, z, size]) => addBoulder(put, [x, z], size));
 }

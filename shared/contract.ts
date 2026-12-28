@@ -41,6 +41,16 @@ export interface RideForecast {
     readonly points: readonly ForecastPoint[];
 }
 
+// How busy a park is expected to be on one day, from 1 to 10, as Parky estimates it.
+export interface DayCrowd {
+    readonly date: string;
+    readonly level: number;
+    readonly low: number;
+    readonly high: number;
+}
+
+export type Source = 'parky' | 'themeparks';
+
 export interface ParkSnapshot {
     readonly version: 1;
     readonly end: number;
@@ -52,4 +62,8 @@ export interface ParkSnapshot {
     readonly forecast: readonly RideForecast[];
     // Miles an hour on the I-5 past the resort, missing from snapshots saved before it was read.
     readonly traffic?: readonly number[];
+    // Yesterday and up to a month ahead, missing until Parky has been read.
+    readonly crowds?: Readonly<Record<Park, readonly DayCrowd[]>>;
+    // Where the latest waits came from.
+    readonly sources?: Readonly<Record<Park, Source>>;
 }

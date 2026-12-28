@@ -13,52 +13,12 @@ import { clearWalks } from './crowd';
 import { createDecor } from './decor/kit';
 import { face } from './facing';
 import type { Uniforms } from './materials';
-import { FLOATS, type FloatName } from './parade-floats';
-import { WALKERS, type Costume } from './parade-figures';
-import type { ParadeName, Programme, Running } from './parade-route';
+import type { Programme, Running } from './parade-route';
+import type { Unit, Walker } from './parades/kit';
 import { createPieces } from './pieces';
 import { createRandom } from './random';
 import { createWatchers, type Watcher } from './watchers';
 
-interface Walk {
-    readonly walk: readonly Costume[];
-    readonly rows: number;
-    readonly across?: number;
-}
-type Unit = { readonly float: FloatName; readonly long: number } | Walk;
-
-// The order of each parade, as this year's was reported.
-const ORDER: Readonly<Record<ParadeName, readonly Unit[]>> = {
-    christmas: [
-        { float: 'opening', long: 0.65 },
-        { walk: ['soldier'], rows: 6 },
-        { walk: ['elf'], rows: 2 },
-        { float: 'mailroom', long: 0.75 },
-        { walk: ['snowman'], rows: 2 },
-        { walk: ['skater'], rows: 3 },
-        { float: 'frozen', long: 1 },
-        { float: 'gingerbreadBook', long: 0.36 },
-        { walk: ['baker', 'gingerbread'], rows: 4 },
-        { float: 'gingerbreadHouse', long: 0.74 },
-        { float: 'ballroom', long: 0.9 },
-        { walk: ['courtier'], rows: 3 },
-        { float: 'spaceBlocks', long: 0.52 },
-        { float: 'jeep', long: 0.46 },
-        { walk: ['elf'], rows: 2 },
-        { float: 'cowboyBlocks', long: 0.52 },
-        { walk: ['victorian'], rows: 4 },
-        { float: 'ornamentTree', long: 0.42 },
-        { walk: ['reindeer'], rows: 4 },
-        { float: 'santa', long: 1.02 },
-    ],
-    navidad: [
-        { walk: ['folklorico'], rows: 3 },
-        { walk: ['mojiganga'], rows: 1 },
-        { float: 'fiesta', long: 0.8 },
-        { walk: ['mariachi'], rows: 2 },
-        { walk: ['drummer'], rows: 3 },
-    ],
-};
 const [ROW, ASIDE] = [0.26, 0.09];
 export const lengthOf = (unit: Unit): number => ('float' in unit ? unit.long : unit.rows * ROW);
 
@@ -76,8 +36,7 @@ interface Company {
 }
 
 // How far behind the front each unit's middle comes, spread evenly over the parade's length.
-export function spacing({ name, long }: Pick<Programme, 'name' | 'long'>): readonly number[] {
-    const units = ORDER[name];
+export function spacing({ long }: Pick<Programme, 'long'>, units: readonly Unit[]): number[] {
     const gap = (long - units.reduce((sum, unit) => sum + lengthOf(unit), 0)) / (units.length - 1);
     let from = 0;
     return units.map((unit) => {
@@ -87,16 +46,20 @@ export function spacing({ name, long }: Pick<Programme, 'name' | 'long'>): reado
     });
 }
 
-function companiesOf(programme: Programme, uniforms: Uniforms): readonly Company[] {
-    const walking = new Map<Costume, Placed[]>();
-    const middles = spacing(programme);
-    const floats = ORDER[programme.name].flatMap((unit, i): Company[] => {
+function companiesOf(
+    programme: Programme,
+    units: readonly Unit[],
+    uniforms: Uniforms,
+): readonly Company[] {
+    const walking = new Map<Walker, Placed[]>();
+    const middles = spacing(programme, units);
+    const floats = units.flatMap((unit, i): Company[] => {
         const middle = middles[i] ?? 0;
         if ('float' in unit) {
             const decor = createDecor({ uniforms }, 61 + i);
-            FLOATS[unit.float](decor);
+            unit.float(decor);
             const object = decor.build();
-            object.name = unit.float;
+            object.name = unit.float.name;
             return [{ object, long: unit.long, places: [{ behind: middle, aside: 0, phase: i }] }];
         }
         const { walk, rows } = unit;
@@ -112,10 +75,10 @@ function companiesOf(programme: Programme, uniforms: Uniforms): readonly Company
     });
     const walkers = [...walking].map(([costume, places]): Company => {
         const pieces = createPieces();
-        WALKERS[costume](pieces.group(0, 0));
+        costume(pieces.group(0, 0));
         const { geometry, material } = pieces.build(uniforms);
         const instances = new InstancedMesh(geometry, material, places.length);
-        instances.name = costume;
+        instances.name = costume.name;
         instances.frustumCulled = false;
         return { object: instances, places, long: 0.05, instances };
     });
@@ -187,9 +150,14 @@ function stepTo({ at, ahead, size }: Stood, { phase }: Placed, time: number): Ma
     return MATRIX.compose(at, TURN, SCALE.setScalar(size));
 }
 
-export function buildCast(programme: Programme, map: ResortMap, uniforms: Uniforms): Cast {
+export function buildCast(
+    programme: Programme,
+    units: readonly Unit[],
+    map: ResortMap,
+    uniforms: Uniforms,
+): Cast {
     const { curve, long } = programme;
-    const [companies, way] = [companiesOf(programme, uniforms), curve.getLength()];
+    const [companies, way] = [companiesOf(programme, units, uniforms), curve.getLength()];
     const watchers = createWatchers(lineTheWay(programme, map), uniforms, createRandom(68));
     const object = new Group().add(watchers.object, ...companies.map((company) => company.object));
     object.name = `parade ${programme.name}`;

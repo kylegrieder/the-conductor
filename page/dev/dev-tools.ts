@@ -7,10 +7,12 @@ import type { Overrides, Stage } from '../scene/overrides';
 import type { AppState, Store } from '../store';
 import { createClock } from './dev-clock';
 import { button, createControls, element } from './panel';
+import { swapShows } from './example-shows';
 import { landsOf, ridesOf } from './places';
 import {
     actionSection,
     cameraSection,
+    zoomSection,
     drawingSection,
     layerSection,
     parkSection,
@@ -40,6 +42,7 @@ function overridesFor(panel: Panel, frame: (ms: number) => void, held: () => boo
         },
         park: (now) => tunedPark(now, settings),
         dress: (usual) => tunedDress(usual, settings),
+        zooms: (usual) => ({ ...usual, ...settings.zooms }),
         level: () => settings.level,
         pixelRatio: () => settings.ratio,
         pace: () => settings.pace ?? 1,
@@ -205,10 +208,12 @@ export function startDevTools(
     let held = false;
     const settings: DevSettings = {};
     const applyToScene = createApplier({ settings, stage });
+    const showSeason = swapShows(store, settings, () => panel.clock.read());
     const panel: Panel = {
         ...{ controls, settings, clock: createClock(), stage, store },
         apply() {
             applyToScene();
+            showSeason();
             controls.sync();
         },
     };
@@ -223,13 +228,17 @@ export function startDevTools(
     timeSection(panel, shell.body);
     parkSection(panel, shell.body);
     layerSection(panel, shell.body);
+    zoomSection(panel, shell.body);
     drawingSection(panel, shell.body);
     actionSection(panel, shell.body);
     cameraSection(panel, shell.body, landsOf(map), ridesOf(map, stage.feet));
     stage.override(overridesFor(panel, readout.frame, () => held));
     held = restore(panel);
     panel.apply();
-    const stopUpdates = store.subscribe(() => controls.sync());
+    const stopUpdates = store.subscribe(() => {
+        showSeason();
+        controls.sync();
+    });
     const timer = setInterval(() => {
         if (shell.panel.hidden) return;
         readout.show();

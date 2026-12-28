@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Vector3, type Vector3Tuple } from 'three';
+import { CatmullRomCurve3, MathUtils, Vector3, type Vector3Tuple } from 'three';
 
 type Spot = readonly [x: number, z: number];
 
@@ -63,6 +63,9 @@ const PASSING: readonly Spot[] = [
 
 export const TROLLEY = { length: 1.2, width: 0.3, height: 0.44 } as const;
 export const WIRE_HEIGHT = 0.63;
+// The wire dips under the bridge at the gates, and hangs clear of the parades' floats beyond it.
+export const wireHigh = (z: number): number =>
+    MathUtils.lerp(WIRE_HEIGHT, 0.93, MathUtils.smoothstep(z, 10.4, 12.6));
 export const RAIL_GAUGE = 0.14;
 
 const curveOf = (spots: readonly Spot[]) =>

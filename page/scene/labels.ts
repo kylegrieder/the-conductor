@@ -12,6 +12,8 @@ export interface LabelBox {
     readonly x: number;
     readonly y: number;
     readonly width: number;
+    // For a name that runs to more lines than the usual two.
+    readonly height?: number;
     readonly priority: number;
 }
 export interface Area {
@@ -21,7 +23,7 @@ export interface Area {
     readonly bottom: number;
 }
 
-const LABEL_HEIGHT = 44;
+export const LABEL_HEIGHT = 44;
 const LETTER_WIDTH = 7.8;
 const WAIT_LETTER_WIDTH = 12;
 const NARROWEST = 64;
@@ -35,14 +37,32 @@ const STAYING_BONUS = 4;
 const FOCUS_BONUS = 1000;
 const COLUMN_RADIUS = 0.62;
 
-export const areaOf = ({ x, y, width }: LabelBox): Area => ({
+export const areaOf = ({ x, y, width, height = LABEL_HEIGHT }: LabelBox): Area => ({
     left: x - width / 2,
-    top: y - LABEL_HEIGHT,
+    top: y - height,
     right: x + width / 2,
     bottom: y,
 });
 export const overlaps = (a: Area, b: Area) =>
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+const fits = (area: Area, screen: { readonly width: number; readonly height: number }) =>
+    area.left >= EDGE &&
+    area.right <= screen.width - EDGE &&
+    area.top >= EDGE &&
+    area.bottom <= screen.height - EDGE;
+
+// The first of some places for a label that is on the screen and clear of what must stay clear.
+export function firstClear<T extends LabelBox>(
+    places: readonly T[],
+    screen: { readonly width: number; readonly height: number },
+    keepClear: readonly Area[],
+): T | undefined {
+    return places.find((place) => {
+        const area = areaOf(place);
+        return fits(area, screen) && !keepClear.some((other) => overlaps(area, other));
+    });
+}
 
 export function placeLabels(
     boxes: readonly LabelBox[],
@@ -55,12 +75,7 @@ export function placeLabels(
     for (const box of [...boxes].sort((a, b) => b.priority - a.priority)) {
         if (shown.length >= limit) break;
         const area = areaOf(box);
-        const inside =
-            area.left >= EDGE &&
-            area.right <= screen.width - EDGE &&
-            area.top >= EDGE &&
-            area.bottom <= screen.height - EDGE;
-        if (!inside || taken.some((other) => overlaps(area, other))) continue;
+        if (!fits(area, screen) || taken.some((other) => overlaps(area, other))) continue;
         taken.push(area);
         shown.push(box.id);
     }
@@ -158,7 +173,7 @@ function textAreas(): Area[] {
     });
     const solid = [
         ...document.querySelectorAll(
-            "#mickey, #menu, #menu[aria-expanded='true'] ~ #controls, #tray, #filter-button, #filters, #bubble, #ask, #hood, #ride, #credits",
+            "#mickey, #menu, #menu[aria-expanded='true'] ~ #controls, #tray, #filter-button, #filters, #bubble, #ask, #hood, #ride, #credits, #calendar",
         ),
     ];
     return [...areas, ...solid.map((element) => element.getBoundingClientRect())];

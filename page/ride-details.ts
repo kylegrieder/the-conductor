@@ -1,6 +1,7 @@
 import { lookLabel, parkNow } from '../shared/park-now';
 import { clockAt, isWait } from '../shared/ride-rows';
 import type { Ride } from '../shared/rides';
+import type { HotelFacts } from './hotel-facts';
 import type { RideFacts } from './ride-facts';
 import type { AppState } from './store';
 
@@ -40,22 +41,45 @@ function heightRow(inches: number | null | undefined): [string, string][] {
     return [['Minimum height', words]];
 }
 
-function linksFor({ wikipedia, wikipediaIsBroader, youtube }: RideFacts): RideLink[] {
-    const video = youtube && {
-        label: `Watch a video by ${youtube.channel}`,
-        href: `https://www.youtube.com/watch?v=${youtube.id}`,
-    };
+function linksFor(
+    {
+        wikipedia,
+        wikipediaIsBroader,
+        youtube,
+    }: Pick<RideFacts, 'wikipedia' | 'wikipediaIsBroader' | 'youtube'>,
+    hasPlayer: boolean,
+): RideLink[] {
+    const video = !hasPlayer &&
+        youtube && {
+            label: `Watch a video by ${youtube.channel}`,
+            href: `https://www.youtube.com/watch?v=${youtube.id}`,
+        };
     const reading = wikipedia && {
         label: wikipediaIsBroader ? `Read about ${wikipedia} on Wikipedia` : 'Read on Wikipedia',
         href: `https://en.wikipedia.org/wiki/${article(wikipedia)}`,
     };
-    return [video, reading].filter((link) => link !== undefined && link !== '');
+    return [video, reading].filter((link) => typeof link === 'object');
+}
+
+export function hotelDetails(facts: HotelFacts, hasPlayer = false): RideDetails {
+    const { style, rooms, opened, dining } = facts;
+    return {
+        rows: [
+            ['Style', style],
+            ['Rooms', rooms],
+            ['Opened', String(opened)],
+            ['Dining', dining.join(', ')],
+        ],
+        links: linksFor(facts, hasPlayer),
+    };
 }
 
 export function rideDetails(
     state: AppState,
     { id, land }: Ride,
     facts: RideFacts | undefined,
+    // The player has its own link to YouTube.
+    hasPlayer = false,
 ): RideDetails {
     const opened: [string, string][] = facts?.opened ? [['Opened', String(facts.opened)]] : [];
     const kind: [string, string][] = facts ? [['Kind of ride', facts.kind]] : [];
@@ -68,6 +92,6 @@ export function rideDetails(
             ...heightRow(facts?.minHeightInches),
             ['Land', land],
         ],
-        links: facts ? linksFor(facts) : [],
+        links: facts ? linksFor(facts, hasPlayer) : [],
     };
 }

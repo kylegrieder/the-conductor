@@ -7,6 +7,7 @@ import {
     guardiansTowerRoofs,
 } from './guardians-tower';
 import { addCampusDetails, campusDetailFootprints, campusDetailRoofs } from './campus-details';
+import { addCampusProps, campusPropFootprints } from './campus-props';
 import { addCampusHalls, hallFootprints, hallRoofs } from './campus-halls';
 import { addHeadquarters, headquartersFootprints, headquartersRoofs } from './campus-headquarters';
 import { addCampusWorks, worksFootprints } from './campus-works';
@@ -35,6 +36,7 @@ export function addHollywood(pieces: Pieces): void {
     addWebWorkshop(pieces);
     addCampusHalls(pieces);
     addCampusDetails(pieces);
+    addCampusProps(pieces);
     addStoneCourt(pieces);
     addCampusWorks(pieces);
 }
@@ -57,6 +59,7 @@ const FOOTPRINTS: readonly Flat[] = [
     ...webFootprints(),
     ...hallFootprints(),
     ...campusDetailFootprints(),
+    ...campusPropFootprints(),
     ...courtFootprints(),
     ...worksFootprints(),
 ];

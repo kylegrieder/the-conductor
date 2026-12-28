@@ -5,7 +5,8 @@ import type { Show } from '../shared/contract';
 import { dryLand } from '../page/scene/dry-land';
 import { createUniforms } from '../page/scene/materials';
 import { TURN_SPEED } from '../page/scene/pal-a-round';
-import { createWorldOfColor, LASTS_SECONDS, paceOf, showTime } from '../page/scene/world-of-color';
+import { createWorldOfColor, LASTS_SECONDS, showTime } from '../page/scene/world-of-color';
+import { paceOf, type Now } from '../page/scene/night-show';
 import {
     lookAt,
     momentOf,
@@ -14,7 +15,7 @@ import {
     SEASON_OF_LIGHT,
     type Pattern,
 } from '../page/scene/world-of-color-scenes';
-import { audience, buildShow, type Now } from '../page/scene/world-of-color-show';
+import { audience, buildShow } from '../page/scene/world-of-color-show';
 import { layJets, PLATFORM, playAt, TALLEST } from '../page/scene/world-of-color-water';
 import { RESORT } from './map-fixture';
 import { insideAny } from './sweep';
@@ -338,6 +339,33 @@ describe('fetching the show', () => {
         uniforms.time.value = 50;
         expect(mist(15)).toBeCloseTo(50);
         uniforms.time.value = 0;
+        now.mockRestore();
+    });
+
+    it('leaves the picture for dragging on a page that keeps still and seldom draws', async () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(100_000);
+        const redraw = vi.fn();
+        const { object, move } = createWorldOfColor(
+            RESORT,
+            uniforms,
+            redraw,
+            async () => buildShow,
+        );
+        const colours = (minutes: number) => {
+            move(tonight, NINE + minutes * MINUTE, true, 'still');
+            const drawn = object.getObjectByName('wheel lights') as Mesh<never, ShaderMaterial>;
+            return JSON.stringify(drawn?.material.uniforms);
+        };
+        colours(1);
+        await settle();
+        redraw.mockClear();
+        const held = colours(15);
+        expect(redraw).toHaveBeenCalled();
+        now.mockReturnValue(130_000);
+        const settled = colours(15);
+        expect(settled).not.toBe(held);
+        now.mockReturnValue(160_000);
+        expect(colours(15)).toBe(settled);
         now.mockRestore();
     });
 

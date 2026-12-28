@@ -10,6 +10,14 @@ const PHONE = 600;
 // Keeps a window that is already up from trading places with its neighbour as the camera sways.
 const STAYING_BONUS = 12;
 const OPEN_BONUS = 1000;
+const STAYING_REACH = 1.08;
+
+// A video that is being watched stays open, however far the camera goes from it.
+export const inReach = (
+    away: number,
+    reach: number,
+    { shown, inUse }: { readonly shown: boolean; readonly inUse: boolean },
+): boolean => inUse || away <= reach * (shown ? STAYING_REACH : 1);
 
 export interface ClipEvents {
     readonly enter: (clip: Clip, marker: HTMLElement) => void;
@@ -27,7 +35,8 @@ interface MarkerBox {
 }
 export interface ClipMarkers {
     setShown(shown: boolean): void;
-    place(camera: PerspectiveCamera, taken: readonly Area[]): void;
+    // Only those within reach of the camera are shown, since the rest are too small to make out.
+    place(camera: PerspectiveCamera, taken: readonly Area[], reach: number): void;
     // While somebody points at a window or watches it, the camera should hold still.
     inUse(): boolean;
     stop(): void;
@@ -81,16 +90,17 @@ export function createClipMarkers(
         setShown(next) {
             visible = next;
         },
-        place(camera, taken) {
+        place(camera, taken, reach) {
             const { clientWidth: width, clientHeight: height } = host;
             const boxes = markers.flatMap(({ clip, node, at: stand, shown }) => {
                 if (!visible) return [];
                 at.copy(stand).project(camera);
-                if (at.z >= 1) return [];
-                const [x, y] = [((at.x + 1) * width) / 2, ((1 - at.y) * height) / 2];
+                const away = stand.distanceTo(camera.position);
                 const inUse = node.ariaExpanded === 'true' || document.activeElement === node;
+                if (at.z >= 1 || !inReach(away, reach, { shown, inUse })) return [];
+                const [x, y] = [((at.x + 1) * width) / 2, ((1 - at.y) * height) / 2];
                 const bonus = (shown ? STAYING_BONUS : 0) + (inUse ? OPEN_BONUS : 0);
-                const priority = bonus - stand.distanceTo(camera.position);
+                const priority = bonus - away;
                 return [{ id: clip.area, x, y, width: SIZE, priority, inUse }];
             });
             const most = width <= PHONE ? MOST_ON_PHONES : MOST;

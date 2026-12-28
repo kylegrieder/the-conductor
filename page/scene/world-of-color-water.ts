@@ -95,6 +95,13 @@ function playIn(scene: Scene | undefined, { kind, along, odd }: Jet, seconds: nu
             lean: Math.sin(along * 1.25 + 0.12 * Math.sin(seconds * 0.8)) * 1.3,
         };
     if (kind === 'flame') {
+        if (scene.flame === 'wall')
+            return {
+                // Uneven along its length, and each part swells at its own slow pace
+                height:
+                    0.5 + 0.2 * Math.sin(along * 23) + 0.14 * Math.sin(seconds * 1.3 + along * 41),
+                lean: 0,
+            };
         const burst = Math.max(Math.sin(seconds * 0.7 + Math.abs(along) * 2.4), 0) ** 6;
         return { height: scene.flame ? TALLEST.flame * burst : 0, lean: 0 };
     }
@@ -126,7 +133,7 @@ function ribbon(): BufferGeometry {
     return geometry.setIndex(index);
 }
 
-const VERTEX = `
+const vertexFor = (row: { readonly x: number; readonly z: number }) => `
 attribute vec3 foot, tint;
 attribute vec4 play;
 varying vec2 vPlace;
@@ -134,10 +141,10 @@ varying vec3 vTint;
 varying float vKind;
 // Rises to its top and stops there, or falls again on the far side when it leans
 vec3 pathOf(float s) {
-    if (play.w > .5 && play.w < 1.5) return foot + vec3(${ALONG.x} * play.y, 1., ${ALONG.z} * play.y) * play.x * s;
+    if (play.w > .5 && play.w < 1.5) return foot + vec3(${row.x.toFixed(4)} * play.y, 1., ${row.z.toFixed(4)} * play.y) * play.x * s;
     float gone = s * (1. + min(abs(play.y), 1.));
     float across = play.y * play.x * gone * .7;
-    return foot + vec3(${ALONG.x} * across, play.x * gone * (2. - gone), ${ALONG.z} * across);
+    return foot + vec3(${row.x.toFixed(4)} * across, play.x * gone * (2. - gone), ${row.z.toFixed(4)} * across);
 }
 void main() {
     vPlace = position.xy;
@@ -187,7 +194,10 @@ export interface Water {
     move(moment: Moment, seconds: number): void;
 }
 
-export function createWater(jets: readonly Jet[] = layJets()): Water {
+export function createWater(
+    jets: readonly Jet[] = layJets(),
+    row: { readonly x: number; readonly z: number } = ALONG,
+): Water {
     const random = createRandom(71);
     const strip = ribbon();
     const geometry = new InstancedBufferGeometry();
@@ -209,7 +219,7 @@ export function createWater(jets: readonly Jet[] = layJets()): Water {
         blending: AdditiveBlending,
         side: DoubleSide,
         uniforms: { seconds: clock },
-        vertexShader: VERTEX,
+        vertexShader: vertexFor(row),
         fragmentShader: FRAGMENT,
     });
     const object = new Mesh(geometry, material);

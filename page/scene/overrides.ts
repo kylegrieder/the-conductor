@@ -2,6 +2,7 @@ import type { Scene } from 'three';
 
 import type { ParkNow } from '../../shared/park-now';
 import type { Dress } from '../../shared/seasons';
+import type { Zooms } from './areas';
 import type { Fireworks } from './fireworks';
 import type { Uniforms } from './materials';
 import type { Level } from './quality';
@@ -12,6 +13,7 @@ export interface Overrides {
     skyTime?(): { readonly ms: number; readonly hurried: boolean } | undefined;
     park?(now: ParkNow): ParkNow;
     dress?(usual: Dress): Dress;
+    zooms?(usual: Zooms): Zooms;
     level?(): Level | undefined;
     pixelRatio?(): number | undefined;
     pace?(): number;

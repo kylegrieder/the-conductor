@@ -12,7 +12,7 @@ import { log } from '../log';
 import { FeedError, type LiveResult, type RawShowtimes, type Reading } from './types';
 
 // A bad optional field falls back to undefined so it cannot take the ride's wait down with it.
-const lenient = <T extends z.ZodType>(schema: T) => schema.nullish().catch(undefined);
+export const lenient = <T extends z.ZodType>(schema: T) => schema.nullish().catch(undefined);
 
 const stateShape = {
     status: lenient(z.string()),
@@ -55,7 +55,7 @@ export function encode(status: string | null | undefined, wait: number | null | 
     }
 }
 
-function parseEnvelope<T>(schema: z.ZodType<T>, payload: unknown, feed: string): T {
+export function parseEnvelope<T>(schema: z.ZodType<T>, payload: unknown, feed: string): T {
     const result = schema.safeParse(payload);
     if (!result.success) {
         throw new FeedError(`Unexpected ${feed} payload`, { cause: result.error });
@@ -63,7 +63,7 @@ function parseEnvelope<T>(schema: z.ZodType<T>, payload: unknown, feed: string):
     return result.data;
 }
 
-function parseEntities<T>(schema: z.ZodType<T>, items: readonly unknown[]): T[] {
+export function parseEntities<T>(schema: z.ZodType<T>, items: readonly unknown[]): T[] {
     return items.flatMap((item) => {
         const result = schema.safeParse(item);
         if (result.success) return [result.data];

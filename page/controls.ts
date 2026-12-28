@@ -1,3 +1,4 @@
+import type { AreaName } from './scene/areas';
 import { NO_ROUTE, type AppState, type Store } from './store';
 
 export type Button =
@@ -18,6 +19,7 @@ export type Button =
     | 'hood'
     | 'ride'
     | 'credits'
+    | 'calendar'
     | 'menu'
     | 'filters'
     | 'bare';
@@ -26,7 +28,7 @@ export type Button =
 const QUIETLY = { preventScroll: true, focusVisible: false };
 const SEEN = 'conductor:intro-seen';
 const SAVER = 'conductor:battery-saver';
-const UNFLOWN = { ride: undefined, route: NO_ROUTE };
+const UNFLOWN = { ride: undefined, area: undefined, route: NO_ROUTE };
 
 export function press(state: AppState, button: Button): Partial<AppState> {
     switch (button) {
@@ -82,8 +84,9 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                 ? { panel: undefined }
                 : { ...UNFLOWN, panel: 'hood', park: undefined, intro: 'none', telling: false };
         case 'credits':
+        case 'calendar':
             return {
-                panel: state.panel === 'credits' ? undefined : 'credits',
+                panel: state.panel === button ? undefined : button,
                 route: NO_ROUTE,
                 telling: false,
             };
@@ -119,6 +122,22 @@ export function chooseRide(state: AppState, ride: string): Partial<AppState> {
         park: undefined,
         flights: state.flights + 1,
         telling: false,
+    };
+}
+
+// Pressing a name on the map goes there even a second time, unless that closes its card.
+export function chooseArea(
+    state: AppState,
+    { name, park, hasCard }: Pick<AreaName, 'name' | 'park' | 'hasCard'>,
+): Partial<AppState> {
+    if (hasCard && state.panel === 'ride' && state.area === name) return press(state, 'ride');
+    return {
+        ...UNFLOWN,
+        park,
+        area: park ? undefined : name,
+        flights: state.flights + 1,
+        ...(state.panel === 'ride' && { panel: undefined }),
+        ...(hasCard && { panel: 'ride', telling: false }),
     };
 }
 
@@ -252,7 +271,7 @@ export function showControls(store: Store<AppState>, calm: boolean): { stop(): v
     const card = document.querySelector<HTMLElement>('#card');
     const skip = document.querySelector<HTMLElement>('#skip');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
-    const panels = [...document.querySelectorAll('#ask, #hood, #credits')];
+    const panels = [...document.querySelectorAll('#ask, #hood, #credits, #calendar')];
     const menus = findMenus();
     if (replay) replay.hidden = calm;
 

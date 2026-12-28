@@ -26,7 +26,7 @@ export const viewOf = (park: Park | undefined): Orbit => (park ? PARK_VIEWS[park
 export const FIELD_OF_VIEW = 38;
 const RIDE_VIEW = { distance: 30, turn: 0.2, tilt: 0.55 } as const;
 // Aiming this far short of a ride draws it in the top part of the screen.
-const LIFT = 10;
+export const LIFT = 10;
 
 export function rideView(
     map: Pick<ResortMap, 'rides'>,

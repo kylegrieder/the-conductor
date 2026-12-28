@@ -9,18 +9,13 @@ import {
 
 import { GOLD, RED, type Decor } from './decor/kit';
 import { person } from './parade-figures';
+import { base } from './parades/kit';
 import { around, type Put } from './pieces';
 import type { Point } from './timber';
 
 const [SNOW, ICE, MARBLE, WOOD] = ['#f2f7fa', '#bfe0ee', '#ebc9c0', '#d9b46a'];
 const [BROWN, WHITE, PINK] = ['#6b3a24', '#f7f3ec', '#e86a8a'];
 const MOUSE = { coat: RED, ears: '#1a1a1c', hair: '#1a1a1c' } as const;
-
-// A low stage on hidden wheels, which every float is built on.
-function base(put: Put, long: number, wide: number, high: number, colour: string, trim = GOLD) {
-    put(new BoxGeometry(wide, high, long), colour, [0, high / 2 + 0.012, 0]);
-    put(new BoxGeometry(wide + 0.012, 0.014, long + 0.012), trim, [0, high + 0.012, 0]);
-}
 
 function drift(put: Put, [x, y, z]: Point, size: number, colour = SNOW): void {
     put(new IcosahedronGeometry(size, 1).scale(1, 0.55, 1), colour, [x, y, z]);
@@ -400,4 +395,3 @@ export const FLOATS = {
     santa,
     fiesta,
 } as const satisfies Readonly<Record<string, (decor: Decor) => void>>;
-export type FloatName = keyof typeof FLOATS;

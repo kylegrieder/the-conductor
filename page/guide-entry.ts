@@ -1,7 +1,10 @@
 import type { Entry } from './guide-conversation';
 import { createReveal } from './reveal';
 
-const SOURCE = 'https://themeparks.wiki';
+const SOURCES = [
+    ['Parky', 'https://parkypass.com/'],
+    ['ThemeParks.wiki', 'https://themeparks.wiki'],
+] as const;
 
 function element<K extends keyof HTMLElementTagNameMap>(
     tag: K,
@@ -15,10 +18,12 @@ function element<K extends keyof HTMLElementTagNameMap>(
 }
 
 function attribution(): HTMLElement {
-    const line = element('p', 'ask-source');
-    const link = element('a', '', 'Powered by ThemeParks.wiki');
-    link.href = SOURCE;
-    line.append(link);
+    const line = element('p', 'ask-source', 'Data from ');
+    SOURCES.forEach(([name, href], i) => {
+        const link = element('a', '', name);
+        link.href = href;
+        line.append(i ? ' and ' : '', link);
+    });
     return line;
 }
 
