@@ -4,6 +4,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 
 import type { ParkSnapshot } from '../../../shared/contract';
 import type { GuideStatus } from '../../../shared/guide';
+import type { RideData } from '../../../shared/ride-data';
 import { log } from '../log';
 import type { Store } from '../poll';
 import { askGuide } from './ask';
@@ -67,6 +68,7 @@ export function createGuide(
     db: Firestore,
     { project, askUrl }: GuidePlace,
     store: Pick<Store, 'snapshot'>,
+    rides: Pick<Store, 'snapshot'>,
 ): GuideDeps & { sweep(): Promise<void> } {
     const secret = createSecrets(project);
     const records = firestoreRecords(db);
@@ -75,6 +77,15 @@ export function createGuide(
     const snapshot = async () => {
         const json = await store.snapshot();
         return json === null ? null : (JSON.parse(json) as ParkSnapshot);
+    };
+    const rideData = async () => {
+        try {
+            const json = await rides.snapshot();
+            return json === null ? undefined : (JSON.parse(json) as RideData);
+        } catch (err) {
+            log('warn', 'guide.ride_data_unread', { error: String(err) });
+            return undefined;
+        }
     };
     return {
         status: createStatus(settings, records, askUrl),
@@ -86,6 +97,7 @@ export function createGuide(
                 model: await signedIn(),
                 records,
                 snapshot,
+                rideData,
                 now: Date.now,
                 newId: randomUUID,
             };

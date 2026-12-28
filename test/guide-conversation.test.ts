@@ -15,6 +15,7 @@ function setup(...replies: readonly (readonly GuideEvent[])[]) {
         return {
             step: (detail) => log.push(`step ${detail}`),
             text: (delta) => log.push(`text ${delta}`),
+            plan: ({ day }) => log.push(`plan ${day}`),
             finish: (note) => log.push(`finish ${note ?? ''}`.trim()),
             plain: (answer) => log.push(`plain ${answer}`),
         };

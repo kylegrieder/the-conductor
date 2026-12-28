@@ -1503,6 +1503,43 @@ button[aria-disabled='true'] {
     white-space: pre-wrap;
 }
 
+.ask-plan {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.ask-plan h3 {
+    margin: 0 0 6px;
+    color: var(--amber);
+    font-size: 1rem;
+}
+
+.ask-plan ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ask-plan li {
+    display: grid;
+    grid-template-columns: 5rem 1fr auto;
+    gap: 8px;
+    padding: 5px 0;
+}
+
+.ask-plan i {
+    color: var(--dim);
+    font-style: normal;
+}
+
+.park-view #ask .ask-plan p {
+    margin: 6px 0 0;
+    color: var(--dim);
+    font-size: 0.8125rem;
+}
+
 .ask-word {
     animation: ask-word 0.45s ease-out;
 }

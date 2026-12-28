@@ -1,5 +1,7 @@
 import type { ParkSnapshot } from '../../../shared/contract';
-import type { GuideEvent, StopReason } from '../../../shared/guide';
+import type { GuideEvent, GuidePlan, StopReason } from '../../../shared/guide';
+import type { RideData } from '../../../shared/ride-data';
+import { RIDES } from '../../../shared/rides';
 import { reserve, settle } from './budget';
 import { LIMITS } from './limits';
 import { FIXED_TOKENS, ModelFailure, tokensIn, type Message, type Model } from './model';
@@ -12,6 +14,8 @@ export interface AskDeps {
     readonly model: Model;
     readonly records: Records;
     readonly snapshot: () => Promise<ParkSnapshot | null>;
+    // Only needed to plan tomorrow, so an answer goes ahead without it.
+    readonly rideData: () => Promise<RideData | undefined>;
     readonly now: () => number;
     readonly newId: () => string;
 }
@@ -146,6 +150,7 @@ function answerTools(
         room -= fits ? size : tokensIn(NO_ROOM) + 60;
         if (fits && result.step) send({ type: 'step', ...result.step });
         if (fits && result.scene) send({ type: 'scene', action: result.scene });
+        if (fits && result.plan) send({ type: 'plan', plan: result.plan });
         return {
             type: 'tool_result' as const,
             tool_use_id: id,
@@ -153,6 +158,12 @@ function answerTools(
             is_error: !fits || result.failed === true,
         };
     });
+}
+
+// The list is not among Claude's own words, and a follow-up such as "add Dumbo" needs it.
+function planWords({ day, stops }: GuidePlan): string {
+    const names = stops.map(({ ride }) => RIDES.find(({ id }) => id === ride)?.name ?? '');
+    return ` (The plan shown for ${day}: ${names.join(', ')}.)`;
 }
 
 async function answer(
@@ -163,12 +174,17 @@ async function answer(
     send: Send,
     signal: AbortSignal,
 ) {
-    const snapshot = await deps.snapshot();
+    const [snapshot, rideData] = await Promise.all([deps.snapshot(), deps.rideData()]);
     if (!snapshot) throw new Stopped('unavailable');
     const now = deps.now();
     const { viewingAt, question } = asked;
     const references = createReferences();
-    const context = { snapshot, now, viewingAt, references };
+    const context = { snapshot, rideData, now, viewingAt, references };
+    let planned = '';
+    const sendOn = (event: GuideEvent) => {
+        if (event.type === 'plan') planned = planWords(event.plan);
+        send(event);
+    };
     const filler = references.filler();
     const say = (delta: string) => delta && send({ type: 'text', delta });
     let typed = 0;
@@ -196,7 +212,7 @@ async function answer(
                 .match(TYPED)?.length ?? 0;
         if (reply.stop === 'tool_use' && !final) {
             if (filler.kept().trim() && !/\s$/.test(filler.kept())) say(filler.push(' '));
-            const results = answerTools(reply.content, messages, context, send);
+            const results = answerTools(reply.content, messages, context, sendOn);
             messages = [
                 ...messages,
                 { role: 'assistant', content: reply.content },
@@ -208,7 +224,7 @@ async function answer(
         // An answer cut short at its limit is still worth reading, but a refusal is not an answer.
         const spoke = filler.kept().trim() !== '';
         if (!spoke || (reply.stop !== 'end_turn' && reply.stop !== 'max_tokens')) break;
-        return { said: filler.kept().slice(0, KEPT_LENGTH), typed };
+        return { said: `${filler.kept().slice(0, KEPT_LENGTH)}${planned}`, typed };
     }
     throw new Stopped('unavailable');
 }

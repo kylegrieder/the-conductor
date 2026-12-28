@@ -46,6 +46,7 @@ function setUp(rounds: (Round | Error)[], over: Partial<Model> = {}) {
         model,
         records,
         snapshot: async () => snapshot,
+        rideData: async () => undefined,
         now: () => NOW,
         newId: () => `q${id++}`,
     };

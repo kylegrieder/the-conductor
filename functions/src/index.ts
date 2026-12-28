@@ -22,7 +22,12 @@ const store = createStore(db);
 const remembered = rememberSnapshot(store);
 const rideData = createRideDataStore(db);
 const rememberedRideData = rememberSnapshot(rideData);
-const guide = createGuide(db, { project: PROJECT, askUrl: askUrl(REGION, PROJECT) }, remembered);
+const guide = createGuide(
+    db,
+    { project: PROJECT, askUrl: askUrl(REGION, PROJECT) },
+    remembered,
+    rememberedRideData,
+);
 const secret = createSecrets(PROJECT);
 const parkyKey = rememberKey(() => secret('parky-api-key'));
 
