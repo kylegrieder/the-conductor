@@ -2,11 +2,12 @@ import { Box3, Color, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { HEIGHT_SCALE, buildingMesh, roofUnits } from '../page/scene/building-mesh';
-import { HUB } from '../page/scene/hub-paving';
+import { HUB, onHubBrick } from '../page/scene/hub-paving';
 import { createMainStreet, MAIN_STREET } from '../page/scene/main-street';
 import { STREET_UNITS } from '../page/scene/main-street-roofs';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
+import { plants } from '../page/scene/plants';
 import { createRandom } from '../page/scene/random';
 import { CAR_LANE, RAILS } from '../page/scene/street-route';
 import { TERRACE_SPOTS } from '../page/scene/street-terraces';
@@ -149,6 +150,19 @@ describe('the aerial details of Main Street', () => {
                 road.some((at) => Math.hypot(at.x - x, at.z - z) < 0.16 + size),
         );
         expect(astray.map(({ x, z }) => `${x},${z}`)).toEqual([]);
+    });
+
+    it('keeps plants off the brick of the hub, and tree crowns off the parasols', () => {
+        const astray = [7, 21, 42].flatMap((seed) =>
+            plants(RESORT, createRandom(seed)).filter(({ kind, x, z, size }) => {
+                const crown = kind === 'round' ? size * 0.5 : 0;
+                return (
+                    onHubBrick(x, z) ||
+                    TERRACE_SPOTS.some((spot) => Math.hypot(spot.x - x, spot.z - z) < crown)
+                );
+            }),
+        );
+        expect(astray.map(({ kind, x, z }) => `${kind} ${x},${z}`)).toEqual([]);
     });
 
     it('runs the rails round the hub in a circle', () => {

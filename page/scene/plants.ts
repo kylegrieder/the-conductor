@@ -2,6 +2,7 @@ import type { Vector2 } from 'three';
 
 import type { GreenKind, ResortMap } from '../map/types';
 import { crownRoom } from './crown-room';
+import { onHubBrick } from './hub-paving';
 import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
@@ -166,6 +167,12 @@ function besideParade(plant: Plant): Plant | undefined {
 const VIEWS = [
     // The tree or the pumpkin at the foot of Main Street, as seen from the station
     [0.4, -14.7, 1.25],
+    // The parasols round the hub and in front of the Plaza Inn
+    [1.2, -31.9, 0.15],
+    [-0.7, -29.3, 0.15],
+    [3.8, -29.7, 0.15],
+    [3.4, -29, 0.15],
+    [4, -28.6, 0.15],
     // The ways in to Snow White's and Pinocchio's rides
     [-0.55, -45.05, 0.5],
     [-0.95, -46.1, 0.5],
@@ -298,6 +305,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const clear = ({ x, z }: Plant) =>
         !onBank(x, z) &&
         !takenByStreetTree(x, z) &&
+        !onHubBrick(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
         !inside(x, z);
     const fitted = crownRoom(map);

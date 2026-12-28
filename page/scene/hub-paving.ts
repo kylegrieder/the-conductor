@@ -7,6 +7,13 @@ const [HEDGE, FLOWERS, LAWN] = ['#4d6b35', '#8a7f5c', '#6b8a45'];
 const WAY = 0.42;
 const QUARTER = Math.PI / 2;
 
+// Whether a place is on the brick inside the hub's road, and not in one of its beds.
+export function onHubBrick(x: number, z: number): boolean {
+    const [dx, dz] = [Math.abs(x - HUB.x), Math.abs(z - HUB.z)];
+    const away = Math.hypot(dx, dz);
+    return away < 2.02 && (away < 0.62 || away > 1.86 || dx < WAY || dz < WAY);
+}
+
 function disc(brush: Brush, radius: number, colour: string): void {
     brush.beginPath();
     brush.arc(HUB.x, HUB.z, radius, 0, Math.PI * 2);
