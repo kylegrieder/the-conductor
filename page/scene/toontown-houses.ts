@@ -15,9 +15,10 @@ import { addTimber } from './timber';
 const SIDES = [-1, 1] as const;
 const DARK = '#3b2f33';
 
-export const MICKEYS = { x: -2.7, z: -70.75, turn: 0.12 } as const;
-export const MINNIES = { x: -0.2, z: -71.75, turn: 0.45 } as const;
-export const GOOFYS = { x: 1.08, z: -67.7, turn: Math.PI - 0.1 } as const;
+// Where the aerial photograph shows their roofs.
+export const MICKEYS = { x: -1.43, z: -70.65, turn: 1, scale: 0.64 } as const;
+export const MINNIES = { x: -0.12, z: -71.78, turn: 0.35 } as const;
+export const GOOFYS = { x: 0.98, z: -67.58, turn: Math.PI + 0.5 } as const;
 
 // A fat baluster, as every porch in the land has.
 function addColumn(put: Put, colour: string, [x, z]: readonly [number, number], tall: number) {
@@ -43,7 +44,7 @@ function addGable(
     }
 }
 
-const MICKEY = { wall: '#d8934a', trim: '#f1e3c0', roof: '#8c3546', green: '#2f6b50' } as const;
+const MICKEY = { wall: '#d8934a', trim: '#f1e3c0', roof: '#b04a50', green: '#2f6b50' } as const;
 
 // The entry gable: a round arch on fat columns, under a lantern on a curled bracket.
 function addMickeysPorch(put: Put): void {
@@ -91,16 +92,15 @@ function addMickeys(put: Put): void {
         put(new BoxGeometry(0.12, 0.17, 0.035), '#7fa8b8', [x, 0.31, -0.245]);
     }
     for (const x of [0.62, 0.95, 1.3]) addColumn(put, trim, [x, -0.13], 0.42);
-    // The rooms behind, low enough to leave the hills in view
-    put(new BoxGeometry(2.5, 0.5, 1), wall, [-1.55, 0.25, -1.35]);
-    put(slopes(2.64, 0.36, 1.14, 0.5), roof, [-1.55, 0.68, -1.35]);
-    put(new BoxGeometry(0.16, 0.5, 0.16), '#6b7c92', [-1.1, 0.95, -1.05]);
+    // The wing that runs on towards the garden
+    put(new BoxGeometry(0.44, 0.44, 0.7), wall, [-1.42, 0.22, -0.72]);
+    put(wedge(0.62, 0.46, 0.86), roof, [-1.42, 0.42, -0.72]);
 }
 
 const FENCE = '#f6f4ec';
 const FENCES = [
-    [-2.05, -70.15, -1.45, -70.28],
-    [-3.2, -70.2, -3.75, -70.32],
+    [-2.6, -70.02, -1.85, -69.72],
+    [-0.73, -71.32, -0.64, -71.02],
 ] as const;
 
 function addPicketFence(put: Put): void {
@@ -123,58 +123,68 @@ function addPicketFence(put: Put): void {
     }
 }
 
-const SCALES = ['#8e7b80', '#b08c80', '#9c8a8e', '#7d6d74'] as const;
+const SCALES = ['#9d7fb0', '#c397b6', '#b48fc0', '#8a76ac'] as const;
 
-// A round tier of roof with rows of big overlapping shingles.
+// A four-sided tier of roof with rows of big scalloped shingles, longer than it is deep.
 function addScales(put: Put, y: number, [low, high]: readonly [number, number], tall: number) {
-    put(new CylinderGeometry(high, low, tall, 18), '#7d6d74', [0, y + tall / 2, 0]);
-    const rows = 3;
+    const tier = new CylinderGeometry(high * Math.SQRT2, low * Math.SQRT2, tall, 4, 1);
+    put(tier.rotateY(Math.PI / 4), '#8a76ac', [0, y + tall / 2, 0]);
+    const lean = Math.atan2(low - high, tall);
+    const rows = Math.max(2, Math.round(Math.hypot(tall, low - high) / 0.11));
     for (let row = 0; row < rows; row++) {
-        const share = (row + 0.35) / rows;
-        const radius = low + (high - low) * share + 0.012;
-        const lean = Math.atan2(low - high, tall);
-        around(Math.round(radius * 26), (angle, i) => {
-            const at = [
-                Math.sin(angle) * radius,
-                y + tall * share,
-                Math.cos(angle) * radius,
-            ] as const;
-            const scale = new CylinderGeometry(0.09, 0.09, 0.02, 6).rotateX(Math.PI / 2);
-            put(scale, SCALES[(i * 3 + row) % 4] ?? SCALES[0], at, (piece) => {
-                piece.rotation.set(-lean, angle + row * 0.12, 0, 'YXZ');
-            });
+        const share = (row + 0.3) / rows;
+        const reach = low + (high - low) * share;
+        const across = Math.max(1, Math.round((reach * 2) / 0.13));
+        around(4, (angle, side) => {
+            for (let k = 0; k < across; k++) {
+                const x = ((k + 0.5) / across - 0.5) * reach * 2;
+                const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+                const out = reach + 0.008;
+                const at = [x * cos + out * sin, y + tall * share, out * cos - x * sin] as const;
+                const scale = new CylinderGeometry(0.07, 0.07, 0.018, 6).rotateX(Math.PI / 2);
+                put(scale, SCALES[(k * 3 + row + side) % 4] ?? SCALES[0], at, (piece) => {
+                    piece.rotation.set(-lean, angle, 0, 'YXZ');
+                });
+            }
         });
     }
 }
 
-function addMinnies(put: Put): void {
-    const [wall, pink, stone] = ['#efd9b0', '#e39aae', '#8fa3a8'];
-    put(new CylinderGeometry(0.47, 0.5, 0.42, 16), wall, [0, 0.21, 0]);
-    around(14, (angle) => {
-        const at = [Math.sin(angle) * 0.5, 0.05, Math.cos(angle) * 0.5] as const;
-        put(new DodecahedronGeometry(0.06), stone, at);
-    });
-    addScales(put, 0.38, [0.66, 0.4], 0.3);
-    put(new CylinderGeometry(0.38, 0.4, 0.14, 14), wall, [0, 0.74, 0]);
-    addScales(put, 0.78, [0.48, 0.1], 0.42);
-    put(new SphereGeometry(0.1, 8, 6), SCALES[0], [0, 1.2, 0]);
-    put(new ConeGeometry(0.03, 0.16, 6), pink, [0, 1.36, 0]);
-    // The upper gable with its heart window
-    put(new BoxGeometry(0.34, 0.3, 0.3), wall, [0, 0.74, 0.32]);
-    put(wedge(0.5, 0.26, 0.42), SCALES[1], [0, 0.87, 0.32]);
-    put(wedge(0.4, 0.2, 0.02), wall, [0, 0.87, 0.53]);
-    for (const side of SIDES) {
-        const lobe = new CylinderGeometry(0.052, 0.052, 0.03, 10).rotateX(Math.PI / 2);
-        put(lobe, '#c8566e', [side * 0.04, 0.82, 0.48]);
+// Her weathervane, which is a heart on an arrow, and the chimney of grey stones beside it.
+function addMinniesRidge(put: Put): void {
+    put(new CylinderGeometry(0.008, 0.012, 0.24, 5), DARK, [0, 1.06, 0]);
+    for (const side of SIDES) put(new SphereGeometry(0.03, 7, 5), '#5b4a6a', [side * 0.02, 1.2, 0]);
+    put(new ConeGeometry(0.045, 0.07, 6).rotateX(Math.PI), '#5b4a6a', [0, 1.16, 0]);
+    for (let i = 0; i < 6; i++) {
+        const at = [-0.36, 0.52 + i * 0.1, -0.22] as const;
+        put(new DodecahedronGeometry(0.085 - i * 0.004), i % 2 ? '#8f9aa0' : '#a3adb2', at);
     }
-    const point = new ConeGeometry(0.088, 0.12, 4, 1, false, Math.PI / 4).scale(1, 1, 0.2);
-    put(point.rotateX(Math.PI), '#c8566e', [0, 0.75, 0.48]);
-    for (const x of [-0.3, 0.3]) addColumn(put, pink, [x, 0.52], 0.4);
-    put(new BoxGeometry(0.24, 0.32, 0.03), '#8a5a4a', [0, 0.16, 0.48]);
-    for (const x of [-0.36, 0.36]) put(new BoxGeometry(0.15, 0.16, 0.03), DARK, [x, 0.24, 0.32]);
 }
 
-const GOOFY = { wall: '#2f6a9e', trim: '#e8d2a8', roof: '#ad4a32' } as const;
+function addMinnies(put: Put): void {
+    const [wall, pink, stone] = ['#efdfb4', '#e08fb4', '#9fb0b8'];
+    put(new BoxGeometry(0.82, 0.4, 0.74), wall, [0, 0.2, -0.04]);
+    put(new BoxGeometry(0.88, 0.07, 0.8), stone, [0, 0.035, -0.04]);
+    // The swooping roof over the porch, the upper room and its peak
+    addScales(put, 0.38, [0.54, 0.34], 0.2);
+    put(new BoxGeometry(0.6, 0.2, 0.6), wall, [0, 0.64, 0]);
+    addScales(put, 0.73, [0.38, 0.04], 0.24);
+    // The wing on her garden side
+    put(new BoxGeometry(0.36, 0.34, 0.4), wall, [0.5, 0.17, -0.02]);
+    put(wedge(0.5, 0.26, 0.5).rotateY(Math.PI / 2), SCALES[1], [0.52, 0.33, -0.02]);
+    for (const side of SIDES) {
+        const lobe = new CylinderGeometry(0.052, 0.052, 0.03, 10).rotateX(Math.PI / 2);
+        put(lobe, '#c8566e', [side * 0.04, 0.68, 0.3]);
+    }
+    const point = new ConeGeometry(0.088, 0.12, 4, 1, false, Math.PI / 4).scale(1, 1, 0.2);
+    put(point.rotateX(Math.PI), '#c8566e', [0, 0.61, 0.3]);
+    for (const x of [-0.36, -0.22, 0.22, 0.36]) addColumn(put, pink, [x, 0.47], 0.4);
+    put(new BoxGeometry(0.22, 0.31, 0.03), '#6a4a5a', [0, 0.155, 0.335]);
+    for (const x of [-0.27, 0.27]) put(new BoxGeometry(0.14, 0.17, 0.03), DARK, [x, 0.24, 0.335]);
+    addMinniesRidge(put);
+}
+
+const GOOFY = { wall: '#2f6a9e', trim: '#e8d2a8', roof: '#c8683a' } as const;
 
 // The green hat, the chimney of rough stones and the barrel that stand on the ridge.
 function addGoofysRidge(put: Put): void {
@@ -225,7 +235,7 @@ function addGoofys(put: Put): void {
 }
 
 export function addToontownHouses(pieces: Pieces): void {
-    addMickeys(pieces.group(MICKEYS.x, MICKEYS.z, 1, { turn: MICKEYS.turn }));
+    addMickeys(pieces.group(MICKEYS.x, MICKEYS.z, MICKEYS.scale, { turn: MICKEYS.turn }));
     addMinnies(pieces.group(MINNIES.x, MINNIES.z, 1, { turn: MINNIES.turn }));
     addGoofys(pieces.group(GOOFYS.x, GOOFYS.z, 1, { turn: GOOFYS.turn }));
     addPicketFence(pieces.group(0, 0));
@@ -239,11 +249,14 @@ const box = (x0: number, z0: number, x1: number, z1: number) =>
         [x0, z1],
     ] as const;
 
+// Mickey's house is measured at the size it was modelled, not the size it stands.
+const scaled = (corners: ReturnType<typeof box>) =>
+    corners.map(([x, z]) => [x * MICKEYS.scale, z * MICKEYS.scale] as const);
+
 export const houseFootprints = (): readonly Flat[] => [
-    placed(MICKEYS, box(-1.12, -1.12, 1.38, -0.05)),
-    placed(MICKEYS, box(-2.82, -1.87, -0.28, -0.83)),
-    placed(MICKEYS, box(-0.5, -0.1, 0.5, 0.3)),
-    placed(MINNIES, box(-0.5, -0.5, 0.5, 0.58)),
+    placed(MICKEYS, scaled(box(-1.7, -1.14, 1.4, -0.05))),
+    placed(MICKEYS, scaled(box(-0.5, -0.1, 0.5, 0.3))),
+    placed(MINNIES, box(-0.46, -0.44, 0.7, 0.53)),
     placed(GOOFYS, box(-0.65, -0.44, 0.65, 0.48)),
     ...FENCES.map(([x0, z0, x1, z1]) => [
         x0,

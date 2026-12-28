@@ -90,6 +90,11 @@ export function addTrunks(pieces: Pieces): void {
     }
 }
 
+// The mapped oak by Frontierland, whose trunk is drawn only at Halloween.
+const SEASONAL_OAK = circle(-8.6, -33.5, 0.08);
+
 // The trunks alone, which people walk round while other things may stand below the crowns.
-export const trunkFootprints = (): readonly Flat[] =>
-    STREET_TREES.map(({ x, z }) => circle(x, z, 0.035));
+export const trunkFootprints = (): readonly Flat[] => [
+    ...STREET_TREES.map(({ x, z }) => circle(x, z, 0.035)),
+    SEASONAL_OAK,
+];

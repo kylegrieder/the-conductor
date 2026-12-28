@@ -15,6 +15,7 @@ import { addToontownHills, hillFootprints } from './toontown-hills';
 import { addToontownHouses, houseFootprints } from './toontown-houses';
 import { addToontownPark, parkFootprints, parkRoofs } from './toontown-park';
 import { addToontownRailway, toonRailwayFootprints, toonRailwayRoofs } from './toontown-railway';
+import { addToontownRoofs } from './toontown-roofs';
 import { addToontownTheater, theaterFootprints, theaterRoofs } from './toontown-theater';
 
 // Star Wars: Galaxy's Edge and Mickey's Toontown, as one mesh.
@@ -31,6 +32,7 @@ export function createNorthLands(map: ResortMap, uniforms: Uniforms): Mesh {
     addToontownPark(pieces);
     addToontownHouses(pieces);
     addToontownDowntown(pieces);
+    addToontownRoofs(pieces);
     addGadgetStation(pieces);
     return pieces.build(uniforms);
 }

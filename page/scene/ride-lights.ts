@@ -203,6 +203,9 @@ const toontownFloods = (): readonly Pool[] => [
     flood(FOUNTAIN.x, FOUNTAIN.z, 0.75, '#c45cff', 1, 0.7),
     flood(MARKET.x, MARKET.z, 1.1, '#c8f060', 0.6, 0.8),
     flood(TURRET[0], TURRET[1], 1, '#58b8ff', 0.55, 0.9),
+    flood(-2.2, -71.7, 1.2, '#8fe07a', 0.6, 0.9),
+    flood(-4.4, -70.1, 1.4, '#6fd0a8', 0.5, 0.85),
+    flood(-0.1, -71, 1, '#ff9ad0', 0.4, 0.8),
     flood(8.5, -67.4, 1.4, '#ff7a4a', 0.6, 0.9),
     flood(7.2, -69.8, 1.4, '#ffb458', 0.55, 0.8),
 ];
