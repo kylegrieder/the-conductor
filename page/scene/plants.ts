@@ -56,8 +56,8 @@ const TRIMMED: readonly Trim[] = [
     { west: -8.8, east: -3, north: -65.6, south: -60.2, share: 0.5, woods: 0.5, round: true },
     { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
     { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
-    // The west side of the hub, which the streetcar circles
-    { west: -1.6, east: 0, north: -33, south: -31.4, share: 0.55 },
+    // The beds of the hub, which the streetcar circles
+    { west: -1.8, east: 2.5, north: -35.4, south: -31.2, share: 0.42, round: true },
     // The banks of the castle's moat
     { west: -3, east: 4.2, north: -42.5, south: -36, share: 0.55 },
     // Fantasyland's courtyard
@@ -151,7 +151,7 @@ const THICK = [
     { west: -23, east: -18, north: -38, south: -33.6, times: 1.4 },
 ] as const;
 // Half the width that a parade needs, and how much of a tree's size its crown reaches out.
-const [FLOAT_ROOM, CROWN] = [0.24, 0.6];
+const [FLOAT_ROOM, CROWN] = [0.24, 0.66];
 // Trees beside the parades' ways are kept small enough for the floats to pass, or left out.
 function besideParade(plant: Plant): Plant | undefined {
     const away = PARADE_WAY.reduce(

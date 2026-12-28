@@ -330,6 +330,15 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         trim: '#ffffff',
         fronts: { width: 1.4, parapet: 0.03 },
     },
+    // The halls on both sides of Disneyland's entrance, and the roofs over its gates.
+    gatehouse: {
+        ...KITS.street,
+        walls: ['#efe2c8', '#e6d3b4', '#f1ead8'],
+        roofs: ['#ebe6d6'],
+        roof: 'flat',
+        largest: Infinity,
+    },
+    turnstiles: { ...KITS.street, roofs: ['#a3ada5'], pitch: 0.4 },
 };
 
 export function kitFor(style: BuildingStyle | undefined, zone: Zone): Kit {

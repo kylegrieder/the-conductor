@@ -2,10 +2,14 @@ import { Box3, Color, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { HEIGHT_SCALE, buildingMesh, roofUnits } from '../page/scene/building-mesh';
+import { HUB } from '../page/scene/hub-paving';
 import { createMainStreet, MAIN_STREET } from '../page/scene/main-street';
+import { STREET_UNITS } from '../page/scene/main-street-roofs';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
 import { createRandom } from '../page/scene/random';
+import { CAR_LANE, RAILS } from '../page/scene/street-route';
+import { TERRACE_SPOTS } from '../page/scene/street-terraces';
 import { RESORT } from './map-fixture';
 
 const blocks = RESORT.buildings.filter(({ style }) => style === 'backlot');
@@ -117,5 +121,40 @@ describe('buildings elsewhere', () => {
         const all = buildingMesh(map, createRandom(1)).colours;
         const fewer = buildingMesh({ ...map, buildings: others }, createRandom(1)).colours;
         expect(all.slice(-fewer.length)).toEqual(fewer);
+    });
+});
+
+describe('the aerial details of Main Street', () => {
+    it('stands every rooftop unit on a roof of its own height', () => {
+        const astray = STREET_UNITS.filter(([high, [x, z, wide, deep]]) =>
+            [-1, 1].some((i) =>
+                [-1, 1].some((k) => {
+                    const [cx, cz] = [x + (i * wide) / 2, z + (k * deep) / 2];
+                    return !blocks.some(
+                        ({ outline, height }) =>
+                            contains(ring(outline), cx, cz) &&
+                            Math.abs(Math.min(height, 0.66) * HEIGHT_SCALE - high) < 0.005,
+                    );
+                }),
+            ),
+        );
+        expect(astray.map(([, unit]) => unit.slice(0, 2).join(','))).toEqual([]);
+    });
+
+    it('keeps the parasols out of the walls and off the road', () => {
+        const road = [RAILS, CAR_LANE].flatMap((curve) => curve.getSpacedPoints(500));
+        const astray = TERRACE_SPOTS.filter(
+            ({ x, z, size }) =>
+                RESORT.buildings.some(({ outline }) => contains(ring(outline), x, z)) ||
+                road.some((at) => Math.hypot(at.x - x, at.z - z) < 0.16 + size),
+        );
+        expect(astray.map(({ x, z }) => `${x},${z}`)).toEqual([]);
+    });
+
+    it('runs the rails round the hub in a circle', () => {
+        const hub = RAILS.getSpacedPoints(800).filter(({ z }) => z < -32);
+        const gaps = hub.map(({ x, z }) => Math.hypot(x - HUB.x, z - HUB.z));
+        expect(hub.length).toBeGreaterThan(50);
+        expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.05);
     });
 });

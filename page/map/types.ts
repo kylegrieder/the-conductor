@@ -14,6 +14,8 @@ export type BuildingStyle =
     | 'mission'
     | 'backlot'
     | 'cottage'
+    | 'gatehouse'
+    | 'turnstiles'
     | 'spaceport'
     | 'backstage'
     | 'toonstage'

@@ -12,6 +12,7 @@ import { paintBuenaStreet, paintEsplanade } from './buena-paving';
 import { paintDowntown } from './downtown-paving';
 import { paintHollywood, paintOverLawns } from './hollywood-paving';
 import { paintBusBays } from './bus-paving';
+import { paintHubBrick, paintHubPlaza } from './hub-paving';
 import { PLAZA_LIGHT, type Lamplight, type Pool } from './lamplight';
 import { BAY, bayPairs } from './lot-bays';
 import { LAMPED, PAINTED } from './materials';
@@ -252,6 +253,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         paintRoute66(brush);
         paintDowntown(brush);
         paintEsplanade(brush);
+        paintHubBrick(brush);
         paintMainStreet(brush);
         paintBuenaStreet(brush);
         paintHollywood(brush);
@@ -267,6 +269,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
                 stroke(brush, outline, 0.05, '#d6cdbd');
         });
         paintOverLawns(brush);
+        paintHubPlaza(brush);
         fill(brush, BEACH, '#cdb894');
         paintSpeckles(brush, small ? 9_000 : 34_000, random);
     });

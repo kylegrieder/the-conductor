@@ -26,8 +26,21 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [257224181, 'drawn'],
     [157026429, 'drawn'],
     [264721113, 'drawn'],
-    // First Aid
-    [77334979, 'cottage'],
+    // First Aid, and the halls behind the lockers
+    [77334979, 'backlot'],
+    [336462737, 'backlot'],
+    [377262674, 'backlot'],
+    // Disneyland's entrance: the halls on both sides, then the roofs over the gates
+    [236518580, 'gatehouse'],
+    [236518582, 'gatehouse'],
+    [997592571, 'gatehouse'],
+    [997592572, 'gatehouse'],
+    [176381374, 'gatehouse'],
+    [176381375, 'gatehouse'],
+    [88237897, 'turnstiles'],
+    [130986172, 'turnstiles'],
+    [130986173, 'turnstiles'],
+    [197757069, 'turnstiles'],
     // The Jolly Holiday Bakery Café
     [631985983, 'cottage'],
     // The old Mineral Hall, on the corner of Rancho del Zocalo
