@@ -25,7 +25,7 @@ describe('planning the crowd in the background', () => {
             const data = structuredClone(planned);
             self.dispatchEvent(Object.assign(new Event('message'), { data }));
         });
-        const plan = await planInBackground(RESORT, 13, 300, () => worker);
+        const plan = await planInBackground(RESORT, 13, 300, () => worker)();
         expect(plan).toEqual(planned);
         // Stops that share their rides must still do so, because each list is only weighed once.
         const lists = ({ stops }: typeof plan) =>
@@ -44,8 +44,23 @@ describe('planning the crowd in the background', () => {
         ['fails', () => hired((self) => self.dispatchEvent(new Event('error')))],
     ])('plans on the page when a worker %s', async (_, hire) => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const plan = await planInBackground(RESORT, 13, 50, hire);
+        const plan = await planInBackground(RESORT, 13, 50, hire)();
         expect(plan.guests).toHaveLength(50);
+        warn.mockRestore();
+    });
+
+    it('waits only briefly for a stalled worker once the park needs its guests', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.useFakeTimers();
+        const worker = hired(() => {});
+        const finish = planInBackground(RESORT, 13, 50, () => worker);
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(worker.terminate).not.toHaveBeenCalled();
+        const plan = finish();
+        await vi.advanceTimersByTimeAsync(3000);
+        expect((await plan).guests).toHaveLength(50);
+        expect(worker.terminate).toHaveBeenCalled();
+        vi.useRealTimers();
         warn.mockRestore();
     });
 });

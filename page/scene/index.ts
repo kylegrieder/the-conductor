@@ -66,7 +66,7 @@ import {
 import { createQueues } from './queues';
 import { createRandom } from './random';
 import { releaseCopies } from './release-copies';
-import { createRenderer } from './renderer';
+import { createRenderer, type SceneRenderer } from './renderer';
 import { createRideAlong } from './ride-along';
 import { createRideBoats } from './ride-boats';
 import { createRoute } from './route';
@@ -118,6 +118,8 @@ const CLIP_REACH = 1.4;
 
 // The decorations are a download of their own, which a slow connection may hold up.
 const LONGEST_SEASON_WAIT = 1500;
+// A lost graphics card never reports that it is ready.
+const LONGEST_SHADER_WAIT = 5000;
 const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface Size {
@@ -182,7 +184,7 @@ async function buildPark(
     const surroundings = createSurroundings(map, uniforms);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
-    const crowd = createCrowd(guestLook, await guests);
+    const crowd = createCrowd(guestLook, await guests());
     scene.add(
         ground,
         createStreets(map, uniforms),
@@ -274,6 +276,18 @@ function goalFor(map: ResortMap, feet: ReadonlyMap<string, number>, state: AppSt
     );
 }
 
+// Nothing else listens for the graphics card going away until the park is standing.
+async function buildOn(renderer: SceneRenderer, map: ResortMap, size: Size) {
+    try {
+        const park = await buildPark(map, size, renderer.warm);
+        if (renderer.lost()) throw new Error('The graphics card went away');
+        return park;
+    } catch (error) {
+        renderer.dispose();
+        throw new Error('The park could not be built', { cause: error });
+    }
+}
+
 export async function startPark(options: ParkOptions): Promise<Stage> {
     const { canvas, store, calm, onLost } = options;
     const small = window.innerWidth <= SMALL_SCREEN;
@@ -285,7 +299,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const early = store.get();
     const renderer = createRenderer(canvas);
     const size = { small, calm, people: LEVELS[level].people };
-    const park = await buildPark(options.map, size, renderer.warm);
+    const park = await buildOn(renderer, options.map, size);
     const { scene, uniforms, lighting, columns, fireworks, standing } = park;
     const xray = createXray(scene);
     const decorations = createDecorations(
@@ -697,12 +711,13 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     update(store.get());
     // Before the first picture, so that the season is in place by the time the park is seen.
     dress(shown.at ?? Date.now());
+    const late = waitFor(LONGEST_SHADER_WAIT);
     const seasonIn = Promise.race([decorations.settled(), waitFor(LONGEST_SEASON_WAIT)]);
     const ready = async () => {
-        await Promise.all([renderer.prepare(scene, viewer.camera), seasonIn]);
+        await Promise.all([renderer.prepare(scene, viewer.camera, late), seasonIn]);
         if (signal.aborted) return;
         renderer.warm(decorations.object, scene);
-        await renderer.prepare(scene, viewer.camera);
+        await renderer.prepare(scene, viewer.camera, late);
     };
     void ready().then(
         () => signal.aborted || run(),

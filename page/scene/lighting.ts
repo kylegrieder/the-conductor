@@ -95,8 +95,8 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
     const shadowsFrom = new Vector3();
     let shadows = true;
     scene.fog = fog;
-    // Last, so that the card skips all of the sky that something stands in front of.
-    dome.object.renderOrder = 1;
+    // After all that is solid, which hides most of it, but before the town's ground at 1.
+    dome.object.renderOrder = 0.5;
     scene.add(sun, sun.target, fill, dome.object);
     return {
         setShadowSize(size) {

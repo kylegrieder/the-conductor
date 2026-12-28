@@ -75,7 +75,9 @@ export interface SceneRenderer {
     // Starts on an object's shaders, which the graphics card can prepare while the page works.
     warm(object: Object3D, scene: Scene): void;
     // Readies the materials without holding up the page, as drawing them at once would.
-    prepare(scene: Scene, camera: Camera): Promise<void>;
+    prepare(scene: Scene, camera: Camera, late: Promise<unknown>): Promise<void>;
+    // Whether the graphics card has gone away since the start, even if it has come back.
+    lost(): boolean;
     render(picture: Picture): void;
     // What the last picture took to draw.
     drawn(): { readonly draws: number; readonly triangles: number };
@@ -109,9 +111,6 @@ function createPasses() {
     return { source, stride, threshold, finishing, blur, tone, finish, softFinish, all };
 }
 
-// A lost graphics card never reports that it is ready.
-const LONGEST_WAIT = 5000;
-
 const HALF_FLOATS = { type: HalfFloatType, format: RGBAFormat } as const;
 // Half the size, which spares slow memory, but slower when each pixel holds several samples.
 const PACKED = { type: UnsignedInt101111Type, format: RGBFormat } as const;
@@ -129,6 +128,8 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     const gl = new WebGLRenderer({ canvas, powerPreference: 'high-performance', depth: false });
     const context = gl.getContext();
     if (!(context instanceof WebGL2RenderingContext)) throw new Error('This browser lacks WebGL 2');
+    let lost = false;
+    canvas.addEventListener('webglcontextlost', () => (lost = true), { once: true });
     // The last pass turns linear light into screen colour itself.
     gl.outputColorSpace = LinearSRGBColorSpace;
     // Three.js only logs a shader that fails, which would leave parts of the park black.
@@ -245,10 +246,9 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             gl.compile(standIns(object), flat, scene);
             scene.fog = fog;
         },
-        async prepare(scene, camera) {
+        async prepare(scene, camera, late) {
             // Materials are made for the kind of target that they will be drawn on.
             gl.setRenderTarget(light);
-            const late = new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT));
             await Promise.race([gl.compileAsync(scene, camera), late]);
         },
         render(picture) {
@@ -271,6 +271,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             // A wireframe draws three lines for every triangle.
             return { draws: calls, triangles: triangles + Math.round(lines / 3) };
         },
+        lost: () => lost || context.isContextLost(),
         dispose() {
             [light, across, glow, toned].forEach((target) => target.dispose());
             gl.dispose();
