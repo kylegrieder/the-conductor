@@ -13,6 +13,8 @@ import { RACE, RACE_SPEED, RACE_TUNNELS, ROAD_CARS } from './racers-road';
 import { railroadCurve } from './railroad-line';
 import { FIRST_CAR, railroadStops, timetable } from './railroad-timetable';
 import { inTunnel } from './railroad-tunnel';
+import { MOUND } from './toontown-railway';
+import { TRAIN_SPEEDS } from './train-speeds';
 
 const UP = new Vector3(0, 1, 0);
 const GAP = 0.05;
@@ -86,12 +88,14 @@ function softenedLine(line: readonly Vector3[], reach: number, closed: boolean):
     return line.map((_, i) => new Vector3(x?.[i], y?.[i], z?.[i]));
 }
 
-function pathOf(seat: Seat): RidePath {
-    const { speed, high, aside = 0, turn = 0, distanceAt, upAt = () => UP, isDark } = seat;
-    const curve = evenPace(seat.curve);
-    const [length, { closed }] = [curve.getLength(), curve];
-    const count = Math.ceil(length / GAP);
-    const stops = Array.from({ length: closed ? count : count + 1 }, (_, i) => {
+// What a guest would see at even steps along the track, before any of it is smoothed.
+function stopsOf(
+    { high, aside = 0, upAt = () => UP, isDark }: Seat,
+    curve: CatmullRomCurve3,
+    length: number,
+    count: number,
+) {
+    return Array.from({ length: curve.closed ? count : count + 1 }, (_, i) => {
         const share = i / count;
         const [at, ahead] = [curve.getPointAt(share), curve.getTangentAt(share)];
         const up = upAt(at, ahead).clone();
@@ -100,6 +104,14 @@ function pathOf(seat: Seat): RidePath {
         const eye = at.clone().addScaledVector(up, high).addScaledVector(right, aside);
         return { eye, ahead, up, dark };
     });
+}
+
+function pathOf(seat: Seat): RidePath {
+    const { speed, turn = 0, distanceAt } = seat;
+    const curve = evenPace(seat.curve);
+    const [length, { closed }] = [curve.getLength(), curve];
+    const count = Math.ceil(length / GAP);
+    const stops = stopsOf(seat, curve, length, count);
     const reach = Math.max(LEAST_LOOK, speed * LOOK_AROUND_S);
     const eyes = softenedLine(
         stops.map(({ eye }) => eye),
@@ -165,6 +177,8 @@ const WALLS = [
     [21.6, -18.85, 1.5],
     [9.4, -9.52, 0.45],
 ] as const;
+// Under the planted hill beside Mickey's Toontown, whose mouths stand a little way out.
+const underHill = (x: number, z: number) => z < -58 && x > MOUND.west - 0.2 && x < MOUND.east + 0.2;
 // The low show buildings behind Adventureland and New Orleans Square, which hide the whole train.
 function indoorsOn({ buildings }: ResortMap): (x: number, z: number) => boolean {
     const low = buildings
@@ -187,13 +201,13 @@ function railroad(map: ResortMap): Seat {
         aside: -0.045,
         turn: -0.9,
         distanceAt: (seconds) => frontOf(0, seconds) - FIRST_CAR,
-        isDark: ({ x, z }) => inTunnel(x, z) || indoors(x, z),
+        isDark: ({ x, z }) => inTunnel(x, z) || underHill(x, z) || indoors(x, z),
     };
 }
 
 const SEATS: Readonly<Record<RideAlongKey, (map: ResortMap) => Seat>> = {
     incredicoaster: (map) => ({
-        ...atSpeed(2.4, 0.07),
+        ...atSpeed(TRAIN_SPEEDS.incredicoaster, 0.07),
         curve: pierCoasters(map).pier,
         high: 0.21,
         upAt: upright,
@@ -202,16 +216,20 @@ const SEATS: Readonly<Record<RideAlongKey, (map: ResortMap) => Seat>> = {
     }),
     racers: racer,
     thunder: () => ({
-        ...atSpeed(1.3, 0.06),
+        ...atSpeed(TRAIN_SPEEDS.thunder, 0.06),
         curve: thunderCurve(),
         high: 0.195,
         isDark: (_, share) => thunderHides(share),
     }),
-    sky: (map) => ({ ...atSpeed(1, 0.05), curve: pierCoasters(map).sky, high: 0.175 }),
+    sky: (map) => ({
+        ...atSpeed(TRAIN_SPEEDS.sky, 0.05),
+        curve: pierCoasters(map).sky,
+        high: 0.175,
+    }),
     gadget({ coasters }) {
         const line = coasters.find(isGadgetLoop);
         if (!line) throw new Error('Gadgetcoaster is not on the map');
-        return { ...atSpeed(0.8, 0.05), curve: gadgetCurve(line), high: 0.17 };
+        return { ...atSpeed(TRAIN_SPEEDS.gadget, 0.05), curve: gadgetCurve(line), high: 0.17 };
     },
     // At the front window, just ahead of the nose, which would otherwise be all there is to see
     monorail: (map) => ({

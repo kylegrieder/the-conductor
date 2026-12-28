@@ -65,13 +65,24 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
     );
     const waits = { value: map.rides.map(() => 0) };
     const clothes = { value: CLOTHES.map((colour) => new Color(colour)) };
-    const { time, pointSize, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps } = uniforms;
     const material = new ShaderMaterial({
-        uniforms: { time, pointSize, ambient, sunColour, lampMap, night, lamps, waits, clothes },
+        uniforms: {
+            time,
+            pointSize,
+            guestCap,
+            ambient,
+            sunColour,
+            lampMap,
+            night,
+            lamps,
+            waits,
+            clothes,
+        },
         vertexShader: `
             attribute vec2 ahead, place;
             varying vec3 vColour;
-            uniform float time, pointSize;
+            uniform float time, pointSize, guestCap;
             uniform float waits[${map.rides.length}];
             uniform vec3 clothes[${CLOTHES.length}];
             ${PERSON_LIGHT}
@@ -89,7 +100,7 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
                 int colour = int(mod(floor(who * who * .37) + lane * 2. + place.x, ${CLOTHES.length}.));
                 vColour = personLight(clothes[colour], world) * 1.3;
                 gl_Position = shown > .5 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-                gl_PointSize = clamp(.14 * pointSize / -view.z, 1.6, 10.);
+                gl_PointSize = clamp(.14 * pointSize / -view.z, 1.6, guestCap + 1.);
             }`,
         fragmentShader: PERSON_DOT,
     });
