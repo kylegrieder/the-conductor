@@ -9,6 +9,8 @@ import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
 import { CROWD_CALENDAR, MICKEYS_FACTS, RIDE_DETAILS, showLater } from './show-later';
+import { momentFrom } from './moment';
+import { openMoment, showShare } from './share';
 import { startSound } from './sound';
 import type { AppState, Store } from './store';
 import { chooseView } from './view';
@@ -79,7 +81,8 @@ async function loadMap(): Promise<ResortMap> {
 function openParkOver(store: Store<AppState>): Promise<void> {
     showSwitch('List view', '/?view=list');
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const controls = showControls(store, calm);
+    const moment = momentFrom(window.location.search);
+    const controls = showControls(store, calm, moment !== undefined);
     const flyMenu = showFlyMenu(store);
     const stopSound = startSound(store);
     const hood = showHood(store, calm);
@@ -91,6 +94,8 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     let greeting: { stop(): void } | undefined;
     let bubble: { stop(): void } | undefined;
     let calendar: { stop(): void } | undefined;
+    let share: { stop(): void } | undefined;
+    let visit: { stop(): void } | undefined;
     let devTools: { stop(): void } | undefined;
     let gone = false;
     // Asked before anything is taken away, because removing a control drops its focus.
@@ -102,6 +107,8 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         gone = true;
         noteFocus();
         devTools?.stop();
+        share?.stop();
+        visit?.stop();
         controls.stop();
         flyMenu.stop();
         stopSound();
@@ -157,6 +164,11 @@ function openParkOver(store: Store<AppState>): Promise<void> {
                 },
                 onFigures: hood.show,
             });
+            const { orbit, flyTo } = stage.viewer;
+            if (!gone) {
+                share = showShare(store, orbit);
+                if (moment) visit = openMoment(store, moment, flyTo, showNote);
+            }
             // Only previews and local runs set this, and elsewhere the build drops the tools.
             if (import.meta.env.VITE_DEV_TOOLS) {
                 void import('./dev/dev-tools').then(({ startDevTools }) => {
