@@ -189,7 +189,11 @@ export function tunedPark(now: ParkNow, settings: DevSettings): ParkNow {
         ...(waits && { rides: tunedRides(waits) }),
         ...(cloud !== undefined && { cloud }),
         ...(lamps && { lamps: lamps === 'on' ? 1 : 0 }),
-        ...(guests !== undefined && { crowds: { dl: guests, dca: guests }, downtown: guests }),
+        ...(guests !== undefined && {
+            crowds: { dl: guests, dca: guests },
+            downtown: guests,
+            parked: guests,
+        }),
         ...(cars !== undefined && { traffic: { ...now.traffic, level: cars } }),
     };
 }

@@ -40,6 +40,7 @@ import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createParades } from './parade';
 import { streetIsClosed } from './parade-route';
+import { createParkedCars } from './parked-cars';
 import { createPlanting } from './planting';
 import {
     createSavingGovernor,
@@ -119,6 +120,8 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     await breathe();
     const cars = createCars(map, uniforms, createRandom(23));
     const buses = createBuses(map, uniforms);
+    await breathe();
+    const parkedCars = createParkedCars(map, uniforms);
     const planting = createPlanting(map, uniforms, random);
     await breathe();
     const surroundings = createSurroundings(map, uniforms);
@@ -132,6 +135,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
         surroundings.object,
         createEmbankment(uniforms),
         cars.object,
+        parkedCars.object,
         buses.object,
         buildings,
         planting.object,
@@ -146,6 +150,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
     );
     crowd.object.name = 'guests';
     cars.object.name = 'cars';
+    parkedCars.object.name = 'parked cars';
     buses.object.name = 'buses';
     planting.object.name = 'trees';
     return {
@@ -167,7 +172,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
             crowd.setLimit(people);
             cars.setLimit(most);
         },
-        show({ rides, crowds, downtown, traffic }: ParkNow) {
+        show({ rides, crowds, downtown, traffic, parked }: ParkNow) {
             columns.show(rides);
             queues.show(rides);
             landmarks.show(rides);
@@ -176,6 +181,7 @@ async function buildPark(map: ResortMap, small: boolean, calm: boolean, people: 
             const island = islandShare(rides, crowds.dl);
             crowd.setAmount({ ...crowds, gates, downtown, island }, rides);
             cars.setTraffic(traffic);
+            parkedCars.setShare(parked);
         },
         stage: boats.stage,
         move(seconds: number) {

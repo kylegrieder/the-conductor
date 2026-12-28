@@ -74,6 +74,7 @@ describe('parkNow', () => {
             crowd: 0,
             crowds: { dl: 0, dca: 0 },
             downtown: 0,
+            parked: 0,
             lamps: 1,
             cloud: 0,
         });

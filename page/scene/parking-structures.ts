@@ -4,7 +4,6 @@ import type { Flat } from '../map/types';
 import { addBox, rectangle, type Span } from './boxes';
 import { carBody } from './cars';
 import { around, type Pieces, type Put } from './pieces';
-import { createRandom, pick } from './random';
 import { band } from './shapes';
 import { addTimber, type Point } from './timber';
 
@@ -322,36 +321,30 @@ export function addParkingStructures(pieces: Pieces): void {
 export const parkingFootprints = (): readonly Flat[] =>
     DECKS.map(({ x: [west], z, solidTo }) => rectangle([west, solidTo], z).flat());
 
-const PAINT = [
-    '#ecece8',
-    '#c4c7ca',
-    '#8d9196',
-    '#3a3d42',
-    '#26282b',
-    '#8c1f1c',
-    '#2d4d78',
-] as const;
 const BAY = 0.31;
 
 export interface Parked {
     readonly at: Point;
     readonly turn: number;
-    readonly colour: string;
 }
 
-// Cars in the bays of the open roofs, about four in five of which are taken.
-export function parkedCars(): readonly Parked[] {
-    const random = createRandom(53);
-    return DECKS.flatMap((deck) =>
+// Every bay on the open roofs.
+export const roofBays = (): readonly Parked[] =>
+    DECKS.flatMap((deck) =>
         deck.rows.flatMap((z, row) => {
             const count = Math.floor((deck.x[1] - deck.x[0] - 3.4) / BAY);
-            return Array.from({ length: count }, (_, i) => i).flatMap((i): Parked[] => {
-                if (random() > 0.8) return [];
+            return Array.from({ length: count }, (_, i): Parked => {
                 const at: Point = [deck.x[0] + 1.7 + i * BAY, roofOf(deck) + 0.02, z];
-                return [{ at, turn: row % 2 ? Math.PI : 0, colour: pick(random, PAINT) }];
+                return { at, turn: row % 2 ? Math.PI : 0 };
             });
         }),
     );
-}
 
-export const parkedShape = (): BufferGeometry => carBody().scale(0.8, 0.9, 0.8);
+// Without the undersides, which thousands of cars would draw for nobody to see.
+export function parkedShape(): BufferGeometry {
+    const shape = carBody().scale(0.8, 0.9, 0.74);
+    const normal = shape.getAttribute('normal');
+    const corners = Array.from(shape.getIndex()?.array ?? []);
+    shape.setIndex(corners.filter((corner) => normal.getY(corner) > -0.5));
+    return shape;
+}
