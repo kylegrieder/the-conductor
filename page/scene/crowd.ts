@@ -67,28 +67,33 @@ void main() {
 
 const EVERY_RIDE_COUNTS: ReadonlySet<Place> = new Set(['dl', 'dca', 'island']);
 
-export function createCrowd(
-    uniforms: Uniforms,
-    { guests, stops, positions, gaits, colours }: CrowdPlan,
-): Crowd {
-    const table = new Float32Array(stops.length * STOPS * 4);
-    const texture = new DataTexture(table, STOPS, stops.length, RGBAFormat, FloatType);
-    const geometry = new BufferGeometry()
-        .setAttribute('position', new BufferAttribute(positions, 3))
-        .setAttribute('gait', new BufferAttribute(gaits, 4))
-        .setAttribute('color', new BufferAttribute(colours, 3));
+// Made ahead of the guests, because its shader takes longer to ready than any other.
+export function createCrowdMaterial(uniforms: Uniforms): ShaderMaterial {
     const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps } = uniforms;
     const { vehicles, stretches, ropes } = uniforms;
-    const material = new ShaderMaterial({
+    return new ShaderMaterial({
         uniforms: {
             ...{ time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps },
             ...{ vehicles, stretches, ropes },
-            trips: { value: texture },
+            trips: { value: null },
         },
         vertexShader: CROWD_VERTEX,
         fragmentShader: PERSON_DOT,
     });
+}
+
+export function createCrowd(
+    material: ShaderMaterial,
+    { guests, stops, positions, gaits, colours }: CrowdPlan,
+): Crowd {
+    const table = new Float32Array(stops.length * STOPS * 4);
+    const texture = new DataTexture(table, STOPS, stops.length, RGBAFormat, FloatType);
+    Object.assign(material.uniforms, { trips: { value: texture } });
     material.addEventListener('dispose', () => texture.dispose());
+    const geometry = new BufferGeometry()
+        .setAttribute('position', new BufferAttribute(positions, 3))
+        .setAttribute('gait', new BufferAttribute(gaits, 4))
+        .setAttribute('color', new BufferAttribute(colours, 3));
     const object = new Points(geometry, material);
     object.frustumCulled = false;
     let crowding = (_stop: Stop): number => 0;

@@ -1,4 +1,13 @@
-import { Group, InstancedMesh, Mesh, Points, Scene, type Object3D } from 'three';
+import {
+    BufferAttribute,
+    BufferGeometry,
+    Group,
+    InstancedMesh,
+    Mesh,
+    Points,
+    Scene,
+    type Object3D,
+} from 'three';
 
 import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
@@ -18,7 +27,7 @@ import { rideView, viewOf, type Move } from './camera';
 import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
-import { createCrowd } from './crowd';
+import { createCrowd, createCrowdMaterial } from './crowd';
 import { islandShare } from './crowd-plan';
 import { planInBackground } from './crowd-planner';
 import { createDecorations } from './decor';
@@ -106,6 +115,10 @@ const PLAYED_VOLLEY = 9;
 // How much further off than the middle of the picture a window onto a video may be.
 const CLIP_REACH = 1.4;
 
+// The decorations are a download of their own, which a slow connection may hold up.
+const LONGEST_SEASON_WAIT = 1500;
+const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 interface Size {
     readonly small: boolean;
     readonly calm: boolean;
@@ -115,7 +128,7 @@ interface Size {
 async function buildPark(
     map: ResortMap,
     { small, calm, people }: Size,
-    warm: (object: Object3D, scene: Scene) => void,
+    warmIn: (object: Object3D, scene: Scene) => void,
 ) {
     const breathe = createBreather();
     const guests = planInBackground(map, 13, people);
@@ -124,16 +137,27 @@ async function buildPark(
     const scene = new Scene();
     // The shaders depend on the light, so it comes before anything that is warmed up.
     const lighting = createLighting(scene, uniforms);
+    const warm = (object: Object3D) => warmIn(object, scene);
+    const guestLook = createCrowdMaterial(uniforms);
+    // Three.js makes another shader for points that have no place.
+    const somewhere = new BufferGeometry().setAttribute(
+        'position',
+        new BufferAttribute(new Float32Array(3), 3),
+    );
+    warm(new Points(somewhere, guestLook));
+    warm(scene);
     const landmarks = createLandmarks(map, uniforms);
-    warm(landmarks.object, scene);
+    warm(landmarks.object);
     await breathe();
     const tracks = createTracks(map, uniforms);
     const boats = createRideBoats(uniforms);
+    warm(tracks.object);
+    warm(boats.object);
     const buildings = new Group();
     for (const build of buildingParts(map, uniforms, random)) {
         await breathe();
         const part = build();
-        warm(part, scene);
+        warm(part);
         buildings.add(part);
     }
     await breathe();
@@ -143,17 +167,21 @@ async function buildPark(
     const queues = createQueues(map, uniforms);
     await breathe();
     const ground = createGround(map, uniforms, random, small);
+    warm(ground);
     await breathe();
     const cars = createCars(map, uniforms, createRandom(23));
     const buses = createBuses(map, uniforms);
+    warm(cars.object);
     await breathe();
     const parkedCars = createParkedCars(map, uniforms);
+    warm(parkedCars.object);
     const planting = createPlanting(map, uniforms, random);
+    warm(planting.object);
     await breathe();
     const surroundings = createSurroundings(map, uniforms);
     const fireworks = createFireworks(map, uniforms, createRandom(17));
     const route = createRoute(map, uniforms, feet, calm);
-    const crowd = createCrowd(uniforms, await guests);
+    const crowd = createCrowd(guestLook, await guests);
     scene.add(
         ground,
         createStreets(map, uniforms),
@@ -665,7 +693,16 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     showParts(shown);
     viewer.flyTo(viewOf(shown.park));
     update(store.get());
-    void renderer.prepare(scene, viewer.camera).then(
+    // Before the first picture, so that the season is in place by the time the park is seen.
+    dress(shown.at ?? Date.now());
+    const seasonIn = Promise.race([decorations.settled(), waitFor(LONGEST_SEASON_WAIT)]);
+    const ready = async () => {
+        await Promise.all([renderer.prepare(scene, viewer.camera), seasonIn]);
+        if (signal.aborted) return;
+        renderer.warm(decorations.object, scene);
+        await renderer.prepare(scene, viewer.camera);
+    };
+    void ready().then(
         () => signal.aborted || run(),
         (error: unknown) => {
             if (!signal.aborted) fail();

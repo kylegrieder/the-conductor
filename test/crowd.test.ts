@@ -2,7 +2,7 @@ import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { Flat } from '../page/map/types';
-import { createCrowd } from '../page/scene/crowd';
+import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
 import {
     inDowntown,
     islandOutline,
@@ -119,7 +119,7 @@ describe('walkers', () => {
 
 describe('createCrowd', () => {
     // About 80 of these are on the island, the emptiest place, and chance moves that by 9 or so
-    const crowd = createCrowd(createUniforms(), planCrowd(RESORT, 3, 5000));
+    const crowd = createCrowd(createCrowdMaterial(createUniforms()), planCrowd(RESORT, 3, 5000));
     const empty = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0 };
 
     it('starts empty', () => {

@@ -32,6 +32,8 @@ function dispose(outfit: Object3D): void {
 export interface Decorations {
     readonly object: Object3D;
     wear(dress: Dress): void;
+    // Once whatever has been asked for is here, or has failed to come.
+    settled(): Promise<unknown>;
     stop(): void;
 }
 
@@ -44,6 +46,7 @@ export function createDecorations(
     object.name = 'decorations';
     const made = new Map<Outfit, Object3D | undefined>();
     let worn: readonly Outfit[] = [];
+    const making = new Set<Promise<void>>();
     let stopped = false;
 
     async function make(outfit: Outfit): Promise<void> {
@@ -64,14 +67,20 @@ export function createDecorations(
         }
     }
 
+    function begin(outfit: Outfit): void {
+        const made = make(outfit).finally(() => making.delete(made));
+        making.add(made);
+    }
+
     return {
         object,
+        settled: () => Promise.all(making),
         wear(dress) {
             const next = outfitsFor(dress);
             const changed = next.join() !== worn.join();
             worn = next;
             // One that failed to arrive is asked for again each time, which is once an hour
-            for (const outfit of worn) if (!made.has(outfit)) void make(outfit);
+            for (const outfit of worn) if (!made.has(outfit)) begin(outfit);
             if (!changed) return;
             for (const [outfit, built] of made) if (built) built.visible = worn.includes(outfit);
             onChange();

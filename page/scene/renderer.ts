@@ -22,6 +22,7 @@ import {
 import type { FilmFrame } from './film';
 import { FINISH, SOFT_FINISH, TONED } from './finish';
 import type { LevelSettings } from './quality';
+import { createShadowStandIns } from './shader-warmer';
 
 const FULL_SCREEN = `
 varying vec2 vUv;
@@ -154,8 +155,14 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     quad.frustumCulled = false;
     const screen = new Scene().add(quad);
     const flat = new Camera();
+    const standIns = createShadowStandIns();
     let glowing = true;
     let softening = false;
+
+    for (const material of passes.all) {
+        quad.material = material;
+        gl.compile(screen, flat);
+    }
 
     // Phones copy a target's pixels to and from slow memory unless told that nobody needs them.
     const forget = (...attachments: number[]) =>
@@ -232,12 +239,13 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         warm(object, scene) {
             gl.setRenderTarget(light);
             gl.compile(object, flat, scene);
+            // Shadows are drawn without fog, and a shader made with it would go unused.
+            const { fog } = scene;
+            scene.fog = null;
+            gl.compile(standIns(object), flat, scene);
+            scene.fog = fog;
         },
         async prepare(scene, camera) {
-            for (const material of passes.all) {
-                quad.material = material;
-                gl.compile(screen, flat);
-            }
             // Materials are made for the kind of target that they will be drawn on.
             gl.setRenderTarget(light);
             const late = new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT));

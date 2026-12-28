@@ -112,6 +112,18 @@ describe('dressing the resort', () => {
     }
     const settle = () => new Promise((resolve) => setTimeout(resolve));
 
+    it('tells when everything worn has arrived', async () => {
+        const { arrivals, only, decorations } = delayed();
+        const settled = vi.fn();
+        decorations.wear(only);
+        void decorations.settled().then(settled);
+        await settle();
+        expect(settled).not.toHaveBeenCalled();
+        arrivals[0]?.arrive();
+        await settle();
+        expect(settled).toHaveBeenCalled();
+    });
+
     it('adds nothing that arrives after the park has gone', async () => {
         const { arrivals, only, decorations } = delayed();
         decorations.wear(only);
