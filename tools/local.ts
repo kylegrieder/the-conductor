@@ -37,19 +37,23 @@ const TYPES: Readonly<Record<string, string>> = {
     '.js': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
+    '.png': 'image/png',
     '.svg': 'image/svg+xml',
     '.woff': 'font/woff',
     '.woff2': 'font/woff2',
 };
 const FUNCTIONS = 'https://us-central1-the-conductor-kyleg.cloudfunctions.net';
 // The same headers as production, so a blocked script or font shows up before a deploy.
-const siteHeaders = Object.fromEntries(
-    config.hosting.headers
-        .filter(({ source }) => source === '**')
-        .flatMap(({ headers }) =>
-            headers.map(({ key, value }) => [key, value.replace(FUNCTIONS, LOCAL_SERVER)]),
-        ),
-);
+const headersAt = (...sources: readonly string[]) =>
+    Object.fromEntries(
+        config.hosting.headers
+            .filter(({ source }) => sources.includes(source))
+            .flatMap(({ headers }) =>
+                headers.map(({ key, value }) => [key, value.replace(FUNCTIONS, LOCAL_SERVER)]),
+            ),
+    );
+const siteHeaders = headersAt('**', '!/mini/**');
+const miniHeaders = headersAt('**', '/mini/**');
 
 const guide = localGuide(served.snapshot);
 
@@ -64,12 +68,13 @@ async function bodyOf(request: IncomingMessage): Promise<unknown> {
 }
 
 async function handleFile(pathname: string) {
-    const file = normalize(pathname === '/' ? '/index.html' : pathname);
+    const file = normalize(pathname.endsWith('/') ? `${pathname}index.html` : pathname);
+    const headers = pathname.startsWith('/mini/') ? miniHeaders : siteHeaders;
     const type = TYPES[extname(file)];
     if (!type) return { status: 404, headers: siteHeaders, body: '' };
     try {
         const body = await readFile(join('dist', file));
-        return { status: 200, headers: { ...siteHeaders, 'Content-Type': type }, body };
+        return { status: 200, headers: { ...headers, 'Content-Type': type }, body };
     } catch {
         return { status: 404, headers: siteHeaders, body: '' };
     }

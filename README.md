@@ -50,6 +50,10 @@ Test data is invented. Recorded park data is never committed, because its terms 
 
 Mickey's dance is traced from *The Barnyard Concert* (1930, public domain in the US), Internet Archive item `17-the-barnyard-concert-1930`, which is not kept here. `npm run trace -- path/to/film.mp4` decodes his first turn as a conductor in the installed Chrome, traces each drawing into filled outlines, mends the film's flaws (ears, baton, tongue, specks) and rewrites `page/scene/mickey/dance.bin`.
 
+## Tiny park
+
+`/mini/` is a 160-pixel-wide park for embedding on [kyleg.net](https://kyleg.net/projects), the only site that `firebase.json` lets frame it. It is drawn in plain WebGL from `page/mini/park.json`, which `npm run mini` makes from the map. Run it again whenever the map changes; a test fails until you do.
+
 ## Deploy
 
 Merging to `main` runs the checks, deploys to Firebase and confirms the live data is fresh. GitHub signs in to Google without a stored key. `tools/setup-deploy.sh` holds the one-time setup, run by a project owner in Google Cloud Shell.

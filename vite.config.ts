@@ -16,6 +16,13 @@ export default defineConfig(({ mode }) => {
     return {
         root: 'page',
         plugins: [withoutIndents()],
-        build: { outDir: '../dist', emptyOutDir: true, assetsInlineLimit: 0 },
+        build: {
+            outDir: '../dist',
+            emptyOutDir: true,
+            assetsInlineLimit: 0,
+            rolldownOptions: {
+                input: { index: 'page/index.html', mini: 'page/mini/index.html' },
+            },
+        },
     };
 });
