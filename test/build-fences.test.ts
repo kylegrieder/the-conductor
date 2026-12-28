@@ -18,6 +18,9 @@ const NOTHING = {
     railroad: [],
     tramway: [],
     routes: [],
+    streets: [],
+    outerRoads: [],
+    outerPaths: [],
 };
 
 describe('buildFences', () => {

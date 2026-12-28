@@ -2,9 +2,10 @@ import { BufferGeometry, Color, Float32BufferAttribute, Mesh, type Vector2 } fro
 
 import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { DOWNTOWN_GROUNDS } from './downtown-paving';
+import { BEDS } from './ground-paint';
 import { BAY, bayPairs } from './lot-bays';
 import { litMaterial, type Uniforms } from './materials';
-import { points, triangles } from './outline';
+import { points, segments, triangles } from './outline';
 import { beside, bridges, LANE } from './streets';
 import { FULLY_PAINTED } from './surrounding-spots';
 import { outsideUnderpass } from './underpass';
@@ -138,6 +139,19 @@ const beyondPaint = (outline: Flat): boolean => {
     return points(outline).some(({ x, y }) => x < x0 || x > x1 || y < z0 || y > z1);
 };
 
+// The stretches of a road that leave the painted ground, and no more of what is painted there.
+function partsBeyondPaint(line: Flat): readonly (readonly Vector2[])[] {
+    const parts: Vector2[][] = [[]];
+    for (const [from, to] of segments(line)) {
+        const part = parts.at(-1);
+        if (!beyondPaint([from.x, from.y, to.x, to.y])) {
+            if (part?.length) parts.push([]);
+        } else if (part?.length) part.push(to);
+        else part?.push(from, to);
+    }
+    return parts.filter(({ length }) => length > 1);
+}
+
 function addLot(sheet: Sheet, outline: Flat): void {
     sheet.area(outline, LOT);
     for (const [x, z] of bayPairs(outline)) {
@@ -153,9 +167,10 @@ export function createSurroundingGround(map: ResortMap, uniforms: Uniforms): Mes
     addTown(sheet);
     // Parts of the resort that reach past its painted ground are drawn again on top of the town.
     YARDS.forEach((outline) => sheet.area(outline, YARD));
+    map.ground.planted.filter(beyondPaint).forEach((outline) => sheet.area(outline, BEDS));
     map.roads
-        .filter(beyondPaint)
-        .forEach((line) => sheet.strip(points(line), -ROAD_WIDTH / 2, ROAD_WIDTH / 2, ROAD));
+        .flatMap(partsBeyondPaint)
+        .forEach((line) => sheet.strip(line, -ROAD_WIDTH / 2, ROAD_WIDTH / 2, ROAD));
     map.parking.filter(beyondPaint).forEach((outline) => addLot(sheet, outline));
     parking.forEach((outline) => addLot(sheet, outline));
     for (const { kind, outline } of [

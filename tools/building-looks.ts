@@ -624,13 +624,6 @@ export const EXTRA_FENCES: readonly {
         ],
     },
     // Beside Main Street and New Orleans Square
-    {
-        kind: 'wall',
-        line: [
-            [-26.18, -21.97],
-            [-25.52, -20.56],
-        ],
-    },
     // Hollywood Land
     {
         kind: 'wall',

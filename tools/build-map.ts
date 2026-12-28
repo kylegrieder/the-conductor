@@ -190,13 +190,20 @@ type Heights = Readonly<Record<string, number>>;
 type Drawn = ResortMap['buildings'][number];
 
 // Buildings measured from the air stand as high as they really do, given in metres by way.
-function measured(ways: readonly Way[], heights: Heights): (building: Drawn) => Drawn {
-    const known = ways.filter(({ id }) => heights[id] !== undefined);
-    const byOutline = new Map(
-        known.flatMap((way) =>
-            findBuildings([way]).map(({ outline }) => [outline.join(), heights[way.id]] as const),
-        ),
-    );
+function measured(
+    elements: readonly OsmElement[],
+    ways: readonly Way[],
+    heights: Heights,
+): (building: Drawn) => Drawn {
+    const known = ({ id }: { readonly id: number }) => heights[id] !== undefined;
+    const named = (id: number, drawn: ResortMap['buildings']) =>
+        drawn.map(({ outline }) => [outline.join(), heights[id]] as const);
+    const byOutline = new Map([
+        ...ways.filter(known).flatMap((way) => named(way.id, findBuildings([way]))),
+        ...elements
+            .filter((element) => element.type === 'relation' && known(element))
+            .flatMap((group) => named(group.id, findGroupedBuildings([group], ways))),
+    ]);
     return (building) => {
         const metres = byOutline.get(building.outline.join());
         return metres === undefined
@@ -500,7 +507,7 @@ export function buildMap(
             withoutOverlaps(
                 withoutRepeats(findBuildings(ways)),
                 findGroupedBuildings(elements, ways),
-            ).map(measured(ways, heights)),
+            ).map(measured(elements, ways, heights)),
         ),
         props: findProps(ways),
         water,

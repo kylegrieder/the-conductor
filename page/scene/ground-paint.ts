@@ -75,7 +75,12 @@ const RESORT_GROUNDS: Flat = [
     -44.6, 57.5, -45.4, 38, -45.3, 28.4, -38.5, 27.4, -28, 28.2, -15.3, 4, -15.6, 1.8, -7, 2.8, 7,
     4, 9, -5, -9, -7.6, -16, -5.2, -28, -3.4, -34, -9.6, -42.3, -20.6, -44.1, -26,
 ];
-const [BACKSTAGE, BEDS] = ['#77797a', '#56713c'];
+const BACKSTAGE = '#77797a';
+export const BEDS = '#56713c';
+// The wooded banks of Grizzly River Run, between its buildings and its channels.
+const GRIZZLY_WOODS: Flat = [
+    -20, 19, -17, 12.5, -12, 11, -5.4, 15.5, -5, 21, -6, 25.5, -13, 27, -18.5, 25.6,
+];
 // The desert floor under Big Thunder Mountain's track.
 const THUNDER_DESERT: Flat = [
     -15.5, -50.5, -10, -51, -7.3, -49.3, -7.6, -42, -12, -41.5, -15.8, -43, -16.5, -46.5,
@@ -190,6 +195,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             stroke(brush, outline, 0.12, paving(outline));
         }
         fill(brush, THUNDER_DESERT, '#c3a377');
+        fill(brush, GRIZZLY_WOODS, BEDS);
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
         fill(brush, FORECOURT, '#b9b6ac');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));

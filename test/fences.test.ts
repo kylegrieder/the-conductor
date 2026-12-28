@@ -1,11 +1,15 @@
 import { Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import type { Flat } from '../page/map/types';
+import { chartCourse } from '../page/scene/boat-course';
+import { ROUTES } from '../page/scene/boat-routes';
 import { BUS_ROUTES } from '../page/scene/bus-routes';
 import { createFences } from '../page/scene/fences';
 import { createUniforms } from '../page/scene/materials';
 import { points, segments } from '../page/scene/outline';
-import { PARADE_WAY } from '../page/scene/parade-route';
+import { PROGRAMMES } from '../page/scene/parade-route';
+import { outsideUnderpass } from '../page/scene/underpass';
 import { RESORT } from './map-fixture';
 
 const mesh = createFences(RESORT, createUniforms());
@@ -33,19 +37,51 @@ describe('the fences of the parks', () => {
         expect(crosses([7.3, 33.3], [6, 33])).toBe(true);
     });
 
+    // Every spot along some lines, not only their corners.
+    const along = (lines: readonly Flat[]) =>
+        lines.flatMap(segments).flatMap(([from, to]) => {
+            const count = Math.max(1, Math.ceil(from.distanceTo(to) / 0.15));
+            return Array.from({ length: count + 1 }, (_, i) => from.clone().lerp(to, i / count));
+        });
+    const blocked = (lines: readonly Flat[], half: number) =>
+        along(lines)
+            .filter(({ x, y }) => apart(x, y) < half)
+            .map(({ x, y }) => [+x.toFixed(1), +y.toFixed(1)]);
+
     it('leave every path open', () => {
-        const shut = RESORT.paths.flatMap(points).filter(({ x, y }) => apart(x, y) < 0.2);
-        expect(shut.map(({ x, y }) => [x, y])).toEqual([]);
+        expect(blocked(RESORT.paths, 0.2)).toEqual([]);
+        expect(blocked(RESORT.surroundings.paths, 0.12)).toEqual([]);
     });
 
-    it('stand clear of the parades and the buses', () => {
-        const ways = [...PARADE_WAY, ...BUS_ROUTES.flatMap(({ off }) => off)];
-        expect(ways.filter(([x, z]) => apart(x, z) < 0.15)).toEqual([]);
+    it('stand clear of the parades, the buses, the trams and the trains', () => {
+        const parades = PROGRAMMES.map(({ curve }) =>
+            curve.getSpacedPoints(400).flatMap(({ x, z }) => [x, z]),
+        );
+        const buses = BUS_ROUTES.map(({ off }) => off.flat());
+        const { tramway } = RESORT.surroundings;
+        expect(blocked([...parades, ...buses, tramway, RESORT.railroad], 0.15)).toEqual([]);
+    });
+
+    it('cross no road that cars drive on', () => {
+        const streets = RESORT.streets.flatMap(({ line }) =>
+            outsideUnderpass(points(line)).map((part) => part.flatMap(({ x, y }) => [x, y])),
+        );
+        expect(blocked([...streets, ...RESORT.surroundings.roads], 0.2)).toEqual([]);
+    });
+
+    it('keep out of the water that boats ride on', () => {
+        const hit = Object.values(ROUTES).flatMap((route) => {
+            const course = chartCourse(route);
+            return Array.from({ length: 800 }, (_, i) =>
+                course.pointAt((i / 800) * course.length, new Vector3()),
+            ).filter(({ x, y, z }) => y < 0.1 && apart(x, z) < 0.08);
+        });
+        expect(hit.map(({ x, z }) => [+x.toFixed(1), +z.toFixed(1)])).toEqual([]);
     });
 
     it('cost little to draw', () => {
         const { geometry } = mesh;
         const count = geometry.index?.count ?? geometry.getAttribute('position').count;
-        expect(count / 3).toBeLessThan(60_000);
+        expect(count / 3).toBeLessThan(28_000);
     });
 });

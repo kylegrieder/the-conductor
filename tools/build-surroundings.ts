@@ -14,6 +14,7 @@ import {
 } from './map-geometry';
 import { DRAWN_BY_HAND, TRAM_WAYS } from './surrounding-looks';
 
+type Heights = Readonly<Record<string, number>>;
 type Tags = Readonly<Record<string, string>>;
 interface Way {
     readonly id: number;
@@ -64,14 +65,15 @@ function heightOf({ height, 'building:levels': levels, ...tags }: Tags, footprin
     return Math.round(mapped || guess) / 10;
 }
 
-function findBuildings(ways: readonly Way[]): Surroundings['buildings'] {
+function findBuildings(ways: readonly Way[], heights: Heights): Surroundings['buildings'] {
     return ways.flatMap((way) => {
         const { id, tags, points, closed } = way;
         const kind = tags.building;
         if (!kind || !closed || HOUSE.test(kind) || DRAWN_BY_HAND.has(id)) return [];
         const outline = outlineOf(way, 0.32, SMALLEST_BUILDING);
         if (!outline) return [];
-        const height = heightOf(tags, area(points));
+        const known = heights[id];
+        const height = known ? Math.round(known) / 10 : heightOf(tags, area(points));
         const style = isHotel(tags) ? 'motel' : kind === 'roof' ? 'canopy' : undefined;
         return [{ height, outline, ...(style && ({ style } as const)) }];
     });
@@ -162,6 +164,7 @@ function spotsOf(elements: readonly OsmElement[], key: string, value: string): r
 export function buildSurroundings(
     elements: readonly OsmElement[],
     streets: ResortMap['streets'],
+    heights: Heights = {},
 ): Surroundings {
     const ways = waysOf(elements);
     const crossings = elements
@@ -170,7 +173,7 @@ export function buildSurroundings(
         .map((line) => simplify(line, 1))
         .filter((line) => lineLength(line) > 0.9 && within(middleOf(line), REGION));
     return {
-        buildings: findBuildings(ways),
+        buildings: findBuildings(ways, heights),
         houses: findHouses(ways),
         roads: findRoads(ways),
         paths: ways

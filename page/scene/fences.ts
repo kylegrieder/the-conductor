@@ -39,7 +39,7 @@ const WALLS: Readonly<Partial<Record<Zone, string>>> = {
     grizzly: '#6f5a40',
     vineyard: '#c9ad85',
 };
-const POST_GAP = 0.3;
+const POST_GAP = 0.5;
 
 // A strip that stands on a line between two heights, seen from both sides and above.
 function addSlab(

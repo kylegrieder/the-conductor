@@ -1,25 +1,36 @@
 import type { FenceKind, Flat, ResortMap } from '../page/map/types';
 import { contains, grown, points, segments } from '../page/scene/outline';
+import { LANE } from '../page/scene/streets';
 import type { OsmElement } from './build-map';
 import { lineLength, project, simplify, type GeoPoint, type Point } from './map-geometry';
 
 type Ways = Pick<ResortMap, 'paths' | 'plazas' | 'roads' | 'railroad'> & {
     readonly buildings: readonly { readonly outline: Flat }[];
     readonly tramway: Flat;
-    // Where the buses and the parades run.
+    // Where the buses, the parades and the boats run.
     readonly routes: readonly Flat[];
+    readonly streets: readonly { readonly lanes: number; readonly line: Flat }[];
+    readonly outerRoads: readonly Flat[];
+    readonly outerPaths: readonly Flat[];
 };
 type Fence = ResortMap['fences'][number];
 
 const STEP = 0.08;
 const [SHORTEST, SHORTEST_LOW] = [0.35, 1.2];
 // Half the width that each kind of way needs, in map units.
-const [WALK, ROAD, RAILS, TRAM] = [0.28, 0.34, 0.2, 0.3];
+const [WALK, OUTER_WALK, ROAD, RAILS, TRAM] = [0.28, 0.2, 0.34, 0.2, 0.3];
+// East of the boulevard the town's lots are not drawn, so a fence there would part nothing.
+const TOWN = 33;
+// The parks and the ground between them, beyond which a low rail is too small to be worth drawing.
+const PARKS = { west: -46, east: 31, north: -81, south: 62 } as const;
 
 const twentieths = (line: readonly Point[]): Flat =>
     line.flat().map((value) => Math.round(value * 20) / 20 || 0);
 const lengthOf = (line: Flat) =>
     segments(line).reduce((sum, [from, to]) => sum + from.distanceTo(to), 0);
+
+const inParks = ([x = 0, z = 0]: Flat) =>
+    x > PARKS.west && x < PARKS.east && z > PARKS.north && z < PARKS.south;
 
 function finely(line: readonly Point[]): readonly Point[] {
     return line.flatMap((to, i) => {
@@ -79,7 +90,11 @@ export function buildFences(
     const cut = mapped.flatMap(({ kind, line }) => {
         const checks = [
             onLines(ways.paths, WALK, line),
-            onLines(ways.roads, ROAD, line),
+            onLines([...ways.roads, ...ways.outerRoads], ROAD, line),
+            onLines(ways.outerPaths, OUTER_WALK, line),
+            ...ways.streets.map((street) =>
+                onLines([street.line], (street.lanes * LANE) / 2 + 0.1, line),
+            ),
             onLines([ways.railroad], RAILS, line),
             onLines([ways.tramway, ...ways.routes], TRAM, line),
             ([x, z]: Point) => [...solid, ...plazas].some((corners) => contains(corners, x, z)),
@@ -90,7 +105,12 @@ export function buildFences(
         }));
     });
     return [
-        ...cut.filter(({ kind, line }) => kind !== 'low' || lengthOf(line) > SHORTEST_LOW),
+        ...cut.filter(
+            ({ kind, line }) =>
+                (kind !== 'low' || lengthOf(line) > SHORTEST_LOW) &&
+                ((kind !== 'low' && kind !== 'rail') || inParks(line)) &&
+                (line[0] ?? 0) < TOWN,
+        ),
         ...unmapped.map(({ kind, line }) => ({ kind, line: twentieths(line) })),
     ];
 }
