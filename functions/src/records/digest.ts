@@ -1,0 +1,170 @@
+import { DOWN, NOT_OBSERVED, OPEN_NO_WAIT, STEP_MS, type Park } from '../../../shared/contract';
+import type { DaySummary, Longest, RecordBook, RideLog } from '../../../shared/record-book';
+import { calendarDay, isWait } from '../../../shared/ride-rows';
+import { RIDES } from '../../../shared/rides';
+import { FeedError, type Reading } from '../feed/types';
+import type { Span } from '../series';
+
+const [MINUTE, HOUR, DAY] = [60_000, 3_600_000, 86_400_000];
+// A few rides post a wait before the gates open, and after they close.
+const RIDES_WHEN_OPEN = 5;
+// The parks may stay open past midnight, and the history needs a while to be complete.
+const SETTLED = 28 * HOUR;
+const RETRY = HOUR;
+const PARKS: readonly Park[] = ['dl', 'dca'];
+
+export interface RideDay {
+    // The average posted wait in each hour of the day, or null where there was none.
+    readonly hours: readonly (number | null)[];
+    readonly average?: number;
+    readonly longest?: Omit<Longest, 'ride'>;
+    // Minutes out of order while its park was open.
+    readonly down: number;
+    readonly breakdowns: number;
+}
+
+export interface DayDigest extends DaySummary {
+    readonly rides: Readonly<Record<string, RideDay>>;
+}
+
+const hourFormat = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    hour: 'numeric',
+    hourCycle: 'h23',
+});
+
+const mean = (values: readonly number[]): number | undefined =>
+    values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
+const tenth = (value: number) => Math.round(value * 10) / 10;
+
+function startOf(date: string): number {
+    const summer = Date.parse(`${date}T07:00:00Z`);
+    return calendarDay(summer) === date ? summer : summer + HOUR;
+}
+
+const daysFrom = (date: string, days: number) =>
+    new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+
+function valuesAt(
+    times: readonly number[],
+    readings: readonly Reading[],
+    gaps: readonly Span[],
+): number[] {
+    const sorted = readings.toSorted((a, b) => a.at - b.at);
+    let [next, value] = [0, NOT_OBSERVED];
+    return times.map((time) => {
+        for (let one = sorted[next]; one && one.at <= time; one = sorted[++next]) value = one.value;
+        return gaps.some(({ from, to }) => time >= from && time < to) ? NOT_OBSERVED : value;
+    });
+}
+
+// The first and last moments that a good part of the park was running.
+function openSteps(rides: readonly (readonly number[])[], count: number) {
+    const isOpen = Array.from(
+        { length: count },
+        (_, i) => rides.filter((values) => isWait(values[i] ?? NOT_OBSERVED)).length,
+    ).map((running) => running >= RIDES_WHEN_OPEN);
+    return { from: isOpen.indexOf(true), to: isOpen.lastIndexOf(true) };
+}
+
+function rideDay(
+    values: readonly number[],
+    times: readonly number[],
+    hours: readonly number[],
+): RideDay | undefined {
+    if (!values.some((value) => value >= 0 || value === OPEN_NO_WAIT)) return undefined;
+    const average = mean(values.filter(isWait));
+    const wait = Math.max(...values);
+    const at = times[values.indexOf(wait)];
+    const starts = values.filter((value, i) => value === DOWN && values[i - 1] !== DOWN);
+    return {
+        hours: Array.from({ length: 24 }, (_, hour) => {
+            const posted = mean(values.filter((value, i) => hours[i] === hour && isWait(value)));
+            return posted === undefined ? null : Math.round(posted);
+        }),
+        ...(average !== undefined && { average: tenth(average) }),
+        ...(average !== undefined && at !== undefined && { longest: { wait, at } }),
+        down: (values.filter((value) => value === DOWN).length * STEP_MS) / MINUTE,
+        breakdowns: starts.length,
+    };
+}
+
+// Boils everything that was posted on one day down to what the record book needs.
+export function digestDay(
+    date: string,
+    readings: readonly Reading[],
+    gaps: readonly Span[],
+): DayDigest {
+    const [start, end] = [startOf(date), startOf(daysFrom(date, 1))];
+    const times = Array.from({ length: (end - start) / STEP_MS }, (_, i) => start + i * STEP_MS);
+    const hours = times.map((time) => Number(hourFormat.format(time)));
+    const byRide = Map.groupBy(readings, ({ rideId }) => rideId);
+    const parks = PARKS.map((park) => {
+        const all = RIDES.filter((ride) => ride.park === park).map(({ id }) => ({
+            id,
+            values: valuesAt(times, byRide.get(id) ?? [], gaps),
+        }));
+        const { from, to } = openSteps(
+            all.map(({ values }) => values),
+            times.length,
+        );
+        if (from < 0) return { rides: [], average: null };
+        const within = <T>(list: readonly T[]) => list.slice(from, to + 1);
+        const waits = all.flatMap(({ values }) => within(values).filter(isWait));
+        const rides = all.flatMap(({ id, values }) => {
+            const ride = rideDay(within(values), within(times), within(hours));
+            return ride ? [[id, ride] as const] : [];
+        });
+        return { rides, average: tenth(mean(waits) ?? 0) };
+    });
+    const rides = parks.flatMap((park) => park.rides);
+    const [longest] = rides
+        .flatMap(([ride, day]) => (day.longest ? [{ ride, ...day.longest }] : []))
+        .sort((a, b) => b.wait - a.wait || a.at - b.at);
+    if (!longest) throw new FeedError(`No park was open on ${date}`);
+    return {
+        date,
+        average: { dl: parks[0]?.average ?? null, dca: parks[1]?.average ?? null },
+        longest,
+        rides: Object.fromEntries(rides),
+    };
+}
+
+function addTo(log: RideLog | undefined, { longest, down, breakdowns }: RideDay): RideLog {
+    const held = log?.longest;
+    const best = longest && longest.wait > (held?.wait ?? -1) ? longest : held;
+    return {
+        days: (log?.days ?? 0) + 1,
+        ...(best && { longest: best }),
+        downMinutes: (log?.downMinutes ?? 0) + down,
+        breakdowns: (log?.breakdowns ?? 0) + breakdowns,
+    };
+}
+
+export function addDay(book: RecordBook, { rides, ...day }: DayDigest): RecordBook {
+    if (book.days.some(({ date }) => date === day.date)) return book;
+    const logs = Object.entries(rides).map(([id, ride]) => [id, addTo(book.rides[id], ride)]);
+    return {
+        version: 1,
+        days: [...book.days, day].sort((a, b) => a.date.localeCompare(b.date)),
+        rides: { ...book.rides, ...Object.fromEntries(logs) },
+    };
+}
+
+export type Tried = Readonly<Record<string, number>>;
+
+// The oldest missing day, because the history forgets that one first.
+export function dueDate(
+    book: RecordBook,
+    tried: Tried,
+    now: number,
+    reach: number,
+): string | undefined {
+    const latest = calendarDay(now - SETTLED);
+    const earliest = daysFrom(calendarDay(now), -reach);
+    const held = new Set(book.days.map(({ date }) => date));
+    for (let date = earliest; date <= latest; date = daysFrom(date, 1)) {
+        if (!held.has(date) && now - (tried[date] ?? 0) >= RETRY) return date;
+    }
+    return undefined;
+}

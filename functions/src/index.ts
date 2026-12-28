@@ -10,10 +10,11 @@ import { GUIDE_PATHS } from './guide/http';
 import { askUrl } from './guide/settings';
 import { createSecrets } from './guide/secrets';
 import { createFeedClient } from './feed/client';
-import { rememberKey } from './feed/parky-key';
+import { rememberKey, THEMEPARKS_KEY } from './feed/parky-key';
 import { poll as runPoll } from './poll';
+import { updateRecords } from './records/update';
 import { updateRideData } from './ride-data';
-import { createRideDataStore, createStore } from './store';
+import { createRecordStore, createRideDataStore, createStore } from './store';
 
 const REGION = 'us-central1';
 const PROJECT = process.env.GCLOUD_PROJECT ?? '';
@@ -22,6 +23,8 @@ const store = createStore(db);
 const remembered = rememberSnapshot(store);
 const rideData = createRideDataStore(db);
 const rememberedRideData = rememberSnapshot(rideData);
+const records = createRecordStore(db);
+const rememberedRecords = rememberSnapshot(records);
 const guide = createGuide(
     db,
     { project: PROJECT, askUrl: askUrl(REGION, PROJECT) },
@@ -30,6 +33,9 @@ const guide = createGuide(
 );
 const secret = createSecrets(PROJECT);
 const parkyKey = rememberKey(() => secret('parky-api-key'));
+const themeparksKey = rememberKey(() => secret('themeparks-api-key'), 'themeparks', THEMEPARKS_KEY);
+// How many days back ThemeParks.wiki tells of the past, with a key and without.
+const REACH = { withKey: 29, without: 6 };
 
 export const api = onRequest(
     {
@@ -46,8 +52,11 @@ export const api = onRequest(
         const hasQuery = url.includes('?');
         const { status, headers, body } = await handleApi(
             { method, path, hasQuery },
-            remembered,
-            rememberedRideData,
+            {
+                '/api/park': remembered,
+                '/api/rides': rememberedRideData,
+                '/api/records': rememberedRecords,
+            },
         );
         response.status(status).set(headers).send(body);
     },
@@ -65,8 +74,14 @@ export const poll = onSchedule(
     },
     async () => {
         const now = Date.now();
-        const client = createFeedClient(fetch, await parkyKey(now));
+        const [parky, themeparks] = await Promise.all([parkyKey(now), themeparksKey(now)]);
+        const client = createFeedClient(fetch, parky, themeparks);
+        const reach = themeparks ? REACH.withKey : REACH.without;
         await runPoll(client, store, now);
-        await Promise.all([updateRideData(client.rideData, rideData, now), guide.sweep()]);
+        await Promise.all([
+            updateRideData(client.rideData, rideData, now),
+            updateRecords(client, records, now, reach),
+            guide.sweep(),
+        ]);
     },
 );

@@ -4,24 +4,44 @@ import { handleApi, rememberSnapshot } from '../functions/src/api';
 
 const full = { snapshot: async () => '{"version":1}' };
 const empty = { snapshot: async () => null };
+const serving = (park: typeof full | typeof empty, rides: typeof full | typeof empty) => ({
+    '/api/park': park,
+    '/api/rides': rides,
+    '/api/records': { snapshot: async () => '{"days":[]}' },
+});
 
 describe('handleApi', () => {
     it('serves the snapshot and lets the CDN keep it for a minute', async () => {
-        const response = await handleApi({ method: 'GET', path: '/api/park' }, full, empty);
+        const response = await handleApi(
+            { method: 'GET', path: '/api/park' },
+            serving(full, empty),
+        );
         expect(response).toMatchObject({ status: 200, body: '{"version":1}' });
         expect(response.headers['Cache-Control']).toBe('public, max-age=60, s-maxage=60');
     });
 
     it('serves the ride data from its own store', async () => {
         const rides = { snapshot: async () => '{"rides":1}' };
-        const response = await handleApi({ method: 'GET', path: '/api/rides' }, full, rides);
+        const response = await handleApi(
+            { method: 'GET', path: '/api/rides' },
+            serving(full, rides),
+        );
         expect(response).toMatchObject({ status: 200, body: '{"rides":1}' });
-        const none = await handleApi({ method: 'GET', path: '/api/rides' }, full, empty);
+        const none = await handleApi({ method: 'GET', path: '/api/rides' }, serving(full, empty));
         expect(none.status).toBe(503);
     });
 
+    it('serves the record book', async () => {
+        const request = { method: 'GET', path: '/api/records' };
+        const response = await handleApi(request, serving(full, empty));
+        expect(response).toMatchObject({ status: 200, body: '{"days":[]}' });
+    });
+
     it('asks visitors to retry before any data exists', async () => {
-        const response = await handleApi({ method: 'GET', path: '/api/park' }, empty, empty);
+        const response = await handleApi(
+            { method: 'GET', path: '/api/park' },
+            serving(empty, empty),
+        );
         expect(response).toMatchObject({ status: 503, body: '{"error":"warming_up"}' });
         expect(response.headers).toMatchObject({
             'Retry-After': '15',
@@ -31,23 +51,29 @@ describe('handleApi', () => {
 
     it('refuses a query string, which would get past the CDN', async () => {
         const request = { method: 'GET', path: '/api/park', hasQuery: true };
-        const response = await handleApi(request, full, empty);
+        const response = await handleApi(request, serving(full, empty));
         expect(response).toMatchObject({ status: 400, body: '{"error":"no_query_allowed"}' });
     });
 
     it('refuses other methods', async () => {
-        const response = await handleApi({ method: 'POST', path: '/api/park' }, full, empty);
+        const response = await handleApi(
+            { method: 'POST', path: '/api/park' },
+            serving(full, empty),
+        );
         expect(response.status).toBe(405);
         expect(response.headers.Allow).toBe('GET, HEAD');
     });
 
     it('answers an unknown path with 404', async () => {
-        const response = await handleApi({ method: 'GET', path: '/api/other' }, full, empty);
+        const response = await handleApi(
+            { method: 'GET', path: '/api/other' },
+            serving(full, empty),
+        );
         expect(response).toMatchObject({ status: 404, body: '{"error":"not_found"}' });
     });
 
     it.each(['/api/park', '/api/other'])('keeps %s to this site', async (path) => {
-        const { headers } = await handleApi({ method: 'GET', path }, full, empty);
+        const { headers } = await handleApi({ method: 'GET', path }, serving(full, empty));
         expect(headers['X-Content-Type-Options']).toBe('nosniff');
         expect(headers['Cross-Origin-Resource-Policy']).toBe('same-origin');
         expect(Object.keys(headers).join()).not.toMatch(/access-control/i);

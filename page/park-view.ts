@@ -9,7 +9,7 @@ import { unpackMap } from './map/packed-map';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
-import { CROWD_CALENDAR, MICKEYS_FACTS, RIDE_DETAILS, showLater } from './show-later';
+import { CROWD_CALENDAR, MICKEYS_FACTS, RECORD_BOOK, RIDE_DETAILS, showLater } from './show-later';
 import { momentFrom } from './moment';
 import { openMoment, showShare } from './share';
 import { startSound } from './sound';
@@ -103,6 +103,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
     let greeting: { stop(): void } | undefined;
     let bubble: { stop(): void } | undefined;
     let calendar: { stop(): void } | undefined;
+    let records: { stop(): void } | undefined;
     let share: { stop(): void } | undefined;
     let visit: { stop(): void } | undefined;
     let devTools: { stop(): void } | undefined;
@@ -128,6 +129,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
         greeting?.stop();
         bubble?.stop();
         calendar?.stop();
+        records?.stop();
         hood.stop();
         clips.stop();
         fallBack(wasFocused);
@@ -151,6 +153,7 @@ function openParkOver(store: Store<AppState>): Promise<void> {
             ride = showLater(store, RIDE_DETAILS, showNote);
             bubble = showLater(store, MICKEYS_FACTS, showNote);
             calendar = showLater(store, CROWD_CALENDAR, showNote);
+            records = showLater(store, RECORD_BOOK, showNote);
             const stage = await startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),
