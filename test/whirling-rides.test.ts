@@ -8,10 +8,13 @@ import { HORSE_ROWS } from '../page/scene/fantasyland-rides';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
 import { createWhirls, type Whirl, type Whirls } from '../page/scene/whirl';
-import { WHIRLS } from '../page/scene/whirling-rides';
+import { skySchoolWhirl } from '../page/scene/sky-school-cars';
+import { WHIRLS as ON_THEIR_OWN } from '../page/scene/whirling-rides';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
 import { firstHit, sceneryOf } from './sweep';
+
+const WHIRLS = [...ON_THEIR_OWN, skySchoolWhirl(RESORT)];
 
 // Each edge of a shape once, as it stands before it moves.
 function edgesOf({ geometry }: InstancedMesh): readonly Line3[] {

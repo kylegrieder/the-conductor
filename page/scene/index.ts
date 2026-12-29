@@ -239,6 +239,7 @@ async function buildPark(
             columns.show(rides);
             queues.show(rides);
             landmarks.show(rides);
+            tracks.show(rides);
             boats.show(rides);
             const gates = Math.max(crowds.dl, crowds.dca);
             const island = islandShare(rides, crowds.dl);
