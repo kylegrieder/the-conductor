@@ -52,9 +52,9 @@ const [CLEAR, RIVER, CREEK, SHADED, BAY, STAGE] = [
     { r: 0.047, g: 0.041, b: 0.043 },
 ];
 
-// Fantasyland's lagoon and storybook canal lie dark under their trees, as the rivers do.
 const inBay = (x: number, z: number) => x > -36 && x < -8 && z > 32 && z < 48.5;
 
+// Fantasyland's lagoon and storybook canal lie dark under their trees, as the rivers do.
 function tintOf(shore: readonly Vector2[]) {
     const { x0, x1, z0, z1 } = extent(shore);
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -121,8 +121,12 @@ function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
                 vec3 eye = normalize(cameraPosition - vWorld);
                 vec3 bounced = reflect(-eye, n);
                 float mirror = .04 + .96 * pow(1. - max(dot(n, eye), 0.), 4.);
-                float jets = step(vTint.g, min(vTint.r, vTint.b))
-                    * step(.88, fract(sin(dot(floor(vWorld.xz * 18.), vec2(12.9, 78.2))) * 4375.5));
+                vec2 cell = vWorld.xz * 18.;
+                vec2 blur = fwidth(cell);
+                float speck = step(.88, fract(sin(dot(floor(cell), vec2(12.9, 78.2))) * 4375.5));
+                // Specks smaller than a pixel would flicker as the camera moves
+                speck = mix(speck, .12, smoothstep(.3, .9, max(blur.x, blur.y)));
+                float jets = step(vTint.g, min(vTint.r, vTint.b)) * speck;
                 vec3 colour = (vTint + jets * vec3(.03, .027, .016)) * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
                 colour += mix(horizon, zenith, clamp(bounced.y * 1.3, 0., 1.)) * mirror;
                 colour += sunColour * pow(max(dot(bounced, sunDirection), 0.), 260.) * 3.;
