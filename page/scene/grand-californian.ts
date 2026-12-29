@@ -194,14 +194,25 @@ function addBalconies(put: Put, x: number, face: number, side: number, high: num
     }
 }
 
-function addSide(put: Put, wing: Wing, side: number, spans: readonly Span[]): void {
-    for (const [from, to] of spans) {
+interface Room {
+    readonly along: number;
+    readonly bay: boolean;
+}
+
+// Every third stack of rooms stands out in a bay, and the others have balconies.
+function roomsOf(spans: readonly Span[]): readonly Room[] {
+    return spans.flatMap(([from, to]) => {
         const count = Math.max(1, Math.floor((to - from) / 0.94));
-        for (let i = 0; i < count; i++) {
-            const x = from + ((i + 0.5) * (to - from)) / count;
-            const draw = i % 3 === 1 || count === 1 ? addBay : addBalconies;
-            draw(put, x, wing.deep / 2, side, wing.high);
-        }
+        return Array.from({ length: count }, (_, i) => ({
+            along: from + ((i + 0.5) * (to - from)) / count,
+            bay: i % 3 === 1 || count === 1,
+        }));
+    });
+}
+
+function addSide(put: Put, wing: Wing, side: number, spans: readonly Span[]): void {
+    for (const { along, bay } of roomsOf(spans)) {
+        (bay ? addBay : addBalconies)(put, along, wing.deep / 2, side, wing.high);
     }
 }
 
@@ -320,6 +331,25 @@ function wingFootprints(wing: Wing): readonly Flat[] {
     );
 }
 
+function bayFootprints(wing: Wing): readonly Flat[] {
+    const [near, far] = [wing.deep / 2, wing.deep / 2 + 0.19];
+    return [
+        { side: -1, spans: wing.back ?? [] },
+        { side: 1, spans: wing.front ?? [] },
+    ].flatMap(({ side, spans }) =>
+        roomsOf(spans)
+            .filter(({ bay }) => bay)
+            .map(({ along }) =>
+                placed(wing, [
+                    [along - 0.38, side * near],
+                    [along + 0.38, side * near],
+                    [along + 0.38, side * far],
+                    [along - 0.38, side * far],
+                ]),
+            ),
+    );
+}
+
 // The ground below its eaves, archways and porches, where nothing should grow.
 export const grandCalifornianCovers = (): readonly Flat[] => [
     ...[...WINGS, ...HALL_WINGS].map((wing) => {
@@ -338,7 +368,10 @@ export const grandCalifornianCovers = (): readonly Flat[] => [
 ];
 
 export const grandCalifornianFootprints = (): readonly Flat[] => [
-    ...[...WINGS, ...HALL_WINGS].flatMap(wingFootprints),
+    ...[...WINGS, ...HALL_WINGS].flatMap((wing) => [
+        ...wingFootprints(wing),
+        ...bayFootprints(wing),
+    ]),
     ...OFFICES.map(({ outline }) => flatOf(outline)),
     [-27.8, 13.3, -25.7, 13.3, -25.9, 13.75, -26.75, 13.92, -27.6, 13.75],
     ...groundsFootprints(),

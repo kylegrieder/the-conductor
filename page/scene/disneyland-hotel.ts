@@ -327,4 +327,6 @@ export const disneylandHotelFootprints = (): readonly Flat[] => [
     box(-72.1, -71.2, 17.9, 18.75),
     box(-72.3, -69.3, -3.85, -1.95),
     box(-71.05, -69.15, 7, 9.05),
+    // The cabanas by the slides
+    box(-76.1, -73.6, 11.85, 12.25),
 ];

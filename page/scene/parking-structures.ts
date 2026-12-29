@@ -432,15 +432,29 @@ export function addParkingStructures(pieces: Pieces): void {
     addGateShade(put);
 }
 
+const walkDown = (line: readonly Point[]): Flat => [
+    ...line.flatMap(([x, , z]) => [x - 0.3, z]),
+    ...line.toReversed().flatMap(([x, , z]) => [x + 0.3, z]),
+];
+
+// The trough of a moving stair and the struts of its roof, which lean out from it.
+function escalatorFootprint({ from: [fx, fz], to: [tx, tz], width }: Escalator): Flat {
+    const long = Math.hypot(tx - fx, tz - fz);
+    const [ox, oz] = [((tz - fz) / long) * width * 0.62, ((fx - tx) / long) * width * 0.62];
+    return [fx - ox, fz - oz, fx + ox, fz + oz, tx + ox, tz + oz, tx - ox, tz - oz];
+}
+
 export const parkingFootprints = (): readonly Flat[] => [
     ...DECKS.flatMap(({ solid }) => solid.map(([x, z]) => rectangle(x, z).flat())),
-    WALK_DOWN.slice(0, -1)
-        .flatMap(([x, , z]) => [x - 0.3, z])
-        .concat(
-            WALK_DOWN.slice(0, -1)
-                .toReversed()
-                .flatMap(([x, , z]) => [x + 0.3, z]),
-        ),
+    ...ESCALATORS.map(escalatorFootprint),
+    walkDown(WALK_DOWN.slice(0, -1)),
+];
+// Guests may step off the end of the footbridge, but nothing may grow through it.
+export const parkingCovers = (): readonly Flat[] => [
+    ...parkingFootprints(),
+    walkDown(WALK_DOWN),
+    // The eaves over the corner by Disneyland Drive
+    rectangle([-49.6, -49.15], [-77.25, -59.6]).flat(),
 ];
 
 // The bays on the roofs lean, as the marks on the aerial photograph do.

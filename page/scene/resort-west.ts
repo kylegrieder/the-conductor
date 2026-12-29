@@ -16,9 +16,9 @@ import {
 import { grown } from './outline';
 import { createPieces, type Pieces } from './pieces';
 import type { Uniforms } from './materials';
-import { addParkingStructures, parkingFootprints } from './parking-structures';
+import { addParkingStructures, parkingCovers, parkingFootprints } from './parking-structures';
 import { addTramStations, stationFootprints } from './tram-stations';
-import { addPixarPlaceHotel, pixarPlaceFootprints } from './pixar-place-hotel';
+import { addPixarPlaceHotel, pixarPlaceCovers, pixarPlaceFootprints } from './pixar-place-hotel';
 
 export function addResortWest(pieces: Pieces): void {
     addDisneylandHotel(pieces);
@@ -50,9 +50,12 @@ export const resortWestFootprints = (): readonly Flat[] => [
 // How far a plant spreads from where it stands.
 const PLANT = 0.15;
 
-// All that is built round Downtown Disney, with its eaves, cloths and pergolas, where nothing should grow.
+// All that is built west of the parks, with its eaves, cloths and pergolas, where nothing should grow.
 export const resortWestRoofs = (): readonly Flat[] =>
     [
+        ...disneylandHotelFootprints(),
+        ...pixarPlaceCovers(),
+        ...parkingCovers(),
         ...downtownDisneyFootprints(),
         ...downtownDisneyCovers(),
         ...grandCalifornianFootprints(),

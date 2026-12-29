@@ -260,3 +260,9 @@ export const pixarPlaceFootprints = (): readonly Flat[] => [
     box(-52.35, -50.6, 31.5, 32.75),
     box(-61.45, -57.6, 30.1, 39.05),
 ];
+
+// The same with the canopy over the way into its garage.
+export const pixarPlaceCovers = (): readonly Flat[] => [
+    ...pixarPlaceFootprints(),
+    box(-54.1, -50.5, 37.25, 37.7),
+];
