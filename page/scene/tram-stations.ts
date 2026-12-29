@@ -43,7 +43,7 @@ function addPlatform(pieces: Pieces, { from, to, side, planters }: Platform): vo
         }
         return;
     }
-    for (let x = -half + GAP; x < half - 0.3; x += GAP * 2) {
+    for (let x = -half + GAP; x + 0.8 < half; x += GAP * 2) {
         addBox(put, '#3c6e74', [x + 0.4, x + 0.8], [0.12, 0.15], across(0.46, 0.56));
         addBox(put, '#3c6e74', [x + 0.45, x + 0.75], [0.03, 0.12], across(0.49, 0.53));
     }

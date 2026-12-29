@@ -98,12 +98,13 @@ const TOES = 0.02;
 
 // A sharp corner can poke into somebody's way between two of the points that are tried along it.
 function cutsCorner([x0, z0]: Spot, [x1, z1]: Spot, corners: Ring): boolean {
-    const length = Math.hypot(x1 - x0, z1 - z0) || 1;
+    const length = Math.hypot(x1 - x0, z1 - z0);
+    if (length === 0) return false;
     const [dx, dz] = [(x1 - x0) / length, (z1 - z0) / length];
     return corners.some(({ x, y: z }) => {
         const along = (x - x0) * dx + (z - z0) * dz;
         const aside = (z - z0) * dx - (x - x0) * dz;
-        return along > -TOES && along < length + TOES && Math.abs(aside) < SHOULDER;
+        return along > 0 && along < length && Math.abs(aside) < SHOULDER;
     });
 }
 
