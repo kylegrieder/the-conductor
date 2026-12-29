@@ -10,6 +10,7 @@ const all: DevSettings = {
     rate: 60,
     pace: 2,
     cloud: 0.5,
+    rain: 0.75,
     level: 'low',
     ratio: 1.25,
     guests: 0.25,

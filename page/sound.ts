@@ -5,14 +5,35 @@ import { beatLength, notesFor, type Note } from './tune';
 const LOUDNESS = 0.9;
 const LOOK_AHEAD = 0.25;
 const CHECK_MS = 80;
+const RAIN_LOUDNESS = 0.05;
+const RAIN_FADE_SECONDS = 0.6;
+
+// Two seconds of hiss, played round and round.
+function hiss(context: AudioContext): AudioBufferSourceNode {
+    const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+    buffer.copyToChannel(
+        Float32Array.from({ length: buffer.length }, () => Math.random() * 2 - 1),
+        0,
+    );
+    return new AudioBufferSourceNode(context, { buffer, loop: true });
+}
 
 function createBand() {
     const context = new AudioContext();
     // Old speakers had no high notes, and the tune is easier on the ears without them.
     const speaker = new BiquadFilterNode(context, { type: 'lowpass', frequency: 3200 });
     speaker.connect(new GainNode(context, { gain: LOUDNESS })).connect(context.destination);
+    const rain = new GainNode(context, { gain: 0 });
+    const patter = new BiquadFilterNode(context, { type: 'bandpass', frequency: 1900, Q: 0.4 });
+    const drops = hiss(context);
+    drops.connect(patter).connect(rain).connect(context.destination);
+    drops.start();
     return {
         context,
+        setRain(hard: number): void {
+            const loudness = RAIN_LOUDNESS * Math.sqrt(hard);
+            rain.gain.setTargetAtTime(loudness, context.currentTime, RAIN_FADE_SECONDS);
+        },
         play({ pitch, length, volume, shape, late }: Note, at: number): void {
             const start = at + late;
             const voice = new OscillatorNode(context, { type: shape, frequency: pitch });
@@ -44,7 +65,9 @@ export function startSound(store: Store<AppState>): () => void {
     }
 
     async function listen({ snapshot, now, at, sound }: AppState): Promise<void> {
-        average = parkNow(snapshot, now, at).average;
+        const park = parkNow(snapshot, now, at);
+        average = park.average;
+        band?.setRain(park.rain);
         const playing = sound && !document.hidden;
         if (playing === (timer !== undefined)) return;
         clearInterval(timer);
@@ -52,6 +75,7 @@ export function startSound(store: Store<AppState>): () => void {
         try {
             if (playing) {
                 band ??= createBand();
+                band.setRain(park.rain);
                 await band.context.resume();
             } else await band?.context.suspend();
         } catch (error) {

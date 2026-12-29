@@ -8,12 +8,12 @@ import {
     type ForecastPoint,
     type Park,
     type ParkSnapshot,
-    type WeatherHour,
 } from './contract';
 import { RIDES } from './rides';
 import { isWait, STALE_MS } from './ride-rows';
 import { parkedAt } from './parking';
 import { trafficAt, type Traffic } from './traffic';
+import { weatherAt } from './weather';
 
 export type RideLook = { readonly id: string } & (
     | { readonly kind: 'wait' | 'forecast'; readonly minutes: number }
@@ -29,6 +29,8 @@ export interface ParkNow {
     readonly downtown: number;
     readonly lamps: number;
     readonly cloud: number;
+    readonly rain: number;
+    readonly wet: number;
     readonly traffic: Traffic;
     // How much of the guests' parking is taken, from 0 to 1.
     readonly parked: number;
@@ -95,12 +97,6 @@ function rideLooks(snapshot: ParkSnapshot, now: number, at: number): RideLook[] 
         );
 }
 
-function cloudAt(weather: readonly WeatherHour[], now: number): number {
-    const distance = (hour: WeatherHour) => Math.abs(hour.at - now);
-    const [nearest] = [...weather].sort((a, b) => distance(a) - distance(b));
-    return nearest ? clamp(nearest.cloud / 100) : 0;
-}
-
 // How busy the shops usually are by hour, which is a guess because nobody publishes a count.
 const DOWNTOWN_DAY = [
     [0, 0.25],
@@ -158,10 +154,11 @@ export function parkNow(
     const crowdIn = (park: Park) => summary(rides.filter(({ id }) => PARKS.get(id) === park)).crowd;
     const crowds = { dl: crowdIn('dl'), dca: crowdIn('dca') };
     const downtown = known ? downtownCrowd(at, crowd) : 0;
-    const cloud = cloudAt(snapshot?.weather ?? [], at);
+    const { cloud, rain, wet } = weatherAt(snapshot?.weather ?? [], at);
     const traffic = trafficNow(snapshot, now, at);
     const parked = parkedAt(snapshot, at);
-    return { rides, average, openShare, crowd, crowds, downtown, lamps, cloud, traffic, parked };
+    const sky = { cloud, rain, wet };
+    return { rides, average, openShare, crowd, crowds, downtown, lamps, ...sky, traffic, parked };
 }
 
 export function lookLabel(look: RideLook): string {

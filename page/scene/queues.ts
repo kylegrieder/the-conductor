@@ -12,7 +12,7 @@ import packed from '../map/queues.json';
 import type { ResortMap } from '../map/types';
 import type { RideLook } from '../../shared/park-now';
 import type { Uniforms } from './materials';
-import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
+import { CLOTHES, PERSON_COVER, PERSON_DOT, PERSON_LIGHT } from './people';
 
 export interface Queues {
     readonly object: Object3D;
@@ -65,7 +65,7 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
     );
     const waits = { value: map.rides.map(() => 0) };
     const clothes = { value: CLOTHES.map((colour) => new Color(colour)) };
-    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps, rain } = uniforms;
     const material = new ShaderMaterial({
         uniforms: {
             time,
@@ -74,6 +74,7 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
             ambient,
             sunColour,
             lampMap,
+            rain,
             night,
             lamps,
             waits,
@@ -86,6 +87,7 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
             uniform float waits[${map.rides.length}];
             uniform vec3 clothes[${CLOTHES.length}];
             ${PERSON_LIGHT}
+            ${PERSON_COVER}
             void main() {
                 float turns = time * ${PACE} + place.x * .37;
                 float row = floor(place.y * .5);
@@ -98,9 +100,10 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
                 // Colours move up with the line, so each figure keeps its own.
                 float who = mod(row + floor(turns), 97.);
                 int colour = int(mod(floor(who * who * .37) + lane * 2. + place.x, ${CLOTHES.length}.));
-                vColour = personLight(clothes[colour], world) * 1.3;
+                float wide = 1.;
+                vColour = personLight(covered(clothes[colour], who + lane * .31 + place.x * .17, wide), world) * 1.3;
                 gl_Position = shown > .5 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-                gl_PointSize = clamp(.14 * pointSize / -view.z, 1.6, guestCap + 1.);
+                gl_PointSize = clamp(.14 * pointSize / -view.z, 1.6, guestCap + 1.) * wide;
             }`,
         fragmentShader: PERSON_DOT,
     });
