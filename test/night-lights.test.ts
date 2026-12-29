@@ -110,6 +110,31 @@ describe('lamplight', () => {
         expect(tops.filter((top) => !lifted(top))).toEqual([]);
     });
 
+    // How bright the lights on the walls are at the brightest spot of a tower, and at its darkest.
+    const floodlight = ({ x, z, turn, length, depth }: (typeof HOTEL_TOWERS)[number]) => {
+        const [wide, deep] = turn ? [depth, length] : [length, depth];
+        const levels = [-0.5, -0.25, 0, 0.25, 0.5].flatMap((across) =>
+            [-0.5, 0, 0.5].map((out) =>
+                plan.pools.reduce((sum, pool) => {
+                    const away = Math.hypot(pool.x - x - across * wide, pool.z - z - out * deep);
+                    const lit = (pool.high ?? 0) > 0.7 && away < pool.reach;
+                    return sum + (lit ? pool.strength * (1 - away / pool.reach) : 0);
+                }, 0),
+            ),
+        );
+        return { most: Math.max(...levels), least: Math.min(...levels) };
+    };
+
+    it.each(HOTEL_TOWERS.map((tower) => [tower.name, tower] as const))(
+        'floods the %s tower about as brightly as a tower that stands alone',
+        (_, tower) => {
+            const [alone] = HOTEL_TOWERS.filter(({ name }) => name === 'Frontier').map(floodlight);
+            const { most, least } = floodlight(tower);
+            expect(most).toBeLessThan((alone?.most ?? 0) * 1.6);
+            expect(least).toBeGreaterThan((alone?.least ?? 0) * 0.8);
+        },
+    );
+
     it('makes every hotel pool glow', () => {
         const outlines = [...hotelPools(RESORT), ...POOLS.map((pool) => pool.flat())];
         const middles = outlines.map((pool): Spot => {
@@ -193,10 +218,13 @@ describe('hotel rooms', () => {
 
     it.each(HOTEL_TOWERS.map((tower) => [tower.name, tower] as const))(
         'have windows up the whole %s tower',
-        (_, { x, z, length, depth, height }) => {
-            const reach = Math.hypot(length, depth) * 0.55;
+        (_, { x, z, turn, length, depth, height }) => {
+            const [wide, deep] = turn ? [depth, length] : [length, depth];
             const rooms = windowsOf(addDisneylandHotel).filter(
-                (at) => at.pattern === WALL.rooms && Math.hypot(at.x - x, at.z - z) < reach,
+                (at) =>
+                    at.pattern === WALL.rooms &&
+                    Math.abs(at.x - x) < wide / 2 &&
+                    Math.abs(at.z - z) < deep / 2,
             );
             expect(Math.max(...rooms.map(({ up }) => up))).toBeGreaterThan(height * 0.95);
         },

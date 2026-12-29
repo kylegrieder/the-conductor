@@ -298,9 +298,13 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
     ];
 }
 
+// The villas' towers stand so close together that two lights reach them all.
+const LIT_BY_NEIGHBOURS = ['Villas', 'Villas steps 10', 'Villas steps 6', 'Villas steps 5'];
+const FLOODED = HOTEL_TOWERS.filter(({ name }) => !LIT_BY_NEIGHBOURS.includes(name));
+
 // Lights in the flower beds climb the hotels' walls.
 const hotelFloods = (): readonly Pool[] =>
-    [...HOTEL_TOWERS, ...PLACE_SLABS].map(({ x, z }) => flood(x, z, 5.5, '#ffb070', 0.22, 0.85));
+    [...FLOODED, ...PLACE_SLABS].map(({ x, z }) => flood(x, z, 5.5, '#ffb070', 0.22, 0.85));
 
 // Swimming pools glow from under the water.
 const swimmingPools = (map: ResortMap): readonly Pool[] =>
