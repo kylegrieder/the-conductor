@@ -15,6 +15,17 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [1082430145, 'backstage'],
     [516271212, 'backstage'],
     [1038939059, 'backstage'],
+    // The Fantasyland Theatre's rooms, and the sheds and stores behind Storybook Land
+    [131936892, 'backstage'],
+    [337850428, 'backstage'],
+    [135489196, 'backstage'],
+    [135489207, 'backstage'],
+    [111560990, 'backstage'],
+    [133953462, 'backstage'],
+    [592205416, 'backstage'],
+    [756414041, 'backstage'],
+    [135489216, 'backstage'],
+    [107526279, 'backstage'],
     // "it's a small world"
     [499783300, 'smallworld'],
     // The Fantasyland Theatre's tent, and the two stars on it
@@ -127,8 +138,12 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     331486653,
     // Rocks in front of the Treehouse's waterwheel
     361609159,
-    // The Fantasyland Theatre, inside its own tent
-    131936892,
+    // The tents over Dumbo's queue, the shed over Casey Jr.'s tunnel, the Matterhorn's
+    // awnings, and the rocks under Storybook Land's gardens
+    583353737, 583353738, 107526334, 584215492, 584215493, 584108083, 584090313, 583353802,
+    109193425, 123417666, 131172299, 332488616, 338874826,
+    // The stalls and shelters of the gardens north of the Matterhorn, drawn in mall-gardens.ts
+    107526236, 107526253, 107955639, 131170967, 131234742, 292675007, 308926001, 651621899,
     // San Fransokyo's gate house, and lower parts that share walls with their own blocks
     108865270, 229747056, 122091407, 122091402, 122091411, 122091412, 534139872,
     // The base of the "it's a small world" clock tower

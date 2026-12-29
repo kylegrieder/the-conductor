@@ -461,6 +461,9 @@ function findTracks(ways: readonly Way[], wanted: (tags: Way['tags']) => boolean
 const isOnBigThunder = (line: readonly Point[]) =>
     line.every(([x, z]) => x > -17 && x < -5 && z > -52 && z < -37);
 
+const isOnMatterhorn = (line: readonly Point[]) =>
+    line.every(([x, z]) => x > 7.5 && x < 14.6 && z > -48.5 && z < -40);
+
 const isPeopleMover = ({ railway = '', name = '' }: Way['tags']) =>
     /^(abandoned|disused)$/.test(railway) && /PeopleMover/.test(name);
 
@@ -543,9 +546,9 @@ export function buildMap(
         peoplemover: findTracks(ways, isPeopleMover)
             .filter((line) => lineLength(line) > 0.5)
             .map((line) => flat(simplify(line, 0.03))),
-        // Big Thunder Mountain's track runs in and out of its rocks, so it is drawn by hand.
+        // These two mountains' tracks run in and out of their rock, so they are drawn by hand.
         coasters: findTracks(
-            ways.filter(({ points: line }) => !isOnBigThunder(line)),
+            ways.filter(({ points: line }) => !isOnBigThunder(line) && !isOnMatterhorn(line)),
             (tags) => tags.roller_coaster === 'track',
         )
             .filter((line) => lineLength(line) > 3)

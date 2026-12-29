@@ -46,7 +46,8 @@ describe('the Matterhorn', () => {
         // The real one is 45 m high, drawn a quarter taller like everything else.
         expect(max.y).toBeGreaterThan(5.2);
         expect(max.y).toBeLessThan(6.2);
-        expect(max.z - min.z).toBeGreaterThan(max.y * 1.1);
+        // The survey's rock is 60 m from north to south.
+        expect(max.z - min.z).toBeGreaterThan(max.y * 1.05);
     });
 
     it('is bare rock low down, patchy half way and snowy at the top', () => {
