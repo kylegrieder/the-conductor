@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
 
 import { peakPatches, SHOULDER } from './matterhorn-peak';
-import { FOOT, GRID, passesBy, rockAt } from './matterhorn-rock';
+import { FOOT, GRID, rockAt, spotsNear } from './matterhorn-rock';
 import { noise } from './rock-shapes';
 
 // The falls: from where to where, and half their width.
@@ -78,9 +78,19 @@ export function mouthOf(cave: Cave): Vector3 {
     return from;
 }
 
-function insideCave(caves: readonly { cave: Cave; mouth: Vector3; out: Vector3 }[]) {
-    return (at: Vector3): boolean =>
-        caves.some(({ cave, mouth, out }) => {
+interface Hole {
+    // Whether a place lies in the hole, and whether the hole comes within some distance of it.
+    readonly holds: (at: Vector3) => boolean;
+    readonly near: (at: Vector3, reach: number) => boolean;
+    // Whether everything within some distance of a place lies in the hole.
+    readonly swallows?: (at: Vector3, reach: number) => boolean;
+}
+function caveHole(cave: Cave): Hole {
+    const [mouth, out] = [mouthOf(cave), outward(cave)];
+    const middle = mouth.clone().setY(cave.foot + cave.tall / 2);
+    return {
+        near: (at, reach) => at.distanceTo(middle) < reach + 0.4 + cave.tall / 2,
+        holds: (at) => {
             const [dx, dz] = [at.x - mouth.x, at.z - mouth.z];
             const deep = dx * out.x + dz * out.z;
             if (deep < -0.4 || deep > 0.4) return false;
@@ -89,29 +99,54 @@ function insideCave(caves: readonly { cave: Cave; mouth: Vector3; out: Vector3 }
             const arch = up < 0.35 ? (0.35 - up) / 0.35 : (up - 0.35) / 0.65;
             const across = Math.abs(dz * out.x - dx * out.z);
             return across < (cave.wide / 2) * Math.sqrt(1 - arch ** 2);
-        });
+        },
+    };
 }
 
-// Whether a face of rock would stand across a tunnel.
-const TUNNEL = 0.1;
-const inTunnel = (at: Vector3): boolean =>
-    passesBy(at.x, at.z, TUNNEL).some(
-        ({ spot, away }) => Math.hypot(away, at.y - spot.at.y - 0.055) < TUNNEL,
-    );
+const [TUNNEL, NEAR_TUNNEL] = [0.118, 0.32];
+// The tunnels that may run through a patch of rock round a place.
+function tunnelHoles({ x, z }: Vector3): readonly Hole[] {
+    return spotsNear(x, z, NEAR_TUNNEL)
+        .flat()
+        .filter(({ spot }) => spot.bored)
+        .map(({ spot: { at } }) => {
+            const middle = at.clone().setY(at.y + 0.068);
+            const within = (place: Vector3, reach: number) =>
+                reach > 0 && place.distanceToSquared(middle) < reach * reach;
+            return {
+                near: (place: Vector3, reach: number) => within(place, TUNNEL + reach),
+                holds: (place: Vector3) => within(place, TUNNEL),
+                swallows: (place: Vector3, reach: number) => within(place, TUNNEL - reach),
+            };
+        });
+}
 
 type Patch = readonly Vector3[];
 type Piece = readonly [Vector3, Vector3, Vector3];
 
-const middleOf = (patch: Patch): Vector3 =>
-    patch.reduce((sum, at) => sum.addScaledVector(at, 1 / patch.length), new Vector3());
+const middleOf = (patch: Patch): Vector3 => {
+    const sum = new Vector3();
+    for (const at of patch) sum.add(at);
+    return sum.divideScalar(patch.length);
+};
 
 // Splits a face that a hole may run through, and keeps the parts of it that are solid.
-function pierce(face: Piece, isHole: (at: Vector3) => boolean, depth: number): readonly Piece[] {
+function pierce(face: Piece, holes: readonly Hole[]): readonly Piece[] {
     const [a, b, c] = face;
+    const middle = middleOf(face);
+    const reach = Math.sqrt(
+        Math.max(
+            a.distanceToSquared(middle),
+            b.distanceToSquared(middle),
+            c.distanceToSquared(middle),
+        ),
+    );
+    const close = holes.filter((hole) => hole.near(middle, reach));
+    if (close.length === 0) return [face];
+    if (close.some(({ swallows }) => swallows?.(middle, reach))) return [];
     const sides = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)];
     const longest = Math.max(...sides);
-    const middle = middleOf(face);
-    if (longest < 0.055 || depth === 0) return isHole(middle) ? [] : [face];
+    if (longest < 0.055) return close.some((hole) => hole.holds(middle)) ? [] : [face];
     const at = sides.indexOf(longest);
     const [from, to, tip] = [face[at] ?? a, face[(at + 1) % 3] ?? b, face[(at + 2) % 3] ?? c];
     const half = from.clone().lerp(to, 0.5);
@@ -119,9 +154,11 @@ function pierce(face: Piece, isHole: (at: Vector3) => boolean, depth: number): r
         [from, half, tip],
         [half, to, tip],
     ];
-    const parts = children.map((child) => pierce(child, isHole, depth - 1));
+    const parts = children.map((child) => pierce(child, close));
     // Nothing cut away means that it can stay in one piece
-    return parts.every((part, i) => part[0] === children[i]) ? [face] : parts.flat();
+    return parts.every((part, i) => part.length === 1 && part[0] === children[i])
+        ? [face]
+        : parts.flat();
 }
 
 // The two halves of a patch, creased along the slope so that ridges and gullies stay sharp.
@@ -139,16 +176,10 @@ function halves([a, b, c, d]: Patch): readonly Piece[] {
           ];
 }
 
-const NEAR_TUNNEL = 0.3;
 // The foot of the mountain, with its caves and the ways in and out of its tunnels.
 function footPatches(): readonly { patch: Patch; pieces: readonly Piece[] }[] {
     const rows = corners();
-    const caves = CAVES.map((cave) => ({ cave, mouth: mouthOf(cave), out: outward(cave) }));
-    const hollow = insideCave(caves);
-    const isHole = (at: Vector3) => hollow(at) || inTunnel(at);
-    const mayHaveHole = ({ x, z }: Vector3) =>
-        passesBy(x, z, NEAR_TUNNEL).length > 0 ||
-        caves.some(({ mouth }) => Math.hypot(mouth.x - x, mouth.z - z) < 0.6);
+    const caves = CAVES.map(caveHole);
     return rows.slice(1).flatMap((lower, row) =>
         lower.slice(1).flatMap((c, column) => {
             const [a, b, d] = [rows[row]?.[column], rows[row]?.[column + 1], lower[column]];
@@ -156,8 +187,8 @@ function footPatches(): readonly { patch: Patch; pieces: readonly Piece[] }[] {
             if (Math.min(a.y, b.y, c.y, d.y) >= SHOULDER) return [];
             const patch = [a, d, c, b];
             const pieces = halves(patch);
-            if (!mayHaveHole(middleOf(patch))) return [{ patch, pieces }];
-            return [{ patch, pieces: pieces.flatMap((piece) => pierce(piece, isHole, 16)) }];
+            const holes = [...caves, ...tunnelHoles(middleOf(patch))];
+            return [{ patch, pieces: pieces.flatMap((piece) => pierce(piece, holes)) }];
         }),
     );
 }
@@ -201,15 +232,19 @@ function painted(faces: readonly { face: readonly Vector3[]; colour: Color }[]):
     return geometry;
 }
 
-let rock: BufferGeometry | undefined;
-export function matterhornGeometry(): BufferGeometry {
+function shapeRock(): BufferGeometry {
     const peak = peakPatches().map((patch) => ({ patch, pieces: halves(patch) }));
-    rock ??= painted(
+    return painted(
         [...footPatches(), ...peak].flatMap(({ patch, pieces }, i) => {
             const colour = paint(patch, noise(i, 5));
             return pieces.map((face) => ({ face, colour }));
         }),
     ).translate(-FOOT[0], 0, -FOOT[1]);
+}
+
+let rock: BufferGeometry | undefined;
+export function matterhornGeometry(): BufferGeometry {
+    rock ??= shapeRock();
     return rock.clone();
 }
 

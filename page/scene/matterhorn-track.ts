@@ -18,25 +18,25 @@ export const metresUp = (y: number): number => (y - BED) / METRE;
 // Where each track is out in the open, by how far along from its station.
 const OUTSIDE: Record<MatterhornSide, readonly (readonly [from: number, to: number])[]> = {
     tomorrow: [
-        [0, 7.1],
-        [15.9, 17.1],
-        [27, 28.2],
-        [32.7, 34.3],
-        [38.7, 40.4],
-        [44.2, 46],
+        [0, 6.6],
+        [15.9, 16.5],
+        [26.95, 27.3],
+        [32.7, 34.35],
+        [38.7, 42.1],
+        [43.95, 46.1],
         [47.1, 49.5],
-        [51.9, 100],
+        [50.15, 100],
     ],
     fantasy: [
-        [0, 5.1],
-        [20.1, 20.7],
-        [28.8, 30],
-        [34.3, 35.3],
-        [37.5, 39],
-        [41.2, 44],
+        [0, 5.85],
+        [19.8, 20.35],
+        [28.75, 29.3],
+        [34.3, 35],
+        [36.2, 39],
+        [41.15, 43.25],
         [47.8, 48.8],
         [56, 57.2],
-        [58.2, 64.3],
+        [58.2, 100],
     ],
 };
 
@@ -67,15 +67,27 @@ export interface TrackSpot {
     readonly at: Vector3;
     readonly along: number;
     readonly outside: boolean;
+    // Whether the rock is cut round it, which is only near the ends of a tunnel.
+    readonly bored: boolean;
 }
 
+// How far the rock is cut back from the end of a tunnel, in front and inside.
+const MOUTH = 0.3;
 function spotsOf(side: MatterhornSide): readonly TrackSpot[] {
     const curve = evenPace(matterhornCurve(side));
     const long = curve.getLength();
     const count = Math.ceil(long / 0.05);
     return Array.from({ length: count }, (_, i) => {
         const along = (i / count) * long;
-        return { at: curve.getPointAt(i / count), along, outside: isOutside(side, along) };
+        const near = [along, along - MOUTH, along + MOUTH].map((at) =>
+            isOutside(side, (at + long) % long),
+        );
+        return {
+            at: curve.getPointAt(i / count),
+            along,
+            outside: near[0] ?? true,
+            bored: near.includes(false) && near.includes(true),
+        };
     });
 }
 let known: readonly (readonly TrackSpot[])[] | undefined;

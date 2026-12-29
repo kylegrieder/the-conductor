@@ -14,21 +14,27 @@ export const GRID = { step, west: WEST, north: NORTH, columns: COLUMNS, rows: RO
 const NOTHING = -0.12;
 // How far from its middle a track clears the rock, how much there is over a tunnel and under rails.
 const CLEAR = 0.125;
+// Wide enough that the rock beside open track starts to rise only past the sleds.
+const OPEN = 0.2;
 const ROOF = 0.21;
 const FLOOR = 0.05;
 
-function surveyed(column: number, row: number): number {
-    if (column < 0 || column >= COLUMNS || row < 0 || row >= ROWS) return NOTHING;
-    const digit = DIGITS.indexOf(HEIGHTS[row * COLUMNS + column] ?? '.');
+const surveyed = Float32Array.from(HEIGHTS, (letter, i) => {
+    const digit = DIGITS.indexOf(letter);
     if (digit < 0) return NOTHING;
+    const [column, row] = [i % COLUMNS, Math.floor(i / COLUMNS)];
     return digit * unit * METRE + (noise(column * 1.7, row) - 0.5) * 0.06;
-}
+});
+const heightAt = (column: number, row: number): number =>
+    column < 0 || column >= COLUMNS || row < 0 || row >= ROWS
+        ? NOTHING
+        : (surveyed[row * COLUMNS + column] ?? NOTHING);
 
 export function smoothRock(x: number, z: number): number {
     const [column, row] = [(x - WEST) / step, (z - NORTH) / step];
     const [c, r] = [Math.floor(column), Math.floor(row)];
     const [right, down] = [column - c, row - r];
-    const across = (at: number) => surveyed(c, at) * (1 - right) + surveyed(c + 1, at) * right;
+    const across = (at: number) => heightAt(c, at) * (1 - right) + heightAt(c + 1, at) * right;
     return across(r) * (1 - down) + across(r + 1) * down;
 }
 
@@ -37,12 +43,12 @@ interface Near {
     readonly away: number;
 }
 const CELL = 0.4;
-let cells: ReadonlyMap<string, readonly TrackSpot[]>[] | undefined;
-function cellsOf(): readonly ReadonlyMap<string, readonly TrackSpot[]>[] {
+let cells: readonly ReadonlyMap<number, readonly TrackSpot[]>[] | undefined;
+function cellsOf(): readonly ReadonlyMap<number, readonly TrackSpot[]>[] {
     cells ??= trackSpots().map((spots) => {
-        const found = new Map<string, TrackSpot[]>();
+        const found = new Map<number, TrackSpot[]>();
         for (const spot of spots) {
-            const key = `${Math.floor(spot.at.x / CELL)},${Math.floor(spot.at.z / CELL)}`;
+            const key = Math.floor(spot.at.x / CELL) * 1024 + Math.floor(spot.at.z / CELL);
             const list = found.get(key);
             if (list) list.push(spot);
             else found.set(key, [spot]);
@@ -52,20 +58,30 @@ function cellsOf(): readonly ReadonlyMap<string, readonly TrackSpot[]>[] {
     return cells;
 }
 
-// The nearest place of each pass that a track makes within reach.
-export function passesBy(x: number, z: number, reach: number): readonly Near[] {
-    return cellsOf().flatMap((track) => {
+// Every spot of each track within reach.
+export function spotsNear(x: number, z: number, reach: number): readonly (readonly Near[])[] {
+    const [west, east] = [Math.floor((x - reach) / CELL), Math.floor((x + reach) / CELL)];
+    const [north, south] = [Math.floor((z - reach) / CELL), Math.floor((z + reach) / CELL)];
+    return cellsOf().map((track) => {
         const near: Near[] = [];
-        const [cx, cz] = [Math.floor(x / CELL), Math.floor(z / CELL)];
-        for (const i of [-1, 0, 1]) {
-            for (const j of [-1, 0, 1]) {
-                for (const spot of track.get(`${cx + i},${cz + j}`) ?? []) {
-                    const away = Math.hypot(spot.at.x - x, spot.at.z - z);
-                    if (away < reach) near.push({ spot, away });
+        for (let column = west; column <= east; column++) {
+            for (let row = north; row <= south; row++) {
+                for (const spot of track.get(column * 1024 + row) ?? []) {
+                    const [dx, dz] = [spot.at.x - x, spot.at.z - z];
+                    if (dx * dx + dz * dz < reach * reach)
+                        near.push({ spot, away: Math.sqrt(dx * dx + dz * dz) });
                 }
             }
         }
-        near.sort((a, b) => a.spot.along - b.spot.along);
+        return near;
+    });
+}
+
+// The nearest place of each pass that a track makes within reach.
+export function passesBy(x: number, z: number, reach: number): readonly Near[] {
+    return spotsNear(x, z, reach).flatMap((track) => {
+        if (track.length === 0) return [];
+        const near = track.toSorted((a, b) => a.spot.along - b.spot.along);
         const passes: Near[] = [];
         near.forEach((each, i) => {
             const last = near[i - 1];
@@ -86,6 +102,6 @@ export function rockAt(x: number, z: number): number {
         top = Math.max(top, spot.at.y + ROOF - slack * 0.3);
     }
     for (const { spot, away } of passes)
-        if (spot.outside && away < CLEAR) top = Math.min(top, spot.at.y - FLOOR);
+        if (spot.outside && away < OPEN) top = Math.min(top, spot.at.y - FLOOR);
     return top;
 }

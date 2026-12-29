@@ -33,6 +33,12 @@ function sunk(ring: readonly Vector3[], inward: Vector3): Vector3[] {
     });
 }
 
+// Draws the wall of a tunnel in where it would stick out into the open beside it.
+function buried(at: Vector3, middle: Vector3): Vector3 {
+    for (let i = 0; i < 8 && rockAt(at.x, at.z) < at.y + 0.01; i++) at.lerp(middle, 0.2);
+    return at;
+}
+
 const LIFT = 0.06;
 // The dark way in at each end of a tunnel, which narrows from the ragged edge of the rock.
 function portals(spots: readonly TrackSpot[]): readonly Vector3[][][] {
@@ -49,7 +55,7 @@ function portals(spots: readonly TrackSpot[]): readonly Vector3[][][] {
             const inward = on.clone().sub(here).setY(0).normalize();
             const size = [0.135, 0.15, 0.13][k] ?? 0.13;
             const ring = hoop(here.clone().setY(here.y + LIFT), inward, size, size * 0.95);
-            return [k ? ring : sunk(ring, inward)];
+            return [(k ? ring : sunk(ring, inward)).map((at) => buried(at, here))];
         });
         return [rings];
     });

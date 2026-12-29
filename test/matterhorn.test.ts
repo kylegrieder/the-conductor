@@ -1,9 +1,10 @@
-import { InstancedMesh, Matrix4, Vector3 } from 'three';
+import { Box3, InstancedMesh, Matrix4, Ray, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { evenPace } from '../page/scene/even-pace';
 import { createUniforms } from '../page/scene/materials';
-import { matterhornGeometry } from '../page/scene/matterhorn';
+import { CAVES, FALLS, matterhornGeometry, mouthOf } from '../page/scene/matterhorn';
+import { addMatterhornDetails } from '../page/scene/matterhorn-details';
 import { FOOT, rockAt } from '../page/scene/matterhorn-rock';
 import { MATTERHORN_SLEDS, SLED } from '../page/scene/matterhorn-sleds';
 import {
@@ -16,6 +17,7 @@ import { createTracks } from '../page/scene/tracks';
 import { createWhirls } from '../page/scene/whirl';
 import { WHIRLS } from '../page/scene/whirling-rides';
 import { RESORT } from './map-fixture';
+import { partsOf } from './parts';
 
 const curves = MATTERHORN_SIDES.map((side) => ({ side, curve: evenPace(matterhornCurve(side)) }));
 const spots = (side: (typeof MATTERHORN_SIDES)[number], gap = 0.1) => {
@@ -30,14 +32,15 @@ const spots = (side: (typeof MATTERHORN_SIDES)[number], gap = 0.1) => {
 };
 const height = metresUp;
 
+// Published as 2,037 and 2,134 feet, here in map units.
+const REAL_LENGTH = { tomorrow: 62.1, fantasy: 65 } as const;
+
 describe.each(curves)('the $side track of the Matterhorn', ({ side, curve }) => {
     const track = spots(side);
 
     it('is one closed circuit as long as the real one', () => {
         expect(curve.closed).toBe(true);
-        // The real two are 2,134 and 2,037 feet, which is 65 and 62 units.
-        expect(curve.getLength()).toBeGreaterThan(60);
-        expect(curve.getLength()).toBeLessThan(70);
+        expect(Math.abs(curve.getLength() / REAL_LENGTH[side] - 1)).toBeLessThan(0.03);
     });
 
     it('never turns back or kinks', () => {
@@ -60,6 +63,11 @@ describe.each(curves)('the $side track of the Matterhorn', ({ side, curve }) => 
             expect(up - lowest).toBeLessThan(2.2);
         });
         expect(Math.max(...heights.slice(-8), ...heights.slice(0, 30))).toBeLessThan(0.7);
+    });
+
+    it('never sinks into the ground', () => {
+        const sunk = track.filter(({ at }) => metresUp(at.y) < 0.05);
+        expect(sunk.map(({ along }) => along)).toEqual([]);
     });
 
     it('has no slope steeper than a bobsled run', () => {
@@ -107,31 +115,107 @@ describe('the rock of the Matterhorn', () => {
     const position = matterhornGeometry().getAttribute('position');
     const corner = (i: number) =>
         new Vector3().fromBufferAttribute(position, i).add(new Vector3(FOOT[0], 0, FOOT[1]));
-    const faces = Array.from({ length: position.count / 3 }, (_, i) =>
-        [0, 1, 2].map((k) => corner(i * 3 + k)),
+    const faces = Array.from({ length: position.count / 3 }, (_, i) => {
+        const face = new Triangle(corner(i * 3), corner(i * 3 + 1), corner(i * 3 + 2));
+        return { face, box: new Box3().setFromPoints([face.a, face.b, face.c]) };
+    });
+    const linings = partsOf((pieces) => addMatterhornDetails(pieces.group(0, 0)))
+        .flatMap((part) => part.faces)
+        .map((face) => ({ face, box: new Box3().setFromPoints([face.a, face.b, face.c]) }));
+    const nearest = new Vector3();
+    // Whether any rock looks up or down on a place from right above or below it
+    const between = (x: number, z: number, low: number, high: number, all = faces) =>
+        all.some(({ face, box }) => {
+            if (x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) return false;
+            if (box.max.y < low || box.min.y > high) return false;
+            const down = new Ray(new Vector3(x, high, z), new Vector3(0, -1, 0));
+            const hit = down.intersectTriangle(face.a, face.b, face.c, false, nearest);
+            return hit !== null && hit.y >= low;
+        });
+    // How far each spot is from where its track goes in or out of the rock
+    const toMouth = (side: (typeof MATTERHORN_SIDES)[number], along: number) => {
+        let away = 0;
+        while (
+            away < 2 &&
+            [away, -away].every((step) => isOutside(side, along + step) === isOutside(side, along))
+        )
+            away += 0.05;
+        return away;
+    };
+
+    // Sleds may be seen, and the sky looked into, through the mouth of a cave
+    const mouths = CAVES.map(mouthOf);
+    const byCave = (x: number, z: number) =>
+        mouths.some((mouth) => Math.hypot(mouth.x - x, mouth.z - z) < 0.2);
+
+    // Nor is there any rock across the ends of a tunnel, whatever runs underneath
+    const ends = MATTERHORN_SIDES.flatMap((side) =>
+        spots(side, 0.05).filter(({ along }) => toMouth(side, along) < 0.3),
+    );
+    const byEnd = (x: number, y: number, z: number, reach: number) =>
+        ends.some(({ at }) => at.y > y && Math.hypot(at.x - x, at.z - z) < reach);
+
+    it.each(MATTERHORN_SIDES)(
+        'leaves room for the sleds all along the %s track in sight',
+        (side) => {
+            const struck = spots(side, 0.05).filter(({ at, along }) => {
+                if (!isOutside(side, along) && toMouth(side, along) > 0.3) return false;
+                const room = new Box3(at.clone(), at.clone().setY(at.y + SLED.high)).expandByScalar(
+                    0.04,
+                );
+                return faces.some(
+                    ({ face, box }) =>
+                        box.intersectsBox(room) &&
+                        [0.03, 0.075, 0.12].some((up) => {
+                            const middle = at.clone().setY(at.y + up);
+                            return (
+                                face.closestPointToPoint(middle, nearest).distanceTo(middle) < 0.038
+                            );
+                        }),
+                );
+            });
+            expect(struck.map(({ along }) => along)).toEqual([]);
+        },
     );
 
-    it.each(MATTERHORN_SIDES)('has an opening wherever the %s track goes in or out', (side) => {
-        for (const { at, along } of spots(side, 0.05)) {
-            const seat = at.clone().setY(at.y + SLED.high / 2);
-            const hit = faces.some((face) => {
-                const middle = face
-                    .reduce((sum, each) => sum.add(each), new Vector3())
-                    .divideScalar(3);
-                return middle.distanceTo(seat) < 0.045;
-            });
-            expect(hit, `at ${along}`).toBe(false);
-        }
-    });
-
-    it.each(MATTERHORN_SIDES)('covers the %s track where it is out of sight', (side) => {
+    it.each(MATTERHORN_SIDES)('covers the whole %s track where it is out of sight', (side) => {
         for (const { at, along } of spots(side)) {
             const above = rockAt(at.x, at.z) - at.y;
             if (isOutside(side, along)) expect(above, `open at ${along}`).toBeLessThan(0.02);
         }
-        const covered = spots(side).filter(({ along }) => !isOutside(side, along));
-        const under = covered.filter(({ at }) => rockAt(at.x, at.z) > at.y + SLED.high);
-        expect(under.length / covered.length).toBeGreaterThan(0.93);
+        const bare = spots(side).filter(
+            ({ at, along }) =>
+                !isOutside(side, along) &&
+                toMouth(side, along) > 0.3 &&
+                !byCave(at.x, at.z) &&
+                !byEnd(at.x, at.y + 0.2, at.z, 0.1) &&
+                !between(at.x, at.z, at.y + 0.1, 7, [...faces, ...linings]),
+        );
+        expect(bare.map(({ along }) => along)).toEqual([]);
+    });
+
+    it('keeps the dark walls of the tunnels inside the rock', () => {
+        const dark = partsOf((pieces) => addMatterhornDetails(pieces.group(0, 0)))
+            .slice(0, -FALLS.length * 2)
+            .flatMap((part) => part.faces.flatMap(({ a, b, c }) => [a, b, c]));
+        const proud = dark.filter(({ x, y, z }) => y - rockAt(x, z) > 0.1);
+        expect(proud).toEqual([]);
+    });
+
+    it('has no gap to see through beside the open track', () => {
+        const all = [...faces, ...linings];
+        const gaps: string[] = [];
+        for (let x = 8; x < 13.4; x += 0.05)
+            for (let z = -46.8; z < -41; z += 0.05) {
+                if (byCave(x, z)) continue;
+                const around = [-0.12, 0, 0.12].flatMap((dx) =>
+                    [-0.12, 0, 0.12].map((dz) => rockAt(x + dx, z + dz)),
+                );
+                if (Math.min(...around) < 0.06 || between(x, z, -0.2, 7, all)) continue;
+                if (byEnd(x, -1, z, 0.2)) continue;
+                gaps.push(`${x.toFixed(2)},${z.toFixed(2)}`);
+            }
+        expect(gaps).toEqual([]);
     });
 });
 
