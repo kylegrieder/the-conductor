@@ -89,13 +89,19 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
     const listeners = new AbortController();
     const { signal } = listeners;
     opener.addEventListener('click', () => setOpen(!isOpen()), { signal });
-    filmButton.addEventListener(
+    const setFilm = (wanted: boolean) => {
+        film = wanted;
+        rememberFilm(film);
+        showFilm();
+        onFilm(film);
+    };
+    filmButton.addEventListener('click', () => setFilm(!film), { signal });
+    find('#in-colour').addEventListener(
         'click',
         () => {
-            film = !film;
-            rememberFilm(film);
-            showFilm();
-            onFilm(film);
+            // This button goes with the film, so the keyboard is taken to where it can come back.
+            opener.focus({ preventScroll: true });
+            setFilm(false);
         },
         { signal },
     );

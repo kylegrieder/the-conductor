@@ -204,7 +204,7 @@ export async function startScene(options: SceneOptions): Promise<OldScene> {
         picture.resize();
     };
     document
-        .querySelectorAll('#ride, #timeline, #filters')
+        .querySelectorAll('#ride, #timeline, #filters, #in-colour')
         .forEach((panel) => panels.observe(panel));
     canvas.addEventListener('webglcontextlost', stop, { signal });
     window.addEventListener('resize', reshape, { signal });

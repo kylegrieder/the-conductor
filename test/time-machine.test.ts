@@ -156,6 +156,15 @@ describe('the last day of 1955', () => {
     });
 });
 
+describe('the way out of the film', () => {
+    it('is offered in words, and only while the film is on', () => {
+        expect(read('page/1955/index.html')).toMatch(/id="in-colour">See it in color</);
+        const styles = read('page/1955/1955.css');
+        expect(styles).toMatch(/\n#in-colour \{\s*display: none;/);
+        expect(styles).toMatch(/\.park-view\.filmed #in-colour \{\s*display: inline-block;/);
+    });
+});
+
 describe('the way there and back', () => {
     it('is a link on each page, with a fade between them unless motion is reduced', () => {
         expect(read('page/index.html')).toMatch(/<a href="\/1955\/">Time machine: 1955<\/a>/);
