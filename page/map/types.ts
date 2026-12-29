@@ -17,6 +17,7 @@ export type BuildingStyle =
     | 'gatehouse'
     | 'turnstiles'
     | 'spaceport'
+    | 'courtyard'
     | 'backstage'
     | 'toonstage'
     | 'adobe'

@@ -79,10 +79,12 @@ export const hasForecast = (sources: PlanSources, rides: readonly Ride[], day: P
     );
 
 export type Trouble = 'down' | 'closed';
+export type WhyLeft = Trouble | 'no forecast' | 'no time';
 export type FoundPlan = DayPlan & {
     readonly from: number;
     // Rides in the plan that are not running at the moment, though they are expected to.
     readonly troubles: Readonly<Record<string, Trouble>>;
+    readonly whyLeft: Readonly<Record<string, WhyLeft>>;
 };
 
 // Up to this hour a time belongs to the night before it.
@@ -145,10 +147,22 @@ export function planFor(sources: PlanSources, wish: PlanWish): FoundPlan | undef
             kind === 'wait' ? (RIDES.find((ride) => ride.id === id)?.park ?? []) : [],
         ),
     );
-    const troubles = plan.stops.flatMap(({ ride: id }) => {
+    const troubleAt = (id: string) => {
         const park = rides.find((ride) => ride.id === id)?.park;
-        const trouble = troubleOf(lookOf(id), park !== undefined && openParks.has(park));
+        return troubleOf(lookOf(id), park !== undefined && openParks.has(park));
+    };
+    const troubles = plan.stops.flatMap(({ ride: id }) => {
+        const trouble = troubleAt(id);
         return trouble ? [[id, trouble] as const] : [];
     });
-    return { ...plan, from, troubles: Object.fromEntries(troubles) };
+    const whyLeft = plan.left.map((id) => {
+        const forecast = forecasts.find(({ ride }) => ride.id === id)?.hours.size;
+        return [id, forecast ? 'no time' : (troubleAt(id) ?? 'no forecast')] as const;
+    });
+    return {
+        ...plan,
+        from,
+        troubles: Object.fromEntries(troubles),
+        whyLeft: Object.fromEntries(whyLeft),
+    };
 }

@@ -22,6 +22,7 @@ import { points } from './outline';
 import { createPieces, type Pieces, type Put } from './pieces';
 import { addButte, addCaveMouth, type RockPaint } from './rock-shapes';
 import { sweep } from './sweep';
+import { addTomorrowlandRoofs } from './tomorrowland-roofs';
 
 type Spot = readonly [x: number, z: number];
 
@@ -29,7 +30,7 @@ const WHITE = '#f1efe8';
 const NAVY = '#232f5e';
 const PURPLE = '#7e4c9e';
 const TEAL = '#4fb3cb';
-const TAN = '#c9ad80';
+const ROOF_GREY = '#aaaeab';
 const ORANGE = '#db6a22';
 const DECK_HEIGHT = 0.7;
 const SIDES = [-1, 1] as const;
@@ -217,20 +218,6 @@ function addEntrance(pieces: Pieces): void {
         put(new BoxGeometry(0.05, 0.16, 0.8), '#edede6', [7.06, 0.7, z]);
         put(new BoxGeometry(0.06, 0.05, 0.6), '#33343a', [7.05, 0.7, z]);
     }
-    // Planters and vents on the flat roofs.
-    for (const [x, y, z, size] of [
-        [10.4, 1.25, -37.6, 0.5],
-        [12, 1.25, -37.4, 0.7],
-        [13.6, 1.25, -36.3, 0.4],
-        [14.8, 1.25, -36.6, 0.35],
-        [11.6, 1.25, -35.4, 0.35],
-        [10.6, 1.25, -30, 0.5],
-        [12.4, 1.25, -29.8, 0.6],
-        [14, 1.25, -30.4, 0.35],
-        [10.4, 1.25, -26.6, 0.4],
-    ] as const) {
-        put(new BoxGeometry(size, 0.12, size * 0.6), '#b9bcb8', [x, y + 0.06, z]);
-    }
 }
 
 const GRILL_ROOFS: readonly Flat[] = [
@@ -248,7 +235,7 @@ function addUmbrella(put: Put, x: number, z: number, colour: string): void {
 
 // The Galactic Grill's wavy roofs, and the stage that rises out of its terrace.
 function addGrill(put: Put): void {
-    for (const roof of GRILL_ROOFS) put(slab(roof, 0.07), TAN, [0, 0.78, 0]);
+    for (const roof of GRILL_ROOFS) put(slab(roof, 0.07), ROOF_GREY, [0, 0.78, 0]);
     for (const [x, z] of [
         [16.3, -37],
         [16.9, -37],
@@ -321,7 +308,7 @@ function addSpacePylon(put: Put): void {
 
 const STATION = { x: 21.1, z: -41.24, turn: 0.434, length: 3.8 } as const;
 
-// The monorail's platforms under their folded navy roof, above the submarines' dock.
+// The monorail's platforms under their folded grey roof, above the submarines' dock.
 function addMonorailStation(put: Put): void {
     const { length } = STATION;
     const floor = BEAM_HEIGHT - 0.04;
@@ -343,9 +330,14 @@ function addMonorailStation(put: Put): void {
         const lean = i % 2 ? 0.3 : -0.3;
         const x = ((i + 0.5) / folds - 0.5) * (length + 0.2);
         const wide = (length + 0.2) / folds / Math.cos(lean);
-        put(new BoxGeometry(wide, 0.035, 1.25), NAVY, [x, 1.86, 0], (fold) => {
-            fold.rotation.z = lean;
-        });
+        put(
+            new BoxGeometry(wide, 0.035, 1.25),
+            i % 2 ? '#c9cdd0' : '#b3b8bc',
+            [x, 1.86, 0],
+            (fold) => {
+                fold.rotation.z = lean;
+            },
+        );
         for (const side of SIDES) {
             put(new BoxGeometry(wide, 0.09, 0.03), PURPLE, [x, 1.87, side * 0.64], (fold) => {
                 fold.rotation.z = lean;
@@ -363,7 +355,7 @@ function addMonorailStation(put: Put): void {
     put(new BoxGeometry(0.17, 0.09, 0.01), '#58c0e8', [-1.2, 1.28, -1.3]);
 }
 
-const REEF: RockPaint = { side: '#a08c74', ledge: '#b9a68c', shade: '#6f6150' };
+const REEF: RockPaint = { side: '#c2a678', ledge: '#dcc598', shade: '#98805a' };
 function addLagoon(pieces: Pieces): void {
     // Submarines dive into the hill through a waterfall, and come up again at its other end
     const rock = pieces.group(0, 0);
@@ -406,5 +398,6 @@ export function createTomorrowland(map: ResortMap, uniforms: Uniforms): Mesh {
     addSpacePylon(pieces.group(17.2, -28.2, 1, { turn: Math.PI - 0.3 }));
     addMonorailStation(pieces.group(STATION.x, STATION.z, 1, { turn: STATION.turn }));
     addLagoon(pieces);
+    addTomorrowlandRoofs(pieces);
     return pieces.build(uniforms);
 }

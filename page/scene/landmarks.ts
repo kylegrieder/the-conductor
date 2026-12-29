@@ -8,6 +8,8 @@ import { addGrizzlyPeak, FACING } from './grizzly-peak';
 import { createGuardiansRide } from './guardians-ride';
 import type { Uniforms } from './materials';
 import { matterhornGeometry } from './matterhorn';
+import { addMatterhornDetails } from './matterhorn-details';
+import { addMatterhornTrack } from './matterhorn-track';
 import { createMonstroLife } from './monstro';
 import { createPalARound } from './pal-a-round';
 import { createPieces } from './pieces';
@@ -34,6 +36,8 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
     const pieces = createPieces();
     const { matterhorn, space, grizzly } = map.landmarks;
     pieces.group(matterhorn[0], matterhorn[1])(matterhornGeometry(), 'painted', [0, 0, 0]);
+    addMatterhornDetails(pieces.group(0, 0));
+    addMatterhornTrack(pieces.group(0, 0));
     addGrizzlyPeak(pieces.group(grizzly[0], grizzly[1], 1, { turn: FACING }));
     addSpaceMountain(pieces.group(space[0], space[1]), space[2]);
 

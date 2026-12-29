@@ -147,7 +147,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     // Plain white panels around show buildings that have no windows.
     tomorrow: kit(
         ['#f0efe9', '#dfe1e0', '#e6e3dc'],
-        ['#b9bdbd', '#aeb4b6', '#c2c2bc'],
+        ['#e3e4e0', '#dadcd9', '#e6e4de'],
         '#4fb3cb',
         WALL.ribs,
         'flat',
@@ -274,9 +274,16 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     spaceport: {
         ...tomorrow,
         walls: ['#eceae3'],
-        roofs: ['#a9afb3'],
+        roofs: ['#e2e3df'],
         largest: Infinity,
         tallest: 0.78,
+    },
+    // The blue deck between Space Mountain's wings.
+    courtyard: {
+        ...tomorrow,
+        walls: ['#e4e6e8'],
+        roofs: ['#7fa3cf'],
+        largest: Infinity,
     },
     smallworld: {
         ...tomorrow,
