@@ -12,6 +12,7 @@ import { paintBuenaStreet, paintEsplanade } from './buena-paving';
 import { paintDowntown } from './downtown-paving';
 import { paintHollywood, paintOverLawns } from './hollywood-paving';
 import { paintBusBays } from './bus-paving';
+import { paintHubBrick, paintHubPlaza } from './hub-paving';
 import { PLAZA_LIGHT, type Lamplight, type Pool } from './lamplight';
 import { BAY, bayPairs } from './lot-bays';
 import { LAMPED, PAINTED } from './materials';
@@ -28,14 +29,14 @@ type Brush = CanvasRenderingContext2D;
 
 const PAVING: Readonly<Record<Zone, string>> = {
     street: '#b08a7c',
-    adventure: '#a98d68',
-    orleans: '#b3a596',
+    adventure: '#a39383',
+    orleans: '#a39d97',
     bayou: '#a08a6b',
-    frontier: '#b98a5f',
+    frontier: '#a28c78',
     galaxy: '#8f8276',
     fantasy: '#ab989a',
     toon: '#92908c',
-    tomorrow: '#aeb4bd',
+    tomorrow: '#a9a6a6',
     buena: '#b7a392',
     hollywood: '#b9a7a2',
     avengers: '#9d9fa2',
@@ -65,7 +66,11 @@ const ORNAMENT_VALLEY: Flat = [
 ];
 // The little beach beside Golden Zephyr.
 const BEACH: Flat = BEACH_SHORE.flat();
-const DESERT = ['#b99a6c', '#c09f74'] as const;
+// The dry lands' own earth, where the map has scrub or sand.
+const EARTH: Readonly<Partial<Record<Zone, Partial<Record<GreenKind, readonly string[]>>>>> = {
+    cars: { scrub: ['#b99a6c', '#c09f74'] },
+    frontier: { scrub: ['#a5805e', '#ad8a66'], sand: ['#b28d69'] },
+};
 const ASPHALT = '#44464a';
 
 // Autopia is planted all over, except where its own roads are drawn.
@@ -246,7 +251,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             stroke(brush, outline, 0.12, paving(outline));
         }
         fill(brush, SPIRE_COURTS, PAVING.galaxy);
-        fill(brush, THUNDER_DESERT, '#c3a377');
+        fill(brush, THUNDER_DESERT, '#a97f5c');
         fill(brush, GRIZZLY_WOODS, BEDS);
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
         fill(brush, FORECOURT, '#b9b6ac');
@@ -264,14 +269,16 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         paintRoute66(brush);
         paintDowntown(brush);
         paintEsplanade(brush);
+        paintHubBrick(brush);
         paintMainStreet(brush);
         paintBuenaStreet(brush);
         paintHollywood(brush);
         map.green.forEach(({ kind, outline }, i) => {
-            const dry =
-                kind === 'scrub' && zones.zoneAt(outline[0] ?? 0, outline[1] ?? 0) === 'cars';
-            const shades = dry ? DESERT : GREENS[kind];
             const [x = 0, z = 0] = outline;
+            // Fantasyland's border cuts through the desert
+            const desert = contains(ring(THUNDER_DESERT), ...middle(outline));
+            const earth = EARTH[desert ? 'frontier' : zones.zoneAt(x, z)];
+            const shades = earth?.[kind] ?? GREENS[kind];
             // Nothing on Batuu is mown
             const wild = kind !== 'wood' && zones.zoneAt(...middle(outline)) === 'galaxy';
             fill(brush, outline, wild ? '#4f5f3a' : (shades[i % shades.length] ?? '#5f8a3a'));
@@ -279,6 +286,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
                 stroke(brush, outline, 0.05, '#d6cdbd');
         });
         paintOverLawns(brush);
+        paintHubPlaza(brush);
         fill(brush, BEACH, '#cdb894');
         for (const bed of CANAL_BEDS) {
             fill(brush, bed, '#5f4b42');

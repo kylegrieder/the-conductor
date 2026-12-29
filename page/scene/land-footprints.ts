@@ -6,6 +6,7 @@ import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { decorFootprints } from './decor/places';
 import { mansionFootprint } from './haunted-mansion';
+import { HUB } from './hub-paving';
 import { onHollywood } from './hollywood-ground';
 import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
 import { trackPosts } from './matterhorn-details';
@@ -31,6 +32,7 @@ const beamFootprints = (map: ResortMap): readonly Flat[] =>
 export function landFootprints(map: ResortMap): readonly Flat[] {
     return [
         ...decorFootprints(),
+        circle(HUB.x, HUB.z, 0.2),
         ...newOrleansFootprints(),
         ...adventurelandFootprints(),
         ...riverFootprints(map),

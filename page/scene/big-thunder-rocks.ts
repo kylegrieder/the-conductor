@@ -228,7 +228,7 @@ const LEDGE: readonly Massif[] = [
         blocks: [[-11.7, -52.45, 0.3, 0.24, 0.42]],
     },
 ];
-const LEDGE_PAINT = { side: '#c9a890', ledge: '#d9c0a6', shade: '#94735e' } as const;
+const LEDGE_PAINT = { side: '#c0906f', ledge: '#cda481', shade: '#8a6049' } as const;
 
 function addMassifs(put: Put, massifs: readonly Massif[], paint?: RockPaint): void {
     for (const { outline, top, blocks } of massifs) {

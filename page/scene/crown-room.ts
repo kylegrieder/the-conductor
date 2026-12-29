@@ -193,10 +193,10 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
     return (plant) => {
         const { x, z, size, kind } = plant;
         if (kind === 'palm') {
-            if (!onModelled(x, z)) return plant;
             const r = PALM.spread * Math.max(size, 1);
             const around = [x - r, x + r, z - r, z + r] as const;
-            return palmFits(plant, solidsNear(...around), trainsNear(...around)) ? plant : null;
+            const models = onModelled(x, z) ? solidsNear(...around) : [];
+            return palmFits(plant, models, trainsNear(...around)) ? plant : null;
         }
         if (kind === 'shrub') {
             const near = [...onGround, ...traffic(x, z)];
