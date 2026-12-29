@@ -28,6 +28,7 @@ import { addPierMidway } from '../scene/pier-midway';
 import { addPixarPlaceHotel } from '../scene/pixar-place-hotel';
 import { addRedwoodCreek } from '../scene/redwood-creek';
 import { addKeelboat } from '../scene/river-boats';
+import { addRailroadTrestles } from '../scene/railroad-trestles';
 import { addRiverBridges } from '../scene/river-bridges';
 import { addFransokyoRoofs } from '../scene/fransokyo-roofs';
 import { addInletBridge, addWharfDeck } from '../scene/san-fransokyo';
@@ -39,6 +40,7 @@ import { addIsland } from '../scene/tom-sawyer-island';
 import { addToontownDowntown } from '../scene/toontown-downtown';
 import { addToontownHills } from '../scene/toontown-hills';
 import { addToontownHouses } from '../scene/toontown-houses';
+import { addToontownRailway } from '../scene/toontown-railway';
 import { addToontownPark } from '../scene/toontown-park';
 import { addToontownRoofs } from '../scene/toontown-roofs';
 import { addToontownTheater } from '../scene/toontown-theater';
@@ -50,7 +52,8 @@ import { borrowed } from './borrow';
 import { BRONZE } from './bronze';
 import { addEntrance2001 } from './entrance';
 import { addPier2001 } from './pier';
-import { inGalaxy, inToonRailway } from './regions';
+import { oldCurve } from './railroad';
+import { inGalaxy, inToonRailway, inPixarStands } from './regions';
 
 const build = (uniforms: Uniforms, ...draw: readonly ((pieces: Pieces) => void)[]): Mesh => {
     const pieces = createPieces({ windowed: true, rooted: true });
@@ -99,13 +102,14 @@ export const createTomorrowland2001 = (map: ResortMap, uniforms: Uniforms): Mesh
         addTomorrowland(borrowed(pieces, { colours: BRONZE, without: isToyStory }), map),
     );
 
-export const createRivers2001 = (uniforms: Uniforms): Mesh =>
+export const createRivers2001 = (map: ResortMap, uniforms: Uniforms): Mesh =>
     build(uniforms, (pieces) => {
         const old = borrowed(pieces, { without: later(inGalaxy) });
         addBigThunder(old);
         // The water tower with a tiara, the barn and the sign came with the princess
         addTiana(borrowed(pieces, { without: isPrincess, colours: BRIAR }));
         addBayouCountry(old);
+        addRailroadTrestles(pieces.group(0, 0), map, oldCurve(map));
         addFrontierland(old);
         addRanch2001(pieces);
         addIsland(old);
@@ -113,7 +117,7 @@ export const createRivers2001 = (uniforms: Uniforms): Mesh =>
         addRiverBridges(old.group(0, 0));
     });
 
-export const createToontown2001 = (uniforms: Uniforms): Mesh =>
+export const createToontown2001 = (map: ResortMap, uniforms: Uniforms): Mesh =>
     build(uniforms, (pieces) => {
         const old = borrowed(pieces, { without: later(inToonRailway) });
         addToontownTheater(old);
@@ -123,6 +127,7 @@ export const createToontown2001 = (uniforms: Uniforms): Mesh =>
         addToontownDowntown(old);
         addToontownRoofs(old);
         addGadgetStation(old);
+        addToontownRailway(pieces, map);
     });
 
 export const createCalifornia2001 = (map: ResortMap, uniforms: Uniforms): Mesh =>
@@ -134,7 +139,7 @@ export const createCalifornia2001 = (map: ResortMap, uniforms: Uniforms): Mesh =
                 map,
             ),
         addPierDecks,
-        addPierMidway,
+        (pieces) => addPierMidway(borrowed(pieces, { without: later(inPixarStands) })),
         addGardenDining,
         addJellyfish,
         addStation,

@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { FACTS } from '../page/2001/facts';
@@ -5,12 +6,16 @@ import { asOf2001, oldRailroad, TIMON } from '../page/2001/map-2001';
 import { momentAt } from '../page/2001/opening-day';
 import { SOLID } from '../page/2001/solid';
 import { SPOTS } from '../page/2001/views';
-import { inCarsLand, inGalaxy } from '../page/2001/regions';
+import { oldCurve } from '../page/2001/railroad';
+import { inCarsLand, inGalaxy, LATER } from '../page/2001/regions';
 import { unpackMap } from '../page/map/packed-map';
 import resort from '../page/map/resort.json';
 import type { Flat, ResortMap } from '../page/map/types';
 import { planCrowd } from '../page/scene/crowd-plan';
-import { contains, points, segments } from '../page/scene/outline';
+import { landFootprints } from '../page/scene/land-footprints';
+import { railroadCurve } from '../page/scene/railroad-line';
+import { rideBulbs, ridePools } from '../page/scene/ride-lights';
+import { contains, points, ring, ringCentre, segments } from '../page/scene/outline';
 
 const today = unpackMap<ResortMap>(resort);
 const then = asOf2001(today);
@@ -56,8 +61,9 @@ describe('the map of 2001', () => {
             [20, -30],
         ] as const)
             expect(contains(loop, x, z), `${x}, ${z}`).toBe(true);
-        // Toontown and the theatre lie beyond it
-        expect(contains(loop, -1, -60)).toBe(false);
+        // It passes between Toontown and the rest of the park
+        expect(contains(loop, -1, -62)).toBe(true);
+        expect(contains(loop, -1, -68)).toBe(false);
         const river = then.water.map(({ outline }) => points(outline));
         expect(river.some((shore) => contains(shore, -26, -53.5))).toBe(true);
         expect(today.water.some(({ outline }) => contains(points(outline), -24, -53.8))).toBe(
@@ -115,6 +121,54 @@ describe('the models of 2001', () => {
         const inside = stops
             .flat()
             .filter(({ spot: [x, z] }) => shapes.some((shape) => contains(shape, x, z)));
-        expect(inside).toEqual([]);
+        expect(inside.map(({ spot }) => spot)).toEqual([]);
+    });
+});
+
+describe('what came after 2001', () => {
+    it('is not lit at night, walked on or walled off', () => {
+        const isGone = (x: number, z: number) => LATER.some((has) => has(x, z));
+        expect(ridePools(today).some(({ x, z }) => isGone(x, z))).toBe(true);
+        expect(ridePools(then).filter(({ x, z }) => isGone(x, z))).toEqual([]);
+        const { positions } = rideBulbs(then);
+        for (let i = 0; i < positions.length; i += 3)
+            expect(isGone(positions[i] ?? 0, positions[i + 2] ?? 0)).toBe(false);
+        const solid = landFootprints(then).map((outline) => ringCentre(ring(outline)));
+        expect(solid.filter(({ x, y }) => isGone(x, y))).toEqual([]);
+        expect(landFootprints(then).length).toBeLessThan(landFootprints(today).length);
+    });
+});
+
+describe('the railroad of 2001', () => {
+    it('climbs no steeper than today, and is down before the head of the river', () => {
+        const curve = oldCurve(then);
+        const spots = curve.getSpacedPoints(1200);
+        const steepest = (all: readonly Vector3[]) =>
+            Math.max(
+                ...all
+                    .slice(1)
+                    .map(
+                        (to, i) =>
+                            Math.abs(to.y - (all[i]?.y ?? to.y)) /
+                            Math.hypot(to.x - (all[i]?.x ?? 0), to.z - (all[i]?.z ?? 0)),
+                    ),
+            );
+        const now = railroadCurve(today.railroad).getSpacedPoints(1200);
+        expect(steepest(spots)).toBeLessThan(steepest(now) * 1.3);
+        const north = spots.filter(({ x, z }) => x < -12 && z < -46);
+        expect(north.length).toBeGreaterThan(20);
+        for (const { y } of north) expect(y).toBeLessThan(0.12);
+    });
+
+    it('is not crossed by guests at the level of the rails where it differs from today’s', () => {
+        const spots = oldCurve(then)
+            .getSpacedPoints(1500)
+            .filter(({ x, y, z }) => y < 0.2 && x < -8 && z < -38);
+        const onRails = planCrowd(then, 13, 3000)
+            .stops.flat()
+            .filter(({ spot: [x, z] }) =>
+                spots.some((at) => Math.hypot(at.x - x, at.z - z) < 0.12),
+            );
+        expect(onRails.map(({ spot }) => spot)).toEqual([]);
     });
 });

@@ -1,7 +1,7 @@
 import type { Flat, PropKind, ResortMap } from '../map/types';
 import { contains, extent, points, ring } from '../scene/outline';
 import { createRandom } from '../scene/random';
-import { inBuenaVista, inCampus, inCarsLand, inGalaxy, inMermaid, inToonRailway } from './regions';
+import { CLEARED, LATER } from './regions';
 import { SOLID } from './solid';
 
 type Spot = readonly [x: number, z: number];
@@ -9,10 +9,7 @@ type Spot = readonly [x: number, z: number];
 const spots = (line: Flat): readonly Spot[] =>
     Array.from({ length: line.length / 2 }, (_, i) => [line[i * 2] ?? 0, line[i * 2 + 1] ?? 0]);
 
-const isLater = (x: number, z: number): boolean =>
-    [inGalaxy, inCarsLand, inCampus, inBuenaVista, inMermaid, inToonRailway].some((has) =>
-        has(x, z),
-    );
+const isLater = (x: number, z: number): boolean => LATER.some((has) => has(x, z));
 
 function middleOf(outline: Flat): Spot {
     const all = spots(outline);
@@ -31,16 +28,15 @@ export function uncut(line: Flat): readonly Flat[] {
     return runs.filter(({ length }) => length >= 4);
 }
 
-// The railroad's north side from the river to Tomorrowland, as OpenHistoricalMap has it until 2016.
+// How the railroad ran round the river until 2016, as OpenHistoricalMap has it.
 const OLD_NORTH_LINE: Flat = [
-    -35.2, -47, -34.5, -49.3, -33.5, -51.5, -32.6, -53, -31, -54.3, -29.3, -55.4, -27.7, -56.2,
-    -25.6, -56.8, -23, -56.7, -16.4, -56.2, -9.5, -56.3, -6.2, -56.7, -4.8, -56.9, -2, -57.2, 1.8,
-    -57.4, 8.2, -57.3, 15.6, -57.2, 18, -57.3, 20, -57.2, 21.6, -57.1, 22.9, -56.7, 24, -56.4, 25.4,
-    -55.7, 26.7, -54.7,
+    ...[-35.2, -47, -34.5, -49.3, -33.5, -51.5, -32.6, -53, -31, -54.3, -29.3, -55.4],
+    ...[-27.7, -56.2, -25.6, -56.8, -23, -56.7, -16.4, -56.4, -13, -57.2, -10.6, -58.7],
+    ...[-9, -60.4],
 ];
 const [WEST_END, EAST_END] = [
     [-35.2, -47],
-    [26.7, -54.7],
+    [-9, -60.4],
 ] as const;
 
 const nearestTo = (all: readonly Spot[], [x, z]: Spot): number =>
@@ -177,6 +173,8 @@ export function asOf2001(map: ResortMap): ResortMap {
         all.filter(({ outline }) => stood(outline));
     return {
         ...map,
+        cleared: CLEARED,
+        rides: map.rides.filter(({ x, z }) => !isLater(x, z)),
         buildings: [...areas(map.buildings), ...SOLID],
         props: map.props.filter(({ kind }) => !LATER_PROPS.has(kind)),
         water: areas(map.water).map((body) =>

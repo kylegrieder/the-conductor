@@ -4,6 +4,7 @@ import { WALL } from '../scene/architecture';
 import { addLetter } from '../scene/block-letters';
 import { addBox } from '../scene/boxes';
 import { around, type Pieces, type Put } from '../scene/pieces';
+import { GATES, LETTERS } from './solid';
 
 const ORANGE = '#c8492c';
 // The monorail still crosses here, over what was then a small Golden Gate Bridge.
@@ -11,9 +12,9 @@ export const BRIDGE = { z: 9.72, towers: [-2.5, 2.5], height: 2.3, ends: [-6.4, 
 
 // Letters taller than a guest, which stood on the Esplanade before the gates until 2011.
 function addCaliforniaLetters(pieces: Pieces): void {
-    const [gap, colour] = [0.52, '#e9a83a'];
+    const colour = '#e9a83a';
     [...'CALIFORNIA'].forEach((letter, i) => {
-        const put = pieces.group((4.5 - i) * gap + 0.35, 4.62, 1, { turn: Math.PI });
+        const put = pieces.group(LETTERS.at(i), LETTERS.z, 1, { turn: Math.PI });
         addLetter(put, letter, 0, { colour, height: 0.36, thick: 0.085, deep: 0.14 });
     });
 }
@@ -85,7 +86,7 @@ function addMurals(put: Put): void {
         });
     }
     // The ticket gates under their pale canopies
-    for (const x of [-2.1, -1.05, 0, 1.05, 2.1]) {
+    for (const x of GATES) {
         addBox(put, '#8fa7b0', [x - 0.09, x + 0.09], [0, 0.16], [6.8, 7.5]);
         addBox(put, '#efe6cf', [x - 0.42, x + 0.42], [0.44, 0.48], [6.7, 7.6]);
         addBox(put, '#c9b98f', [x - 0.02, x + 0.02], [0, 0.44], [7.1, 7.14]);

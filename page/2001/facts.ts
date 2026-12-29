@@ -210,10 +210,10 @@ const ATTRACTIONS: readonly Fact[] = [
         id: 'thunder-ranch',
         name: 'Big Thunder Ranch',
         kind: 'attraction',
-        was: 'A quiet ranch with a barn and goats to pet, behind Big Thunder Mountain.',
+        was: 'A barn and a cabin behind Big Thunder Mountain, shut to the public and only rented out for parties.',
         opened: '1986',
         closed: '2016',
-        now: 'Part of Star Wars: Galaxy’s Edge.',
+        now: 'Part of Star Wars: Galaxy’s Edge. The ranch reopened in 2004 and stayed until 2016.',
     },
 ];
 

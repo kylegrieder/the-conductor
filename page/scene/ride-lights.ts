@@ -7,6 +7,7 @@ import { thunderRockFootprints } from './big-thunder-rocks';
 import { visibleTrack } from './big-thunder-track';
 import { HEADQUARTERS } from './campus-headquarters';
 import { HOTEL_TOWERS } from './disneyland-hotel';
+import { standingOn } from './cleared';
 import { RING_BAR } from './downtown-east';
 import { FIGS } from './downtown-trees';
 import { STAGE } from './downtown-west';
@@ -323,25 +324,31 @@ const swimmingPools = (map: ResortMap): readonly Pool[] =>
         return { x, z: y, reach, colour: '#37c8e6', strength: 0.75 };
     });
 
-const lampsOf = (map: ResortMap): readonly Lamp[] => [
-    ...storybookLamps(map),
-    ...autopiaLamps(),
-    ...jungleLamps(map),
-    ...thunderLamps(),
-    ...racersLamps(),
-    ...grizzlyLamps(map),
-    ...pierLamps(map),
-];
+function lampsOf(map: ResortMap): readonly Lamp[] {
+    const stands = standingOn(map);
+    return [
+        ...storybookLamps(map),
+        ...autopiaLamps(),
+        ...jungleLamps(map),
+        ...thunderLamps(),
+        ...racersLamps(),
+        ...grizzlyLamps(map),
+        ...pierLamps(map),
+    ].filter(({ at: [x, , z] }) => stands(x, z));
+}
 
-export const ridePools = (map: ResortMap): readonly Pool[] => [
-    ...lampsOf(map).flatMap(({ at: [x, , z], colour, pool }) =>
-        pool ? [{ x, z, colour, ...pool }] : [],
-    ),
-    ...thunderFloods(),
-    ...landmarkFloods(map),
-    ...hotelFloods(),
-    ...swimmingPools(map),
-];
+export function ridePools(map: ResortMap): readonly Pool[] {
+    const stands = standingOn(map);
+    return [
+        ...lampsOf(map).flatMap(({ at: [x, , z], colour, pool }) =>
+            pool ? [{ x, z, colour, ...pool }] : [],
+        ),
+        ...thunderFloods(),
+        ...landmarkFloods(map),
+        ...hotelFloods(),
+        ...swimmingPools(map),
+    ].filter(({ x, z }) => stands(x, z));
+}
 
 // Where every bulb hangs, and its colour, ready to be drawn as one cloud of points.
 export function rideBulbs(map: ResortMap) {

@@ -10,8 +10,7 @@ import { createCastle } from '../scene/castle';
 import { paintDowntown } from '../scene/downtown-paving';
 import { createCrowd, createCrowdMaterial } from '../scene/crowd';
 import { planInBackground } from '../scene/crowd-planner';
-import { createEmbankment, trackHeight } from '../scene/embankment';
-import { FANTASYLAND_WHIRLS } from '../scene/fantasyland-rides';
+import { createEmbankment } from '../scene/embankment';
 import { createFantasyland } from '../scene/fantasyland';
 import { createFences } from '../scene/fences';
 import { createGround } from '../scene/ground';
@@ -26,7 +25,6 @@ import { createParkedCars } from '../scene/parked-cars';
 import { createPlanting } from '../scene/planting';
 import { createProps } from '../scene/props';
 import { LEVELS, type LevelSettings } from '../scene/quality';
-import { curveOf } from '../scene/railroad-line';
 import { createRandom } from '../scene/random';
 import { releaseCopies } from '../scene/release-copies';
 import { createRideBoats } from '../scene/ride-boats';
@@ -35,6 +33,7 @@ import { createStreets } from '../scene/streets';
 import { createSurroundings } from '../scene/surroundings';
 import { createTracks } from '../scene/tracks';
 import { createWhirls } from '../scene/whirl';
+import { WHIRLS } from '../scene/whirling-rides';
 import type { OldLand } from '../then/era';
 import {
     createCalifornia2001,
@@ -44,14 +43,19 @@ import {
     createToontown2001,
     createWest2001,
 } from './lands';
+import { inCarsLand } from './regions';
 import { asOf2001 } from './map-2001';
-import { crowdAt } from './opening-day';
+import { crowdAt, trafficAt } from './opening-day';
 import { createPeaks } from './peaks';
 import { addSunFaces } from './pier';
+import { oldCurve } from './railroad';
 import { tintTomorrowland } from './tint';
 
+const LONGEST_STEP = 0.1;
 const none = () => undefined;
 const SCREAMIN = { track: '#1f7f86', sky: '#b8522a', trains: ['#d8662a', '#2f8f9a'] } as const;
+const LATER_RIDES = new Set(['Inside Out', 'Silly Symphony Swings']);
+const OLD_WHIRLS = WHIRLS.filter(({ ride, at }) => !LATER_RIDES.has(ride) && !inCarsLand(...at));
 const LAYERS: Layers = {
     hasStage: false,
     courts: none,
@@ -65,10 +69,6 @@ const LAYERS: Layers = {
 };
 
 const breathe = () => new Promise((resolve) => setTimeout(resolve));
-
-// The old north side ran at the height of the ground, where today's climbs over the paths.
-const oldHeight = (x: number, z: number): number =>
-    z < -46 ? trackHeight(0, 0) : trackHeight(x, z);
 
 function createWheel(uniforms: Uniforms) {
     const wheel = createPalARound(uniforms, addSunFaces);
@@ -111,8 +111,8 @@ export async function buildLand(
         () => createTomorrowland2001(map, uniforms),
         () => createNewOrleans(uniforms),
         () => createAdventureland(uniforms),
-        () => createRivers2001(uniforms),
-        () => createToontown2001(uniforms),
+        () => createRivers2001(map, uniforms),
+        () => createToontown2001(map, uniforms),
         () => createCalifornia2001(map, uniforms),
         () => createEntrance2001(uniforms),
         () => createWest2001(uniforms),
@@ -136,12 +136,12 @@ export async function buildLand(
     await add(parked.object);
     const cars = createCars(map, uniforms, createRandom(23));
     await add(cars.object);
-    const railroad = curveOf(map.railroad, oldHeight, true);
+    const railroad = oldCurve(map);
     const moving = [
         createTracks(map, uniforms, { railroad, streets: false, pier: SCREAMIN }),
         // The submarines had been tied up out of sight since 1998
         createRideBoats(uniforms, 'submarines'),
-        createWhirls(FANTASYLAND_WHIRLS, uniforms),
+        createWhirls(OLD_WHIRLS, uniforms),
         createWheel(uniforms),
         createRockets(map, uniforms),
     ];
@@ -149,6 +149,7 @@ export async function buildLand(
     const crowd = createCrowd(createCrowdMaterial(uniforms), await guests());
     await add(crowd.object);
     releaseCopies(scene);
+    let last = 0;
     return {
         scene,
         uniforms,
@@ -164,7 +165,13 @@ export async function buildLand(
             const share = crowdAt(ms);
             const downtown = share * 0.5;
             crowd.setAmount({ dl: share, dca: share, gates: share, island: share, downtown });
+            cars.setTraffic({ level: trafficAt(ms), pace: 0.8 });
         },
-        move: (seconds) => moving.forEach((each) => each.move(seconds)),
+        move(seconds) {
+            for (const each of moving) each.move(seconds);
+            // The cars count on from where they are, unlike the rides
+            cars.move(Math.min(LONGEST_STEP, Math.max(0, seconds - last)));
+            last = seconds;
+        },
     };
 }

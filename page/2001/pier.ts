@@ -12,10 +12,8 @@ import { DISC, DISC_TURN } from '../scene/incredicoaster';
 import { around, type Pieces, type Put } from '../scene/pieces';
 import { SWINGS } from '../scene/silly-swings';
 import { addSunburst } from '../scene/wheel-faces';
-import { THEATER } from './solid';
+import { DINOSAUR, MALIBOOMER, THEATER } from './solid';
 
-// Three towers that shot guests up towards the sky, where OpenHistoricalMap has them.
-export const MALIBOOMER = { x: -35.66, z: 43.2, height: 5.5 } as const;
 function insideOut(geometry: BufferGeometry): BufferGeometry {
     const index = geometry.getIndex();
     if (index) geometry.setIndex(Array.from(index.array).toReversed());
@@ -166,7 +164,6 @@ function addGoldenDreams(put: Put): void {
 }
 
 // A pink dinosaur in sunglasses, whose feet were a shop.
-export const DINOSAUR = { x: -34.6, z: 33.4 } as const;
 function addDinosaur(pieces: Pieces): void {
     const put = pieces.group(DINOSAUR.x, DINOSAUR.z, 1, { turn: 0.5 });
     const [pink, spot, ink] = ['#e8669a', '#f4d03c', '#1d1b22'];

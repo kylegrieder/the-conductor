@@ -192,8 +192,8 @@ function carsOf({ curve: line, train }: Pick<Track, 'curve' | 'train'>): Car[] {
     }));
 }
 
-const roadCars = (): Car[] =>
-    roadCarBoxes().map(({ road, speed, offset, seat, size, colour }) => ({
+const roadCars = (hasRacers: boolean): Car[] =>
+    roadCarBoxes(hasRacers).map(({ road, speed, offset, seat, size, colour }) => ({
         curve: road.curve,
         speed,
         offset,
@@ -280,12 +280,12 @@ export function createTracks(
         tracks.flatMap(supports),
     );
     const trains = createTrains(
-        [...tracks.flatMap(carsOf), ...(streets ? [...trolleyCars(), ...roadCars()] : [])],
+        [...tracks.flatMap(carsOf), ...(streets ? trolleyCars() : []), ...roadCars(streets)],
         uniforms,
     );
     const mine = createMineTrains(uniforms);
     const skySchool = createWhirls([skySchoolWhirl(map)], uniforms);
-    const headlights = createHeadlights(uniforms);
+    const headlights = createHeadlights(uniforms, streets);
     const monorail = createMonorail(map, uniforms);
     const railroad = createRailroadTrains(line, uniforms);
     const trams = createTrams(map, uniforms);

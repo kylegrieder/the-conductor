@@ -3,7 +3,6 @@ import { ConeGeometry, CylinderGeometry } from 'three';
 import { WALL } from '../scene/architecture';
 import { addBox } from '../scene/boxes';
 import type { Pieces, Put } from '../scene/pieces';
-import { addTimber } from '../scene/timber';
 import { RANCH } from './solid';
 import { slopes } from '../scene/storefronts';
 
@@ -37,23 +36,13 @@ function addFarm(put: Put): void {
     addBox(put, '#4f7f46', [8.3, 10.1], [0.4, 0.46], [20.9, 21.9]);
 }
 
-// Big Thunder Ranch: a barn, a cabin and pens for the goats.
+// Big Thunder Ranch: a barn and a cabin.
 export function addRanch2001(pieces: Pieces): void {
     const put = pieces.group(RANCH.x, RANCH.z);
     addBox(put, '#8a4a33', [-0.8, 0.8], [0, 0.55], [-0.6, 0.6]);
     put(slopes(1.8, 0.45, 1.4, 0.3), '#5c5248', [0, 0.55, 0]);
     addBox(put, '#7a5b40', [1.7, 2.6], [0, 0.38], [-0.4, 0.4]);
     put(slopes(1.1, 0.26, 1, 0.1), '#4f463d', [2.15, 0.38, 0]);
-    const pen = [
-        [-2.6, -0.8],
-        [-1.1, -0.8],
-        [-1.1, 0.8],
-        [-2.6, 0.8],
-    ] as const;
-    pen.forEach(([x, z], i) => {
-        const [nx, nz] = pen[(i + 1) % pen.length] ?? [x, z];
-        for (const y of [0.07, 0.14]) addTimber(put, '#7a5b40', [x, y, z], [nx, y, nz], 0.02);
-    });
 }
 
 export function addBacklot2001(pieces: Pieces): void {
