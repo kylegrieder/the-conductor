@@ -19,7 +19,7 @@ export const metresUp = (y: number): number => (y - BED) / METRE;
 // Where each track is out in the open, by how far along from its station.
 const OUTSIDE: Record<MatterhornSide, readonly (readonly [from: number, to: number])[]> = {
     tomorrow: [
-        [0, 6.6],
+        [0, 6.45],
         [15.9, 16.5],
         [26.95, 27.3],
         [32.7, 34.35],
@@ -29,7 +29,7 @@ const OUTSIDE: Record<MatterhornSide, readonly (readonly [from: number, to: numb
         [50.15, 100],
     ],
     fantasy: [
-        [0, 5.85],
+        [0, 5.65],
         [19.8, 20.35],
         [28.75, 29.3],
         [34.3, 35],

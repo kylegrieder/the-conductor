@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { unpackQueues } from '../page/map/packed-queues';
+import packed from '../page/map/queues.json';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { landFootprints } from '../page/scene/land-footprints';
 import { addMallGardens, mallFootprints, mallRoofs } from '../page/scene/mall-gardens';
-import { trackSpots } from '../page/scene/matterhorn-track';
+import { trackFootprints, trackSpots } from '../page/scene/matterhorn-track';
 import { monorailCurve } from '../page/scene/monorail-line';
 import { contains, edgeDistance, points, segments } from '../page/scene/outline';
 import { MALL_TREES, plants } from '../page/scene/plants';
@@ -91,6 +93,13 @@ describe('the gardens between the canal boat ride and the Matterhorn', () => {
         const near = ([x, z]: readonly [number, number]) =>
             [-0.03, 0, 0.03].some((dx) => [-0.03, 0, 0.03].some((dz) => solid(x + dx, z + dz)));
         expect(places.filter((place) => !near(place))).toEqual([]);
+    });
+
+    it('leaves no queue standing on the low track of the bobsleds', () => {
+        const tracks = insideAny(trackFootprints());
+        const lines = [...unpackQueues(packed).values()].flat();
+        expect(lines.length).toBeGreaterThan(1000);
+        expect(lines.filter(([x, z]) => tracks(x, z))).toEqual([]);
     });
 
     it('stands clear of the bobsleds and the monorail', () => {
