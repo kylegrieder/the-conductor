@@ -1,9 +1,15 @@
 import type { Flat } from '../map/types';
 import { contains, ring } from './outline';
 
-// Inside each mapped block that a model replaces: two round shops, Autopia's two canopies, then
-// the shops of Downtown Disney from west to east.
+// Inside each mapped block that a model replaces: the water tower of Goofy's Sky School, the ways
+// in to the Silly Symphony Swings, two round shops, Autopia's two canopies, then the shops of
+// Downtown Disney from west to east.
 const REDRAWN = [
+    [-34.93, 31.6],
+    [-36.05, 38.85],
+    [-35.68, 39.2],
+    [-34.6, 39.5],
+    [-33.7, 39.5],
     [8.55, -59.5],
     [8.1, -56.9],
     [24.6, -39],

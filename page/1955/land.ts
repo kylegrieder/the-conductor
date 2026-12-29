@@ -27,6 +27,7 @@ import type { OldPark, OldWaterKind } from './old-park';
 import { createOutside } from './outside';
 import { EARTH, paintOldGround, paintOldLamps, paintOldShade } from './paint';
 import { createRailroad } from './railroad';
+import { createSigns } from './signs';
 import { createTomorrowland } from './tomorrowland';
 import { createTrees, oldTrees } from './trees';
 
@@ -35,9 +36,9 @@ const INNER = { x0: -51.2, x1: 35.2, z0: -76.5, z1: 58.5 } as const;
 const HORIZON = 520;
 
 const TINTS: Readonly<Record<OldWaterKind, WaterBody['tint']>> = {
-    river: { r: 0.045, g: 0.062, b: 0.032 },
-    jungle: { r: 0.045, g: 0.07, b: 0.03 },
-    moat: { r: 0.03, g: 0.085, b: 0.075 },
+    river: { r: 0.05, g: 0.045, b: 0.016 },
+    jungle: { r: 0.045, g: 0.045, b: 0.016 },
+    moat: { r: 0.06, g: 0.09, b: 0.055 },
     canal: { r: 0.06, g: 0.1, b: 0.075 },
     lagoon: { r: 0.03, g: 0.12, b: 0.13 },
     pond: { r: 0.03, g: 0.12, b: 0.13 },
@@ -91,23 +92,25 @@ export async function buildLand(
     );
     uniforms.lampMap.value = paintOldLamps(park, poolsOf(park));
     await add(createGround(park, uniforms));
-    const street = createOldMainStreet(uniforms);
+    const signs = createSigns();
+    const street = createOldMainStreet(uniforms, signs);
     await add(street.object);
-    const railroad = createRailroad(park, uniforms);
+    const railroad = createRailroad(park, uniforms, signs);
     await add(railroad.object);
-    const { object: fantasyland, whirls } = createFantasyland(park, uniforms);
+    const { object: fantasyland, whirls } = createFantasyland(park, uniforms, signs);
     await add(fantasyland);
-    const tomorrowland = createTomorrowland(park, uniforms);
+    const tomorrowland = createTomorrowland(park, uniforms, signs);
     await add(tomorrowland.object);
-    await add(createFrontierland(park, uniforms));
+    await add(createFrontierland(park, uniforms, signs));
     const boats = createBoats(uniforms);
     await add(boats.object);
     const trees = createTrees(planted, uniforms);
     await add(trees.object);
     const groves = createGroves(uniforms);
     await add(groves.object);
-    const outside = createOutside(park, uniforms);
+    const outside = createOutside(park, uniforms, signs);
     await add(outside.object);
+    await add(signs.build(uniforms));
     const guests = createGuests(park, uniforms);
     await add(guests.object);
     let [drawable, crowd] = [1, 1];

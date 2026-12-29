@@ -95,7 +95,7 @@ function createCover(uniforms: Uniforms): Object3D {
         const [out, deep] = [half + 0.05, [SHAFT.front, COVER + 0.03] as const];
         addBox(put, SHUTTER, [-out, out], [1.9, low], [SHAFT.front, COVER + 0.015]);
         for (const side of [-1, 1])
-            addBox(put, FRAME, [side * out - 0.03, side * out + 0.03], [1.95, high + 0.08], deep);
+            addBox(put, FRAME, [side * out - 0.034, side * out + 0.034], [1.95, high + 0.08], deep);
         for (const y of [low, BEAM, high]) {
             addBox(put, SHUTTER, [-out, out], [y - 0.05, y + 0.02], [COVER, COVER + 0.05]);
             put(lying(0.022, out * 2), PIPE, [0, y + 0.01, COVER + 0.06]);

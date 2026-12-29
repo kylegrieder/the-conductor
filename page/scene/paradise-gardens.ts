@@ -1,66 +1,16 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, ConeGeometry } from 'three';
 
 import type { Flat } from '../map/types';
-import { WALL } from './architecture';
+import { addGardenDining, diningFootprints, diningRoofs } from './garden-dining';
+import { addJellyfish, jellyFootprints, jellyRoofs } from './jumpin-jellyfish';
 import { addMermaidPalace, palaceFootprints, palaceRoofs } from './mermaid-palace';
 import { circle, placed } from './outline';
-import { around, type Pieces, type Put } from './pieces';
-import { JELLY_TOWERS } from './pier-rides';
+import { type Pieces, type Put } from './pieces';
 import { addDeck, addPiles } from './raised-deck';
-import { slopes, wedge } from './shapes';
-import { addFence, addTimber } from './timber';
+import { addSkySchool, skySchoolFootprints, skySchoolRoofs } from './sky-school';
+import { addSwingsDeck, swingsFootprints, swingsRoofs } from './swings-deck';
+import { addTimber } from './timber';
 import { LAGOON_WALK } from './waterfront-ways';
-
-// Two towers wrapped in kelp, which lift riders under their jellyfish.
-function addJellyfish(pieces: Pieces): void {
-    JELLY_TOWERS.forEach(([x, z]) => {
-        const put = pieces.group(x, z);
-        put(new CylinderGeometry(0.32, 0.36, 0.1, 12), '#cdbfa4', [0, 0.05, 0]);
-        put(new CylinderGeometry(0.06, 0.1, 2.1, 8), '#2e7a8c', [0, 1.1, 0]);
-        around(11, (_, i) => {
-            const [from, to] = [i * 1.15, (i + 1) * 1.15].map((angle, k) => {
-                const y = 0.15 + (i + k) * 0.17;
-                return [Math.sin(angle) * 0.1, y, Math.cos(angle) * 0.1] as const;
-            });
-            if (from && to) addTimber(put, '#4e8a4a', from, to, 0.04);
-        });
-        around(7, (angle) => {
-            put(
-                new ConeGeometry(0.05, 0.42, 4),
-                '#a8803a',
-                [Math.sin(angle) * 0.13, 2.22, Math.cos(angle) * 0.13],
-                (frond) => {
-                    frond.rotation.set(Math.cos(angle) * 0.6, 0, -Math.sin(angle) * 0.6);
-                },
-            );
-        });
-    });
-}
-
-const BARN = { x: -34.98, z: 30.05 } as const;
-
-// The barn where guests board Goofy's Sky School, under a striped roof.
-function addSkySchoolBarn(pieces: Pieces): void {
-    const put = pieces.group(BARN.x, BARN.z);
-    for (const x of [-0.48, 0.48]) {
-        for (const z of [-0.6, 0, 0.6]) {
-            put(new BoxGeometry(0.04, 0.6, 0.04), '#b0302e', [x, 0.3, z]);
-        }
-    }
-    for (let i = 0; i < 8; i++) {
-        put(slopes(1.1, 0.2, 0.18, 0.12), i % 3 ? '#efece4' : '#c8403a', [
-            0,
-            0.7,
-            -0.63 + i * 0.18,
-        ]);
-    }
-    put(new BoxGeometry(1.1, 0.62, 0.06), '#d8904a', [0, 0.31, 0.76], undefined, WALL.planks);
-    put(wedge(1.2, 0.42, 0.08), '#d8904a', [0, 0.62, 0.76]);
-    put(new BoxGeometry(0.34, 0.4, 0.08), '#3a2a24', [0, 0.2, 0.77]);
-    for (const side of [-1, 1]) {
-        addTimber(put, '#b0302e', [side * 0.62, 0.6, 0.79], [0, 1.06, 0.79], 0.05);
-    }
-}
 
 // The white and teal tower beside Corn Dog Castle.
 const CASTLE_TOWER = { x: -31.95, z: 30.1 } as const;
@@ -106,40 +56,15 @@ function addLagoonWalk(put: Put): void {
     }
 }
 
-// Stone posts and a rail round the water's side of the Silly Symphony Swings.
-const SWINGS = { x: -33.95, z: 38.2, radius: 1.42 } as const;
-
-// Its posts, or places a little inside or outside them.
-const swingsPosts = (out = 0) =>
-    Array.from({ length: 10 }, (_, i) => {
-        const angle = -0.55 + (i / 9) * 2.5;
-        const { x, z, radius } = SWINGS;
-        const far = radius + out;
-        return [x + Math.sin(angle) * far, 0, z + Math.cos(angle) * far] as const;
-    });
-
-function addSwingsRing(put: Put): void {
-    for (const [x, , z] of swingsPosts()) {
-        put(new CylinderGeometry(0.05, 0.06, 0.2, 6), '#cdbfa4', [x, 0.1, z]);
-        put(new SphereGeometry(0.05, 6, 4), '#cdbfa4', [x, 0.22, z]);
-    }
-    addFence(put, swingsPosts(), {
-        colour: '#26292a',
-        height: 0.13,
-        bars: 2,
-        gap: 0.5,
-        thick: 0.009,
-    });
-}
-
 export function addParadiseGardens(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addMermaidPalace(pieces);
+    addGardenDining(pieces);
     addJellyfish(pieces);
-    addSkySchoolBarn(pieces);
+    addSkySchool(pieces);
     addCastleTower(pieces);
     addLagoonWalk(put);
-    addSwingsRing(put);
+    addSwingsDeck(pieces);
 }
 
 const square = ({ x, z }: { x: number; z: number }, wide: number, deep: number): Flat =>
@@ -150,24 +75,25 @@ const square = ({ x, z }: { x: number; z: number }, wide: number, deep: number):
         [-wide / 2, deep / 2],
     ]);
 
-export const swingsRing = (): readonly Flat[] => [
-    [...swingsPosts(0.06), ...swingsPosts(-0.06).toReversed()].flatMap(([x, , z]) => [x, z]),
-    ...swingsPosts().map(([x, , z]) => circle(x, z, 0.07)),
-];
-
 export const gardensFootprints = (): readonly Flat[] => [
-    // The rotunda, Golden Zephyr and the Silly Symphony Swings, which are props
+    // The rotunda and Golden Zephyr, which are props
     circle(-19.1, 31.9, 0.76),
     circle(-30.2, 34.8, 0.84),
-    circle(-33.9, 38.2, 0.54),
-    ...swingsRing(),
+    ...swingsFootprints(),
     ...palaceFootprints(),
-    ...JELLY_TOWERS.map(([x, z]) => circle(x, z, 0.42)),
-    square({ x: BARN.x, z: BARN.z + 0.05 }, 1.2, 1.56),
+    ...jellyFootprints(),
+    ...diningFootprints(),
+    ...skySchoolFootprints(),
     ...VIEWPOINTS.map(([x, z]) => square({ x, z }, 0.42, 0.42)),
 ];
-// The walks along the aquarium palace and the tower beside Corn Dog Castle, on roofs of their own.
+// What stands over a walk: the palace's arcade, the green one, the school's station, the
+// swings' deck, the castle's tower and the rockets of Golden Zephyr.
 export const gardensRoofs = (): readonly Flat[] => [
     ...palaceRoofs(),
+    ...diningRoofs(),
+    ...skySchoolRoofs(),
+    ...swingsRoofs(),
+    ...jellyRoofs(),
     square(CASTLE_TOWER, 0.44, 0.44),
+    circle(-30.2, 34.8, 1.6),
 ];

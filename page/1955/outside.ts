@@ -1,13 +1,10 @@
 import {
     BoxGeometry,
-    BufferGeometry,
     Color,
-    ConeGeometry,
     CylinderGeometry,
-    Float32BufferAttribute,
     Group,
     IcosahedronGeometry,
-    Mesh,
+    type BufferGeometry,
     type InstancedMesh,
     type Object3D,
 } from 'three';
@@ -20,53 +17,12 @@ import { contains, extent, grown, points } from '../scene/outline';
 import { createPieces, type Put } from '../scene/pieces';
 import { createRandom, pick } from '../scene/random';
 import { wedge } from '../scene/shapes';
-import { FARMS, ROADS } from './groves';
+import { addEntrance } from './entrance';
+import { FARMS } from './groves';
 import type { OldPark } from './old-park';
+import { createRoads } from './roads';
+import type { Signs } from './signs';
 import { patch, sidesOf, slab } from './solids';
-
-const FAR = 320;
-
-// A two-lane road with a yellow line down its middle, along one axis of the map.
-function roadGeometry(
-    list: readonly { readonly x?: number; readonly z?: number; readonly width: number }[],
-): BufferGeometry {
-    const position: number[] = [];
-    const wall: number[] = [];
-    const index: number[] = [];
-    list.forEach(({ x, z, width }, i) => {
-        const first = position.length / 3;
-        // Crossing roads lie one above the other, or they would flicker.
-        const up = 0.02 + i * 0.004;
-        for (const [across, along] of [
-            [0, -FAR],
-            [2, -FAR],
-            [2, FAR],
-            [0, FAR],
-        ] as const) {
-            const side = (across - 1) * (width / 2);
-            position.push(
-                ...(x === undefined ? [along, up, (z ?? 0) + side] : [x + side, up, along]),
-            );
-            wall.push(across, along, -2);
-        }
-        const [a, b] = x === undefined ? [first + 1, first + 3] : [first + 3, first + 1];
-        index.push(first, a, first + 2, first, first + 2, b);
-    });
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
-    geometry.setAttribute('wall', new Float32BufferAttribute(wall, 3));
-    const up = Array.from({ length: position.length }, (_, i) => Number(i % 3 === 1));
-    geometry.setAttribute('normal', new Float32BufferAttribute(up, 3));
-    return geometry.setIndex(index);
-}
-
-function createRoads(uniforms: Uniforms): Mesh {
-    const material = litMaterial(uniforms, { surface: 'road', colour: '#5a5b5d' });
-    const { west, harbor, katella, ball } = ROADS;
-    const mesh = new Mesh(roadGeometry([west, harbor, katella, ball]), material);
-    mesh.receiveShadow = true;
-    return mesh;
-}
 
 const [PITCH, AISLE] = [0.29, 1.8];
 const PAINT: readonly [string, ...string[]] = [
@@ -121,16 +77,22 @@ export function bays(lot: OldPark['lots'][number]): readonly (readonly [number, 
     return spots;
 }
 
-function createCars(park: OldPark, uniforms: Uniforms): InstancedMesh {
+type Bay = ReturnType<typeof bays>[number];
+export function parkedCars(park: OldPark): readonly Bay[] {
     const random = createRandom(83);
-    const cars = park.lots
-        .flatMap((lot) =>
-            bays(lot).filter(([, z]) => {
-                const { z0, z1 } = extent(points(lot));
-                // Everyone wants to park near the gates.
-                return random() < 0.93 - 0.5 * ((z - z0) / (z1 - z0)) * Number(z0 > 5);
-            }),
-        )
+    const paved = park.lots.flatMap((lot) =>
+        bays(lot).filter(([, z]) => {
+            const { z0, z1 } = extent(points(lot));
+            // Everyone wants to park near the gates.
+            return random() < 0.93 - 0.5 * ((z - z0) / (z1 - z0)) * Number(z0 > 5);
+        }),
+    );
+    return [...paved, ...park.earthLots.flatMap(bays).filter(() => random() < 0.14)];
+}
+
+function createCars(park: OldPark, uniforms: Uniforms): InstancedMesh {
+    const random = createRandom(89);
+    const cars = parkedCars(park)
         .map(([x, z, turn]): Instance & { readonly order: number } => ({
             at: [x, 0.012, z],
             size: [1, 1, 1],
@@ -153,7 +115,7 @@ const HOTEL_TREES = Array.from({ length: 60 }, (_, i) => {
 });
 
 // The first motel-like blocks of the Disneyland Hotel, two storeys high under flat roofs.
-function addHotel(pieces: ReturnType<typeof createPieces>, park: OldPark): void {
+function addHotel(pieces: ReturnType<typeof createPieces>, signs: Signs, park: OldPark): void {
     const put = pieces.group(0, 0);
     park.hotel.forEach((outline, i) => {
         const tall = i ? 0.72 : 0.5;
@@ -179,6 +141,14 @@ function addHotel(pieces: ReturnType<typeof createPieces>, park: OldPark): void 
     const sign = pieces.group(-49.6, -4.6);
     sign(new BoxGeometry(0.08, 1.5, 0.12), '#a83a30', [0, 0.75, 0]);
     sign(new BoxGeometry(0.07, 0.32, 1), '#f3efe4', [0, 1.25, 0.3]);
+    const look = { board: '#f3efe4', ink: '#a83a30', face: 'plain' } as const;
+    for (const way of [-1, 1])
+        signs.group(-49.6, -4.3, { turn: (way * Math.PI) / 2 })(
+            'DISNEYLAND\nHOTEL',
+            look,
+            [0.94, 0.28],
+            [0, 1.25, 0.044],
+        );
 }
 
 function addFarmhouse(put: Put, i: number): void {
@@ -213,50 +183,17 @@ function addSheds(pieces: ReturnType<typeof createPieces>): void {
     }
 }
 
-// The ticket booths and the turnstiles, between the lot and the railroad's bank.
-function addGates(pieces: ReturnType<typeof createPieces>): void {
-    for (const x of [-4.4, -2.9, -1.4, 0.4, 2.2, 3.7, 5.2]) {
-        const put = pieces.group(x, -4.7);
-        put(new BoxGeometry(0.4, 0.4, 0.34), '#f0e8d4', [0, 0.2, 0], undefined, WALL.victorian);
-        put(new ConeGeometry(0.38, 0.22, 4).rotateY(Math.PI / 4), '#a8443a', [0, 0.51, 0]);
-    }
-    for (const x of [-2.6, 3.4]) {
-        const put = pieces.group(x, -7);
-        put(new BoxGeometry(1.7, 0.06, 0.4), '#c8453c', [0, 0.42, 0]);
-        for (const at of [-0.75, -0.25, 0.25, 0.75])
-            put(new BoxGeometry(0.05, 0.4, 0.3), '#e9e2d0', [at, 0.2, 0]);
-    }
-    for (let i = 0; i < 5; i++) {
-        const booth = pieces.group(24.6 + i * 0.75, 11.4);
-        booth(new BoxGeometry(0.2, 0.36, 0.3), '#f0e8d4', [0, 0.18, 0]);
-        booth(new BoxGeometry(0.75, 0.04, 0.5), '#5f86a8', [0, 0.4, 0]);
-    }
-}
-
-// The sign on Harbor Boulevard, the first thing that anyone driving in would see.
-function addSign(put: Put): void {
-    for (const side of [-1, 1])
-        put(new BoxGeometry(0.08, 1.5, 0.08), '#e9e2d0', [side * 1.2, 0.75, 0]);
-    const letters = ['#c8453c', '#3f6da8', '#e0a83c', '#4f8f5a', '#c8453c'];
-    for (let i = 0; i < 10; i++) {
-        const x = -1.17 + i * 0.26;
-        put(new BoxGeometry(0.22, 0.36, 0.08), letters[i % 5] ?? '#c8453c', [x, 1.42, 0]);
-    }
-    put(new BoxGeometry(2, 0.26, 0.06), '#f3efe4', [0, 1.05, 0]);
-}
-
 export interface Outside {
     readonly object: Object3D;
     setShare(share: number): void;
 }
 
-export function createOutside(park: OldPark, uniforms: Uniforms): Outside {
+export function createOutside(park: OldPark, uniforms: Uniforms, signs: Signs): Outside {
     const pieces = createPieces({ windowed: true });
-    addHotel(pieces, park);
+    addHotel(pieces, signs, park);
     FARMS.forEach(([x, z, turn], i) => addFarmhouse(pieces.group(x, z, 1, { turn }), i));
-    addGates(pieces);
+    addEntrance(pieces, signs);
     addSheds(pieces);
-    addSign(pieces.group(32.4, 12.9, 1, { turn: Math.PI / 2 }));
     const cars = createCars(park, uniforms);
     const most = cars.count;
     return {

@@ -8,9 +8,9 @@ import {
     Quaternion,
     TubeGeometry,
     Vector3,
-    type Object3D,
 } from 'three';
 
+import type { RideAlongKey } from '../ride-alongs';
 import type { Flat, ResortMap } from '../map/types';
 import { evenPace } from './even-pace';
 import { GADGET_RED, GADGET_TRAIN, gadgetCurve, isGadgetLoop } from './gadget-coaster';
@@ -20,21 +20,18 @@ import { face } from './facing';
 import { litMaterial, type Uniforms } from './materials';
 import { createMineTrains } from './mine-trains';
 import { createMonorail } from './monorail';
-import {
-    isPierCoaster,
-    isSkySchool,
-    pierCoasterCurve,
-    skySchoolCurve,
-    upright,
-} from './pier-coaster';
+import { isPierCoaster, pierCoasterCurve, pierCoasters, upright } from './pier-coaster';
 import { createPieces } from './pieces';
 import { createRailroadBed } from './railroad-bed';
 import { railroadCurve } from './railroad-line';
 import { createRailroadTrains } from './railroad-trains';
 import { roadCarBoxes } from './road-cars';
+import { skySchoolWhirl } from './sky-school-cars';
+import { addSkySchoolTrack } from './sky-school-track';
 import { TRAIN_SPEEDS } from './train-speeds';
 import { createTrams } from './trams';
 import { trolleyBoxes, type Way } from './trolley-line';
+import { createWhirls, type Whirls } from './whirl';
 
 interface Posts {
     readonly gap: number;
@@ -107,28 +104,10 @@ function pierCoaster(line: Flat): Track {
     };
 }
 
-function skySchool(line: Flat): Track {
-    return {
-        curve: skySchoolCurve(line),
-        closed: true,
-        radius: 0.026,
-        steps: 220,
-        colour: '#c8ccd0',
-        train: {
-            speed: TRAIN_SPEEDS.sky,
-            colours: ['#2a62b0', '#2a62b0'],
-            cars: 2,
-            size: 0.22,
-            lift: 0.08,
-        },
-    };
-}
-
 // Each is drawn by hand, because the map has no track heights.
 function coaster(line: Flat): Track | undefined {
     if (isGadgetLoop(line)) return gadgetCoaster(line);
-    if (isPierCoaster(line)) return pierCoaster(line);
-    return isSkySchool(line) ? skySchool(line) : undefined;
+    return isPierCoaster(line) ? pierCoaster(line) : undefined;
 }
 
 const layTracks = ({ coasters }: ResortMap): readonly Track[] =>
@@ -260,9 +239,8 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     return { mesh, move };
 }
 
-export interface Tracks {
-    readonly object: Object3D;
-    move(seconds: number): void;
+export interface Tracks extends Omit<Whirls, 'board'> {
+    board(key: RideAlongKey | undefined): void;
 }
 
 export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
@@ -273,6 +251,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         const steps = wanted ?? Math.min(1200, curve.points.length * 6);
         put(new TubeGeometry(curve, steps, radius, 5, closed), colour, [0, 0, 0]);
     }
+    addSkySchoolTrack(put, pierCoasters(map).sky);
     const posts = instanced(
         new BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
         litMaterial(uniforms, { surface: 'plain' }),
@@ -283,6 +262,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         uniforms,
     );
     const mine = createMineTrains(uniforms);
+    const skySchool = createWhirls([skySchoolWhirl(map)], uniforms);
     const headlights = createHeadlights(uniforms);
     const monorail = createMonorail(map, uniforms);
     const line = railroadCurve(map.railroad);
@@ -291,6 +271,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
     for (const each of [
         trains.mesh,
         mine.object,
+        skySchool.object,
         monorail.object,
         railroad.object,
         headlights.object,
@@ -303,6 +284,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
             posts,
             trains.mesh,
             mine.object,
+            skySchool.object,
             headlights.object,
             monorail.object,
             createRailroadBed(line, uniforms),
@@ -312,10 +294,13 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         move(seconds) {
             trains.move(seconds);
             mine.move(seconds);
+            skySchool.move(seconds);
             headlights.move(seconds);
             monorail.move(seconds);
             railroad.move(seconds);
             trams.move(seconds);
         },
+        show: skySchool.show,
+        board: (key) => skySchool.board(key === 'sky'),
     };
 }

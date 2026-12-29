@@ -22,6 +22,7 @@ const uniforms = createUniforms();
 describe('a seat', () => {
     const tracks = createTracks(RESORT, uniforms);
     const cars: InstancedMesh[] = [];
+    tracks.object.updateMatrixWorld(true);
     tracks.object.traverse((part) => {
         if (part instanceof InstancedMesh && part.name !== 'steam') cars.push(part);
     });
@@ -32,7 +33,8 @@ describe('a seat', () => {
         for (const mesh of cars) {
             for (let i = 0; i < mesh.count; i++) {
                 mesh.getMatrixAt(i, matrix);
-                nearest = Math.min(nearest, at.setFromMatrixPosition(matrix).distanceTo(eye));
+                at.setFromMatrixPosition(matrix.premultiply(mesh.matrixWorld));
+                nearest = Math.min(nearest, at.distanceTo(eye));
             }
         }
         return nearest;

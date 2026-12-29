@@ -7,6 +7,7 @@ import { lumpy, palmGeometry } from '../scene/plant-shapes';
 import { between, createRandom, pick } from '../scene/random';
 import type { OldPark } from './old-park';
 import { onPlot } from './plots';
+import { HUB_BEDS } from './promenades';
 import { roomIn, scatter } from './room';
 import { loopOf } from './solids';
 
@@ -69,12 +70,6 @@ const BEDS: readonly {
     },
     {
         kinds: ['round', 'shrub'],
-        count: 40,
-        size: [0.35, 0.5],
-        outline: [-1.6, -34.9, 2, -34.9, 2, -31.7, -1.6, -31.7],
-    },
-    {
-        kinds: ['round', 'shrub'],
         count: 130,
         size: [0.4, 0.8],
         outline: [-6.4, -31, -7, -25, -4.6, -23, -3.4, -26, -3.6, -30.4],
@@ -85,7 +80,13 @@ const BEDS: readonly {
         size: [0.4, 0.7],
         outline: [3, -31.6, 7.4, -31.4, 8.8, -27, 14, -26, 17, -28.6, 18.4, -24, 9, -23, 5, -30],
     },
-    // The desert keeps a few low bushes.
+    // The desert keeps a few low bushes, and pines not much taller than a guest.
+    {
+        kinds: ['conifer'],
+        count: 90,
+        size: [0.12, 0.18],
+        outline: [-7, -39, -15, -38, -22, -42, -23, -46, -19, -54, -9, -55, -7, -48],
+    },
     {
         kinds: ['shrub'],
         count: 200,
@@ -119,17 +120,35 @@ const BEDS: readonly {
     },
     {
         kinds: ['round', 'shrub'],
-        count: 170,
+        count: 60,
         size: [0.35, 0.7],
         outline: [4.6, -25, 6, -10.4, 12, -10, 14, -16, 9, -24],
     },
 ];
 
-function hubTrees(): readonly OldTree[] {
-    // Young trees in a row along each kerb of Main Street.
-    return [-28.4, -26.6, -23.6, -22.4, -20, -18.6].flatMap((z) =>
+function streetTrees(): readonly OldTree[] {
+    const square = [
+        [-0.6, -13.25],
+        [1.4, -13.25],
+        [-0.1, -14.5],
+        [0.9, -14.5],
+    ].map(([x = 0, z = 0]) => ({ x, z }));
+    // Young trees in a row along each kerb of Main Street, and on Town Square's lawns.
+    const street = [-28.4, -26.6, -23.6, -22.4, -20, -18.6].flatMap((z) =>
         [-0.12, 0.86].map((x): OldTree => ({ kind: 'round', x, z, size: 0.2 })),
     );
+    const hub = HUB_BEDS.flatMap((_, i) =>
+        [0.4, 0.72, 1.06].map((turn, j): OldTree => {
+            const [angle, reach] = [(i * Math.PI) / 2 + turn, j === 1 ? 1 : 1.35];
+            const [x, z] = [0.1 + Math.cos(angle) * reach, -33.3 + Math.sin(angle) * reach];
+            return { kind: 'round', x, z, size: 0.4 + ((i + j) % 3) * 0.08 };
+        }),
+    );
+    return [
+        ...hub,
+        ...street,
+        ...square.map((at): OldTree => ({ kind: 'round', ...at, size: 0.3 })),
+    ];
 }
 
 export function oldTrees(park: OldPark): readonly OldTree[] {
@@ -159,7 +178,7 @@ export function oldTrees(park: OldPark): readonly OldTree[] {
     }).filter(
         ({ x, z }) => byDepot(x, z) > 2.4 && !(z > -12 && x > -11 && x < 12) && clear(x, z, 0.3),
     );
-    return [...hubTrees(), ...beds, ...bank];
+    return [...streetTrees(), ...beds, ...bank];
 }
 
 // Which side of the railroad's line is the outside, whichever way round it was mapped.

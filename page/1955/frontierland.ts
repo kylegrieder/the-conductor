@@ -9,22 +9,25 @@ import {
 
 import { WALL } from '../scene/architecture';
 import type { Uniforms } from '../scene/materials';
-import { createPieces, type Pieces, type Put } from '../scene/pieces';
+import { around, createPieces, type Pieces, type Put } from '../scene/pieces';
 import { between, createRandom } from '../scene/random';
 import { slopes, wedge } from '../scene/shapes';
 import { addHorse, addHorseLeg, HIP_HEIGHT, HORSE_HIPS } from '../scene/street-models';
 import { addFence, addTimber } from '../scene/timber';
 import { recoloured } from './colours';
 import type { OldPark } from './old-park';
+import { BANDSTAND, CORRAL } from './plots';
+import type { Hang, Signs } from './signs';
 import { looksAt, sidesOf, slab } from './solids';
 import { addBazaar, addBridges, addFrontierStreet, addJungleGate } from './west-side';
 
 const [LOG, DARK, PLANK, SHAKE] = ['#7d5a3c', '#54402f', '#8f7354', '#6e5a48'];
-const [WHITE, GOLD, THATCH] = ['#f3eee0', '#d2a83e', '#9c8557'];
+const [WHITE, THATCH] = ['#f3eee0', '#9c8557'];
+const IRON = '#3f6f58';
 const STREET = [-9.6, -34.6] as const;
 
 // The sharpened logs on both sides of the gate, and the two square blockhouses over it.
-function addStockade(pieces: Pieces): void {
+function addStockade(pieces: Pieces, signs: Signs): void {
     const wall = (x0: number, z0: number, x1: number, z1: number) => {
         const count = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.1);
         const put = pieces.group(0, 0);
@@ -50,7 +53,15 @@ function addStockade(pieces: Pieces): void {
     }
     const gate = pieces.group(-7, -33.35);
     gate(new BoxGeometry(0.12, 0.1, 1.3), DARK, [0, 0.92, 0]);
-    gate(new BoxGeometry(0.05, 0.2, 0.9), PLANK, [0.06, 1.08, 0]);
+    gate(new BoxGeometry(0.05, 0.2, 1.02), PLANK, [0.06, 0.78, 0]);
+    const look = { board: PLANK, ink: '#f3e6c4', face: 'slab' } as const;
+    for (const way of [-1, 1])
+        signs.group(-7, -33.35, { turn: (way * Math.PI) / 2 })(
+            'FRONTIERLAND',
+            look,
+            [0.98, 0.17],
+            [0, 0.78, way * 0.06 + 0.028],
+        );
 }
 
 function addShops(pieces: Pieces, park: OldPark): void {
@@ -82,10 +93,18 @@ function addShops(pieces: Pieces, park: OldPark): void {
 }
 
 // White, with a balcony all the way round and a golden horseshoe over the door.
-function addHorseshoe(put: Put): void {
-    put(new BoxGeometry(1.6, 0.95, 1.5), WHITE, [0, 0.47, 0], undefined, WALL.victorian);
+function addHorseshoe(put: Put, hang: Hang): void {
+    put(new BoxGeometry(1.6, 0.95, 1.5), '#ead9a4', [0, 0.47, 0], undefined, WALL.victorian);
     put(new BoxGeometry(1.75, 0.07, 1.65), WHITE, [0, 0.97, 0]);
-    put(slopes(1.6, 0.28, 1.5, 0.6), SHAKE, [0, 1.12, 0]);
+    put(new BoxGeometry(1.6, 0.02, 1.5), '#8f897d', [0, 1.01, 0]);
+    for (const [x, z] of [
+        [-0.4, -0.3],
+        [0.45, -0.1],
+    ] as const)
+        put(new BoxGeometry(0.22, 0.12, 0.2), '#a9a499', [x, 1.07, z]);
+    // The curved top over the name.
+    const crown = new CylinderGeometry(0.43, 0.43, 0.05, 20, 1, false, Math.PI / 2, Math.PI);
+    put(crown.rotateX(Math.PI / 2).scale(1, 0.42, 1), WHITE, [0, 1.25, 0.83]);
     put(new BoxGeometry(2.06, 0.04, 1.96), WHITE, [0, 0.47, 0]);
     put(new BoxGeometry(2.06, 0.03, 1.96), '#d9d2bf', [0, 0.84, 0]);
     for (let i = 0; i < 6; i++)
@@ -104,8 +123,17 @@ function addHorseshoe(put: Put): void {
         ],
         { colour: WHITE, height: 0.13 },
     );
-    put(new BoxGeometry(0.6, 0.22, 0.03), '#a83a30', [0, 1.06, 0.84]);
-    put(new BoxGeometry(0.2, 0.16, 0.03), GOLD, [0, 1.25, 0.84]);
+    put(new BoxGeometry(1.7, 0.1, 0.05), '#ead9a4', [0, 1.04, 0.82]);
+    put(new BoxGeometry(0.86, 0.26, 0.05), WHITE, [0, 1.13, 0.83]);
+    const [top, cloth] = [
+        { board: WHITE, ink: '#2c2a2a', face: 'slab' },
+        { board: '#e6c04a', ink: '#a83a30', face: 'slab' },
+    ] as const;
+    hang("SLUE-FOOT SUE'S\nGOLDEN HORSESHOE", top, [0.82, 0.21], [0, 1.13, 0.86]);
+    for (const x of [-0.76, -0.54, 0.54, 0.76])
+        put(new SphereGeometry(0.03, 7, 5), WHITE, [x, 1.13, 0.82]);
+    put(new BoxGeometry(1.1, 0.1, 0.01), '#e6c04a', [0, 0.56, 0.99]);
+    hang('GOLDEN HORSESHOE REVUE', cloth, [1.08, 0.09], [0, 0.56, 1]);
 }
 
 const LODGE = '#e6d6b2';
@@ -192,25 +220,26 @@ function addWagon(put: Put, colour: string): void {
     addTeam(put, COATS[0], 2, 0.48, 1);
 }
 
-// Buttes and boulders of red sandstone, and the tall cactuses that Walt Disney had brought in.
+export const SAND_BANKS = [
+    [-18.4, -52, 0.7],
+    [-12.6, -53.6, 0.85],
+    [-10, -51.2, 0.5],
+    [-19.6, -49.2, 0.45],
+    [-12.2, -42.6, 0.42],
+    [-20.6, -44.4, 0.4],
+] as const;
+// Bare banks of pale sand, and the tall cactuses that Walt Disney had brought in.
 function addDesert(pieces: Pieces): void {
     const random = createRandom(41);
-    for (const [x, z, size] of [
-        [-18.4, -52, 0.7],
-        [-12.6, -53.6, 0.85],
-        [-10, -51.2, 0.5],
-        [-17.6, -47.6, 0.45],
-        [-12.2, -42.6, 0.42],
-        [-20.6, -44.4, 0.4],
-    ] as const) {
+    for (const [x, z, size] of SAND_BANKS) {
         const put = pieces.group(x, z, size, { turn: x });
         for (const [dx, dz, wide, tall] of [
-            [0, 0, 0.8, 1.2],
-            [0.7, 0.3, 0.55, 0.7],
-            [-0.6, 0.4, 0.5, 0.5],
+            [0, 0, 1.1, 0.7],
+            [0.9, 0.3, 0.8, 0.5],
+            [-0.8, 0.4, 0.7, 0.36],
         ] as const) {
-            put(new CylinderGeometry(wide * 0.7, wide, tall, 7), '#b5794e', [dx, tall / 2, dz]);
-            put(new CylinderGeometry(wide * 0.74, wide * 0.72, tall * 0.2, 7), '#c98f62', [
+            put(new CylinderGeometry(wide * 0.7, wide, tall, 7), '#c4a880', [dx, tall / 2, dz]);
+            put(new CylinderGeometry(wide * 0.74, wide * 0.72, tall * 0.2, 7), '#d9c7a2', [
                 dx,
                 tall * 0.9,
                 dz,
@@ -250,7 +279,7 @@ function addTrails(pieces: Pieces): void {
         );
         put(new SphereGeometry(0.024, 6, 5), '#d9a37c', [0, 0.41, 0]);
     }
-    const corral = pieces.group(-10.4, -38.6);
+    const corral = pieces.group(...CORRAL);
     corral(new BoxGeometry(1.4, 0.4, 0.6), LOG, [0, 0.2, 0], undefined, WALL.logs);
     corral(wedge(0.8, 0.26, 1.6).rotateY(Math.PI / 2), SHAKE, [0, 0.4, 0]);
     addFence(
@@ -265,18 +294,46 @@ function addTrails(pieces: Pieces): void {
     );
 }
 
+// Where a band in straw hats played by the water, under a shingled roof on iron lacework.
+function addBandstand(put: Put): void {
+    put(new CylinderGeometry(0.46, 0.48, 0.09, 8), '#8a6c4c', [0, 0.05, 0]);
+    put(new ConeGeometry(0.58, 0.2, 8), '#4f463c', [0, 0.68, 0]);
+    put(new CylinderGeometry(0.44, 0.44, 0.07, 8, 1, true), IRON, [0, 0.56, 0]);
+    around(8, (angle) => {
+        const [x, z] = [Math.sin(angle) * 0.43, Math.cos(angle) * 0.43];
+        put(new BoxGeometry(0.03, 0.5, 0.03), IRON, [x, 0.33, z]);
+    });
+}
+
 // The Mark Twain's landing on the east bank, and the keel boats' small one across the water.
-function addLandings(pieces: Pieces): void {
+function addLandings(pieces: Pieces, signs: Signs): void {
     const dock = pieces.group(-14.8, -35);
     dock(new BoxGeometry(0.8, 0.07, 2.8), '#8a6c4c', [0, 0.05, 0]);
-    dock(new BoxGeometry(0.6, 0.04, 1.8), WHITE, [0.05, 0.56, 0]);
-    dock(new BoxGeometry(0.5, 0.05, 1.7), '#a83a30', [0.05, 0.6, 0]);
+    dock(new BoxGeometry(0.62, 0.03, 1.9), IRON, [0.05, 0.56, 0]);
+    dock(new BoxGeometry(0.66, 0.04, 1.94), '#8fb09a', [0.05, 0.595, 0]);
+    for (const [x, z, size] of [
+        [0.2, 1.15, 0.13],
+        [0.05, 1.22, 0.1],
+        [0.18, -1.15, 0.12],
+    ] as const)
+        dock(new BoxGeometry(size, size, size), '#a88a5e', [x, 0.085 + size / 2, z]);
     for (const z of [-0.85, 0, 0.85])
-        dock(new BoxGeometry(0.04, 0.5, 0.04), WHITE, [-0.2, 0.31, z]);
+        for (const x of [-0.2, 0.3]) dock(new BoxGeometry(0.03, 0.5, 0.03), IRON, [x, 0.31, z]);
+    for (const z of [-0.42, 0.42])
+        for (const x of [-0.2, 0.3]) dock(new BoxGeometry(0.01, 0.07, 0.84), IRON, [x, 0.5, z]);
+    addBandstand(pieces.group(...BANDSTAND));
     const keel = pieces.group(-27, -32.4, 1, { turn: 0.75 });
     keel(new BoxGeometry(1.1, 0.06, 0.4), '#8a6c4c', [0, 0.05, 0.2]);
     keel(new BoxGeometry(0.6, 0.36, 0.42), PLANK, [0, 0.18, -0.35], undefined, WALL.planks);
     keel(wedge(0.8, 0.2, 0.6), SHAKE, [0, 0.36, -0.35]);
+    keel(new BoxGeometry(0.62, 0.13, 0.012), '#f0e6cc', [0, 0.5, 0.0]);
+    const look = { board: '#f0e6cc', ink: '#8a2f24', face: 'slab' } as const;
+    signs.group(-27, -32.4, { turn: 0.75 })(
+        "Mike Fink's\nKEEL BOAT RIDE",
+        look,
+        [0.6, 0.12],
+        [0, 0.5, 0.01],
+    );
 }
 
 // Thatched huts over the jungle's river, where the boats took on their passengers.
@@ -310,12 +367,14 @@ export function addLaunch(put: Put, stripe: string): void {
     put(new CylinderGeometry(0.025, 0.025, 0.12, 6), '#2a2624', [0, 0.42, -0.2]);
 }
 
-export function createFrontierland(park: OldPark, uniforms: Uniforms): Object3D {
+export function createFrontierland(park: OldPark, uniforms: Uniforms, signs: Signs): Object3D {
     const at = (id: string) => park.spots[id] ?? ([0, 0] as const);
     const pieces = createPieces({ windowed: true });
-    addStockade(pieces);
+    addStockade(pieces, signs);
     addShops(pieces, park);
-    addHorseshoe(pieces.group(...at('golden-horseshoe'), 1, { turn: Math.PI }));
+    const [hx, hz] = at('golden-horseshoe');
+    const south = { turn: Math.PI };
+    addHorseshoe(pieces.group(hx, hz, 0.94, south), signs.group(hx, hz, { ...south, scale: 0.94 }));
     const [vx, vz] = at('indian-village');
     [
         [0, 0],
@@ -328,11 +387,12 @@ export function createFrontierland(park: OldPark, uniforms: Uniforms): Object3D 
     );
     addDesert(pieces);
     addTrails(pieces);
-    addLandings(pieces);
+    addLandings(pieces, signs);
     addJungleDock(pieces);
     addBridges(pieces);
-    addFrontierStreet(pieces);
-    addJungleGate(pieces.group(-5.8, -30.8, 1, { turn: 1.75 }));
+    addFrontierStreet(pieces, signs);
+    const gate = { turn: 1.75 };
+    addJungleGate(pieces.group(-5.8, -30.8, 1, gate), signs.group(-5.8, -30.8, gate));
     addBazaar(pieces.group(-9.6, -27.75, 1, { turn: 0.16 }));
     return new Group().add(pieces.build(uniforms));
 }

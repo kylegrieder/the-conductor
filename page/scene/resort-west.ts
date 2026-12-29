@@ -17,6 +17,7 @@ import { grown } from './outline';
 import { createPieces, type Pieces } from './pieces';
 import type { Uniforms } from './materials';
 import { addParkingStructures, parkingCovers, parkingFootprints } from './parking-structures';
+import { addTollPlazas, tollFootprints } from './toll-plazas';
 import { addTramStations, stationFootprints } from './tram-stations';
 import { addPixarPlaceHotel, pixarPlaceCovers, pixarPlaceFootprints } from './pixar-place-hotel';
 
@@ -25,6 +26,7 @@ export function addResortWest(pieces: Pieces): void {
     addPixarPlaceHotel(pieces);
     addParkingStructures(pieces);
     addTramStations(pieces);
+    addTollPlazas(pieces);
     addEasternGateway(pieces);
     addDowntownDisney(pieces);
     addGrandCalifornian(pieces);
@@ -42,6 +44,7 @@ export const resortWestFootprints = (): readonly Flat[] => [
     ...pixarPlaceFootprints(),
     ...parkingFootprints(),
     ...stationFootprints(),
+    ...tollFootprints(),
     ...easternGatewayFootprints(),
     ...downtownDisneyFootprints(),
     ...grandCalifornianFootprints(),
@@ -56,6 +59,7 @@ export const resortWestRoofs = (): readonly Flat[] =>
         ...disneylandHotelFootprints(),
         ...pixarPlaceCovers(),
         ...parkingCovers(),
+        ...tollFootprints(),
         ...downtownDisneyFootprints(),
         ...downtownDisneyCovers(),
         ...grandCalifornianFootprints(),

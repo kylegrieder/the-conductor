@@ -9,6 +9,7 @@ import { createRailroadBed, RAIL_TOP } from '../scene/railroad-bed';
 import { depot } from '../scene/railroad-depot';
 import { sweep } from '../scene/sweep';
 import type { OldPark } from './old-park';
+import type { Signs } from './signs';
 import { loft, loopOf } from './solids';
 import { CASEY_JR, createTrain, FREIGHT, PASSENGER, type Moving } from './trains';
 import { outwards } from './trees';
@@ -108,7 +109,7 @@ function addCaseyTrack(pieces: Pieces, park: OldPark): void {
 
 const CASEY_RAILS = 0.02;
 
-export function createRailroad(park: OldPark, uniforms: Uniforms): Moving {
+export function createRailroad(park: OldPark, uniforms: Uniforms, signs: Signs): Moving {
     const curve = clockwise(railroadLoop(park), park);
     const casey = loopOf(park.casey, 0.05);
     // Each waits at the only station that it ever called at.
@@ -116,6 +117,14 @@ export function createRailroad(park: OldPark, uniforms: Uniforms): Moving {
     const [atGates, atDepot] = [shareNear(curve, -1.6, -9), shareNear(curve, depotX, depotZ)];
     const windowed = createPieces({ windowed: true });
     station(windowed.group(0.4, -9.7, 1, { turn: Math.PI, base: 0.336 }));
+    const south = windowed.group(0.4, -9.7, 1, { base: 0.336 });
+    south(new BoxGeometry(0.62, 0.13, 0.03), '#3a3230', [0, 0.41, 0.33]);
+    signs.group(0.4, -9.7, { base: 0.336 })(
+        'DISNEYLAND',
+        { board: '#f4efe2', ink: '#2c2a2a', face: 'slab' },
+        [0.59, 0.105],
+        [0, 0.41, 0.35],
+    );
     const plain = createPieces();
     addDepot(windowed, curve, atDepot);
     addBank(plain, park);

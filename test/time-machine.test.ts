@@ -102,10 +102,13 @@ describe('the buildings of 1955', () => {
         expect(oldTrees(park).filter(({ x, z }) => onPlot(x, z))).toEqual([]);
     });
 
-    it('have no guest standing in their walls', () => {
+    it('have no guest standing in their walls or walking through them', () => {
         const ways = createGuests(park, createUniforms()).object.geometry.getAttribute('way');
-        const stuck = Array.from({ length: ways.count }, (_, i) => i).filter(
-            (i) => onPlot(ways.getX(i), ways.getY(i)) || onPlot(ways.getZ(i), ways.getW(i)),
+        const stuck = Array.from({ length: ways.count }, (_, i) => i).filter((i) =>
+            [0, 0.25, 0.5, 0.75, 1].some((share) => {
+                const x = ways.getX(i) + (ways.getZ(i) - ways.getX(i)) * share;
+                return onPlot(x, ways.getY(i) + (ways.getW(i) - ways.getY(i)) * share);
+            }),
         );
         expect(stuck).toEqual([]);
     });

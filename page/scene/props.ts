@@ -6,7 +6,9 @@ import { HEIGHT_SCALE } from './building-mesh';
 import { carthay } from './carthay-tower';
 import type { Uniforms } from './materials';
 import * as disneyland from './disneyland-models';
+import { zephyrTower } from './golden-zephyr';
 import { createPieces, type Put } from './pieces';
+import { swingsTrunk } from './silly-swings';
 import { smallworld } from './small-world';
 import { echelon } from './first-order-shuttle';
 import * as starships from './starships';
@@ -34,6 +36,8 @@ const MODELS: Readonly<Record<PropKind, (put: Put) => void>> = {
     ...starships,
     echelon,
     ...california,
+    swings: swingsTrunk,
+    zephyr: zephyrTower,
     carthay,
     ...disneyland,
     smallworld,

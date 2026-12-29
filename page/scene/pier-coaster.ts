@@ -46,27 +46,43 @@ const HEIGHTS: readonly (readonly [at: number, height: number])[] = [
     [111, 0.09],
     [114, 0.09],
 ];
-// Goofy's Sky School climbs once, then drops a floor at a time.
+// Goofy's Sky School climbs once, swings to and fro along the top, then dives and rises again on
+// each of the long ways back.
 const SKY_SCHOOL: typeof HEIGHTS = [
     [0, 0.3],
-    [2, 0.34],
-    [3, 1.62],
-    [22, 1.57],
-    [23.5, 1.4],
-    [27, 1.32],
-    [36, 1.2],
-    [38, 1],
-    [40, 0.88],
-    [41, 0.84],
-    [45, 0.78],
-    [47, 0.7],
-    [50, 0.5],
+    [2.05, 0.32],
+    [2.97, 1.62],
+    [10, 1.6],
+    [16, 1.57],
+    [22, 1.51],
+    [26, 1.36],
+    [30, 1.24],
+    [35, 1.16],
+    [38, 1.08],
+    [39.5, 1],
+    [40.25, 0.6],
+    [40.45, 0.6],
+    [41.1, 0.84],
+    [42, 0.82],
+    [45.1, 0.74],
+    [45.45, 0.46],
+    [45.6, 0.46],
+    [45.95, 0.66],
+    [48, 0.62],
+    [49.2, 0.58],
+    [50.2, 0.36],
+    [50.9, 0.36],
+    [51.9, 0.48],
     [54, 0.42],
-    [57, 0.36],
+    [56.3, 0.34],
+    [57, 0.32],
     [59, 0.3],
 ];
 const STEP = 0.4;
 const SMOOTH = 3;
+// Its hairpins are tight, so its line is followed and rounded in much smaller steps.
+const FINE = 0.04;
+const ROUNDED = 4;
 const LOOP_FROM = 55;
 const LOOP_TO = 59;
 
@@ -82,11 +98,17 @@ function heightAt(table: typeof HEIGHTS, at: number): number {
 }
 
 // Points every little way along part of a line, at the heights of a table.
-function raised(line: Flat, table: typeof HEIGHTS, from: number, to: number): Vector3[] {
+function raised(
+    line: Flat,
+    table: typeof HEIGHTS,
+    from: number,
+    to: number,
+    step = STEP,
+): Vector3[] {
     const corners = points(line);
     return corners.slice(from, to).flatMap((corner, i) => {
         const next = corners[from + i + 1] ?? corner;
-        const count = Math.max(1, Math.ceil(corner.distanceTo(next) / STEP));
+        const count = Math.max(1, Math.ceil(corner.distanceTo(next) / step));
         return Array.from({ length: count }, (_, j) => {
             const { x, y } = corner.clone().lerp(next, j / count);
             return new Vector3(x, heightAt(table, from + i + j / count), y);
@@ -168,7 +190,17 @@ export function pierCoasterCurve(line: Flat): CatmullRomCurve3 {
 }
 
 export function skySchoolCurve(line: Flat): CatmullRomCurve3 {
-    const way = raised(line, SKY_SCHOOL, 0, line.length / 2 - 1);
+    const fine = raised(line, SKY_SCHOOL, 0, line.length / 2 - 1, FINE);
+    const count = fine.length;
+    const way = Array.from({ length: Math.floor(count / 3) }, (_, i) => {
+        const near = Array.from(
+            { length: 2 * ROUNDED + 1 },
+            (__, j) => fine[(i * 3 + j - ROUNDED + count) % count],
+        );
+        const middle = new Vector3();
+        for (const at of near) if (at) middle.add(at);
+        return middle.divideScalar(near.length);
+    });
     const curve = new CatmullRomCurve3(way, true, 'centripetal');
     curve.arcLengthDivisions = way.length * 6;
     return curve;

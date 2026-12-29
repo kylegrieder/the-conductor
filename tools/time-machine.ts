@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite';
 
-// Set this to true to put the park of 1955 on the live site.
-export const IS_PUBLIC: boolean = false;
+// Set this to false to take the park of 1955 off the live site.
+export const IS_PUBLIC: boolean = true;
 
 // Previews are the only published builds that have the developer tools.
 export const hasTimeMachine = (

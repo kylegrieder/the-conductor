@@ -23,7 +23,20 @@ export interface Plot extends Box {
 export const CLEARED: readonly Box[] = [
     { x0: -50.8, x1: 33.2, z0: -59.4, z1: 23.8 },
     { x0: -67.2, x1: -50.8, z0: -16.4, z1: 20.2 },
+    { x0: -7.4, x1: 14, z0: 23, z1: 65.4 },
 ];
+// The Santa Ana Freeway was finished past the park only months before it opened.
+export const FREEWAY = [
+    [-165, -274.6],
+    [225, 115.4],
+] as const;
+const VERGE = 3;
+// The loops that brought its traffic down to Harbor Boulevard.
+export const RAMPS = [
+    { x: 31.2, z: -71.6, radius: 2.7 },
+    { x: 37.6, z: -78.8, radius: 2.7 },
+] as const;
+export const DRIVE = { x: 0.5, from: 21.8, to: 65.6 } as const;
 export const ROADS = {
     west: { x: -48.4, width: 0.9 },
     harbor: { x: 34.4, width: 0.9 },
@@ -60,7 +73,14 @@ const overlap = (a: Box, b: Box, gap = 0) =>
 const inBox = ({ x0, x1, z0, z1 }: Box, x: number, z: number, gap = 0) =>
     x > x0 - gap && x < x1 + gap && z > z0 - gap && z < z1 + gap;
 
+// Where the freeway, which runs at half a right angle, crosses a line from north to south.
+const freewayAt = (x: number) => FREEWAY[0][1] + (x - FREEWAY[0][0]);
+const onFreeway = (x: number, z: number, gap = 0) =>
+    Math.abs(z - freewayAt(x)) * Math.SQRT1_2 < VERGE + gap ||
+    RAMPS.some((ramp) => Math.hypot(x - ramp.x, z - ramp.z) < ramp.radius + 0.6 + gap);
+
 export const isCleared = (x: number, z: number, gap = 0): boolean =>
+    onFreeway(x, z, gap) ||
     CLEARED.some((box) => inBox(box, x, z, gap)) ||
     FARMS.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 1.6 + gap) ||
     [ROADS.west, ROADS.harbor].some((road) => Math.abs(x - road.x) < 0.9 + gap) ||
@@ -111,10 +131,20 @@ function rows(list: readonly Plot[]): BufferGeometry {
         .flatMap(({ x0, x1, z0, z1 }) => {
             if (x1 > SINGLE.x0 && x0 < SINGLE.x1 && z1 > SINGLE.z0 && z0 < SINGLE.z1) return [];
             const strip: BufferGeometry[] = [];
-            for (let x = x0 + 0.6; x < x1; x += ACROSS * 2)
+            const verge = (VERGE + 0.6) * Math.SQRT2;
+            const parts = (x: number) =>
+                [
+                    [z0, Math.min(z1, freewayAt(x) - verge)],
+                    [Math.max(z0, freewayAt(x) + verge), z1],
+                ].filter(([from = 0, to = 0]) => to - from > 0.8);
+            const lines = Array.from(
+                { length: Math.ceil((x1 - x0 - 0.6) / (ACROSS * 2)) },
+                (_, i) => x0 + 0.6 + i * ACROSS * 2,
+            ).flatMap((x) => parts(x).map(([from, to]) => [x, from ?? z0, to ?? z1] as const));
+            for (const [x, from, to] of lines)
                 strip.push(
                     loft(
-                        [new Vector3(x, 0, z0), new Vector3(x, 0, z1)],
+                        [new Vector3(x, 0, from), new Vector3(x, 0, to)],
                         [
                             [-0.52, 0],
                             [-0.3, 0.44],
@@ -154,12 +184,13 @@ function windbreaks(): readonly Instance[] {
     ];
     return lines.flatMap(([x0, z0, x1, z1]) => {
         const count = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.75);
-        return Array.from({ length: count }, (_, i): Instance => {
+        return Array.from({ length: count }, (_, i): readonly Instance[] => {
             const [x, z] = [x0 + ((x1 - x0) * i) / count, z0 + ((z1 - z0) * i) / count];
             const tall = between(random, 1.5, 2.3);
             const colour = new Color('#5b7046').multiplyScalar(between(random, 0.75, 1.1));
-            return { at: [x, tall * 0.5, z], size: [0.75, tall * 0.95, 0.75], turn: i, colour };
-        });
+            if (onFreeway(x, z, 0.5)) return [];
+            return [{ at: [x, tall * 0.5, z], size: [0.75, tall * 0.95, 0.75], turn: i, colour }];
+        }).flat();
     });
 }
 

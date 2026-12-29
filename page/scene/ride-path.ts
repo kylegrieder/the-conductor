@@ -13,6 +13,7 @@ import { RACE, RACE_SPEED, RACE_TUNNELS, ROAD_CARS } from './racers-road';
 import { railroadCurve } from './railroad-line';
 import { FIRST_CAR, railroadStops, timetable } from './railroad-timetable';
 import { inTunnel } from './railroad-tunnel';
+import { skyAlong, skyCircuit } from './sky-school-cars';
 import { MOUND } from './toontown-railway';
 import { TRAIN_SPEEDS } from './train-speeds';
 
@@ -222,11 +223,15 @@ const SEATS: Readonly<Record<RideAlongKey, (map: ResortMap) => Seat>> = {
         high: 0.16,
         isDark: (_, share) => thunderHides(share),
     }),
-    sky: (map) => ({
-        ...atSpeed(TRAIN_SPEEDS.sky, 0.05),
-        curve: pierCoasters(map).sky,
-        high: 0.175,
-    }),
+    sky(map) {
+        const circuit = skyCircuit(map);
+        return {
+            curve: pierCoasters(map).sky,
+            speed: 1,
+            high: 0.185,
+            distanceAt: (seconds) => skyAlong(circuit, seconds) + 0.05,
+        };
+    },
     gadget({ coasters }) {
         const line = coasters.find(isGadgetLoop);
         if (!line) throw new Error('Gadgetcoaster is not on the map');

@@ -20,8 +20,11 @@ import { face } from '../scene/facing';
 import { instanced } from '../scene/instances';
 import { litMaterial, type Uniforms } from '../scene/materials';
 import { around, createPieces, type Pieces, type Put } from '../scene/pieces';
+import { band } from '../scene/shapes';
 import { addTimber } from '../scene/timber';
+import { addFlightCircle, createFlyer } from './flight-circle';
 import type { OldPark } from './old-park';
+import type { Hang, Signs } from './signs';
 import { addStripedCone, loopOf } from './solids';
 import { addTomorrowHalls } from './tomorrow-halls';
 import type { Moving } from './trains';
@@ -44,7 +47,7 @@ function addLegs(put: Put): void {
 }
 
 // A white hull in two halves of a slim curve, widest at the middle, on three splayed legs.
-function addMoonliner(put: Put): void {
+function addMoonliner(put: Put, hang: Hang): void {
     const hull: readonly (readonly [radius: number, height: number])[] = [
         [0.1, 0.42],
         [0.17, 0.62],
@@ -82,51 +85,60 @@ function addMoonliner(put: Put): void {
         [0.215, 0.84],
     ] as const)
         put(new CylinderGeometry(radius + 0.012, radius, 0.045, 20), RED, [0, height, 0]);
-    // The airline's three letters, too small here to read, down each side.
-    for (const turn of [0, Math.PI / 2, Math.PI, -Math.PI / 2])
-        for (const [i, height] of [2.24, 2.12, 2].entries())
-            put(new BoxGeometry(0.09, 0.08, 0.02), RED, [0, 0, 0], (letter) => {
-                const radius = 0.2 + i * 0.014;
-                letter.position.set(Math.sin(turn) * radius, height, Math.cos(turn) * radius);
-                letter.rotation.y = turn;
-            });
     around(10, (angle) => {
         const at: Vec3 = [Math.sin(angle) * 0.262, 1.68, Math.cos(angle) * 0.262];
         put(new SphereGeometry(0.022, 6, 5), NAVY, at);
     });
+    around(4, (angle) =>
+        hang(
+            'TWA',
+            { board: '#f1f1ec', ink: RED, face: 'plain' },
+            [0.2, 0.11],
+            [Math.sin(angle) * 0.215, 2.18, Math.cos(angle) * 0.215],
+            (letters) => (letters.rotation.y = angle),
+        ),
+    );
     addLegs(put);
     put(new CylinderGeometry(0.85, 0.9, 0.05, 28), '#cfccc4', [0, 0.025, 0]);
 }
 
-// Two domed theatres on round drums, and a fan of pointed white canopies over the way in.
-function addRocketHouse(put: Put): void {
-    for (const [x, z] of [
-        [-0.55, -0.55],
-        [0.95, 0.6],
-    ] as const) {
-        put(new CylinderGeometry(1.02, 1.06, 0.55, 28), WHITE, [x, 0.27, z]);
-        const dome = new SphereGeometry(1.06, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-        put(dome.scale(1, 0.62, 1), PALE, [x, 0.55, z]);
-        put(new CylinderGeometry(1.09, 1.09, 0.06, 28), WHITE, [x, 0.55, z]);
-        put(new CylinderGeometry(1.03, 1.05, 0.1, 28), STEEL, [x, 0.42, z]);
-        put(new CylinderGeometry(0.03, 0.05, 0.3, 6), STEEL, [x, 1.32, z]);
-    }
-    put(new BoxGeometry(1.5, 0.5, 0.9), WHITE, [0.2, 0.25, 0.05], (hall) => {
-        hall.rotation.y = -0.65;
-    });
-    for (let i = 0; i < 7; i++) {
-        const angle = Math.PI + 0.25 + i * 0.2;
-        const canopy = new ConeGeometry(0.34, 1.05, 4).scale(1, 1, 0.16).rotateX(Math.PI / 2);
-        const at: Vec3 = [
-            -0.55 + Math.sin(angle) * 1.45,
-            0.6 + (i % 2) * 0.03,
-            -0.55 + Math.cos(angle) * 1.45,
-        ];
-        put(canopy, i % 2 ? PALE : WHITE, at, (shade) => {
-            shade.rotation.set(-0.16, angle, 0, 'YXZ');
+// One theatre's white shell, a crescent that leaps from the ground, leans out at its height and trails away.
+function addShell(put: Put, [x, z]: readonly [number, number], tall: number): void {
+    const steps = Array.from({ length: 19 }, (_, i) => i / 18);
+    const edge = (side: number, lift: number) =>
+        steps.map((t) => {
+            const rise = Math.sin(Math.PI * Math.min(1, t ** 0.62 * 0.97));
+            const wide = 0.1 + rise * 0.34;
+            return [
+                x + 1.3 - t * 2.75,
+                rise * tall * (side > 0 ? 1.12 : 0.96) + lift,
+                z + 0.62 + rise * 0.3 + side * wide,
+            ];
         });
-        put(new CylinderGeometry(0.012, 0.012, 0.55, 5), RED, [at[0], 0.28, at[2]]);
+    put(band(edge(1, 0), edge(-1, 0)), WHITE, [0, 0, 0]);
+    put(band(edge(1, 0), edge(1, -0.05)), STEEL, [0, 0, 0]);
+}
+
+// Two domed theatres, each under a sweeping shell, with a low dark hall between the legs.
+function addRocketHouse(put: Put, hang: Hang): void {
+    for (const [x, z, tall] of [
+        [0.35, 0.2, 1],
+        [-0.95, -1.15, 1.12],
+    ] as const) {
+        put(new CylinderGeometry(1.02, 1.06, 0.45, 28), WHITE, [x, 0.22, z]);
+        const dome = new SphereGeometry(1.04, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+        put(dome.scale(1, 0.6, 1), PALE, [x, 0.45, z]);
+        put(new CylinderGeometry(1.08, 1.08, 0.05, 28), WHITE, [x, 0.45, z]);
+        addShell(put, [x, z], tall);
     }
+    put(new BoxGeometry(1.7, 0.4, 0.5), WHITE, [0.25, 0.2, 1.05]);
+    put(new BoxGeometry(1.5, 0.27, 0.02), GLASS, [0.25, 0.15, 1.305]);
+    put(new BoxGeometry(1.84, 0.05, 0.74), WHITE, [0.25, 0.42, 1.1]);
+    put(new BoxGeometry(0.64, 0.12, 0.02), STEEL, [0.55, 0.5, 1.45]);
+    const look = { board: '#f6f3ea', ink: RED, face: 'plain' } as const;
+    hang('Rocket to the Moon', look, [0.62, 0.1], [0.55, 0.5, 1.465]);
+    put(new BoxGeometry(0.24, 0.11, 0.02), STEEL, [-0.1, 0.5, 1.45]);
+    hang('TWA', look, [0.22, 0.095], [-0.1, 0.5, 1.465]);
 }
 
 // An hourglass of blue tiles and silver, with the world's hours round its waist.
@@ -168,27 +180,22 @@ function addFlag(put: Put, i: number): void {
     put(new SphereGeometry(0.016, 6, 5), GOLD, [0, 1.26, 0]);
 }
 
-// The flags of the states, down both sides of the way in from the hub and in a ring by the rocket.
+// The flags of the states, down both sides of the way in from the hub.
 function addFlags(pieces: Pieces): void {
     for (let i = 0; i < 8; i++)
         for (const side of [-1, 1])
             addFlag(pieces.group(3.9 + i * 0.4, -33.3 + side * 0.82), i * 2 + (side + 1) / 2);
-    around(14, (angle, i) => {
-        const reach = i % 2 ? 0.95 : 0.5;
-        addFlag(
-            pieces.group(18 + Math.cos(angle) * reach, -35.3 + Math.sin(angle) * reach),
-            i * 5 + 1,
-        );
-    });
 }
 
 // Where drivers got in: a long low shelter, shades of every colour, and a striped tent.
-function addAutopiaStation(put: Put): void {
+function addAutopiaStation(put: Put, hang: Hang): void {
     put(new BoxGeometry(3, 0.05, 1), '#b9b4a8', [0, 0.03, 0]);
     put(new BoxGeometry(2, 0.06, 0.8), WHITE, [-0.5, 0.56, 0]);
     put(new BoxGeometry(1.7, 0.42, 0.3), PALE, [-0.5, 0.26, -0.2]);
     put(new BoxGeometry(1.5, 0.14, 0.02), GLASS, [-0.5, 0.36, -0.04]);
-    put(new BoxGeometry(1.2, 0.14, 0.03), RED, [-0.5, 0.68, 0.4]);
+    put(new BoxGeometry(1.2, 0.18, 0.03), RED, [-0.5, 0.68, 0.4]);
+    const look = { board: RED, ink: '#f6f3ea', face: 'plain' } as const;
+    hang('AUTOPIA', look, [1.1, 0.16], [-0.5, 0.68, 0.42]);
     for (const x of [-1.4, -0.8, -0.2, 0.4])
         put(new CylinderGeometry(0.018, 0.018, 0.54, 5), STEEL, [x, 0.29, 0.36]);
     addStripedCone(put, [RED, WHITE], [0.52, 0.5, 0.34], [1.05, 0], 16);
@@ -210,10 +217,13 @@ function addAutopiaStation(put: Put): void {
 }
 
 // The Space Bar, whose pink and turquoise shades stood round it in a half circle.
-function addSpaceBar(put: Put): void {
+function addSpaceBar(put: Put, hang: Hang): void {
     put(new BoxGeometry(2.4, 0.45, 0.7), WHITE, [0, 0.22, -0.2]);
     put(new BoxGeometry(2.1, 0.2, 0.02), GLASS, [0, 0.27, 0.16]);
     put(new BoxGeometry(2.6, 0.05, 0.95), PALE, [0, 0.47, -0.12]);
+    put(new BoxGeometry(0.96, 0.2, 0.03), STEEL, [0, 0.6, 0.3]);
+    const look = { board: '#ece6d4', ink: '#262424', face: 'plain' } as const;
+    hang('space bar', look, [0.92, 0.17], [0, 0.6, 0.32]);
     for (let i = 0; i < 9; i++) {
         const angle = (i / 8 - 0.5) * 2.6;
         const at: Vec3 = [Math.sin(angle) * 1.25, 0.38, 0.1 + Math.cos(angle) * 0.85];
@@ -303,17 +313,22 @@ function createAutopiaCars(park: OldPark, uniforms: Uniforms): Moving {
     return { object: cars, move };
 }
 
-export function createTomorrowland(park: OldPark, uniforms: Uniforms): Moving {
+export function createTomorrowland(park: OldPark, uniforms: Uniforms, signs: Signs): Moving {
     const at = (id: string) => park.spots[id] ?? ([0, 0] as const);
     const pieces = createPieces({ windowed: true });
-    addTomorrowHalls(pieces, park);
-    addMoonliner(pieces.group(...at('moonliner'), 1.12));
-    addRocketHouse(pieces.group(...at('rocket-to-the-moon')));
+    addTomorrowHalls(pieces, signs, park);
+    const rocket = at('moonliner');
+    addMoonliner(pieces.group(...rocket, 1.12), signs.group(...rocket, { scale: 1.12 }));
+    // Its way in faces the rocket and the Flight Circle beyond.
+    const house = [...at('rocket-to-the-moon'), 1, { turn: -2.45 }] as const;
+    addRocketHouse(pieces.group(...house), signs.group(house[0], house[1], house[3]));
+    addFlightCircle(pieces, signs);
     addClock(pieces.group(...at('clock')));
     addFlags(pieces);
     addPlaza(pieces);
-    addAutopiaStation(pieces.group(23.6, -36.75, 1, { turn: 0.16 }));
-    addSpaceBar(pieces.group(24.9, -34, 1, { turn: -1.1 }));
+    const [drivers, bar] = [{ turn: 0.16 }, { turn: -1.1 }];
+    addAutopiaStation(pieces.group(23.6, -36.75, 1, drivers), signs.group(23.6, -36.75, drivers));
+    addSpaceBar(pieces.group(24.9, -34, 1, bar), signs.group(24.9, -34, bar));
     addLanding(pieces.group(17.2, -41.7, 1, { turn: 0.75 }));
     for (const [x, z, turn] of [
         [18.4, -43.6, 0.6],
@@ -324,6 +339,13 @@ export function createTomorrowland(park: OldPark, uniforms: Uniforms): Moving {
     ] as const)
         phantomBoat(pieces.group(x, z, 1, { turn, base: 0.01 }));
     const cars = createAutopiaCars(park, uniforms);
-    const object: Object3D = new Group().add(pieces.build(uniforms), cars.object);
-    return { object, move: cars.move };
+    const flyer = createFlyer(uniforms);
+    const object: Object3D = new Group().add(pieces.build(uniforms), cars.object, flyer.object);
+    return {
+        object,
+        move(seconds) {
+            cars.move(seconds);
+            flyer.move(seconds);
+        },
+    };
 }

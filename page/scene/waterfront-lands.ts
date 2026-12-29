@@ -11,7 +11,7 @@ import type { Uniforms } from './materials';
 import { addParadiseGardens, gardensFootprints, gardensRoofs } from './paradise-gardens';
 import { addPierDecks, pierDeckFootprints, pierDeckRoofs } from './pier-decks';
 import { addPierGateway, gatewayFootprints, gatewayRoofs } from './pier-gateway';
-import { addPierMidway, midwayFootprints } from './pier-midway';
+import { addPierMidway, midwayFootprints, midwayRoofs } from './pier-midway';
 import { createPieces } from './pieces';
 import { addRedwoodCreek, redwoodFootprints, redwoodRoofs } from './redwood-creek';
 import { addSanFransokyo, fransokyoFootprints } from './san-fransokyo';
@@ -57,6 +57,7 @@ export const waterfrontRoofs = (): readonly Flat[] => [
     ...stationRoofs(),
     ...pierDeckRoofs(),
     ...gatewayRoofs(),
+    ...midwayRoofs(),
     ...gardensRoofs(),
     ...streetRoofs(),
     ...squareRoofs(),

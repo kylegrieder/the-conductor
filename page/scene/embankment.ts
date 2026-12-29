@@ -93,7 +93,7 @@ export function createEmbankment(uniforms: Uniforms): Mesh {
     const [middle, width] = [(west + east) / 2, east - west - 0.06];
     const bank = pieces.group(middle, -9.45);
     bank(new BoxGeometry(width, RISE, 1.75), BRICK, [0, RISE / 2, 0]);
-    bank(new BoxGeometry(width, 0.03, 1.75), STONE, [0, RISE + 0.005, 0]);
+    bank(new BoxGeometry(width, 0.03, 1.75), STONE, [0, RISE + 0.015, 0]);
     // Two flights of steps lead down to Town Square.
     for (const side of [-1, 1]) {
         for (let step = 0; step < 5; step++) {

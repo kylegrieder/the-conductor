@@ -77,6 +77,22 @@ function coach(put: Put): void {
     wheels(put, 0.22);
 }
 
+// The last coach was open at the back, under the same roof, for a view of the line behind.
+function lastCoach(put: Put): void {
+    box(put, '#7a3226', [0.19, 0.03, 0.62], [0, 0.065, 0]);
+    box(put, '#e2ac2c', [0.18, 0.14, 0.36], [0, 0.15, 0.1]);
+    box(put, '#33505c', [0.184, 0.075, 0.3], [0, 0.185, 0.1]);
+    for (const side of SIDES) {
+        box(put, '#e2ac2c', [0.012, 0.15, 0.012], [side * 0.08, 0.155, -0.27]);
+        box(put, '#c9a24a', [0.008, 0.01, 0.2], [side * 0.085, 0.14, -0.18]);
+    }
+    box(put, '#c9a24a', [0.17, 0.05, 0.008], [0, 0.115, -0.28]);
+    box(put, '#a8322c', [0.186, 0.016, 0.58], [0, 0.228, 0]);
+    box(put, '#6d5a4c', [0.21, 0.02, 0.64], [0, 0.245, 0]);
+    box(put, '#6d5a4c', [0.13, 0.03, 0.4], [0, 0.27, 0.08]);
+    wheels(put, 0.22);
+}
+
 // Guests stood behind the slats of the cattle cars.
 function cattleCar(put: Put): void {
     box(put, '#5a3a28', [0.19, 0.03, 0.56], [0, 0.065, 0]);
@@ -139,7 +155,8 @@ export const PASSENGER: Consist = {
     vehicles: [
         { draw: (put) => engine(put, GREEN, '#23403a', false), length: 0.64 },
         { draw: (put) => tender(put, GREEN), length: 0.32 },
-        ...many(6, { draw: coach, length: 0.68 }),
+        ...many(5, { draw: coach, length: 0.68 }),
+        { draw: lastCoach, length: 0.68 },
     ],
     ...{ scale: 1.1, speed: 0.42, start: 0, chimney: CHIMNEY },
 };

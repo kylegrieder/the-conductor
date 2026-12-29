@@ -23,6 +23,7 @@ export type BuildingStyle =
     | 'whitehall'
     | 'showhall'
     | 'greenhall'
+    | 'tealhall'
     | 'toonstage'
     | 'adobe'
     | 'seaside'

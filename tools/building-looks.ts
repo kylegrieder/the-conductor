@@ -71,6 +71,12 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [146447324, 'whitehall'],
     [592205496, 'greenhall'],
     [199305706, 'greenhall'],
+    // The teal and pale grey sheds by the railroad
+    [427068318, 'tealhall'],
+    [427068321, 'tealhall'],
+    [589774321, 'tealhall'],
+    [197570344, 'showhall'],
+    [427068319, 'showhall'],
     // Those of Tiana's Bayou Adventure, Winnie the Pooh and Big Thunder Mountain, with its train shed
     [361504826, 'backstage'],
     [178238509, 'backstage'],
@@ -103,13 +109,22 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [298051792, 'backstage'],
     [339007185, 'backstage'],
     [600554493, 'backstage'],
-    [123418104, 'backstage'],
+    [123418104, 'tealhall'],
     [123418108, 'backstage'],
     // The Little Mermaid's palace and San Fransokyo's halls, whose many roofs are drawn one by one
     [337426362, 'drawn'],
     [408071563, 'drawn'],
     [534139871, 'drawn'],
     [122091403, 'drawn'],
+    // Boardwalk Pizza & Pasta and its pavilions
+    [49824809, 'drawn'],
+    [339006412, 'drawn'],
+    [337844253, 'drawn'],
+    [337844254, 'drawn'],
+    [356357068, 'drawn'],
+    [356357069, 'drawn'],
+    [356357071, 'drawn'],
+    [356357072, 'drawn'],
     // The Wine Country Trattoria
     [430885555, 'drawn'],
     // Knick's Knacks, and the ice cream stand behind it
@@ -358,6 +373,10 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     797193567, 839394793, 951809892, 951841620, 951841621, 951842062, 951842102, 951842103,
     951845315, 954775826, 980768332, 980768333, 980768334, 980768335, 980770821, 983088450,
     983735383, 983748360, 983358329, 1464488817,
+    // The green arcade by Paradise Gardens' waterside, drawn in garden-dining.ts
+    113662304, 113662307, 113662310,
+    // The blue shade round Jessie's carousel, drawn in pier-midway.ts
+    150725489,
     // The unfinished buildings south of it, and a hut where a wall stands now
     1463558969, 1520176666,
 ]);

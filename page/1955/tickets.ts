@@ -26,6 +26,16 @@ export const TICKETS: Readonly<Record<string, readonly Ticket[]>> = {
     ],
 };
 
+// What was paid for in other ways, where more than one account of it agrees.
+const PRICES: Readonly<Record<string, string>> = {
+    'main-street':
+        'The park itself cost $1, or 50¢ for a child. A streetcar or the cinema was 10¢ more.',
+    circus: '50¢, or $1 for a reserved seat, on top of the way into the park.',
+    'parking-lot': '25¢ a day for each car.',
+    hotel: 'Rooms began at about $15 a night.',
+};
+export const priceText = (id: string): string | undefined => PRICES[id];
+
 export function ticketText(id: string): string | undefined {
     const tickets = TICKETS[id];
     if (!tickets) return undefined;
