@@ -3,7 +3,10 @@ import { createPlayer } from './band';
 import type { AppState, Store } from './store';
 
 export function startSound(store: Store<AppState>): () => void {
-    const player = createPlayer();
+    const player = createPlayer(async () => {
+        const { createTune, MAIN_STREET } = await import('./songs');
+        return createTune(MAIN_STREET);
+    });
 
     async function listen({ snapshot, now, at, sound }: AppState): Promise<void> {
         const { average, rain } = parkNow(snapshot, now, at);
