@@ -130,23 +130,11 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         expect(usuallyIn(west, east, north, south)).toBeGreaterThanOrEqual(least);
     });
 
-    it('keep clear of the corners of the works', () => {
+    it('walk beneath the cover of the eastern bag checks, and round their tables', () => {
         const clear = clearWalks(RESORT);
-        const grazing = [
-            [4.45, -2.95, -1, -1],
-            [5.85, -2.95, 1, -1],
-            [5.85, 3.05, 1, 1],
-            [4.45, 3.05, -1, 1],
-        ].flatMap(([x = 0, z = 0, dx = 0, dz = 0]) => {
-            // A slanting walk whose shoulder would touch the outside of the boards
-            const [cx, cz] = [x + dx * 0.035, z + dz * 0.035];
-            const [from, to] = [
-                [cx - dz * 0.4, cz + dx * 0.4],
-                [cx + dz * 0.4, cz - dx * 0.4],
-            ] as const;
-            return clear(from, to) ? [[x, z]] : [];
-        });
-        expect(grazing).toEqual([]);
+        const lanes = [-2.24, -1.315, -0.39, 0.535, 1.46, 2.385];
+        expect(lanes.filter((z) => clear([4.4, z + 0.45], [5.9, z + 0.45]))).toHaveLength(6);
+        expect(lanes.filter((z) => clear([4.4, z], [5.9, z]))).toEqual([]);
     });
 
     it('pass through the lanes of the gates', () => {

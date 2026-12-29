@@ -3,10 +3,11 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry } from 'three';
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
+import { boxFootprint } from './downtown-fronts';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { slopes, wedge } from './shapes';
-import { alongLine, addTimber, type Line } from './timber';
+import { alongLine, addTimber } from './timber';
 
 type Spot = readonly [x: number, z: number];
 
@@ -114,59 +115,32 @@ function addCover(put: Put): void {
     }
 }
 
-// Where new security covers go up in place of the old ticket booths, behind boards.
-const WORKS = { west: 4.45, east: 5.85, north: -2.95, south: 3.05 } as const;
-const WORKS_LINE: Line = [
-    [WORKS.west, 0, WORKS.north],
-    [WORKS.east, 0, WORKS.north],
-    [WORKS.east, 0, WORKS.south],
-    [WORKS.west, 0, WORKS.south],
-    [WORKS.west, 0, WORKS.north],
-];
-const BOARDS = 0.32;
+// The pale blue cover over the bag checks, where the eastern ticket booths used to stand.
+const CHECKS = { x: 5.15, north: -2.75, south: 2.9, wide: 0.94, eaves: 0.4 } as const;
+const CHECK_POSTS = Array.from({ length: 6 }, (_, i) => -2.4 + i * 0.925).flatMap((z) =>
+    [-0.47, 0.47].map((side): Spot => [CHECKS.x + side, z]),
+);
+// A table and a frame to walk through in each lane.
+const CHECK_LANES = Array.from({ length: 6 }, (_, i) => -2.24 + i * 0.925);
 
-function addWorks(put: Put): void {
-    const { west, east, north, south } = WORKS;
-    alongLine(WORKS_LINE, ([ax, , az], [bx, , bz]) => {
-        const along = ax === bx;
-        const tan = along && ax === west;
-        const length = Math.abs(along ? bz - az : bx - ax) + 0.02;
-        const at = [(ax + bx) / 2, BOARDS / 2, (az + bz) / 2] as const;
-        const size = along
-            ? ([0.025, BOARDS, length] as const)
-            : ([length, BOARDS, 0.025] as const);
-        put(new BoxGeometry(...size), tan ? '#d9c7ab' : '#c98f45', at);
-    });
-    for (let z = north + 0.5; z < south; z += 1) {
-        put(new BoxGeometry(0.03, BOARDS * 0.98, 0.17), '#3f78b4', [west - 0.004, BOARDS / 2, z]);
-    }
-    const [x, middle, split] = [(west + east) / 2, (north + south) / 2, 0.2];
-    const [eaves, wide] = [0.4, 0.94];
-    const roof = split - (north + 0.2);
-    put(wedge(wide, 0.13, roof), '#8cc4e6', [x, eaves, north + 0.2 + roof / 2]);
-    // The southern half is still a bare white frame
-    for (let z = split; z <= south - 0.15; z += 0.27) {
-        for (const side of [-1, 1]) {
-            const foot = [x + (side * wide) / 2, eaves, z] as const;
-            addTimber(put, WHITE, foot, [x, eaves + 0.13, z], 0.016);
-            addTimber(
-                put,
-                WHITE,
-                [x + (side * wide) / 4, eaves + 0.065, z],
-                [x + (side * wide) / 4, eaves + 0.065, Math.min(z + 0.27, south - 0.15)],
-                0.012,
-            );
-        }
-        addTimber(put, WHITE, [x - wide / 2, eaves, z], [x + wide / 2, eaves, z], 0.012);
-    }
+function addChecks(put: Put): void {
+    const { x, north, south, wide, eaves } = CHECKS;
+    const long = south - north;
+    put(wedge(wide, 0.13, long), '#8cc4e6', [x, eaves, (north + south) / 2]);
     for (const side of [-1, 1]) {
         const px = x + (side * wide) / 2;
-        addTimber(put, WHITE, [px, eaves, north + 0.2], [px, eaves, south - 0.15], 0.018);
-        for (let z = north + 0.25; z < south; z += 0.9) {
-            put(new BoxGeometry(0.022, eaves, 0.022), WHITE, [px, eaves / 2, z]);
-        }
+        addTimber(put, WHITE, [px, eaves - 0.006, north], [px, eaves - 0.006, south], 0.02);
     }
-    addTimber(put, WHITE, [x, eaves + 0.13, middle], [x, eaves + 0.13, south - 0.15], 0.018);
+    for (const [px, pz] of CHECK_POSTS) {
+        put(new BoxGeometry(0.022, eaves, 0.022), WHITE, [px, eaves / 2, pz]);
+    }
+    for (const z of CHECK_LANES) {
+        put(new BoxGeometry(0.34, 0.09, 0.1), '#d5d2c8', [x, 0.045, z - 0.16]);
+        for (const side of [-0.07, 0.07]) {
+            put(new BoxGeometry(0.03, 0.23, 0.02), '#4f565c', [x, 0.115, z + 0.12 + side]);
+        }
+        put(new BoxGeometry(0.03, 0.03, 0.16), '#4f565c', [x, 0.245, z + 0.12]);
+    }
 }
 
 // The boards round the building site west of the entrance.
@@ -235,22 +209,19 @@ export function addEsplanade(pieces: Pieces): void {
     }
     addKiosk(pieces);
     addCover(put);
-    addWorks(put);
+    addChecks(put);
     addSiteWall(put);
     addLamps(put);
 }
 
-const { west, east, north, south } = WORKS;
-// The boards stand a little outside the line that they follow.
-const EDGE = 0.045;
 export const esplanadeFootprints = (): readonly Flat[] => [
     ...[...BOOTHS, INFORMATION].map(({ outline }) => flatOf(outline)),
     circle(KIOSK.x, KIOSK.z, KIOSK.radius + 0.03),
     ...COVER_POSTS.map(([x, z]) => circle(x, z, 0.025)),
-    [
-        ...[west - EDGE, north - EDGE, east + EDGE, north - EDGE],
-        ...[east + EDGE, south + EDGE, west - EDGE, south + EDGE],
-    ],
+    ...CHECK_POSTS.map(([x, z]) => circle(x, z, 0.025)),
+    ...CHECK_LANES.map((z) =>
+        boxFootprint([CHECKS.x - 0.18, CHECKS.x + 0.18], [z - 0.22, z + 0.22]),
+    ),
     ...SITE_WALL.slice(1).map((to, i): Flat => {
         const from = SITE_WALL[i] ?? to;
         const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
@@ -265,8 +236,8 @@ export const esplanadeFootprints = (): readonly Flat[] => [
     }),
     ...LAMPS.map(([x, z]) => circle(x, z, 0.03)),
 ];
-export const esplanadeRoofs = (): readonly Flat[] => {
-    const { x, wide } = COVER;
-    const [a, b] = [x - wide / 2, x + wide / 2];
-    return [[a, COVER.north, b, COVER.north, b, COVER.south, a, COVER.south]];
-};
+export const esplanadeRoofs = (): readonly Flat[] =>
+    [COVER, CHECKS].map(({ x, wide, north, south }) => {
+        const [a, b] = [x - wide / 2, x + wide / 2];
+        return [a, north, b, north, b, south, a, south];
+    });
