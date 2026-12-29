@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 import { sharePages } from './tools/share-pages';
-import { hasTimeMachine, hideTimeMachine } from './tools/time-machine';
+import { hideYears, yearsIn } from './tools/time-machine';
 
 // Only the shaders still hold line breaks once the code is minified, and they need no indents.
 const slimShaders = (code: string): string =>
@@ -38,7 +38,7 @@ const withSharedWorker = (): Plugin => ({
 });
 
 const TODAY = '/page/main.ts';
-const THEN = '/page/1955/main.ts';
+const THEN = ['/page/1955/main.ts', '/page/2001/main.ts'];
 const TINY = '/page/mini/main.ts';
 const SCENE = '/page/scene/index.ts';
 const WORKER_FILE = '/crowd-worker.ts';
@@ -69,7 +69,8 @@ function sharedByBothParks() {
             const apart = [reach(TODAY, false), reach(TINY, true)];
             const worker = reach(WORKER_FILE, false);
             const free = (id: string) => !apart.some((other) => other.has(id)) && !FLEET.test(id);
-            for (const id of reach(THEN, true)) if (today.has(id) && free(id)) shared.add(id);
+            for (const entry of THEN)
+                for (const id of reach(entry, true)) if (today.has(id) && free(id)) shared.add(id);
             // Grouping anything stops the bundler from folding small shared files back into this.
             for (const id of reach(SCENE, false))
                 if (!shared.has(id) && free(id)) (worker.has(id) ? models : scene).add(id);
@@ -88,7 +89,8 @@ function sharedByBothParks() {
 export default defineConfig(({ mode }) => {
     // A mode, because setting a variable inside an npm script works differently on Windows.
     if (mode === 'dev-tools') process.env.VITE_DEV_TOOLS = '1';
-    const isBoth = hasTimeMachine(process.env, mode);
+    const years = yearsIn(process.env, mode);
+    const isBoth = years.length > 0;
     const { plugin, codeSplitting } = sharedByBothParks();
     return {
         root: 'page',
@@ -96,7 +98,8 @@ export default defineConfig(({ mode }) => {
             withSlimShaders(),
             withSharedWorker(),
             sharePages(),
-            isBoth ? plugin : hideTimeMachine(),
+            hideYears(years),
+            ...(isBoth ? [plugin] : []),
         ],
         build: {
             outDir: '../dist',
@@ -106,7 +109,7 @@ export default defineConfig(({ mode }) => {
                 input: {
                     index: 'page/index.html',
                     mini: 'page/mini/index.html',
-                    ...(isBoth ? { 1955: 'page/1955/index.html' } : {}),
+                    ...Object.fromEntries(years.map((year) => [year, `page/${year}/index.html`])),
                 },
                 output: isBoth ? { codeSplitting } : {},
             },
