@@ -1,12 +1,14 @@
 import { isCurrent } from '../shared/ride-rows';
+import { rememberChoice, restoredState } from './remembered-settings';
 import { aboard, type RideAlongKey } from './ride-alongs';
-import { stationOf, type AreaName } from './scene/areas';
+import { DOWNTOWN, stationOf, type AreaName } from './scene/areas';
 import { NO_ROUTE, PHONE_START, seesMickey, type AppState, type Store } from './store';
 import { PHONE } from './view';
 
 export type Button =
     | 'dl'
     | 'dca'
+    | 'downtown'
     | 'film'
     | 'sound'
     | 'towers'
@@ -33,7 +35,6 @@ export type Button =
 // The page moves focus here, not the visitor, so no ring should appear until they press a key.
 const QUIETLY = { preventScroll: true, focusVisible: false };
 const SEEN = 'conductor:intro-seen';
-const SAVER = 'conductor:battery-saver';
 const UNFLOWN = { ride: undefined, area: undefined, route: NO_ROUTE };
 
 export function press(state: AppState, button: Button): Partial<AppState> {
@@ -43,6 +44,13 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return {
                 ...UNFLOWN,
                 park: state.park === button ? undefined : button,
+                ...(state.panel === 'ride' && { panel: undefined }),
+            };
+        case 'downtown':
+            return {
+                ...UNFLOWN,
+                park: undefined,
+                area: state.area === DOWNTOWN ? undefined : DOWNTOWN,
                 ...(state.panel === 'ride' && { panel: undefined }),
             };
         case 'film':
@@ -175,27 +183,10 @@ function seenBefore(): boolean {
     }
 }
 
-// Browsers that block storage throw here, and simply forget the choice.
-function rememberedSaver(): boolean {
-    try {
-        return localStorage.getItem(SAVER) !== null;
-    } catch {
-        return false;
-    }
-}
-
-function rememberSaver(saver: boolean): void {
-    try {
-        if (saver) localStorage.setItem(SAVER, 'yes');
-        else localStorage.removeItem(SAVER);
-    } catch {
-        /* The choice still holds for this visit. */
-    }
-}
-
 const isOn = (state: AppState, button: Button): boolean =>
     button === state.park ||
     button === state.panel ||
+    (button === 'downtown' && state.area === DOWNTOWN) ||
     (button === 'film' && state.film) ||
     (button === 'sound' && state.sound) ||
     (button === 'towers' && state.towers) ||
@@ -227,7 +218,9 @@ function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButto
         const click = () => {
             const { menu } = store.get();
             const stays = keepsMenu(button) ? menu : undefined;
-            store.set({ menu: stays, ...press(store.get(), button) });
+            const change = press(store.get(), button);
+            rememberChoice(button, change);
+            store.set({ menu: stays, ...change });
         };
         node.addEventListener('click', click, { signal });
     }
@@ -312,8 +305,10 @@ export function showControls(
     if (replay) replay.hidden = calm;
 
     let wasPlaying = false;
-    let wasSaving = rememberedSaver();
-    store.set({ saver: wasSaving, ...(window.matchMedia(PHONE).matches && PHONE_START) });
+    store.set({
+        ...(window.matchMedia(PHONE).matches && PHONE_START),
+        ...restoredState(isInvited),
+    });
     let lastPanel: AppState['panel'];
 
     function show(state: AppState): void {
@@ -344,8 +339,6 @@ export function showControls(
         if (slim) slim.ariaExpanded = String(!state.slim);
         document.body.classList.toggle('asking', state.panel === 'ask');
         document.body.classList.toggle('filmed', state.film);
-        if (state.saver !== wasSaving) rememberSaver(state.saver);
-        wasSaving = state.saver;
         showBare(state);
         if (card) card.hidden = state.intro !== 'card';
         if (skip) skip.hidden = !playing;

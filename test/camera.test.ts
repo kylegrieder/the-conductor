@@ -18,6 +18,13 @@ const repeat = (move: Move, times: number) =>
         .reduce<Orbit>((orbit, next) => moved(orbit, next), WHOLE_RESORT);
 
 describe('moved', () => {
+    it('never pulls back when a visitor zooms in from a view closer than the usual limit', () => {
+        const close = { ...WHOLE_RESORT, distance: 9 };
+        expect(moved(close, { kind: 'zoom', factor: 0.85 }).distance).toBe(9);
+        expect(moved(close, { kind: 'zoom', factor: 1.2 }).distance).toBeCloseTo(10.8);
+        expect(moved(WHOLE_RESORT, { kind: 'zoom', factor: 0.01 }).distance).toBe(14);
+    });
+
     it('keeps the camera above the ground', () => {
         expect(repeat({ kind: 'drag', dx: 0, dy: -500 }, 20).tilt).toBeCloseTo(0.12);
         expect(repeat({ kind: 'drag', dx: 0, dy: 500 }, 20).tilt).toBeCloseTo(1.45);

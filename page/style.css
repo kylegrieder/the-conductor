@@ -216,7 +216,7 @@ button:focus-visible {
     padding: 0;
 }
 
-#controls [aria-controls='dca-rides'] {
+#controls [aria-controls='downtown-rides'] {
     border-radius: 0 4px 4px 0;
 }
 
@@ -250,6 +250,12 @@ button:focus-visible {
     columns: 3 10rem;
     column-gap: 18px;
     text-shadow: none;
+}
+
+/* Two short groups, which three columns would only pull apart. */
+#downtown-rides {
+    width: 17rem;
+    columns: auto;
 }
 
 .rides[hidden] {
@@ -2584,8 +2590,48 @@ button[aria-disabled='true'] {
         columns: 2 8rem;
     }
 
+    #downtown-rides {
+        width: 0;
+        columns: 2 8rem;
+    }
+
     #controls > #flights .rides button {
         min-height: 40px;
+    }
+}
+
+/* Three places are too many for one row beside the title here, so the third goes below. */
+@media (min-width: 731px) and (max-width: 1023px) and (min-height: 481px) {
+    .park-view header > #controls {
+        flex-wrap: wrap;
+    }
+
+    #controls > #flights {
+        display: grid;
+        grid-template-columns: auto 34px auto 34px;
+    }
+
+    #fly-to {
+        grid-column: 1 / -1;
+    }
+
+    #flights [data-press='dl'] {
+        border-radius: 4px 0 0;
+    }
+
+    #flights [aria-controls='dca-rides'] {
+        border-radius: 0 4px 0 0;
+    }
+
+    #flights [data-press='downtown'] {
+        grid-column: 1 / 4;
+        margin: -1px 0 0;
+        border-radius: 0 0 0 4px;
+    }
+
+    #flights [aria-controls='downtown-rides'] {
+        margin-top: -1px;
+        border-radius: 0 0 4px;
     }
 }
 

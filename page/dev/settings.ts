@@ -13,6 +13,12 @@ export type Layer = (typeof LAYERS)[number];
 export const SWITCHES = ['towers', 'labels', 'clips', 'mickey'] as const;
 export type Switch = (typeof SWITCHES)[number];
 
+// A link says how every switch was, so nothing that the browser remembers may change its view.
+export function switchedBy({ off, film }: { off?: readonly Switch[]; film?: boolean }) {
+    const switches = Object.fromEntries(SWITCHES.map((name) => [name, !off?.includes(name)]));
+    return { ...(switches as Record<Switch, boolean>), film: film === true };
+}
+
 export const SEASONS = ['none', 'winter', 'halloween'] as const;
 
 export type Waits =
@@ -49,7 +55,7 @@ const CAMERA = [
     ['x', -84, 48],
     ['y', 0, 30],
     ['z', -80, 64],
-    ['distance', 14, 240],
+    ['distance', 8, 240],
     ['turn', -1000, 1000],
     ['tilt', 0.12, 1.45],
 ] as const;

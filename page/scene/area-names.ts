@@ -16,6 +16,8 @@ export { touched };
 
 // Keeps a name that is already up from trading places with its neighbour as the camera sways.
 const STAYING_BONUS = 6;
+// Less than the keyboard's bonus, so that only a name in use outranks a bigger place's.
+const MINOR_PENALTY = 500;
 // A name the keyboard is on must not vanish while the camera sways.
 const FOCUS_BONUS = 1000;
 // Where else the name of a whole park may stand when Mickey or the page's own text is in its way.
@@ -98,7 +100,8 @@ export function createAreaNames(
             const [x, y] = [((at.x + 1) * clientWidth) / 2, ((1 - at.y) * clientHeight) / 2];
             const focused = document.activeElement === node ? FOCUS_BONUS : 0;
             const bonus = focused + (shown ? STAYING_BONUS : 0);
-            const priority = bonus - stand.distanceTo(camera.position);
+            const yields = area.minor ? MINOR_PENALTY : 0;
+            const priority = bonus - yields - stand.distanceTo(camera.position);
             const box = { id: area.name, x, y, width, height, priority };
             if (tier !== 'parks') return [box];
             const placed = placeAside(box, name.aside, screen, taken);

@@ -23,11 +23,11 @@ import {
     decodeSettings,
     encodeSettings,
     LAYERS,
+    switchedBy,
     SWITCHES,
     tunedDress,
     tunedPark,
     type DevSettings,
-    type Switch,
 } from './settings';
 
 const PARAMETER = 'dev';
@@ -119,10 +119,7 @@ function restore(panel: Panel): boolean {
     const { time, rate, off, film, camera, ...rest } = found;
     Object.assign(panel.settings, rest);
     if (time !== undefined) panel.clock.set(time, rate ?? 1);
-    const switched: Partial<Record<Switch, false>> = Object.fromEntries(
-        (off ?? []).map((name) => [name, false as const]),
-    );
-    panel.store.set({ intro: 'none', ...switched, ...(film ? { film } : {}) });
+    panel.store.set({ intro: 'none', ...switchedBy({ off, film }) });
     if (camera) panel.stage.viewer.flyTo(camera);
     return camera !== undefined;
 }
