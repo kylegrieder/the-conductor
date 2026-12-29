@@ -3,6 +3,7 @@ import { CatmullRomCurve3, Vector3 } from 'three';
 import survey from '../map/matterhorn.json';
 import type { Flat } from '../map/types';
 import { evenPace } from './even-pace';
+import { METRE as PARK_METRE } from './levels';
 import type { Put } from './pieces';
 import { band } from './shapes';
 import { beside, raise, strip, type Line, type Point } from './timber';
@@ -11,10 +12,19 @@ import { beside, raise, strip, type Line, type Point } from './timber';
 export const MATTERHORN_SIDES = ['tomorrow', 'fantasy'] as const;
 export type MatterhornSide = (typeof MATTERHORN_SIDES)[number];
 
-// How tall a metre of the mountain is drawn, and how far its rails lie above the ground.
-export const METRE = 0.125;
+// How far its rails lie above the ground.
 const BED = 0.035;
-export const metresUp = (y: number): number => (y - BED) / METRE;
+// The summit is 147 feet up, and stands as tall as that is anywhere else in the park.
+export const SUMMIT = 44.8;
+// Near the ground a metre is a little taller, so that the tracks clear each other.
+const [LOW, METRE] = [6, 0.125];
+const UPPER_METRE = (SUMMIT * PARK_METRE - LOW * METRE) / (SUMMIT - LOW);
+export const drawnAt = (metres: number): number =>
+    Math.min(metres, LOW) * METRE + Math.max(0, metres - LOW) * UPPER_METRE;
+export function metresUp(y: number): number {
+    const metres = (y - BED) / METRE;
+    return metres < LOW ? metres : LOW + (y - BED - LOW * METRE) / UPPER_METRE;
+}
 
 // Where each track is out in the open, by how far along from its station.
 const OUTSIDE: Record<MatterhornSide, readonly (readonly [from: number, to: number])[]> = {
@@ -24,9 +34,9 @@ const OUTSIDE: Record<MatterhornSide, readonly (readonly [from: number, to: numb
         [26.95, 27.3],
         [32.7, 34.35],
         [38.7, 42.1],
-        [43.95, 46.1],
+        [44, 46.1],
         [47.1, 49.5],
-        [50.15, 100],
+        [50.2, 100],
     ],
     fantasy: [
         [0, 5.65],
@@ -54,7 +64,7 @@ export function matterhornCurve(side: MatterhornSide): CatmullRomCurve3 {
     const at = [...start];
     const stop = () => {
         const [x = 0, z = 0, high = 0] = at;
-        return new Vector3(x * ACROSS, high * UPWARD * METRE + BED, z * ACROSS);
+        return new Vector3(x * ACROSS, drawnAt(high * UPWARD) + BED, z * ACROSS);
     };
     const stops = [stop()];
     for (let i = 0; i < steps.length; i++) {

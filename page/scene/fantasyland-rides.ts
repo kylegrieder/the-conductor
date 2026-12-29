@@ -138,7 +138,6 @@ const carrouselWhirl: Whirl = {
     ride: 'King Arthur Carrousel',
     at: CARROUSEL,
     reach: 1.1,
-    top: 0,
     cycle: { run: 95, rest: 25, ramp: 6 },
     into: 12,
     parts: [
@@ -264,7 +263,6 @@ const dumboWhirl: Whirl = {
     ride: 'Dumbo the Flying Elephant',
     at: DUMBO,
     reach: 1.1,
-    top: 1.5,
     cycle: { run: 80, rest: 24, ramp: 7 },
     into: 25,
     parts: [
@@ -373,7 +371,6 @@ const teaWhirl: Whirl = {
     ride: 'Mad Tea Party',
     at: TEA_CUPS,
     reach: 1.15,
-    top: 0.95,
     cycle: { run: 85, rest: 22, ramp: 7 },
     into: 40,
     parts: [

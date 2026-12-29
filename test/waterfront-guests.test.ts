@@ -14,10 +14,8 @@ import { describe, expect, it } from 'vitest';
 import type { Flat } from '../page/map/types';
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
-import { RING } from '../page/scene/columns';
 import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
 import { clearWalks, standsAt, walkers, planCrowd } from '../page/scene/crowd-plan';
-import { footings } from '../page/scene/footings';
 import { DINER, PAVILIONS } from '../page/scene/garden-dining';
 import { landFootprints } from '../page/scene/land-footprints';
 import { coasterFootprints } from '../page/scene/incredicoaster';
@@ -38,8 +36,7 @@ import { toGeometry } from '../page/scene/triangle-list';
 import { createWaterfront, waterfrontFootprints } from '../page/scene/waterfront-lands';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
-import { covers, firstHit, insideAny, sceneryOf, strikes } from './sweep';
-import { whirlTops } from '../page/scene/whirling-rides';
+import { covers, insideAny, sceneryOf, strikes } from './sweep';
 
 const uniforms = createUniforms();
 const land = createWaterfront(RESORT, uniforms);
@@ -50,7 +47,6 @@ const mapped = new Mesh(
 const props = createProps(RESORT, uniforms);
 const models = sceneryOf(land, props);
 const drawn = [land, props, mapped, createBridges(RESORT, uniforms)];
-const solid = sceneryOf(...drawn);
 const scenery = sceneryOf(...drawn, createTracks(RESORT, uniforms).object);
 const round = ({ x, y, z }: Vector3) => [x, y, z].map((n) => +n.toFixed(2)).join();
 const dining = (x: number, z: number) => x > -42 && x < -37 && z > 32 && z < 39.4;
@@ -242,42 +238,9 @@ describe.each([
     });
 });
 
-describe('the markers of the rides on the waterfront', () => {
-    const feet = footings(RESORT, [land, props, mapped]);
-    const whirling = whirlTops();
-    const rides = RESORT.rides.filter(({ x, z }) => here(x, z));
-
-    it('stand low, with nothing rising through their rings', () => {
-        expect(rides.length).toBeGreaterThan(8);
-        const wrong = rides.flatMap(({ id, x, z }) => {
-            const foot = feet.get(id) ?? 0;
-            // What stands right under the marker holds it up, but nothing else lifts it far
-            const still = firstHit(solid, new Vector3(x, 20, z), new Vector3(0, -1, 0), 20)?.y ?? 0;
-            const own = Math.max(still, whirling.get(id) ?? 0);
-            const hidden = Array.from({ length: 32 }, (_, i) => (i / 32) * Math.PI * 2).filter(
-                (angle) =>
-                    covers(
-                        scenery,
-                        new Vector3(
-                            x + Math.cos(angle) * RING,
-                            foot + 0.12,
-                            z + Math.sin(angle) * RING,
-                        ),
-                        'up',
-                        5,
-                    ),
-            );
-            return foot > Math.max(own + 0.1, 1.5) || hidden.length > 8
-                ? [[+x.toFixed(1), +z.toFixed(1), +foot.toFixed(2), +own.toFixed(2), hidden.length]]
-                : [];
-        });
-        expect(wrong).toEqual([]);
-    });
-});
-
 describe('the models of the waterfront', () => {
-    it('cost one draw call and no more than seventy-four thousand triangles', () => {
-        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(74_000);
+    it('cost one draw call and no more than seventy-seven thousand triangles', () => {
+        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(77_000);
         expect(Array.isArray(land.material)).toBe(false);
     });
 

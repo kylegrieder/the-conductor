@@ -53,7 +53,7 @@ const SIZES: Readonly<
 > = {
     cone: 0.42,
     tirestack: 0.24,
-    geodesic: 0.62,
+    geodesic: 0.67,
     quonset: [0.58, 0.56, 0.6],
     courthouse: [0.74, 0.56, 0.74],
 };

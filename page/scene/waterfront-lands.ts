@@ -12,11 +12,12 @@ import { addParadiseGardens, gardensFootprints, gardensRoofs } from './paradise-
 import { addPierDecks, pierDeckFootprints, pierDeckRoofs } from './pier-decks';
 import { addPierGateway, gatewayFootprints, gatewayRoofs } from './pier-gateway';
 import { addPierMidway, midwayFootprints, midwayRoofs } from './pier-midway';
+import { addPierShops, shopFootprints } from './pier-shops';
 import { createPieces } from './pieces';
 import { addRedwoodCreek, redwoodFootprints, redwoodRoofs } from './redwood-creek';
 import { addSanFransokyo, fransokyoFootprints } from './san-fransokyo';
 import { addParasols, parasolPoles, parasolRoofs } from './waterfront-parasols';
-import { addWinery, wineryRoofs } from './winery';
+import { addWinery, wineryFootprints } from './winery';
 import { addWaterside, watersideFootprints, watersideRoofs } from './waterside';
 
 // Pixar Pier, Paradise Gardens, San Fransokyo Square and Grizzly Peak, as one mesh.
@@ -25,6 +26,7 @@ export function createWaterfront(map: ResortMap, uniforms: Uniforms): Mesh {
     addIncredicoaster(pieces, map);
     addPierDecks(pieces);
     addPierGateway(pieces);
+    addPierShops(pieces);
     addPierMidway(pieces);
     addParadiseGardens(pieces);
     addSanFransokyo(pieces);
@@ -42,6 +44,7 @@ export const waterfrontFootprints = (map: ResortMap): readonly Flat[] => [
     ...coasterFootprints(map),
     ...pierDeckFootprints(),
     ...gatewayFootprints(),
+    ...shopFootprints(),
     ...midwayFootprints(),
     ...gardensFootprints(),
     ...fransokyoFootprints(),
@@ -50,6 +53,7 @@ export const waterfrontFootprints = (map: ResortMap): readonly Flat[] => [
     ...airfieldFootprints(),
     ...watersideFootprints(),
     ...parasolPoles(),
+    ...wineryFootprints(),
 ];
 
 // Roofs and bridges that guests walk under but nothing grows through.
@@ -65,5 +69,4 @@ export const waterfrontRoofs = (): readonly Flat[] => [
     ...redwoodRoofs(),
     ...watersideRoofs(),
     ...parasolRoofs(),
-    ...wineryRoofs(),
 ];

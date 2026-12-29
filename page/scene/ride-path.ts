@@ -213,7 +213,7 @@ const SEATS: Readonly<Record<RideAlongKey, (map: ResortMap) => Seat>> = {
         high: 0.21,
         upAt: upright,
         // Under the boardwalk, on the way to the launch
-        isDark: ({ x, y, z }) => x > -14.6 && x < -12.8 && z > 46 && z < 47 && y < 0.4,
+        isDark: ({ x, y, z }) => x > -14.85 && x < -12.8 && z > 46 && z < 47 && y < 0.4,
     }),
     racers: racer,
     thunder: () => ({

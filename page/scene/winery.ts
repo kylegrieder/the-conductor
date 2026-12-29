@@ -63,4 +63,4 @@ export function addWinery(pieces: Pieces): void {
     });
 }
 
-export const wineryRoofs = (): readonly Flat[] => [KITCHENS, DINING].flatMap(hallFootprints);
+export const wineryFootprints = (): readonly Flat[] => [KITCHENS, DINING].flatMap(hallFootprints);

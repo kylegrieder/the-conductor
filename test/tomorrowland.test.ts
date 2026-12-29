@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PropKind, ResortMap } from '../page/map/types';
 import { createAstroRockets } from '../page/scene/astro-orbitor';
+import { METRE } from '../page/scene/levels';
 import { matterhornGeometry } from '../page/scene/matterhorn';
 import { createUniforms } from '../page/scene/materials';
 import { createMonorail } from '../page/scene/monorail';
@@ -42,12 +43,12 @@ describe('the Matterhorn', () => {
         return shades.filter((shade) => shade > 0.7).length / shades.length;
     };
 
-    it('is as tall as life and a little wider than it is tall', () => {
-        // The real one is 45 m high, drawn a quarter taller like everything else.
-        expect(max.y).toBeGreaterThan(5.2);
-        expect(max.y).toBeLessThan(6.2);
+    it('is about as tall as life and clearly wider than it is tall', () => {
+        // The real one is 147 feet high, drawn at the scale of the rest of the park.
+        expect(max.y / METRE).toBeGreaterThan(44);
+        expect(max.y / METRE).toBeLessThan(45.6);
         // The survey's rock is 60 m from north to south.
-        expect(max.z - min.z).toBeGreaterThan(max.y * 1.05);
+        expect(max.z - min.z).toBeGreaterThan(max.y * 1.1);
     });
 
     it('is bare rock low down, patchy half way and snowy at the top', () => {

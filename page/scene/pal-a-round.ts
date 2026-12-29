@@ -19,6 +19,9 @@ import { litMaterial, type Uniforms } from './materials';
 import { createPieces } from './pieces';
 import { addWheelFaces } from './wheel-faces';
 
+// The middle of the wheel, away from where its queue starts.
+export const WHEEL = { x: -29.5, z: 44 } as const;
+
 export const CABINS = 24;
 export const WHEEL_RADIUS = 2.5;
 const FULL_TURN = Math.PI * 2;

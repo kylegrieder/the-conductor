@@ -1,7 +1,7 @@
 import type { Kind } from '../page/mini/kinds';
 import type { MiniPark } from '../page/mini/packed-park';
 import type { Flat, Landmark, ResortMap } from '../page/map/types';
-import { RIDES } from '../shared/rides';
+import { WHEEL } from '../page/scene/pal-a-round';
 
 const [WEST, NORTH, COLUMNS, ROWS] = [-43, -76, 78, 136];
 const STEPS_PER_UNIT = 1 / 0.3;
@@ -209,10 +209,7 @@ export function miniPark(map: ResortMap): MiniPark {
             square(WEST + (i % COLUMNS) + 0.5, NORTH + Math.floor(i / COLUMNS) + 0.5),
         ),
     );
-    const id = RIDES.find(({ name }) => name === 'Pixar Pal-A-Round')?.id;
-    const wheel = map.rides.find((ride) => ride.id === id);
-    if (!wheel) throw new Error('Pixar Pal-A-Round is not on the map');
-    const [x = 0, z = 0] = fromCorner([wheel.x, wheel.z]);
+    const [x = 0, z = 0] = fromCorner([WHEEL.x, WHEEL.z]);
     return {
         columns: COLUMNS,
         rows: ROWS,

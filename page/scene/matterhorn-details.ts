@@ -47,7 +47,13 @@ function portals(spots: readonly TrackSpot[]): readonly Vector3[][][] {
         if (!next || next.outside === outside) return [];
         const step = outside ? 1 : -1;
         const from = outside ? i + 1 : i;
-        const rings = [1, 6, 14].flatMap((away, k) => {
+        // The walls of a short tunnel stop half way, short of its other end
+        const half =
+            [...spots.keys()].findIndex(
+                (n) => spots.at((from + n * step) % spots.length)?.outside,
+            ) / 2;
+        const rings = [1, 6, 14].flatMap((far, k) => {
+            const away = Math.min(far, Math.floor(half));
             const [here, on] = [0, 1].map(
                 (more) => spots.at((from + (away + more) * step) % spots.length)?.at,
             );

@@ -517,7 +517,6 @@ export const ALICE_WHIRL: Whirl = {
     ride: 'Alice in Wonderland',
     at: ALICE,
     reach: 2,
-    top: 0.85,
     // They all wait together while the next riders get in.
     cycle: CYCLE,
     into: 10,

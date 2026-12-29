@@ -221,7 +221,6 @@ export const sillySwings: Whirl = {
     ride: 'Silly Symphony Swings',
     at: [SWINGS.x, SWINGS.z],
     reach: 2,
-    top: 2.6,
     cycle: { run: 80, rest: 26, ramp: 9 },
     into: 20,
     parts: [

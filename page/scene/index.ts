@@ -167,7 +167,7 @@ async function buildPark(
         buildings.add(part);
     }
     await breathe();
-    const feet = footings(map, [buildings, landmarks.solid]);
+    const feet = footings(map);
     await breathe();
     const columns = createColumns(map, uniforms, calm, feet);
     const queues = createQueues(map, uniforms);

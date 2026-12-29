@@ -5,9 +5,7 @@ import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { onCarsLand } from '../page/scene/cars-ground';
 import { carsFootprints, createCarsLand } from '../page/scene/cars-land';
-import { RING } from '../page/scene/columns';
 import { standsAt, walkers, type Walker } from '../page/scene/crowd-plan';
-import { footings } from '../page/scene/footings';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, points, segments } from '../page/scene/outline';
@@ -22,7 +20,7 @@ import { createWaterfront } from '../page/scene/waterfront-lands';
 import { usuallyIn } from './big-crowd';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
-import { covers, firstHit, insideAny, sceneryOf, strikes } from './sweep';
+import { insideAny, sceneryOf, strikes } from './sweep';
 
 const uniforms = createUniforms();
 const land = createCarsLand(uniforms);
@@ -33,7 +31,6 @@ const mapped = new Mesh(
 const props = createProps(RESORT, uniforms);
 const models = sceneryOf(land, props);
 const drawn = [land, props, mapped, createBridges(RESORT, uniforms)];
-const solid = sceneryOf(...drawn);
 const scenery = sceneryOf(
     ...drawn,
     createWaterfront(RESORT, uniforms),
@@ -173,36 +170,6 @@ describe.each([
             );
         });
         expect(brushed.map(round)).toEqual([]);
-    });
-});
-
-describe('the markers of the rides in Cars Land', () => {
-    const feet = footings(RESORT, [land, props, mapped]);
-    const rides = RESORT.rides.filter(({ x, z }) => onCarsLand(x, z));
-
-    it('stand low, with nothing rising through their rings', () => {
-        expect(rides.length).toBeGreaterThan(2);
-        const wrong = rides.flatMap(({ id, x, z }) => {
-            const foot = feet.get(id) ?? 0;
-            const own = firstHit(solid, new Vector3(x, 20, z), new Vector3(0, -1, 0), 20)?.y ?? 0;
-            const hidden = Array.from({ length: 32 }, (_, i) => (i / 32) * Math.PI * 2).filter(
-                (angle) =>
-                    covers(
-                        solid,
-                        new Vector3(
-                            x + Math.cos(angle) * RING,
-                            foot + 0.12,
-                            z + Math.sin(angle) * RING,
-                        ),
-                        'up',
-                        5,
-                    ),
-            );
-            return Math.abs(foot - own) > 0.1 || foot > 0.1 || hidden.length > 8
-                ? [[+x.toFixed(1), +z.toFixed(1), +foot.toFixed(2), +own.toFixed(2), hidden.length]]
-                : [];
-        });
-        expect(wrong).toEqual([]);
     });
 });
 

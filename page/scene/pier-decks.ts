@@ -1,12 +1,24 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import { type Pieces, type Put } from './pieces';
-import { addDeck, addPiles, addStrip, deckLine, evenly, pairsAcross } from './raised-deck';
+import { addBillboards } from './pier-billboards';
+import {
+    addDeck,
+    addPiles,
+    addStrip,
+    broken,
+    deckLine,
+    evenly,
+    pairsAcross,
+    straightened,
+} from './raised-deck';
 import { addSail, sailPosts, sailRoof, type Sail } from './sails';
-import { prism, slopes } from './shapes';
-import { addBents, addFence, addPlanks, mitred, raise, spaced, type Line } from './timber';
+import { band, prism, slopes } from './shapes';
+import { addBents, addFence, addPlanks, mitred, raise, spaced, strip, type Line } from './timber';
+import { addUmbrella } from './umbrellas';
 import { BOARDWALK, PIER_BRIDGE, STATION_BRIDGE } from './waterfront-ways';
 
 const IRON = '#2a2622';
@@ -20,26 +32,64 @@ const LAMP = '#e8b428';
 const CORNER = [
     [-16.87, 43.35, 0.66],
     [-16.5, 43.62, 0.42],
-    [-15.42, 48.3, 0.26],
+    [-15.42, 48.42, 0.26],
 ] as const;
+
+// Whether a place is on the side of the boardwalk's middle where the bay is.
+const isInside = (x: number, z: number) => Math.hypot(x + 15.9, (z - 45.85) * 1.15) < 2.2;
+
+const RAILS = { colour: IRON, height: 0.13, bars: 2, gap: 0.24, thick: 0.01 } as const;
+// South of here a rail runs along the outside of the boardwalk, and north of it a tall fence.
+const RAILED_FROM = 47.12;
+const isRailed = (x: number, z: number) => z > RAILED_FROM && x < -13;
+// The cream umbrellas by the ice cream stand.
+const UMBRELLAS = [
+    [-14.3, 43.62],
+    [-13.57, 44.09],
+    [-13.26, 44.48],
+    [-13.1, 44.75],
+] as const;
+
+// The outer edge of the boardwalk from the ice cream stand to where its rail begins.
+const fenceLine = (outer: Line): Line => [
+    [-13.58, BOARDWALK.rise, 43.9],
+    ...straightened(
+        spaced(outer, 0.05).filter(([x, , z]) => !isRailed(x, z) && (x > -13.42 || z > 45)),
+    ).toReversed(),
+];
 
 function addLamp(put: Put, x: number, y: number, z: number): void {
     put(new CylinderGeometry(0.012, 0.018, 0.46, 5, 1, true), LAMP, [x, y + 0.23, z]);
     put(new BoxGeometry(0.16, 0.014, 0.014), LAMP, [x, y + 0.43, z]);
     for (const side of [-0.075, 0.075]) {
-        put(new SphereGeometry(0.03, 6, 4), '#f6f2e6', [x + side, y + 0.47, z]);
+        const globe = new SphereGeometry(0.03, 6, 4);
+        put(globe, '#f6f2e6', [x + side, y + 0.47, z], undefined, WALL.neon);
     }
 }
 
-function addBoardwalk(put: Put): void {
+// Darker bands across the paving, which fan out round the bend.
+function addJoints(put: Put, line: Line): void {
+    const fine = raise(spaced(line, 0.07), 0.0055);
+    const [near, far] = [1, -1].map((side) => mitred(fine, side * (BOARDWALK.width / 2 - 0.15)));
+    for (let i = 4; i < fine.length - 4; i += 7) {
+        const [a, b, c, d] = [near?.[i], near?.[i + 1], far?.[i], far?.[i + 1]];
+        if (a && b && c && d) put(band([a, b], [c, d]), '#7b6c6c', [0, 0, 0]);
+    }
+}
+
+function addBoardwalk(pieces: Pieces, put: Put): void {
     addDeck(put, BOARDWALK, {
         deck: PAVING,
         lift: 0.004,
         side: '#5d4a3a',
-        fence: { colour: IRON, height: 0.13, bars: 2, gap: 0.24, thick: 0.01 },
-        open: CORNER,
     });
     const line = deckLine(BOARDWALK);
+    const outer = mitred(line, -BOARDWALK.width / 2);
+    const railed = spaced(outer, 0.12).filter(([x, , z]) => isRailed(x, z));
+    for (const edge of [mitred(line, BOARDWALK.width / 2), railed])
+        broken(edge, CORNER).forEach((stretch) => addFence(put, stretch, RAILS));
+    addBillboards(pieces, fenceLine(outer), -1);
+    addJoints(put, line);
     // Strips of plank along both edges of the paving
     for (const side of [1, -1]) {
         const strip = raise(mitred(line, side * (BOARDWALK.width / 2 - 0.09)), 0.006);
@@ -53,7 +103,10 @@ function addBoardwalk(put: Put): void {
         radius: 0.022,
         above: 0.17,
         cap: '#8b8f92',
-        stands: (x, z) => launch(x, z) && !CORNER.some(([a, b, r]) => Math.hypot(x - a, z - b) < r),
+        stands: (x, z) =>
+            launch(x, z) &&
+            (isInside(x, z) || isRailed(x, z)) &&
+            !CORNER.some(([a, b, r]) => Math.hypot(x - a, z - b) < r),
     });
     addBents(put, raise(line, -0.035), {
         colour: TIMBER,
@@ -62,7 +115,9 @@ function addBoardwalk(put: Put): void {
         stands: (x, z) => launch(x, z) && launch(x + 0.2, z) && launch(x - 0.2, z),
     });
     const lamps = evenly(mitred(line, BOARDWALK.width / 2 + 0.05), 1.05);
-    lamps.forEach(([x, y, z]) => addLamp(put, x, y, z));
+    for (const [x, y, z] of lamps) if (launch(x, z)) addLamp(put, x, y, z);
+    const raised = pieces.group(0, 0, 1, { base: BOARDWALK.rise });
+    for (const [x, z] of UMBRELLAS) addUmbrella(raised, x, z, '#efe3c0', 0.15, 0.29);
 }
 
 const PIERS = [0.22, 0.32, 0.42];
@@ -125,8 +180,8 @@ function addCorner(put: Put): void {
     ];
     const east: Line = [
         [-16.45, 0.3, 42.84],
-        [-16.43, 0.3, 42.97],
-        [-16.05, 0.3, 43.16],
+        [-16.44, 0.3, 42.86],
+        [-16.06, 0.3, 42.87],
     ];
     for (const line of [west, east]) addFence(put, line, fence);
 }
@@ -205,7 +260,7 @@ function addWheelPlatform(pieces: Pieces): void {
 
 export function addPierDecks(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    addBoardwalk(put);
+    addBoardwalk(pieces, put);
     addPierBridge(put);
     addCorner(put);
     addShore(put);
@@ -225,12 +280,16 @@ const boardwalkPiles = (): readonly Flat[] =>
         .flatMap((side) =>
             spaced(mitred(deckLine(BOARDWALK), side * (BOARDWALK.width / 2 + 0.022)), 0.34),
         )
+        .filter(([x, , z]) => isInside(x, z) || isRailed(x, z))
         .map(([x, , z]) => circle(x, z, 0.04));
 
 export const pierDeckFootprints = (): readonly Flat[] => [
     // The end of the rail along the shore, beside the way to the wheel
     [-27.79, 47.16, -29.89, 45.98, -29.93, 46.03, -27.82, 47.21],
     ...boardwalkPiles(),
+    // The pictures stand out from the fence
+    strip(fenceLine(mitred(deckLine(BOARDWALK), -BOARDWALK.width / 2)), 0.07),
+    ...UMBRELLAS.map(([x, z]) => circle(x, z, 0.15)),
     ...LANTERNS.map(([x, z]) => circle(x, z, 0.31)),
     placed(WHEEL_PLATFORM, [
         [-0.76, -0.22],

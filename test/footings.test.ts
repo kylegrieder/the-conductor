@@ -1,81 +1,79 @@
-import {
-    BackSide,
-    ConeGeometry,
-    DoubleSide,
-    FrontSide,
-    Group,
-    Mesh,
-    MeshBasicMaterial,
-    Raycaster,
-    Vector3,
-} from 'three';
+import { DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { createBuildings } from '../page/scene/buildings';
+import { buildingMesh } from '../page/scene/building-mesh';
+import { RING } from '../page/scene/columns';
+import { clearWalks } from '../page/scene/crowd-plan';
 import { footings } from '../page/scene/footings';
-import { createLandmarks } from '../page/scene/landmarks';
-import { createUniforms } from '../page/scene/materials';
+import { landFootprints } from '../page/scene/land-footprints';
+import { FOOT, rockAt } from '../page/scene/matterhorn-rock';
+import { segments } from '../page/scene/outline';
+import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
+import { toGeometry } from '../page/scene/triangle-list';
 import { RIDES } from '../shared/rides';
 import { RESORT } from './map-fixture';
+import { covers, insideAny, sceneryOf } from './sweep';
 
-describe('footings', () => {
-    const uniforms = createUniforms();
-    const heights = footings(RESORT, [
-        createBuildings(RESORT, uniforms, createRandom(7)),
-        createLandmarks(RESORT, uniforms).solid,
-    ]);
-    const under = (name: string) => heights.get(RIDES.find((r) => r.name === name)?.id ?? '');
+const named = RESORT.rides.map((ride) => ({
+    ...ride,
+    name: RIDES.find(({ id }) => id === ride.id)?.name ?? ride.id,
+}));
 
-    it('stands a column on top of the mountain or tower it would be hidden in', () => {
-        expect(under('Matterhorn Bobsleds')).toBeGreaterThan(4);
-        expect(under('Guardians of the Galaxy')).toBeGreaterThan(5);
+describe('the wait towers', () => {
+    const feet = footings(RESORT);
+
+    it('all start on the ground, or on the deck that their queue stands on', () => {
+        const wrong = named.filter(({ id, x, z }) => feet.get(id) !== raisedAt(x, z));
+        expect(wrong.map(({ name }) => name)).toEqual([]);
+        expect(Math.max(...feet.values())).toBeLessThan(0.4);
     });
 
-    it('stands the treehouse column on top of its tree', () => {
-        expect(under('Adventureland Treehouse')).toBeGreaterThan(1.5);
+    it('start in the open, not inside a building or a mountain', () => {
+        const walls = new Mesh(
+            toGeometry(buildingMesh(RESORT, createRandom(3))),
+            new MeshBasicMaterial({ side: DoubleSide }),
+        );
+        const scenery = sceneryOf(walls);
+        const drawn = insideAny(landFootprints(RESORT));
+        const inside = named.filter(
+            ({ x, z }) => drawn(x, z) || covers(scenery, new Vector3(x, 0.05, z), 'up', 8),
+        );
+        expect(inside.map(({ name }) => name)).toEqual([]);
     });
 
-    it('stands a column on the ground in the open air', () => {
-        expect(under('Casey Jr. Circus Train')).toBe(0);
+    it('start beside a path that guests can walk', () => {
+        const clear = clearWalks(RESORT);
+        const lines = RESORT.paths.flatMap(segments);
+        const far = named.filter(({ x, z }) => {
+            const nearest = Math.min(
+                ...lines.map(([a, b]) => {
+                    const [dx, dz] = [b.x - a.x, b.y - a.y];
+                    const share = ((x - a.x) * dx + (z - a.y) * dz) / (dx * dx + dz * dz || 1);
+                    const t = Math.min(1, Math.max(0, share));
+                    return Math.hypot(a.x + dx * t - x, a.y + dz * t - z);
+                }),
+            );
+            return nearest > 1 || !clear([x - 0.02, z], [x + 0.02, z]);
+        });
+        expect(far.map(({ name }) => name)).toEqual([]);
     });
 
-    it('stands Dumbo’s column on top of the ride’s balloon', () => {
-        expect(under('Dumbo the Flying Elephant')).toBeGreaterThan(1);
+    it('leave room between their rings', () => {
+        const close = named.flatMap((a, i) =>
+            named
+                .slice(i + 1)
+                .filter((b) => Math.hypot(a.x - b.x, a.z - b.z) < RING * 1.55)
+                .map((b) => `${a.name} and ${b.name}`),
+        );
+        expect(close).toEqual([]);
     });
 
-    it('knows the footing of every ride', () => {
-        expect(heights.size).toBe(RESORT.rides.length);
-    });
-});
-
-describe('a footing', () => {
-    it('is where a ray from above would land, whichever way a shape faces or is mirrored', () => {
-        const random = createRandom(5);
-        const between = (low: number, high: number) => low + random() * (high - low);
-        for (const side of [FrontSide, BackSide, DoubleSide]) {
-            const shapes = Array.from({ length: 80 }, () => {
-                const cone = new Mesh(
-                    new ConeGeometry(between(1, 4), between(1, 5), 7, 1, random() < 0.5),
-                    new MeshBasicMaterial({ side }),
-                );
-                cone.position.set(between(-20, 20), between(2, 6), between(-20, 20));
-                cone.rotation.set(between(0, 6), between(0, 6), between(0, 6));
-                cone.scale.x = random() < 0.5 ? -1 : 1.5;
-                return cone;
-            });
-            const solids = new Group().add(...shapes);
-            const rides = Array.from({ length: 60 }, (_, i) => ({
-                id: String(i),
-                x: between(-20, 20),
-                z: between(-20, 20),
-            }));
-            const heights = footings({ ...RESORT, rides }, [solids]);
-            rides.forEach(({ id, x, z }) => {
-                const ray = new Raycaster(new Vector3(x, 50, z), new Vector3(0, -1, 0));
-                const top = Math.max(ray.intersectObject(solids)[0]?.point.y ?? 0, 0);
-                expect(heights.get(id)).toBeCloseTo(top, 4);
-            });
-        }
+    it('start the Matterhorn’s at its northern foot', () => {
+        const ride = named.find(({ name }) => name === 'Matterhorn Bobsleds');
+        if (!ride) throw new Error('The Matterhorn is missing');
+        expect(ride.z).toBeLessThan(FOOT[1] - 3);
+        expect(Math.hypot(ride.x - FOOT[0], ride.z - FOOT[1])).toBeLessThan(6);
+        expect(rockAt(ride.x, ride.z)).toBeLessThan(0);
     });
 });
