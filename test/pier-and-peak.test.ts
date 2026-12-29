@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { addStation, stationFootprints, stationRoofs } from '../page/scene/coaster-station';
 import { dryLand } from '../page/scene/dry-land';
-import { waterGeometry } from '../page/scene/ground';
+import { bodiesOf } from '../page/scene/ground';
 import { contains, points, ringCentre } from '../page/scene/outline';
 import { METRE } from '../page/scene/levels';
 import { createUniforms } from '../page/scene/materials';
@@ -17,6 +17,7 @@ import { addPierMidway } from '../page/scene/pier-midway';
 import { createPieces } from '../page/scene/pieces';
 import { createRandom } from '../page/scene/random';
 import { toGeometry } from '../page/scene/triangle-list';
+import { createWater } from '../page/scene/water';
 import { createWaterfront } from '../page/scene/waterfront-lands';
 import { lagoonBeds } from '../page/scene/waterfront-paving';
 import { parasolPoles, parasolRoofs } from '../page/scene/waterfront-parasols';
@@ -43,7 +44,7 @@ describe('the roofs of the waterfront', () => {
 });
 
 describe('Paradise Bay', () => {
-    const water = waterGeometry(RESORT);
+    const water = createWater(bodiesOf(RESORT), createUniforms()).geometry;
     const [position, tint] = [water.getAttribute('position'), water.getAttribute('tint')];
     // The tints of the triangles that cover a point of the water.
     const tintsAt = (x: number, z: number) => {

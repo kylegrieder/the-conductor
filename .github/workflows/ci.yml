@@ -26,6 +26,12 @@ jobs:
               env:
                   CHECK_BUILD: 1
               run: npx vitest run test/build-size.test.ts
+            - name: Check it again with the park of 1955
+              env:
+                  CHECK_BUILD: with-1955
+              run: |
+                  npm run build:page -- --mode with-1955
+                  npx vitest run test/build-size.test.ts
 
     test:
         runs-on: ubuntu-latest

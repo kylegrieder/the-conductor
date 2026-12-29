@@ -3,7 +3,7 @@ import type { Texture } from 'three';
 import type { Season } from '../../shared/seasons';
 import type { ResortMap } from '../map/types';
 import { onCarsLand } from './cars-ground';
-import { paintLamplight } from './ground-paint';
+import { paintLamplight } from './brush';
 import { TOWER } from './guardians-tower';
 import { planLamplight, type Lamplight, type Pool } from './lamplight';
 import type { Uniforms } from './materials';
