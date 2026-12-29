@@ -125,6 +125,8 @@ export function addPiles(put: Put, way: RaisedWay, piles: Piles): void {
             const top = y + above;
             if (top < 0.05 || !stands(x, z)) continue;
             put(new CylinderGeometry(radius, radius, top, 5, 1, true), colour, [x, top / 2, z]);
+            // Heads below the deck are out of sight
+            if (above <= 0) continue;
             put(new CylinderGeometry(0, radius, radius * 0.7, 5, 1, true), cap ?? colour, [
                 x,
                 top + radius * 0.35,

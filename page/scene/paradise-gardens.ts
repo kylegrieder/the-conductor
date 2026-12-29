@@ -2,12 +2,13 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'thr
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
+import { addGardenDining, diningFootprints, diningRoofs } from './garden-dining';
 import { addMermaidPalace, palaceFootprints, palaceRoofs } from './mermaid-palace';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { JELLY_TOWERS } from './pier-rides';
 import { addDeck, addPiles } from './raised-deck';
-import { slopes, wedge } from './shapes';
+import { wedge } from './shapes';
 import { addFence, addTimber } from './timber';
 import { LAGOON_WALK } from './waterfront-ways';
 
@@ -24,41 +25,35 @@ function addJellyfish(pieces: Pieces): void {
             });
             if (from && to) addTimber(put, '#4e8a4a', from, to, 0.04);
         });
-        around(7, (angle) => {
-            put(
-                new ConeGeometry(0.05, 0.42, 4),
-                '#a8803a',
-                [Math.sin(angle) * 0.13, 2.22, Math.cos(angle) * 0.13],
-                (frond) => {
-                    frond.rotation.set(Math.cos(angle) * 0.6, 0, -Math.sin(angle) * 0.6);
-                },
-            );
+        // The crown, which looks like a blue wheel with a bronze rim from above
+        put(new CylinderGeometry(0.33, 0.12, 0.12, 14), '#54708e', [0, 2.2, 0]);
+        put(
+            new SphereGeometry(0.09, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2),
+            '#3f9fd8',
+            [0, 2.26, 0],
+        );
+        around(12, (angle) => {
+            const at = [Math.sin(angle) * 0.35, 2.27, Math.cos(angle) * 0.35] as const;
+            put(new ConeGeometry(0.05, 0.2, 4, 1, true), '#b08a4a', at);
         });
     });
 }
 
-const BARN = { x: -34.98, z: 30.05 } as const;
+const BARN = { x: -35.4, z: 29.62 } as const;
+const BARN_POSTS = [-0.44, 0.44].flatMap((x) => [-0.62, 0, 0.7].map((z) => [x, z] as const));
 
-// The barn where guests board Goofy's Sky School, under a striped roof.
+// The barn where guests board Goofy's Sky School, under long pale panels with gaps between them.
 function addSkySchoolBarn(pieces: Pieces): void {
     const put = pieces.group(BARN.x, BARN.z);
-    for (const x of [-0.48, 0.48]) {
-        for (const z of [-0.6, 0, 0.6]) {
-            put(new BoxGeometry(0.04, 0.6, 0.04), '#b0302e', [x, 0.3, z]);
-        }
-    }
-    for (let i = 0; i < 8; i++) {
-        put(slopes(1.1, 0.2, 0.18, 0.12), i % 3 ? '#efece4' : '#c8403a', [
-            0,
-            0.7,
-            -0.63 + i * 0.18,
-        ]);
-    }
-    put(new BoxGeometry(1.1, 0.62, 0.06), '#d8904a', [0, 0.31, 0.76], undefined, WALL.planks);
-    put(wedge(1.2, 0.42, 0.08), '#d8904a', [0, 0.62, 0.76]);
-    put(new BoxGeometry(0.34, 0.4, 0.08), '#3a2a24', [0, 0.2, 0.77]);
+    const red = '#b0302e';
+    for (const [x, z] of BARN_POSTS) put(new BoxGeometry(0.04, 0.6, 0.04), red, [x, 0.3, z]);
+    put(new BoxGeometry(0.96, 0.05, 1.36), '#7a4a42', [0, 0.62, 0]);
+    for (const x of [-0.32, 0, 0.32])
+        put(new BoxGeometry(0.27, 0.04, 1.32), '#ece7da', [x, 0.66, 0.02]);
+    put(new BoxGeometry(0.98, 0.22, 0.06), '#d8904a', [0, 0.51, 0.7], undefined, WALL.planks);
+    put(wedge(1.06, 0.4, 0.08), '#d8904a', [0, 0.62, 0.7]);
     for (const side of [-1, 1]) {
-        addTimber(put, '#b0302e', [side * 0.62, 0.6, 0.79], [0, 1.06, 0.79], 0.05);
+        addTimber(put, red, [side * 0.55, 0.6, 0.73], [0, 1.03, 0.73], 0.05);
     }
 }
 
@@ -121,7 +116,11 @@ const swingsPosts = (out = 0) =>
 function addSwingsRing(put: Put): void {
     for (const [x, , z] of swingsPosts()) {
         put(new CylinderGeometry(0.05, 0.06, 0.2, 6), '#cdbfa4', [x, 0.1, z]);
-        put(new SphereGeometry(0.05, 6, 4), '#cdbfa4', [x, 0.22, z]);
+        put(new SphereGeometry(0.05, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2), '#cdbfa4', [
+            x,
+            0.21,
+            z,
+        ]);
     }
     addFence(put, swingsPosts(), {
         colour: '#26292a',
@@ -135,6 +134,7 @@ function addSwingsRing(put: Put): void {
 export function addParadiseGardens(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addMermaidPalace(pieces);
+    addGardenDining(pieces);
     addJellyfish(pieces);
     addSkySchoolBarn(pieces);
     addCastleTower(pieces);
@@ -163,11 +163,14 @@ export const gardensFootprints = (): readonly Flat[] => [
     ...swingsRing(),
     ...palaceFootprints(),
     ...JELLY_TOWERS.map(([x, z]) => circle(x, z, 0.42)),
-    square({ x: BARN.x, z: BARN.z + 0.05 }, 1.2, 1.56),
+    ...diningFootprints(),
+    ...BARN_POSTS.map(([x, z]) => circle(BARN.x + x, BARN.z + z, 0.04)),
     ...VIEWPOINTS.map(([x, z]) => square({ x, z }, 0.42, 0.42)),
 ];
-// The walks along the aquarium palace and the tower beside Corn Dog Castle, on roofs of their own.
+// What stands over a walk: the palace's arcade, the green one, the barn and the castle's tower.
 export const gardensRoofs = (): readonly Flat[] => [
     ...palaceRoofs(),
+    ...diningRoofs(),
+    square({ x: BARN.x, z: BARN.z + 0.03 }, 1.06, 1.46),
     square(CASTLE_TOWER, 0.44, 0.44),
 ];

@@ -38,6 +38,12 @@ describe('the roofs of the waterfront', () => {
         ["the bakery's halls", -8.54, 34.08, 9.7],
         ["the cannery's hall", -12.66, 40.02, 4.8],
         ["the Trattoria's ridge", -9.3, 28.6, 9.2],
+        ["the pizza hall's crossed ridges", -40.4, 37.15, 10.3],
+        ['its salmon pavilions', -39.45, 36.15, 8],
+        ['its tall pavilions', -39.92, 38.46, 13.2],
+        ['the green arcade', -36.75, 33.55, 4.4],
+        ['the green arcade further south', -37.9, 37.2, 4.4],
+        ["the blue shade round Jessie's carousel", -19.18, 50.6, 3.7],
     ])('stand as high as surveyed over %s', (_, x, z, metres) => {
         expect(Math.abs(roofAt(x, z) - metres)).toBeLessThan(0.6);
     });

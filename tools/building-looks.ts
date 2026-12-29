@@ -110,6 +110,15 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [408071563, 'drawn'],
     [534139871, 'drawn'],
     [122091403, 'drawn'],
+    // Boardwalk Pizza & Pasta and its pavilions
+    [49824809, 'drawn'],
+    [339006412, 'drawn'],
+    [337844253, 'drawn'],
+    [337844254, 'drawn'],
+    [356357068, 'drawn'],
+    [356357069, 'drawn'],
+    [356357071, 'drawn'],
+    [356357072, 'drawn'],
     // The Wine Country Trattoria
     [430885555, 'drawn'],
     // Knick's Knacks, and the ice cream stand behind it
@@ -358,6 +367,10 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     797193567, 839394793, 951809892, 951841620, 951841621, 951842062, 951842102, 951842103,
     951845315, 954775826, 980768332, 980768333, 980768334, 980768335, 980770821, 983088450,
     983735383, 983748360, 983358329, 1464488817,
+    // The green arcade by Paradise Gardens' waterside, drawn in garden-dining.ts
+    113662304, 113662307, 113662310,
+    // The blue shade round Jessie's carousel, drawn in pier-midway.ts
+    150725489,
     // The unfinished buildings south of it, and a hut where a wall stands now
     1463558969, 1520176666,
 ]);

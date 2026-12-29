@@ -353,7 +353,7 @@ const jellyfish = (tower: 0 | 1): Whirl => ({
             name: tower ? 'east jellyfish' : 'west jellyfish',
             count: JELLIES,
             draw: jellyBell,
-            colours: ['#e86a2a', '#c83a78', '#c8303a', '#f0b03a', '#d8483a', '#b83a98'],
+            colours: ['#e2703a', '#b8407c', '#c43c40', '#ecc044', '#cf5240', '#a8448e'],
             pose(out, i, { turned, power }) {
                 spin(out, (i / JELLIES) * TURN);
                 const sway = 0.012 * Math.sin(turned * 1.7 + i) * power;

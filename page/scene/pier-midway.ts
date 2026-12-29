@@ -1,13 +1,16 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, PlaneGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
+import { METRE } from './levels';
 import { circle, placed } from './outline';
 import { around, type Pieces } from './pieces';
-import { wedge } from './shapes';
+import { band, prism, slopes, wedge } from './shapes';
 import { addRow, rowFootprint, type Front, type Row } from './storefronts';
 import { addTimber } from './timber';
 
-const [CREAM, TRIM, TEAL] = ['#eadfc0', '#f4efe2', '#3e9ab8'];
+const [CREAM, TRIM, TEAL] = ['#eadfc0', '#f4efe2', '#4a90a4'];
+const TURQUOISE = '#62a2ae';
 const [RED, GOLD, YELLOW] = ['#c23a44', '#d9a83c', '#e8b230'];
 
 const front = (name: string, change: Partial<Front> = {}): Front => ({
@@ -51,7 +54,6 @@ export const ROWS: readonly Row[] = [
         depth: 0.4,
         fronts: [
             front('Midway entrance', {
-                roof: { kind: 'mansard', colour: RED },
                 crown: 'arch',
                 width: 1.2,
                 trim: GOLD,
@@ -75,12 +77,16 @@ function addCarousel(pieces: Pieces): void {
     put(new CylinderGeometry(radius, radius, 0.07, 20), '#a8764a', [0, 0.035, 0]);
     put(new CylinderGeometry(radius * 0.98, radius, 0.13, 20, 1, true), '#f2f0ea', [0, 0.66, 0]);
     put(new CylinderGeometry(radius, radius * 1.03, 0.05, 20, 1, true), YELLOW, [0, 0.575, 0]);
-    put(new CylinderGeometry(radius * 0.88, radius * 0.99, 0.05, 20), '#2f6fae', [0, 0.75, 0]);
+    put(
+        new CylinderGeometry(radius * 0.88, radius * 0.99, 0.05, 20, 1, true),
+        YELLOW,
+        [0, 0.75, 0],
+    );
     put(new CylinderGeometry(0.06, radius * 0.88, 0.2, 20), YELLOW, [0, 0.87, 0]);
     around(10, (angle, i) => {
         const [x, z] = [Math.sin(angle), Math.cos(angle)];
         // Dark patches on the white boards, like a cow's
-        put(new BoxGeometry(0.16, 0.08, 0.02), '#1e1e1e', [x * 0.78, 0.67, z * 0.78], (patch) => {
+        put(new PlaneGeometry(0.16, 0.08), '#1e1e1e', [x * 0.79, 0.67, z * 0.79], (patch) => {
             patch.rotation.y = angle;
         });
         if (i % 2 === 0) {
@@ -93,6 +99,26 @@ function addCarousel(pieces: Pieces): void {
         }
     });
     put(new SphereGeometry(0.06, 8, 6), RED, [0, 1.45, 0]);
+}
+
+// The blue shade that rings the carousel, open to the south-west where the hall behind it stands.
+const SHADE = { inner: 0.86, outer: 1.07, from: 0.5, to: 5.1, high: 3.7 * METRE } as const;
+
+const shadeEdge = (radius: number, y: number, steps = 22) =>
+    Array.from({ length: steps + 1 }, (_, i) => {
+        const angle = SHADE.from + ((SHADE.to - SHADE.from) * i) / steps;
+        return [Math.sin(angle) * radius, y, Math.cos(angle) * radius] as const;
+    });
+
+function addCarouselShade(pieces: Pieces): void {
+    const put = pieces.group(CAROUSEL.x, CAROUSEL.z);
+    const { inner, outer, high } = SHADE;
+    const [near, far] = [shadeEdge(inner, high + 0.04), shadeEdge(outer, high)];
+    put(band(far, near), '#456fae', [0, 0, 0]);
+    put(band(near, far), '#e0a040', [0, -0.005, 0]);
+    put(band(shadeEdge(outer, high - 0.03), far), RED, [0, 0, 0]);
+    for (const [x, , z] of shadeEdge(outer - 0.03, 0, 11))
+        put(new CylinderGeometry(0.013, 0.013, high, 4, 1, true), YELLOW, [x, high / 2, z]);
 }
 
 export const WHIRLWIND = { x: -35.9, z: 42.9, radius: 0.8 } as const;
@@ -129,9 +155,75 @@ function addAngryStand(pieces: Pieces): void {
     put(new SphereGeometry(0.04, 6, 4), GOLD, [0, 0.89, 0]);
 }
 
+// The rounded corner of Bing Bong's, by Inside Out: Emotional Whirlwind.
+const CORNER = [
+    [-33.3, 45],
+    [-33.08, 45.1],
+    [-32.6, 45.8],
+    [-32.5, 46.2],
+] as const;
+
+function addSweetShop(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
+    const line = (out: number, y: number) =>
+        CORNER.map(([x, z]) => [x + out, y, z - out * 0.6] as const);
+    const [eaves, top] = [line(0.05, 0.8), line(-0.1, 1)];
+    put(band(line(0.03, 0), eaves), CREAM, [0, 0, 0], undefined, WALL.victorian);
+    put(band(eaves, top), TURQUOISE, [0, 0, 0]);
+    put(band(top, line(-0.26, 0.82)), TURQUOISE, [0, 0, 0]);
+    for (const [x, z] of [
+        [-32.42, 46.42],
+        [-31.36, 47.14],
+    ] as const) {
+        put(new CylinderGeometry(0.15, 0.15, 1.1, 8, 1, true), CREAM, [x, 0.55, z]);
+        put(new ConeGeometry(0.2, 0.3, 8, 1, true), TURQUOISE, [x, 1.25, z]);
+    }
+}
+
+// The turquoise roofs that stand over the flat white one of Toy Story Midway Mania!
+function addTurquoiseRoofs(pieces: Pieces): void {
+    const dome = pieces.group(-22.95, 50.42);
+    dome(new CylinderGeometry(0.5, 0.52, 0.3, 8, 1, true), CREAM, [0, 0.88, 0]);
+    dome(new CylinderGeometry(0.3, 0.62, 0.22, 8, 1, true), TURQUOISE, [0, 1.13, 0]);
+    dome(new CylinderGeometry(0.28, 0.28, 0.16, 8, 1, true), CREAM, [0, 1.3, 0]);
+    dome(new ConeGeometry(0.34, 0.26, 8, 1, true), TURQUOISE, [0, 1.5, 0]);
+    const lid = [
+        [-25.45, 50],
+        [-25.25, 49.7],
+        [-24.6, 49.62],
+        [-23.45, 50.1],
+        [-23.45, 51],
+        [-24.1, 50.75],
+    ] as const;
+    pieces.group(0, 0)(prism(lid, [0.72, 0.77]), '#eceeea', [0, 0, 0]);
+    // Each gable by its middle, its width and length, how it is turned and where its eaves are
+    for (const [x, z, wide, long, turn, eaves] of [
+        [-23.27, 51.0, 0.42, 0.9, -0.42, 0.74],
+        [-23.75, 51.12, 0.26, 0.8, 1.08, 0.74],
+        [-25.66, 49.75, 0.24, 0.72, -0.42, 0.74],
+        [-24, 49.5, 0.3, 0.62, 1.08, 0.5],
+    ] as const) {
+        const put = pieces.group(x, z, 1, { turn });
+        put(new BoxGeometry(wide * 0.9, eaves, long * 0.94), CREAM, [0, eaves / 2, 0]);
+        put(wedge(wide, 0.18, long), TURQUOISE, [0, eaves, 0]);
+    }
+    for (const [x, z, wide, eaves] of [
+        [-25.2, 49.42, 0.62, 0.78],
+        [-22.2, 50.78, 0.34, 0.74],
+        [-26.85, 50.3, 0.36, 1.1],
+    ] as const) {
+        const put = pieces.group(x, z, 1, { turn: -0.45 });
+        put(new BoxGeometry(wide * 0.86, eaves, wide * 0.86), CREAM, [0, eaves / 2, 0]);
+        put(slopes(wide, 0.28, wide, 0.12), TURQUOISE, [0, eaves + 0.14, 0]);
+    }
+}
+
 export function addPierMidway(pieces: Pieces): void {
     ROWS.forEach((row) => addRow(pieces, row));
     addCarousel(pieces);
+    addCarouselShade(pieces);
+    addSweetShop(pieces);
+    addTurquoiseRoofs(pieces);
     addWhirlwind(pieces);
     addPoultryPalace(pieces);
     addAngryStand(pieces);
@@ -153,4 +245,9 @@ export const midwayFootprints = (): readonly Flat[] => [
     circle(WHIRLWIND.x, WHIRLWIND.z, WHIRLWIND.radius + 0.07),
     square(POULTRY.x, POULTRY.z, 0.62, 0.6),
     square(STAND.x, STAND.z, 0.74, 0.46, -0.35),
+    ...shadeEdge(SHADE.outer - 0.03, 0, 11).map(([x, , z]) =>
+        circle(CAROUSEL.x + x, CAROUSEL.z + z, 0.03),
+    ),
 ];
+
+export const midwayRoofs = (): readonly Flat[] => [circle(CAROUSEL.x, CAROUSEL.z, SHADE.outer)];

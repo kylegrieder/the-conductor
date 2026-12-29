@@ -150,11 +150,33 @@ export function rotunda(put: Put): void {
     put(new ConeGeometry(0.04, 0.28, 6), '#d9a93f', [0, 1.9, 0]);
 }
 
+// The round platform that guests board from, and the low sunburst canopy in the middle of it.
+function zephyrDeck(put: Put): void {
+    put(new CylinderGeometry(0.8, 0.8, 0.16, 24), '#c9b497', [0, 0.08, 0]);
+    put(new CylinderGeometry(0.76, 0.76, 0.02, 24), '#c49c88', [0, 0.17, 0]);
+    around(8, (angle) => {
+        const at = [Math.sin(angle) * 0.72, 0.2, Math.cos(angle) * 0.72] as const;
+        put(new BoxGeometry(0.3, 0.05, 0.05), '#8e3038', at, (bench) => {
+            bench.rotation.y = angle;
+        });
+    });
+    const slice = Math.PI / 8;
+    const rays = ['#f0c84e', '#f3e3a4', '#f0c84e', '#8fc0c8'] as const;
+    for (let i = 0; i < 16; i++) {
+        const ray = new CylinderGeometry(0.2, 0.58, 0.1, 1, 1, true, (i - 1.5) * slice, slice);
+        put(ray, rays[i % 4] ?? rays[0], [0, 0.47, 0]);
+    }
+    put(new ConeGeometry(0.22, 0.08, 12), '#b85060', [0, 0.55, 0]);
+    around(8, (angle) => {
+        const at = [Math.sin(angle) * 0.5, 0.29, Math.cos(angle) * 0.5] as const;
+        put(new CylinderGeometry(0.015, 0.015, 0.26, 4, 1, true), '#d9a83c', at);
+    });
+}
+
 // Golden Zephyr's red tower of open steel, which its rockets fly round.
 export function zephyr(put: Put): void {
-    const [red, drum] = ['#a8262e', '#bfb29a'];
-    put(new CylinderGeometry(0.72, 0.8, 0.3, 16), drum, [0, 0.15, 0]);
-    put(new CylinderGeometry(0.74, 0.74, 0.05, 16), red, [0, 0.32, 0]);
+    const red = '#a8262e';
+    zephyrDeck(put);
     const reach = (y: number) => 0.2 - 0.035 * y;
     const levels = [0.35, 0.85, 1.35, 1.85, 2.35, 2.8];
     for (const [sx, sz] of [
@@ -176,7 +198,6 @@ export function zephyr(put: Put): void {
     for (const y of [1.1, 1.6, 2.1]) {
         put(new CylinderGeometry(0.1, 0.1, 0.38, 10).rotateX(Math.PI / 2), '#e8d38a', [0, y, 0]);
     }
-    put(new CylinderGeometry(0.1, 0.5, 0.2, 12), '#e8a03a', [0, 0.72, 0]);
 }
 
 // The trunk of the Silly Symphony Swings, painted with sky and hills.

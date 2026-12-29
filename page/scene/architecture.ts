@@ -181,7 +181,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     // A cream seaside pier with sea-blue roofs.
     pier: kit(
         ['#eadfc0', '#f4efe2', '#dfe6e0'],
-        ['#4aa8c0', '#3e9ab8', '#4a9cb4'],
+        ['#5a9cae', '#4f90a4', '#5894a6'],
         '#f4efe2',
         WALL.victorian,
         'hip',
