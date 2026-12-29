@@ -77,7 +77,7 @@ export const RIDE_PLACES: RidePlaces = {
     // Golden Zephyr
     '10a5fc6f-5ad3-414b-9bdd-e6bae097b6ad': { way: 342771469 },
     // WEB SLINGERS
-    '2295351d-ce6b-4c04-92d5-5b416372c5b5': { way: 721810397 },
+    '2295351d-ce6b-4c04-92d5-5b416372c5b5': { at: [3.38, 23.4] },
     // Jessie's Critter Carousel
     '388ad3f1-5cf5-4a9d-8d0e-6dfb817d7822': { way: 120639750 },
     // Monsters, Inc.

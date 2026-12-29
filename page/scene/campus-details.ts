@@ -1,6 +1,7 @@
 import { CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { LOW_ROOF } from './web-workshop';
 import { WALL } from './architecture';
 import { addBox, addPipe, rectangle, type Span } from './boxes';
 import { flatOf } from './flat-roofs';
@@ -198,16 +199,19 @@ export function addWebEmblem(put: Put): void {
     }
 }
 
-// Silver ducts that zigzag over the ride's plain roof.
+// Silver ducts that run along the raised hall of the ride, over the lower roof beside it.
 export function addRoofDucts(put: Put): void {
-    for (let row = 0; row < 3; row++) {
-        const z = 24.15 + row * 0.42;
-        const line = Array.from({ length: 6 }, (_, i) => {
-            const x = 0.85 + row * 0.25 + i * 0.34;
-            return [x, 1.025, z + (i % 2 ? 0.2 : 0) + i * 0.06] as const;
-        });
-        addPipe(put, row % 2 ? '#b9c0c3' : '#a4acb0', line, 0.05);
-    }
+    const y = LOW_ROOF + 0.045;
+    const long = [
+        [1.02, y, 23.85],
+        [2.5, y, 25.42],
+    ] as const;
+    const short = [
+        [0.62, y, 24.1],
+        [1.75, y, 25.3],
+    ] as const;
+    addPipe(put, '#a4acb0', long, 0.05);
+    addPipe(put, '#b9c0c3', short, 0.05);
 }
 
 export function addCampusDetails(pieces: Pieces): void {

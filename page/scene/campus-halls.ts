@@ -7,7 +7,7 @@ import { addBlockHouse, flatOf, type Block } from './flat-roofs';
 import type { Pieces } from './pieces';
 import { addUmbrella } from './umbrellas';
 
-const [PALE, TAN, PLUM] = ['#d5d5d0', '#c8ac88', '#8e2f3a'];
+const [PALE, TAN, PLUM] = ['#d5d5d0', '#d0c8b6', '#8e2f3a'];
 
 const BLOCKS: readonly Block[] = [
     // The test kitchen: a tall pale box behind a long low front

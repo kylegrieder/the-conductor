@@ -25,6 +25,7 @@ import { railroadCurve } from './railroad-line';
 import { raisedFootprints } from './raised-ways';
 import { smallWorldFootprints } from './small-world-grounds';
 import { storybookFootprints } from './storybook';
+import { STREET_VEHICLES } from './street-route';
 import { TROLLEY_CURVE } from './trolley-line';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 import { WATERFRONT } from './waterfront-ways';
@@ -133,13 +134,22 @@ function boatLanes(): readonly Train[] {
     });
 }
 
+// The ways of Main Street's vehicles, which turn between the trees of the hub.
+function streetLanes(): readonly Train[] {
+    return STREET_VEHICLES.flatMap(({ curve, width }) =>
+        curve
+            .getSpacedPoints(Math.ceil(curve.getLength() / 0.15))
+            .map(({ x, y, z }) => ({ x, y, z, half: width / 2 + 0.04 })),
+    );
+}
+
 const CELL = 2;
-// The buses' roads and the boats' lanes near a place, filed because there are far more plants than trains to ask about.
+// The roads of the buses and street vehicles, and the boats' lanes, near a place, filed because there are far more plants than trains to ask about.
 function trafficNear(map: ResortMap): (x: number, z: number) => readonly Train[] {
     const half = BUS_SIZE.coach.width / 2 + 0.04;
     const filed = new Map<string, Train[]>();
     const roads = busRoads(map).map(({ x, z }) => ({ x, y: 0, z, half }));
-    for (const lane of [...roads, ...boatLanes()]) {
+    for (const lane of [...roads, ...boatLanes(), ...streetLanes()]) {
         const { x, z } = lane;
         const [column, row] = [Math.floor(x / CELL), Math.floor(z / CELL)];
         for (const dx of [-1, 0, 1]) {

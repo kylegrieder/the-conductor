@@ -6,6 +6,7 @@ import { addBox, rectangle } from './boxes';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
 import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
+import { addKerb, addRoofPlan, type RoofPlan } from './roof-units';
 import { addSail, sailPosts, sailRoof, type Sail } from './sails';
 import { slopes, wedge } from './shapes';
 import { addTimber } from './timber';
@@ -16,8 +17,8 @@ const [TAN, WHITE, RED] = ['#c8b292', '#dcdad3', '#c23b40'];
 const BLOCKS: readonly Block[] = [
     // The soundstage under a gable
     {
-        outline: rectangle([9.7, 12.78], [4.62, 9.52]),
-        high: 0.78,
+        outline: rectangle([9.7, 12.78], [4.62, 9.4]),
+        high: 1.06,
         wall: TAN,
         roof: TAN,
         windows: WALL.ribs,
@@ -83,14 +84,31 @@ const BLOCKS: readonly Block[] = [
     },
 ];
 
+const RIDE_MACHINES: RoofPlan = {
+    high: 0.9,
+    units: {
+        patch: [
+            [16.45, 5.7, 0.36, 1.2, 0.14],
+            [17.25, 5.6, 0.3, 1.2, 0.18],
+            [19.55, 5.55, 0.5, 1.2, 0.14],
+        ],
+        plant: [[16.9, 6.78, 1.4, 0.24, 0.12]],
+    },
+};
+const LOUNGE_MACHINES: RoofPlan = {
+    high: 1.2,
+    turn: 0.217,
+    units: { white: [[23.75, 10.05, 0.26, 1.5, 0.16]] },
+};
+
 const STAGE_FOOT = [
     [
         [9.69, 12.79],
-        [9.5, 9.535],
+        [9.38, 9.415],
     ],
     [
         [12.76, 12.795],
-        [4.62, 9.52],
+        [4.62, 9.4],
     ],
 ] as const;
 
@@ -206,7 +224,7 @@ function addWaterTower(put: Put): void {
 export function addHollywoodBacklot(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     for (const block of BLOCKS) addBlockHouse(put, block);
-    put(wedge(3.16, 0.24, 4.92), '#cdb99a', [11.24, 0.78, 7.07]);
+    put(wedge(3.16, 0.24, 4.8), '#cdb99a', [11.24, 1.06, 7.01]);
     // The soundstage's blue foot, under a thin red line
     for (const [across, along] of STAGE_FOOT) {
         addBox(put, '#1f5fc0', across, [0, 0.25], along);
@@ -217,14 +235,9 @@ export function addHollywoodBacklot(pieces: Pieces): void {
         roof.rotation.y = -0.48;
     });
     addBox(put, RED, [12.34, 12.6], [0.3, 0.42], [12.2, 12.28]);
-    for (const [x, z] of [
-        [15.6, 5.4],
-        [17.4, 5.6],
-        [18.9, 6.4],
-        [16, 7.6],
-    ] as const) {
-        addBox(put, '#b9bdb8', [x - 0.3, x + 0.3], [0.89, 1.03], [z - 0.17, z + 0.17]);
-    }
+    addKerb(put, '#d5cfc0', [15.55, 18.35], [0.89, 1.07], [4.86, 7.1], 0.08);
+    addRoofPlan(put, RIDE_MACHINES);
+    addRoofPlan(put, LOUNGE_MACHINES);
     addBox(put, '#c9c6bc', [21.1, 21.9], [1.19, 1.3], [10, 10.24]);
     for (const sail of SAILS) addSail(put, sail);
     addBlockHouse(put, { outline: PLATFORM, high: 0.09, wall: '#6d5f58', roof: '#8a786c' });
