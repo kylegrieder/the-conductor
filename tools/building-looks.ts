@@ -113,6 +113,8 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [123418108, 'backstage'],
     // The Little Mermaid's palace and San Fransokyo's halls, whose many roofs are drawn one by one
     [337426362, 'drawn'],
+    // The brick house under the bakery's silo
+    [49824607, 'drawn'],
     [408071563, 'drawn'],
     [534139871, 'drawn'],
     [122091403, 'drawn'],

@@ -3,6 +3,8 @@ import { BoxGeometry, CylinderGeometry, OctahedronGeometry, Vector3 } from 'thre
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addWords } from './block-letters';
+import { addFransokyoCourt, courtFootprints } from './fransokyo-court';
+import { addFransokyoFronts, frontFootprints } from './fransokyo-fronts';
 import { addFransokyoRoofs, canneryFootprints } from './fransokyo-roofs';
 import { addFransokyoStreet, streetFootprints } from './fransokyo-street';
 import { circle } from './outline';
@@ -176,6 +178,8 @@ export function addSanFransokyo(pieces: Pieces): void {
     addWharf(pieces);
     addFransokyoStreet(pieces);
     addFransokyoRoofs(pieces);
+    addFransokyoFronts(pieces);
+    addFransokyoCourt(pieces);
 }
 
 // The letters along the terrace's rail hang out over the walk below it.
@@ -184,6 +188,8 @@ const PORT_SIGN: Flat = [-12.6, 36.86, -12.64, 36.79, -14.78, 38.01, -14.7, 38.1
 export const fransokyoFootprints = (): readonly Flat[] => [
     ...streetFootprints(),
     ...canneryFootprints(),
+    ...frontFootprints(),
+    ...courtFootprints(),
     ...TOWERS.flatMap((share) => {
         const [x, z] = spot(share);
         return [-1, 1].map((side) =>

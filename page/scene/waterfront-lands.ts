@@ -3,7 +3,8 @@ import type { Mesh } from 'three';
 import type { Flat, ResortMap } from '../map/types';
 import { addAirfield, airfieldFootprints } from './airfield';
 import { streetRoofs } from './fransokyo-street';
-import { squareRoofs } from './fransokyo-roofs';
+import { courtRoofs } from './fransokyo-court';
+import { frontRoofs } from './fransokyo-fronts';
 import { stationRoofs } from './coaster-station';
 import { addGrizzlyRiver, riverRideFootprints, riverRideRoofs } from './grizzly-river';
 import { addIncredicoaster, coasterFootprints } from './incredicoaster';
@@ -71,7 +72,8 @@ export const waterfrontRoofs = (): readonly Flat[] => [
     ...midwayRoofs(),
     ...gardensRoofs(),
     ...streetRoofs(),
-    ...squareRoofs(),
+    ...courtRoofs(),
+    ...frontRoofs(),
     ...riverRideRoofs(),
     ...redwoodRoofs(),
     ...watersideRoofs(),
