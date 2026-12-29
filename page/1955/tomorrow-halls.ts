@@ -1,6 +1,7 @@
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { extent, points } from '../scene/outline';
 import type { Pieces, Put } from '../scene/pieces';
 import { addTimber } from '../scene/timber';
 import type { OldPark } from './old-park';
@@ -118,8 +119,16 @@ function addMast(put: Put): void {
     put(new CylinderGeometry(0.004, 0.014, 0.18, 5), RED, [0, top + 0.08, foot + 0.11]);
 }
 
+// Set a little inside the boxes at either end, whose walls would otherwise flicker through it.
+function drawnIn(outline: Flat): Flat {
+    const { x0, x1, z0, z1 } = extent(points(outline));
+    const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+    return outline.map((at, i) => (i % 2 ? z : x) + (at - (i % 2 ? z : x)) * 0.985);
+}
+
 // The low curved side under a deep canopy, with pennants strung between its masts.
-function addCurve(pieces: Pieces, outline: Flat): void {
+function addCurve(pieces: Pieces, mapped: Flat): void {
+    const outline = drawnIn(mapped);
     pieces.group(0, 0)(slab(outline, LOW), WHITE, [0, 0, 0]);
     sidesOf(outline).forEach((side, i) => {
         if (!looksAt(side, PLAZA) || side.length > 1.3 || side.length < 0.4) return;

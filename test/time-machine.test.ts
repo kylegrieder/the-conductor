@@ -4,13 +4,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import hosting from '../firebase.json';
 import { rememberFilm, wantsFilm } from '../page/1955/effects';
+import { OLD_COLOURS } from '../page/1955/fantasyland';
 import { dateText, FACTS } from '../page/1955/facts';
+import { createGuests } from '../page/1955/guests';
 import { clockAt, crowdAt, DAY_MINUTES, momentAt, OPENING_MINUTE } from '../page/1955/last-day';
 import type { OldPark } from '../page/1955/old-park';
+import { onPlot } from '../page/1955/plots';
 import { TICKETS, ticketText } from '../page/1955/tickets';
+import { oldTrees } from '../page/1955/trees';
 import packed from '../page/map/1955.json';
 import { packMap, unpackMap } from '../page/map/packed-map';
 import { skyAt } from '../page/scene/astronomy';
+import { createUniforms } from '../page/scene/materials';
 import { contains, points } from '../page/scene/outline';
 import extract from '../tools/ohm-1955.json';
 import { park1955 } from '../tools/park-1955';
@@ -73,6 +78,28 @@ describe('the cards of 1955', () => {
     });
 });
 
+describe('the buildings of 1955', () => {
+    it('have no tree growing through them', () => {
+        expect(oldTrees(park).filter(({ x, z }) => onPlot(x, z))).toEqual([]);
+    });
+
+    it('have no guest standing in their walls', () => {
+        const ways = createGuests(park, createUniforms()).object.geometry.getAttribute('way');
+        const stuck = Array.from({ length: ways.count }, (_, i) => i).filter(
+            (i) => onPlot(ways.getX(i), ways.getY(i)) || onPlot(ways.getZ(i), ways.getW(i)),
+        );
+        expect(stuck).toEqual([]);
+    });
+
+    it('lose the colours of today, or the models they come from have been repainted', () => {
+        const today = ['castle', 'fantasyland-rides']
+            .map((name) => read(`page/scene/${name}.ts`))
+            .join();
+        for (const colour of OLD_COLOURS.flatMap((swaps) => Object.keys(swaps)))
+            expect(today).toContain(colour);
+    });
+});
+
 describe('the tickets of 1955', () => {
     it('belong to places that have a card, and to the three letters there were', () => {
         const ids = FACTS.map(({ id }) => id);
@@ -90,6 +117,8 @@ describe('the tickets of 1955', () => {
             'B, worth 25¢. From the first adult ticket books, sold from October 11, 1955.',
         );
         expect(ticketText('stagecoach')).toContain('B, worth 25¢, for a covered wagon');
+        expect(ticketText('peter-pan')).toContain('C, worth 35¢.');
+        expect(ticketText('canal-boats')).toContain('while they still ran');
         expect(ticketText('castle')).toBeUndefined();
     });
 });

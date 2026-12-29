@@ -7,7 +7,7 @@ export const TICKETS: Readonly<Record<string, readonly Ticket[]>> = {
     'tea-party': [['B', 25]],
     dumbo: [['B', 25]],
     'casey-jr': [['B', 25]],
-    'canal-boats': [['B', 25]],
+    'canal-boats': [['B', 25, 'the boats while they still ran']],
     'club-theater': [['B', 25]],
     'phantom-boats': [['B', 25]],
     'frontierland-station': [['B', 50, 'the freight train']],

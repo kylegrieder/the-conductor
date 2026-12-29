@@ -49,7 +49,7 @@ function addBigTop(put: Put): void {
     });
 }
 
-const OLD_CANVAS = { '#7a62b0': '#c23a34', '#e9a9c9': '#3a6fb0', '#66aad1': '#c23a34' };
+const OLD_CANVAS = { '#7a62b0': '#c23a34', '#66aad1': '#c23a34' };
 const OLD_ELEPHANTS = { '#c22f5a': '#c23a34', '#6a4a9c': '#3a6fb0', '#b8305a': '#c23a34' };
 const OLD_CUPS = {
     '#b0305e': '#c8453c',
@@ -95,6 +95,8 @@ const OLD_CASTLE = {
     ...{ '#e3a3a2': '#c4bdb5', '#ebcfd0': '#d0cac1', '#c9b8d4': '#b5b1ae' },
     ...{ '#6a7d94': '#96979a', '#5a6c84': '#83858a', '#2450a8': '#46648c', '#7f9fce': '#8a9bb0' },
 };
+
+export const OLD_COLOURS = [OLD_CANVAS, OLD_ELEPHANTS, OLD_CUPS, OLD_CASTLE] as const;
 
 // Long heraldic banners, hung on both sides of the gate over the drawbridge.
 function addBanners(pieces: Pieces): void {

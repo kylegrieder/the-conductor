@@ -201,13 +201,15 @@
         font-size: 0.75rem;
     }
 
+    /* Between the buttons and the slider, whatever the heading beside it needs. */
     .park-view #ride {
-        top: 8px;
+        position: fixed;
+        top: 60px;
         right: 8px;
         bottom: auto;
         left: auto;
         width: min(340px, 50vw);
-        max-height: calc(100dvh - 16px);
+        max-height: calc(100dvh - 148px);
         border-radius: 8px;
     }
 }

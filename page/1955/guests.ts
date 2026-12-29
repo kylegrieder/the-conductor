@@ -38,8 +38,8 @@ interface Stretch {
 
 // Main Street belongs to its own pavements, which the map only has as one line.
 const EXTRA: readonly Stretch[] = [
-    { from: [-0.6, -16], to: [-0.6, -29.6], width: 0.34, long: 26 },
-    { from: [1.4, -16], to: [1.4, -29.6], width: 0.34, long: 26 },
+    { from: [-0.16, -16.4], to: [-0.16, -29.6], width: 0.16, long: 26 },
+    { from: [0.88, -16.4], to: [0.88, -29.6], width: 0.14, long: 26 },
     { from: [-2.6, -15], to: [3.4, -15], width: 1, long: 9 },
     { from: [-5, -5.8], to: [5.6, -5.8], width: 1.4, long: 14 },
     { from: [-2.6, -47.6], to: [2.4, -47], width: 1.6, long: 12 },

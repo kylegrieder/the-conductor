@@ -91,6 +91,7 @@ export function createPlayer(): Player {
         stop() {
             clearInterval(timer);
             void band?.context.close();
+            [timer, band] = [undefined, undefined];
         },
     };
 }

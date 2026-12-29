@@ -6,6 +6,7 @@ import { litMaterial, type Uniforms } from '../scene/materials';
 import { lumpy, palmGeometry } from '../scene/plant-shapes';
 import { between, createRandom, pick } from '../scene/random';
 import type { OldPark } from './old-park';
+import { onPlot } from './plots';
 import { roomIn, scatter } from './room';
 import { loopOf } from './solids';
 
@@ -127,7 +128,7 @@ const BEDS: readonly {
 function hubTrees(): readonly OldTree[] {
     // Young trees in a row along each kerb of Main Street.
     return [-28.4, -26.6, -23.6, -22.4, -20, -18.6].flatMap((z) =>
-        [-0.42, 1.22].map((x): OldTree => ({ kind: 'round', x, z, size: 0.3 })),
+        [-0.12, 0.86].map((x): OldTree => ({ kind: 'round', x, z, size: 0.2 })),
     );
 }
 
@@ -140,7 +141,8 @@ export function oldTrees(park: OldPark): readonly OldTree[] {
         scatter(outline, count, random).flatMap(([x, z]): OldTree[] => {
             const kind = pick(random, kinds);
             const wide = between(random, ...size);
-            return byDepot(x, z) < 2.4 || !clear(x, z, kind === 'shrub' ? 0.12 : 0.24)
+            const isFree = byDepot(x, z) >= 2.4 && !onPlot(x, z, wide / 2);
+            return !isFree || !clear(x, z, kind === 'shrub' ? 0.12 : 0.24)
                 ? []
                 : [{ kind, x, z, size: wide }];
         }),

@@ -16,6 +16,7 @@ import { slopes, wedge } from '../scene/shapes';
 import { addRow } from '../scene/storefronts';
 import { addStreetRails } from '../scene/street-rails';
 import { sweep } from '../scene/sweep';
+import { INN, PAVILION } from './plots';
 import { BACKS, SHOPS, SIGNS } from './shops';
 import { slab } from './solids';
 import { addTables } from './tables';
@@ -103,9 +104,6 @@ function addTownSquare(pieces: Pieces): void {
     }
 }
 
-// The Red Wagon Inn's halls, behind the fronts that it turns to the hub.
-const INN = [7.3, -24.8, 3.95, -26.4, 4.5, -28.1, 5.1, -29.2, 5.1, -30.5, 6.6, -30.3, 7.9, -26.4];
-
 function addInn(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     put(slab(INN, 0.7), WHITE, [0, 0, 0], undefined, WALL.victorian);
@@ -142,7 +140,7 @@ export function createOldStreet(uniforms: Uniforms): Mesh {
     addTownSquare(pieces);
     addStreetRails(pieces.group(0, 0));
     addInn(pieces);
-    addPlazaPavilion(pieces.group(-3.4, -27.6, 1, { turn: 0.55 }));
+    addPlazaPavilion(pieces.group(...PAVILION, 1, { turn: 0.55 }));
     addTables(pieces, [-2.9, -29.6], 9, SHADES);
     addTables(pieces, [3.5, -29.4], 10, SHADES);
     return pieces.build(uniforms);

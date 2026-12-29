@@ -92,7 +92,15 @@ describe('the band', () => {
         const player = createPlayer();
         await expect(player.play(wanted)).rejects.toThrow('No sound here');
         await player.play({ ...wanted, playing: false });
-        vi.advanceTimersByTime(500);
-        expect(heard.voices).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('can be stopped twice, and leaves nothing running', async () => {
+        const player = createPlayer();
+        await player.play(wanted);
+        player.stop();
+        player.stop();
+        expect(heard.closed).toBe(1);
+        expect(vi.getTimerCount()).toBe(0);
     });
 });
