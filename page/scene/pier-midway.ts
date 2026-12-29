@@ -245,6 +245,11 @@ export const midwayFootprints = (): readonly Flat[] => [
     circle(WHIRLWIND.x, WHIRLWIND.z, WHIRLWIND.radius + 0.07),
     square(POULTRY.x, POULTRY.z, 0.62, 0.6),
     square(STAND.x, STAND.z, 0.74, 0.46, -0.35),
+    // The front of Bing Bong's
+    [
+        ...CORNER.map(([x, z]) => [x + 0.07, z - 0.042]),
+        ...CORNER.map(([x, z]) => [x, z]).toReversed(),
+    ].flat(),
     ...shadeEdge(SHADE.outer - 0.03, 0, 11).map(([x, , z]) =>
         circle(CAROUSEL.x + x, CAROUSEL.z + z, 0.03),
     ),
