@@ -16,7 +16,7 @@ import { createPieces } from './pieces';
 import { addRedwoodCreek, redwoodFootprints, redwoodRoofs } from './redwood-creek';
 import { addSanFransokyo, fransokyoFootprints } from './san-fransokyo';
 import { addParasols, parasolPoles, parasolRoofs } from './waterfront-parasols';
-import { addWinery, wineryRoofs } from './winery';
+import { addWinery, wineryFootprints } from './winery';
 import { addWaterside, watersideFootprints, watersideRoofs } from './waterside';
 
 // Pixar Pier, Paradise Gardens, San Fransokyo Square and Grizzly Peak, as one mesh.
@@ -50,6 +50,7 @@ export const waterfrontFootprints = (map: ResortMap): readonly Flat[] => [
     ...airfieldFootprints(),
     ...watersideFootprints(),
     ...parasolPoles(),
+    ...wineryFootprints(),
 ];
 
 // Roofs and bridges that guests walk under but nothing grows through.
@@ -65,5 +66,4 @@ export const waterfrontRoofs = (): readonly Flat[] => [
     ...redwoodRoofs(),
     ...watersideRoofs(),
     ...parasolRoofs(),
-    ...wineryRoofs(),
 ];

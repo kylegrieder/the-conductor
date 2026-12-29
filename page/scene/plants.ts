@@ -7,11 +7,12 @@ import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
 import { MALL_BEDS } from './mall-gardens';
+import { FOOT } from './matterhorn-rock';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
 import { between, createRandom, type Random } from './random';
 import { STREET_TREES, takenByStreetTree } from './street-trees';
-import { createZones, type Zone } from './zones';
+import { createZones, type Zone, type Zones } from './zones';
 
 export interface Plant {
     readonly kind: 'round' | 'conifer' | 'palm' | 'shrub';
@@ -322,7 +323,36 @@ export const MALL_TREES = [
     [14.2, -59.1, 0.55],
     [15.2, -60.3, 0.75],
 ] as const;
-const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
+// The middles of the places in the wilder lands that pines grow round.
+const PINE_COUNTRY = [
+    [-37.8, -36.6],
+    [-37.6, -53.4],
+    [-35.5, -31.3],
+    [-28.9, -38],
+    [-27.3, -28.5],
+    [-20.5, -63.15],
+    [-23.5, 24.1],
+    [-23.4, -28.7],
+    [-14.8, 16.7],
+    [-14, -34.9],
+    [-13.4, -38.1],
+    [-9.4, 7.5],
+    [-4.5, -67.9],
+    [-5.4, -28.4],
+    [-1.6, -46],
+    [-0.9, -43.8],
+    [-1.02, 29.96],
+] as const;
+// The places beside the Matterhorn whose trees are broad-leaved, though its pines are close.
+const LEAFY = [
+    [7, -46.4],
+    [6.7, -48.6],
+    [11.9, -36.5],
+    [19.4, -42.8],
+    [1.3, -44],
+    [22.9, -39.4],
+] as const;
+const PINES_REACH = 7;
 
 function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
     return list
@@ -343,14 +373,19 @@ function spread<T>(list: readonly T[], few: readonly T[]): readonly T[] {
 const trimOf = (x: number, z: number) =>
     TRIMMED.find(({ west, east, north, south }) => x > west && x < east && z > north && z <= south);
 
+function amongPines(zones: Zones, x: number, z: number): boolean {
+    const from = ([atX, atZ]: readonly [number, number]) => Math.hypot(x - atX, z - atZ);
+    const mountain = from(FOOT);
+    if (mountain < PINES_REACH && LEAFY.every((place) => from(place) > mountain)) return true;
+    return (
+        ALPINE.has(zones.zoneAt(x, z)) && PINE_COUNTRY.some((place) => from(place) < PINES_REACH)
+    );
+}
+
 export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const zones = createZones(map);
     const tree = (x: number, z: number, size: number, dice = random): Plant => {
-        const { id, distance } = zones.nearest(x, z);
-        const alpine =
-            !trimOf(x, z)?.round &&
-            distance < 7 &&
-            (id === MATTERHORN || ALPINE.has(zones.zoneAt(x, z)));
+        const alpine = !trimOf(x, z)?.round && amongPines(zones, x, z);
         return { kind: alpine && dice() < 0.55 ? 'conifer' : 'round', x, z, size };
     };
     const planted = ({ x, y: z }: Vector2, dice: Random): Plant => {
