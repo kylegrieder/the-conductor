@@ -15,7 +15,7 @@ import { addIsland, islandFootprints, islandRoofs } from './tom-sawyer-island';
 
 // Frontierland, the Rivers of America and Bayou Country, as one mesh.
 export function createRiverLands(map: ResortMap, uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     const put = pieces.group(0, 0);
     addBigThunder(pieces);
     addTiana(pieces);

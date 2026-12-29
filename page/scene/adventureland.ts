@@ -224,7 +224,7 @@ function addOutpost(pieces: Pieces): void {
 }
 
 export function createAdventureland(uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     SHOPS.forEach((row) => addRow(pieces, row));
     // One roof over the middle of the River Belle's block, behind its fronts
     pieces.group(-13.6, -27.5, 1, { turn: -0.75 })(

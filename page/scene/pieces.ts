@@ -80,7 +80,8 @@ function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: num
 export type Pieces = ReturnType<typeof createPieces>;
 
 // Collects many shapes into one mesh, because drawing hundreds separately is slow on small GPUs.
-export function createPieces({ windowed = false } = {}) {
+// Only what never moves can be `rooted`, which leaves out the faces that lie on the ground.
+export function createPieces({ windowed = false, rooted = false } = {}) {
     const geometries: BufferGeometry[] = [];
     return {
         group(x: number, z: number, scale = 1, { turn = 0, base = 0 } = {}): Put {
@@ -110,10 +111,8 @@ export function createPieces({ windowed = false } = {}) {
         build(uniforms: Uniforms): Mesh {
             const surface = windowed ? 'wall' : 'plain';
             const material = litMaterial(uniforms, { surface, vertexColors: true });
-            const mesh = new Mesh(
-                slimGeometry(dropGroundFaces(mergeGeometries(geometries))),
-                material,
-            );
+            const whole = mergeGeometries(geometries);
+            const mesh = new Mesh(slimGeometry(rooted ? dropGroundFaces(whole) : whole), material);
             geometries.forEach((geometry) => geometry.dispose());
             mesh.castShadow = true;
             mesh.receiveShadow = true;

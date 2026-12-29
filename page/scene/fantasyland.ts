@@ -459,7 +459,7 @@ export function villageFootprints(): readonly Flat[] {
 }
 
 export function createFantasyland(map: ResortMap, uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     const group = (x: number, z: number, turn = 0) => pieces.group(x, z, 1, { turn });
     VILLAGE.forEach((houses) => addRow(pieces, houses));
     TOWERS.forEach((tower) => addRoundTower(group(tower.x, tower.z), tower));

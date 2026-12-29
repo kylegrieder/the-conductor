@@ -21,7 +21,7 @@ import { addWaterside, watersideFootprints, watersideRoofs } from './waterside';
 
 // Pixar Pier, Paradise Gardens, San Fransokyo Square and Grizzly Peak, as one mesh.
 export function createWaterfront(map: ResortMap, uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     addIncredicoaster(pieces, map);
     addPierDecks(pieces);
     addPierGateway(pieces);

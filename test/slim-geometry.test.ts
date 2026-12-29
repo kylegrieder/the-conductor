@@ -1,6 +1,8 @@
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { createUniforms } from '../page/scene/materials';
+import { createPieces } from '../page/scene/pieces';
 import { createRandom } from '../page/scene/random';
 import { dropGroundFaces, slimGeometry } from '../page/scene/slim-geometry';
 
@@ -68,5 +70,21 @@ describe('dropGroundFaces', () => {
 
     it('keeps an underside that can be seen', () => {
         expect(facesAt(0.7)).toBe(12);
+    });
+});
+
+describe('createPieces', () => {
+    const facesOf = (options: Parameters<typeof createPieces>[0]) => {
+        const pieces = createPieces(options);
+        pieces.group(0, 0)(new BoxGeometry(1, 1, 1), 'white', [0, 0.5, 0]);
+        return (pieces.build(createUniforms()).geometry.index?.count ?? 0) / 3;
+    };
+
+    it('keeps the undersides of whatever may be lifted or moved', () => {
+        expect(facesOf({ windowed: true })).toBe(12);
+    });
+
+    it('leaves them out of what is rooted to the ground', () => {
+        expect(facesOf({ windowed: true, rooted: true })).toBe(10);
     });
 });

@@ -18,7 +18,7 @@ import { addShowBuildingRoof } from './racers-show-building';
 
 // Radiator Springs, its racers' road and the Cadillac Range, as one mesh.
 export function createCarsLand(uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     const put = pieces.group(0, 0);
     addRacersTrack(put);
     addCadillacRange(put);

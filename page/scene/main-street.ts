@@ -831,7 +831,7 @@ function addGate(pieces: Pieces, [x0, z0, x1, z1]: (typeof GATES)[number]): void
 }
 
 export function createMainStreet(uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     MAIN_STREET.forEach((shops) => addRow(pieces, shops));
     addMarquee(pieces.group(1.15, -18.09, 1, { turn: -Math.PI / 2 }));
     addGazebo(pieces.group(-0.75, -21.06));

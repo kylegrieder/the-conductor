@@ -22,7 +22,7 @@ import { addToontownTheater, theaterFootprints, theaterRoofs } from './toontown-
 
 // Star Wars: Galaxy's Edge and Mickey's Toontown, as one mesh.
 export function createNorthLands(map: ResortMap, uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     addBlackSpireRocks(pieces);
     addFalconBerth(pieces);
     addBlackSpireOutpost(pieces, map);

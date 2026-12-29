@@ -43,7 +43,7 @@ export function addHollywood(pieces: Pieces): void {
 
 // Hollywood Land and Avengers Campus, as one mesh.
 export function createHollywood(uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     addHollywood(pieces);
     return pieces.build(uniforms);
 }

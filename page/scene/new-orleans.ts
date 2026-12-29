@@ -265,7 +265,7 @@ function addModels(pieces: Pieces): void {
 }
 
 export function createNewOrleans(uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     HOUSES.forEach((row) => addRow(pieces, row));
     const put = pieces.group(0, 0);
     addModels(pieces);

@@ -32,7 +32,7 @@ export function addResortWest(pieces: Pieces): void {
 
 // The hotels and parking structures west of the parks, as one mesh.
 export function createResortWest(uniforms: Uniforms): Object3D {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     addResortWest(pieces);
     return pieces.build(uniforms);
 }
