@@ -24,7 +24,12 @@ export const buntingAt = (side: 'west' | 'east', z: number): number | undefined 
 export const BUNTING_ALONG = Array.from({ length: 22 }, (_, i) => -16.7 - i * 0.42);
 
 // Bulbs outline only the shops that face the street or the square, and not the roofs behind them.
-export const facesGuests = (x: number, z: number): boolean => z > -16 || (x > -1.1 && x < 1.9);
+export function facesGuests(x: number, z: number): boolean {
+    if (z > -16) return true;
+    // Between the corners of each block stand vents and hatches, which carry no bulbs
+    const behind = (z > -25.3 && z < -21.9) || (z > -20 && z < -16.3);
+    return behind ? x > -1 && x < 1.75 : x > -1.1 && x < 1.9;
+}
 
 // A place on Route 66, by how far along it is and how far to one side.
 export function onRoute66(along: number, out: number): readonly [x: number, z: number] {

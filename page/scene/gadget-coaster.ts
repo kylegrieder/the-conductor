@@ -23,8 +23,6 @@ const inToontown = (line: Flat): boolean => {
 
 export const isGadgetLoop = (line: Flat): boolean =>
     inToontown(line) && line.length === HEIGHTS.length * 2;
-// Where its cars are kept, which lies inside a shed.
-export const isGadgetSiding = (line: Flat): boolean => inToontown(line) && !isGadgetLoop(line);
 
 export function gadgetCurve(line: Flat): CatmullRomCurve3 {
     const corners = points(line).map(({ x, y }, i) => new Vector3(x, HEIGHTS[i] ?? 0.2, y));

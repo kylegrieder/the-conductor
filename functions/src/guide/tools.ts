@@ -19,7 +19,7 @@ import {
 } from '../../../shared/ride-rows';
 import type { RideData } from '../../../shared/ride-data';
 import { RIDES, type Ride } from '../../../shared/rides';
-import { hasForecast, planFor, type PlanDay } from './plan';
+import { hasForecast, planFor, type PlanDay, type WhyLeft } from './plan';
 import type { References } from './references';
 
 export interface ToolContext {
@@ -375,6 +375,13 @@ const PLAN = z.object({
     until: CLOCK,
 });
 
+const WHY_LEFT: Readonly<Record<WhyLeft, string>> = {
+    down: 'down right now',
+    closed: 'closed right now',
+    'no forecast': 'nothing forecasts its waits',
+    'no time': 'not enough time',
+};
+
 function planRides(input: z.infer<typeof PLAN>, context: ToolContext): ToolResult {
     const { snapshot, now, references } = context;
     needFresh(context);
@@ -391,7 +398,7 @@ function planRides(input: z.infer<typeof PLAN>, context: ToolContext): ToolResul
         throw new ToolFailure(`No ride has both a forecast and enough time ${day}${times}.`);
     }
     const nameOf = (id: string) => RIDES_BY_ID.get(id)?.name ?? '';
-    const { end, left, from, troubles } = plan;
+    const { end, left, from, troubles, whyLeft } = plan;
     const order = plan.stops.map(({ ride, at, wait }) => {
         const text = `${nameOf(ride)} (forecast: about ${wait} min${timeWords(at, now)})`;
         const trouble = troubles[ride] && { right_now: troubles[ride] };
@@ -402,8 +409,11 @@ function planRides(input: z.infer<typeof PLAN>, context: ToolContext): ToolResul
         content: JSON.stringify({
             day,
             order,
-            finished: references.add(`about ${clockAt(end)}`, 'the end of the plan'),
-            left_out: left.map(nameOf),
+            finishes_around: references.add(clockAt(end), 'the end of the plan'),
+            left_out: left.map((id) => ({
+                ride: nameOf(id),
+                why: WHY_LEFT[whyLeft[id] ?? 'no time'],
+            })),
             ...(isLate && { note: 'The start asked for has passed, so the plan begins now.' }),
             shown: 'The visitor now sees this whole plan as a list, and its route on the map.',
         }),

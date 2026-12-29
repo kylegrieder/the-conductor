@@ -1,9 +1,12 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, type Mesh } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, type Mesh } from 'three';
 
 import { WALL } from './architecture';
 import type { Uniforms } from './materials';
 import { createPieces, type Pieces, type Put } from './pieces';
+import { HUB } from './hub-paving';
+import { addMainStreetRoofs } from './main-street-roofs';
 import { addRow, SHOP_DEPTH, slopes, wedge, type Front, type Row } from './storefronts';
+import { addTerraces } from './street-terraces';
 import { addStreetRails } from './street-rails';
 
 const CREAM = '#efe2c4';
@@ -72,7 +75,7 @@ const jolly = {
     storeys: 1.4,
     wall: '#e9ddb5',
     trim: WHITE,
-    roof: { kind: 'hip', colour: '#5f5c66' },
+    roof: { kind: 'hip', colour: '#bfa987' },
 } as const;
 
 const row = (
@@ -721,7 +724,7 @@ const TOWN_SQUARE_EAST: readonly Row[] = [
     ),
 ];
 
-const HUB: readonly Row[] = [
+const HUB_SHOPS: readonly Row[] = [
     onRight([7.3, -24.76], [3.86, -26.34], [{ name: 'Plaza Inn, south', width: 1, ...plaza }]),
     onRight([3.86, -26.36], [3.36, -27.62], [{ name: 'Plaza Inn, west', width: 1, ...plaza }]),
     onRight([3.36, -27.64], [4.44, -28.14], [{ name: 'Plaza Inn, porch', width: 1, ...plaza }]),
@@ -748,7 +751,6 @@ const HUB: readonly Row[] = [
                 storeys: 1.6,
                 wall: '#b7b5b0',
                 trim: WHITE,
-                roof: { kind: 'hip', colour: '#4f6468' },
             },
         ],
     ),
@@ -761,7 +763,7 @@ export const MAIN_STREET: readonly Row[] = [
     ...CINEMA_BLOCK,
     ...CLOTHIERS_BLOCK,
     ...TOWN_SQUARE_EAST,
-    ...HUB,
+    ...HUB_SHOPS,
 ];
 
 function addMarquee(put: Put): void {
@@ -799,20 +801,16 @@ function addFlagpole(put: Put): void {
     put(new BoxGeometry(0.14, 0.11, 0.014), '#2f4377', [0.08, 2, 0]);
 }
 
-// Parasols over the café tables: where they stand, how many, and their two colours.
-const TERRACES = [
-    { x: -1.7, z: -26.5, across: 4, down: 2, colours: ['#c5282f', WHITE] },
-    { x: -1.5, z: -21, across: 3, down: 1, colours: ['#c5282f', WHITE] },
-    { x: -1.6, z: -27.9, across: 2, down: 3, colours: ['#f0c43c', WHITE] },
-    { x: 3.4, z: -28.9, across: 3, down: 3, colours: ['#e89aa8', WHITE] },
-] as const;
-
-function addParasols(put: Put, { across, down, colours }: (typeof TERRACES)[number]): void {
-    for (let i = 0; i < across * down; i++) {
-        const [x, z] = [(i % across) * 0.34, Math.floor(i / across) * 0.34];
-        const colour = colours[(i + Math.floor(i / across)) % 2] ?? WHITE;
-        put(new CylinderGeometry(0.008, 0.008, 0.26, 4), CREAM, [x, 0.13, z]);
-        put(new ConeGeometry(0.14, 0.08, 8), colour, [x, 0.29, z]);
+// The bronze pair on their pedestal, facing down Main Street.
+function addStatue(put: Put): void {
+    const bronze = '#6f5638';
+    put(new CylinderGeometry(0.15, 0.17, 0.12, 8), '#b9a592', [0, 0.06, 0]);
+    for (const [x, high] of [
+        [-0.045, 0.2],
+        [0.055, 0.11],
+    ] as const) {
+        put(new CylinderGeometry(0.022, 0.032, high, 6), bronze, [x, 0.12 + high / 2, 0]);
+        put(new SphereGeometry(0.027, 6, 5), bronze, [x, 0.14 + high, 0]);
     }
 }
 
@@ -841,6 +839,8 @@ export function createMainStreet(uniforms: Uniforms): Mesh {
     addFlagpole(pieces.group(0.35, -13.6));
     addStreetRails(pieces.group(0, 0));
     GATES.forEach((gate) => addGate(pieces, gate));
-    TERRACES.forEach((terrace) => addParasols(pieces.group(terrace.x, terrace.z), terrace));
+    addStatue(pieces.group(HUB.x, HUB.z));
+    addTerraces(pieces.group(0, 0));
+    addMainStreetRoofs(pieces.group(0, 0));
     return pieces.build(uniforms);
 }
