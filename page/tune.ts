@@ -16,7 +16,7 @@ export interface Song {
 
 export interface Songbook {
     readonly songs: readonly Song[];
-    readonly band: 'parlor' | 'brass';
+    readonly band: 'parlor' | 'brass' | 'banjo' | 'organ' | 'strings';
 }
 
 export interface Note {
@@ -58,6 +58,9 @@ const FULL_BAND = 20;
 const BANDS = {
     parlor: { shape: 'triangle', volume: 0.1, held: false },
     brass: { shape: 'sawtooth', volume: 0.055, held: true },
+    banjo: { shape: 'sawtooth', volume: 0.07, held: false },
+    organ: { shape: 'square', volume: 0.034, held: true },
+    strings: { shape: 'triangle', volume: 0.055, held: true },
 } as const;
 
 const semitones = (letter = '', sign = ''): number =>

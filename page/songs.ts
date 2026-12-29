@@ -1,3 +1,4 @@
+import { LAND_SONGS } from './land-songs';
 import type { Song, Songbook } from './tune';
 
 export { createTune } from './tune';
@@ -95,4 +96,6 @@ export const MAIN_STREET: Songbook = {
 // Both are on the record that the Disneyland Band made in 1956.
 export const MAIN_STREET_1955: Songbook = { band: 'brass', songs: [SUMMER, APPLE_TREE] };
 
-export const songsOf = (_place?: string): Songbook => MAIN_STREET;
+// Main Street and the resort as a whole play what the park is best known for.
+export const songsOf = (place?: string): Songbook =>
+    (place === undefined ? undefined : LAND_SONGS[place]) ?? MAIN_STREET;

@@ -22,7 +22,7 @@ const OPENED =
     /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path|hood-rows|songs|hearing)[-.]/;
 // Each recording is fetched only once something that makes it is near.
 const RECORDING_LIMIT = 130_000;
-const OPENED_LIMIT = 29_000;
+const OPENED_LIMIT = 34_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
 const MINI_LIMIT = 30_000;
