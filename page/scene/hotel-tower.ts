@@ -1,4 +1,4 @@
-import { addBox } from './boxes';
+import { addBox, type Span } from './boxes';
 import type { Pieces, Put } from './pieces';
 
 export interface Tower {
@@ -15,6 +15,9 @@ export interface Tower {
     readonly frame: string;
     readonly ends: string;
     readonly crown: string;
+    readonly roof?: string;
+    // Beams that run across an open roof, and stand in for its lift housing.
+    readonly beams?: number;
 }
 
 const END = 0.16;
@@ -53,7 +56,38 @@ export function addTower(pieces: Pieces, tower: Tower): Put {
         [height - 0.16, height + 0.08],
         [-face - 0.03, face + 0.03],
     );
-    addBox(put, ROOF, [-rooms, rooms], [height + 0.06, height + 0.1], [-face + 0.06, face - 0.06]);
+    const roof = tower.roof ?? ROOF;
+    addBox(put, roof, [-rooms, rooms], [height + 0.06, height + 0.1], [-face + 0.06, face - 0.06]);
+    if (tower.beams) addBeams(put, tower, tower.beams);
+    else addHousings(put, tower);
+    return put;
+}
+
+function addBeams(put: Put, { length, height, depth, ends }: Tower, count: number): void {
+    const [half, face] = [length / 2 - END, depth / 2 - 0.06];
+    const up: Span = [height + 0.1, height + 0.2];
+    for (let i = 1; i < count; i++) {
+        const along = -half + (i / count) * half * 2;
+        addBox(put, ends, [along - 0.035, along + 0.035], up, [-face, face]);
+    }
+    for (const side of [-0.42, 0.42]) {
+        const z = side * face;
+        addBox(put, ends, [-half, half], [up[0], up[1] - 0.02], [z - 0.03, z + 0.03]);
+        for (let i = 0; i < count; i += 2) {
+            const along = -half + ((i + 0.5) / count) * half * 2;
+            addBox(
+                put,
+                '#a9b0ae',
+                [along - 0.2, along + 0.2],
+                [up[0], up[0] + 0.12],
+                [z - 0.2, z + 0.2],
+            );
+        }
+    }
+}
+
+function addHousings(put: Put, { length, height, depth, ends }: Tower): void {
+    const [half, face] = [length / 2, depth / 2];
     // Lift housings and plant rooms on the roof
     addBox(put, ends, [-half * 0.42, half * 0.3], [height, height + 0.34], [-face / 2, face / 2]);
     addBox(
@@ -63,5 +97,4 @@ export function addTower(pieces: Pieces, tower: Tower): Put {
         [height, height + 0.22],
         [-face / 2, face / 3],
     );
-    return put;
 }

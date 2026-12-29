@@ -166,9 +166,10 @@ describe('hotel rooms', () => {
 
     it.each(HOTEL_TOWERS.map((tower) => [tower.name, tower] as const))(
         'have windows up the whole %s tower',
-        (_, { x, z, length, height }) => {
+        (_, { x, z, length, depth, height }) => {
+            const reach = Math.hypot(length, depth) * 0.55;
             const rooms = windowsOf(addDisneylandHotel).filter(
-                (at) => at.pattern === WALL.rooms && Math.hypot(at.x - x, at.z - z) < length * 0.75,
+                (at) => at.pattern === WALL.rooms && Math.hypot(at.x - x, at.z - z) < reach,
             );
             expect(Math.max(...rooms.map(({ up }) => up))).toBeGreaterThan(height * 0.95);
         },
