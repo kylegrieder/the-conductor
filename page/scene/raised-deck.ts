@@ -58,7 +58,7 @@ export function broken(line: Line, open: DeckLook['open'] = []): readonly Line[]
 }
 
 // Drops the points that lie on a straight stretch, because each one costs a rail.
-function straightened(line: Line): Line {
+export function straightened(line: Line): Line {
     return line.filter((at, i) => {
         const [before, after] = [line[i - 1], line[i + 1]];
         if (!before || !after) return true;

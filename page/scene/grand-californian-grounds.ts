@@ -342,5 +342,5 @@ export const groundsFootprints = (): readonly Flat[] => [
     ...LANE_GATES.map(({ x, z, out }) =>
         boxFootprint(x, out > 0 ? [z - 0.06, z + 0.36] : [z - 0.36, z + 0.06]),
     ),
-    ...[-0.52, 0.52].map((z) => circle(PARK_GATE.x + 0.42, PARK_GATE.z + z, 0.13)),
+    ...[-0.52, 0.52].map((z) => circle(PARK_GATE.x + 0.42, PARK_GATE.z + z, 0.16)),
 ];
