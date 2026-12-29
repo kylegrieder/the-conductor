@@ -6,13 +6,15 @@ import { addBox, addPipe, rectangle, type Span } from './boxes';
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
 import { placed } from './outline';
 import type { Pieces, Put } from './pieces';
+import { addRoofPlan, type RoofPlan } from './roof-units';
 import { addSail, sailPosts, sailRoof, type Sail } from './sails';
 import { prism } from './shapes';
 import { addTimber } from './timber';
 import { addUmbrella } from './umbrellas';
 
-const [BRICK, ROOF, RED, BLUE] = ['#8e4638', '#bfae96', '#b02c30', '#2e5aa8'];
+const [BRICK, ROOF, RED, BLUE] = ['#8e4638', '#cdc8ba', '#b02c30', '#2e5aa8'];
 const [IRON, STEEL] = ['#7a3a32', '#8e979c'];
+export const LOW_ROOF = 0.72;
 
 const BLOCKS: readonly Block[] = [
     // The ride's broad hall
@@ -27,7 +29,21 @@ const BLOCKS: readonly Block[] = [
             [-0.64, 23.74],
             [0.48, 22.24],
         ],
-        high: 0.98,
+        high: LOW_ROOF,
+        wall: '#b9a98e',
+        roof: '#a3a4a0',
+        rim: '#a99a84',
+    },
+    // The old theatre's hall, which stands over the rest of it
+    {
+        outline: [
+            [3.6, 21.62],
+            [5.3, 23.32],
+            [3.1, 25.2],
+            [1.5, 23.5],
+        ],
+        from: LOW_ROOF,
+        high: 1.2,
         wall: '#b9a98e',
         roof: ROOF,
         rim: '#a99a84',
@@ -87,6 +103,23 @@ const BLOCKS: readonly Block[] = [
         rim: '#6f5148',
     },
 ];
+
+// In rows beside the raised hall, as they lie in the aerial photograph.
+const MACHINES: RoofPlan = {
+    high: LOW_ROOF,
+    turn: Math.PI / 4,
+    units: {
+        patch: [
+            [4.62, 24.25, 1, 0.16, 0.12],
+            [3.75, 25.12, 0.8, 0.16, 0.12],
+            [1.75, 21.9, 1, 0.2, 0.1],
+        ],
+        white: [
+            [0.3, 23.5, 0.4, 0.3, 0.14],
+            [2.4, 25.75, 0.3, 0.22, 0.12],
+        ],
+    },
+};
 
 // Three white roofs of flat facets over the queue, one above the other where they overlap.
 const SAILS: readonly Sail[] = [
@@ -216,14 +249,7 @@ function addPlant(put: Put): void {
 
 // Boxes on the roof, and what stands at the corner by the avenue.
 function addCorner(put: Put): void {
-    for (const [x, z] of [
-        [1.6, 23.4],
-        [2.6, 24.6],
-        [3.2, 23.2],
-        [4.3, 24],
-    ] as const) {
-        addBox(put, STEEL, [x - 0.2, x + 0.2], [0.97, 1.12], [z - 0.14, z + 0.14]);
-    }
+    addRoofPlan(put, MACHINES);
     // A red wall that leans out at the corner by the avenue
     put(
         prism(
