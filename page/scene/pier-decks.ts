@@ -33,6 +33,11 @@ const CORNER = [
     [-16.87, 43.35, 0.66],
     [-16.5, 43.62, 0.42],
     [-15.42, 48.42, 0.26],
+    // The plaza at the gateway, the way under its canopy, and the tent beside the boardwalk
+    [-16.87, 40.6, 0.88],
+    [-16.87, 41.9, 0.8],
+    [-16.87, 42.8, 0.8],
+    [-16.45, 44.2, 0.62],
 ] as const;
 
 // Whether a place is on the side of the boardwalk's middle where the bay is.
@@ -115,7 +120,8 @@ function addBoardwalk(pieces: Pieces, put: Put): void {
         stands: (x, z) => launch(x, z) && launch(x + 0.2, z) && launch(x - 0.2, z),
     });
     const lamps = evenly(mitred(line, BOARDWALK.width / 2 + 0.05), 1.05);
-    for (const [x, y, z] of lamps) if (launch(x, z)) addLamp(put, x, y, z);
+    const underTent = (x: number, z: number) => Math.hypot(x + 16.6, z - 44.4) < 0.95;
+    for (const [x, y, z] of lamps) if (launch(x, z) && !underTent(x, z)) addLamp(put, x, y, z);
     const raised = pieces.group(0, 0, 1, { base: BOARDWALK.rise });
     for (const [x, z] of UMBRELLAS) addUmbrella(raised, x, z, '#efe3c0', 0.15, 0.29);
 }
@@ -163,27 +169,14 @@ function addShore(put: Put): void {
     }
 }
 
-// Fills the corner between the ends of the bridge and the boardwalk, and rails it off.
+// Fills the corner between the ends of the bridge and the boardwalk.
 function addCorner(put: Put): void {
-    const fence = { colour: IRON, height: 0.13, bars: 2, gap: 0.24, thick: 0.01 };
     const corner = [
         [-17.3, 43.34],
         [-16.85, 43.34],
         [-17.12, 43.86],
     ] as const;
     put(prism(corner, [0.24, 0.302]), PAVING, [0, 0, 0]);
-    const west: Line = [
-        [-17.29, 0.3, 42.7],
-        [-17.29, 0.3, 43.35],
-        [-17.11, 0.3, 43.84],
-        [-16.42, 0.3, 44.2],
-    ];
-    const east: Line = [
-        [-16.45, 0.3, 42.84],
-        [-16.44, 0.3, 42.86],
-        [-16.06, 0.3, 42.87],
-    ];
-    for (const line of [west, east]) addFence(put, line, fence);
 }
 
 function addStationBridge(put: Put): void {

@@ -22,7 +22,7 @@ import { TURRET } from './toontown-downtown';
 import { FOUNTAIN } from './toontown-park';
 import { MARKET, THEATER as CAPITOON } from './toontown-theater';
 import { contains, extent, points, ring, ringCentre } from './outline';
-import { LOUNGE_LIGHTS } from './pier-gateway';
+import { LOUNGE_LIGHTS } from './lamplight-lounge';
 import { isPierCoaster, pierCoasterCurve } from './pier-coaster';
 import { PLACE_SLABS } from './pixar-place-hotel';
 import { RACE, roadPoints, SCENIC, type Road } from './racers-road';

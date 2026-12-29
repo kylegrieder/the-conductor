@@ -12,6 +12,8 @@ import { plants } from '../page/scene/plants';
 import { TUBES, tubeSpan } from '../page/scene/incredicoaster';
 import { pierCoasters, upright } from '../page/scene/pier-coaster';
 import { addPierDecks } from '../page/scene/pier-decks';
+import { addLamplightLounge } from '../page/scene/lamplight-lounge';
+import { addPierCanopy } from '../page/scene/pier-canopy';
 import { addPierGateway } from '../page/scene/pier-gateway';
 import { addPierMidway } from '../page/scene/pier-midway';
 import { createPieces } from '../page/scene/pieces';
@@ -163,7 +165,15 @@ describe('the parasols of the waterfront', () => {
 
     it('stand clear of the shops', () => {
         const pieces = createPieces();
-        for (const add of [addPierMidway, addPierDecks, addPierGateway, addStation]) add(pieces);
+        for (const add of [
+            addPierMidway,
+            addPierDecks,
+            addPierGateway,
+            addPierCanopy,
+            addLamplightLounge,
+            addStation,
+        ])
+            add(pieces);
         const mapped = new Mesh(
             toGeometry(buildingMesh(RESORT, createRandom(3))),
             new MeshBasicMaterial({ side: DoubleSide }),

@@ -166,6 +166,10 @@ describe('the raised walks of the waterfront', () => {
             const open = steps.filter(({ at, ahead }) => {
                 const out = new Vector3(ahead.z, 0, -ahead.x).normalize().multiplyScalar(side);
                 const edge = at.clone().addScaledVector(out, half);
+                // A plaza at the same height leaves nothing to fall off
+                const past = edge.clone().addScaledVector(out, 0.1 / half);
+                const floor = firstHit(models, past.setY(at.y + 0.08), new Vector3(0, -1, 0), 1);
+                if (at.y > 0.02 && Math.abs((floor?.y ?? 0) - at.y) < 0.02) return false;
                 return !strikes(
                     models,
                     edge.setY(edge.y + 0.09),

@@ -10,6 +10,8 @@ import { addIncredicoaster, coasterFootprints } from './incredicoaster';
 import type { Uniforms } from './materials';
 import { addParadiseGardens, gardensFootprints, gardensRoofs } from './paradise-gardens';
 import { addPierDecks, pierDeckFootprints, pierDeckRoofs } from './pier-decks';
+import { addLamplightLounge, loungeFootprints } from './lamplight-lounge';
+import { addPierCanopy, canopyFootprints, canopyRoofs } from './pier-canopy';
 import { addPierGateway, gatewayFootprints, gatewayRoofs } from './pier-gateway';
 import { addPierMidway, midwayFootprints, midwayRoofs } from './pier-midway';
 import { addPierShops, shopFootprints } from './pier-shops';
@@ -26,6 +28,8 @@ export function createWaterfront(map: ResortMap, uniforms: Uniforms): Mesh {
     addIncredicoaster(pieces, map);
     addPierDecks(pieces);
     addPierGateway(pieces);
+    addPierCanopy(pieces);
+    addLamplightLounge(pieces);
     addPierShops(pieces);
     addPierMidway(pieces);
     addParadiseGardens(pieces);
@@ -44,6 +48,8 @@ export const waterfrontFootprints = (map: ResortMap): readonly Flat[] => [
     ...coasterFootprints(map),
     ...pierDeckFootprints(),
     ...gatewayFootprints(),
+    ...canopyFootprints(),
+    ...loungeFootprints(),
     ...shopFootprints(),
     ...midwayFootprints(),
     ...gardensFootprints(),
@@ -61,6 +67,7 @@ export const waterfrontRoofs = (): readonly Flat[] => [
     ...stationRoofs(),
     ...pierDeckRoofs(),
     ...gatewayRoofs(),
+    ...canopyRoofs(),
     ...midwayRoofs(),
     ...gardensRoofs(),
     ...streetRoofs(),
