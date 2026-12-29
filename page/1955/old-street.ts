@@ -17,15 +17,17 @@ import { addRow } from '../scene/storefronts';
 import { addStreetRails } from '../scene/street-rails';
 import { sweep } from '../scene/sweep';
 import { INN, PAVILION } from './plots';
+import { HUB_BEDS, SQUARE_BEDS } from './promenades';
 import { addBackstage } from './backstage';
 import { addShopSigns } from './shop-signs';
 import { SHOPS } from './shops';
 import type { Hang, Signs } from './signs';
-import { slab } from './solids';
+import { sidesOf, slab } from './solids';
 import { addTables } from './tables';
 
 const [WHITE, ROOF, POST] = ['#f4f1e6', '#8b8880', '#3d5a4a'];
 const [FIR, RED] = ['#3f6b3a', '#c22f30'];
+const BENCH = '#3f7a5c';
 const STREET_X = 0.4;
 
 // Fir garlands with a bell in the middle hung over the street that Christmas, and on its lamps.
@@ -64,12 +66,12 @@ function addMarquee(put: Put, hang: Hang): void {
 }
 
 function addTownSquare(pieces: Pieces): void {
-    const flag = pieces.group(0.35, -13.6);
+    const flag = pieces.group(0.4, -14);
     flag(new CylinderGeometry(0.012, 0.02, 2.1, 6), WHITE, [0, 1.05, 0]);
     flag(new BoxGeometry(0.34, 0.2, 0.01), '#b23a3f', [0.18, 1.96, 0]);
     flag(new BoxGeometry(0.14, 0.11, 0.014), '#2f4377', [0.08, 2, 0]);
     // The two old French army guns that have stood here since the park opened.
-    for (const x of [-0.25, 0.95]) {
+    for (const x of [-0.3, 1.1]) {
         const gun = pieces.group(x, -13.25, 1, { turn: Math.PI });
         gun(new CylinderGeometry(0.016, 0.024, 0.3, 7).rotateX(1.35), '#7a6a44', [0, 0.11, 0.05]);
         for (const side of [-1, 1])
@@ -104,7 +106,18 @@ function addPlazaPavilion(put: Put): void {
             put(new BoxGeometry(0.03, 0.54, 0.03), WHITE, [x, 0.27, z]);
 }
 
-const SHADES = ['#3f6fa8', '#e2bd45', '#4f8f63', '#d8d3c4', '#c8503e'];
+// The film shows them over nearly every table and bench round the hub.
+const SHADES = ['#e0b13e', '#6f9c97', '#3f4f7a', '#8a939a', '#c9774a'];
+
+// Long green benches along the edges of the lawns.
+function addBenches(pieces: Pieces): void {
+    for (const bed of [...SQUARE_BEDS, ...HUB_BEDS])
+        for (const { x, z, length, turn } of sidesOf(bed).filter((side) => side.length > 0.45)) {
+            const put = pieces.group(x, z, 1, { turn });
+            put(new BoxGeometry(length * 0.7, 0.012, 0.05), BENCH, [0, 0.05, 0.05]);
+            put(new BoxGeometry(length * 0.7, 0.04, 0.012), BENCH, [0, 0.08, 0.02]);
+        }
+}
 
 export function createOldStreet(uniforms: Uniforms, signs: Signs): Mesh {
     const pieces = createPieces({ windowed: true });
@@ -121,5 +134,14 @@ export function createOldStreet(uniforms: Uniforms, signs: Signs): Mesh {
     addPlazaPavilion(pieces.group(...PAVILION, 1, { turn: 0.55 }));
     addTables(pieces, [-2.9, -29.6], 9, SHADES);
     addTables(pieces, [3.5, -29.4], 10, SHADES);
+    addTables(pieces, [0.1, -33.3], 12, SHADES, 1.75);
+    for (const [x, z] of [
+        [-2.7, -31.4],
+        [2.9, -31.5],
+        [-2.8, -35.2],
+        [2.9, -35.2],
+    ] as const)
+        addTables(pieces, [x, z], 5, SHADES, 0.45);
+    addBenches(pieces);
     return pieces.build(uniforms);
 }

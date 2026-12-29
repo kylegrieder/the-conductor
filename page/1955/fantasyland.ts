@@ -1,12 +1,12 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, type Object3D } from 'three';
 
 import { createCastle } from '../scene/castle';
-import { addDumbo, addTeaParty, FANTASYLAND_WHIRLS } from '../scene/fantasyland-rides';
+import { addTeaParty, FANTASYLAND_WHIRLS } from '../scene/fantasyland-rides';
 import type { Uniforms } from '../scene/materials';
 import { createPieces, type Pieces, type Put } from '../scene/pieces';
-import { addFence } from '../scene/timber';
 import { createWhirls, type Whirl, type Whirls } from '../scene/whirl';
 import { recoloured, repaint } from './colours';
+import { asOneOfTen, addOldDumbo } from './old-dumbo';
 import type { OldPark } from './old-park';
 import { addPirateShip } from './pirate-ship';
 import type { Hang, Signs } from './signs';
@@ -75,7 +75,8 @@ const coloursFor = (part: string) =>
     part === 'carrousel horses' ? COATS : part === 'tea cups' ? CHINA : undefined;
 
 function asItWas(whirl: Whirl, at: readonly [number, number]): Whirl {
-    const parts = whirl.parts.map((part) => {
+    const parts = whirl.parts.map((today) => {
+        const part = /^elephants|arms$/.test(today.name) ? asOneOfTen(today) : today;
         const colours = coloursFor(part.name);
         const spread = Array.from(
             { length: part.count },
@@ -130,15 +131,7 @@ export function createFantasyland(park: OldPark, uniforms: Uniforms, signs: Sign
         pieces.group(spot?.[0] ?? 0, spot?.[1] ?? 0, scale);
     addCarrouselTent(stand(ring));
     addTeaParty(stand(cups, 0.9));
-    addDumbo(recoloured(stand(elephants), OLD_ELEPHANTS));
-    addFence(
-        stand(elephants),
-        Array.from({ length: 21 }, (_, i) => {
-            const angle = (i / 20) * Math.PI * 2;
-            return [Math.cos(angle) * 1.25, 0, Math.sin(angle) * 1.25] as const;
-        }),
-        { colour: YELLOW, height: 0.12 },
-    );
+    addOldDumbo(stand(elephants));
     addBigTop(stand(tent), signs.group(tent?.[0] ?? 0, tent?.[1] ?? 0));
     const [horses, dumbos, tea] = FANTASYLAND_WHIRLS;
     const whirls = createWhirls(

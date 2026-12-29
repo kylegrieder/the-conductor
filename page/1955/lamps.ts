@@ -4,7 +4,7 @@ import { createGlow } from '../scene/glow';
 import type { Pool } from '../scene/lamplight';
 import type { Uniforms } from '../scene/materials';
 import { segments } from '../scene/outline';
-import type { OldPark } from './old-park';
+import { isWalked, type OldPark } from './old-park';
 
 const [GAP, HEIGHT] = [1.7, 0.42];
 type Light = readonly [x: number, y: number, z: number, colour: readonly [number, number, number]];
@@ -18,7 +18,7 @@ const [RED, WHITE, BLUE] = [
 
 function posts(park: OldPark): readonly Light[] {
     return park.ways
-        .filter(({ kind }) => kind === 'paved')
+        .filter(({ kind }) => isWalked(kind))
         .flatMap(({ line, width }) =>
             segments(line).flatMap(([from, to], i) => {
                 const long = from.distanceTo(to);

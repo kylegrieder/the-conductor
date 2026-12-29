@@ -10,7 +10,8 @@ import type { Put } from '../scene/pieces';
 import { band } from '../scene/shapes';
 import { addTimber } from '../scene/timber';
 
-const [HULL, TRIM, GILT, SPAR] = ['#6e2f26', '#2b2420', '#d9a83a', '#7a5638'];
+const [HULL, TRIM, GILT, SPAR] = ['#a5382c', '#2b2420', '#e0b24a', '#d9a63a'];
+const [RAIL, PLANK] = ['#f0e4c4', '#8f7354'];
 const [RED, WHITE] = ['#c7332f', '#f4eee0'];
 
 // From the bow to the stern: how far along, how wide, and how high the rail runs.
@@ -27,11 +28,12 @@ function addHull(put: Put): void {
     for (const side of [-1, 1]) {
         const at = (share: number, wide: number) =>
             RIBS.map(([z, half, rail]) => [side * half * wide, rail * share, z]);
-        const [low, middle, high] = [at(0, 0.6), at(0.72, 1), at(1, 0.96)];
+        const [low, water, middle, high] = [at(0, 0.6), at(0.48, 0.92), at(0.9, 1), at(1.04, 0.98)];
         const plank = (from: typeof low, to: typeof low): BufferGeometry =>
             side < 0 ? band(from, to) : band(to, from);
-        put(plank(low, middle), HULL, [0, 0, 0]);
-        put(plank(middle, high), GILT, [0, 0, 0]);
+        put(plank(low, water), TRIM, [0, 0, 0]);
+        put(plank(water, middle), HULL, [0, 0, 0]);
+        put(plank(middle, high), RAIL, [0, 0, 0]);
     }
     put(new BoxGeometry(0.38, 0.62, 0.03), HULL, [0, 0.31, -0.95]);
     put(new BoxGeometry(0.3, 0.13, 0.04), GILT, [0, 0.46, -0.96]);
@@ -75,15 +77,28 @@ function addFlag(put: Put, y: number, z: number): void {
     put(flag, TRIM, [0, y, z]);
 }
 
+// The wooden walkways that led aboard on both sides.
+function addJetties(put: Put): void {
+    for (const side of [-1, 1]) {
+        put(new BoxGeometry(0.16, 0.03, 1.1), PLANK, [side * 0.42, 0.12, -0.25]);
+        for (const z of [-0.75, -0.25, 0.25])
+            put(new BoxGeometry(0.03, 0.3, 0.03), PLANK, [side * 0.49, 0.13, z]);
+        put(new BoxGeometry(0.015, 0.015, 1.1), PLANK, [side * 0.49, 0.26, -0.25]);
+    }
+}
+
 // Its three masts, with the sails that were set in the first years.
 export function addPirateShip(put: Put): void {
     addHull(put);
+    addJetties(put);
     for (const [z, top, wide] of [
         [0.52, 1.6, 0.62],
         [0, 1.9, 0.78],
         [-0.6, 1.6, 0.5],
     ] as const) {
         addTimber(put, SPAR, [0, 0.2, z], [0, top, z], 0.026);
+        for (let up = 0.44; up < top - 0.1; up += 0.3)
+            put(new CylinderGeometry(0.017, 0.017, 0.09, 6), TRIM, [0, up, z]);
         addSail(put, [0.62, z + 0.04], wide, (top - 0.62) * 0.46);
         addSail(put, [0.62 + (top - 0.62) * 0.54, z + 0.04], wide * 0.74, (top - 0.62) * 0.32);
         addFlag(put, top - 0.1, z);

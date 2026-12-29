@@ -44,7 +44,7 @@ export const BOARDS: Readonly<Record<string, Board>> = {
     'Swift Market House': board('MARKET HOUSE', RED, WHITE, { wide: 0.8 }),
     'Gibson greeting cards': board('GIBSON', '#e6d9b8', '#3a5a4a', { wide: 0.5 }),
     'Blue Bird Shoes': board('BLUE BIRD SHOES\nFOR CHILDREN', WHITE, '#2f5a8a'),
-    'Intimate Apparel': board('INTIMATE APPAREL', '#3a3430', CREAM),
+    'Intimate Apparel': board('INTIMATE APPAREL\nBRASSIERES · TORSOLETTES', '#3a3430', CREAM),
     'Ruggles China': board('RUGGLES CHINA & GLASS SHOP', WHITE, DARK),
     'Red Wagon Inn': board('RED WAGON INN', WHITE, RED, { wide: 0.7 }),
 };

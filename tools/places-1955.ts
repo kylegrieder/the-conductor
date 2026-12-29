@@ -101,8 +101,8 @@ export const AREAS: readonly Area[] = [
     ['paved', [-1.6, -43, 1.6, -43, 2.9, -46.4, 3.4, -49.6, -4.9, -51, -5.2, -48.3, -2.6, -47.2]],
     ['paved', [6.4, -38.8, 8.6, -39, 9.6, -43, 8.4, -46.4, 5.6, -47.6, 6.6, -44.2, 5.9, -41.6]],
     // The terraces of the Plaza Pavilion and the Red Wagon Inn.
-    ['paved', [-1.6, -27.4, -4.6, -28.6, -4.4, -30.2, -3, -31.2, -1.6, -30.6]],
-    ['paved', [2.2, -27, 4.2, -27.8, 5, -30.4, 4, -31.2, 2.4, -30.4]],
+    ['rose', [-1.6, -27.4, -4.6, -28.6, -4.4, -30.2, -3, -31.2, -1.6, -30.6]],
+    ['rose', [2.2, -27, 4.2, -27.8, 5, -30.4, 4, -31.2, 2.4, -30.4]],
     // The plaza at the way into Tomorrowland, and the ground between its halls.
     [
         'paved',
@@ -118,9 +118,10 @@ export const AREAS: readonly Area[] = [
             -31.2, -12.4, -33, -8, -33.5,
         ],
     ],
-    // Town Square, and the forecourt between the gates and the trains.
-    ['paved', [-3.4, -15.9, 4, -15.9, 4, -11.2, -3.4, -11.2]],
-    ['paved', [-9.4, -7.6, 9.8, -7.6, 8.4, -4.2, 4, -2.8, -3.6, -2.6, -8, -4]],
+    // Town Square and Main Street's pavements, and the forecourt between the gates and the cars.
+    ['rose', [-3.4, -15.9, 4, -15.9, 4, -11.2, -3.4, -11.2]],
+    ['rose', [-0.5, -30.4, 1.3, -30.4, 1.3, -15.5, -0.5, -15.5]],
+    ['asphalt', [-9.4, -7.6, 9.8, -7.6, 8.4, -4.2, 4, -2.8, -3.6, -2.6, -8, -4]],
     ['soil', [-34.4, -37.4, -36.4, -37.6, -36.6, -39.8, -33.6, -39.4]],
     ['gravel', [-46.4, -58.4, -36.6, -58.4, -35.8, -47, -36.4, -20, -36, -11, -46.4, -17]],
     ['gravel', [-34.6, -10.2, -20.4, -10.8, -18.6, -9.6, -10.4, -4.8, -10.6, -8.8, -34, -10.4]],
@@ -137,6 +138,9 @@ export const AREAS: readonly Area[] = [
     // What the parking lot was laid on, and the earth not yet paved around it.
     ['gravel', [-46.4, 10.4, -19.8, 10.4, -19.6, 23.4, -46.4, 23.6]],
     ['gravel', [18.6, -10.4, 32.4, -10.4, 32.4, 23.4, 18.6, 23.4]],
+    // The strips that ran down to Katella Avenue, one still ploughed and one graded.
+    ['soil', [-7.2, 23.8, 0.1, 23.8, 0.1, 58.4, -7.2, 58.4]],
+    ['gravel', [0.9, 23.8, 13.8, 23.8, 13.8, 58.4, 0.9, 58.4]],
     ['lawn', [-66.4, -15.6, -51.4, -15.6, -51.4, 19.6, -66.4, 19.6]],
     // The apron on which cars waited to pay for parking.
     [
@@ -149,6 +153,8 @@ export const AREAS: readonly Area[] = [
 export const LOTS: readonly Flat[] = [
     [-19.4, 12.7, -0.6, 12.7, -0.6, 21.6, -19.4, 21.6],
     [1.3, 12.7, 18.2, 12.7, 18.2, 21.6, 1.3, 21.6],
+];
+export const EARTH_LOTS: readonly Flat[] = [
     [19.6, -9.6, 31.2, -9.6, 31.2, 9.6, 19.6, 9.6],
     [-44, 12.7, -20.8, 12.7, -20.8, 21.6, -44, 21.6],
 ];
@@ -176,6 +182,8 @@ export const SPOTS = {
     'rocket-to-the-moon': [21, -30.9],
     'flight-circle': [17.95, -35],
     circarama: [8.9, -35.2],
+    'hall-of-chemistry': [9.4, -30.8],
+    'red-wagon-inn': [6.1, -27.8],
     autopia: [23.6, -37.1],
     'phantom-boats': [20.8, -43.6],
     frontierland: [-17, -37.4],

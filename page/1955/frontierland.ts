@@ -9,19 +9,21 @@ import {
 
 import { WALL } from '../scene/architecture';
 import type { Uniforms } from '../scene/materials';
-import { createPieces, type Pieces, type Put } from '../scene/pieces';
+import { around, createPieces, type Pieces, type Put } from '../scene/pieces';
 import { between, createRandom } from '../scene/random';
 import { slopes, wedge } from '../scene/shapes';
 import { addHorse, addHorseLeg, HIP_HEIGHT, HORSE_HIPS } from '../scene/street-models';
 import { addFence, addTimber } from '../scene/timber';
 import { recoloured } from './colours';
 import type { OldPark } from './old-park';
+import { BANDSTAND } from './plots';
 import type { Hang, Signs } from './signs';
 import { looksAt, sidesOf, slab } from './solids';
 import { addBazaar, addBridges, addFrontierStreet, addJungleGate } from './west-side';
 
 const [LOG, DARK, PLANK, SHAKE] = ['#7d5a3c', '#54402f', '#8f7354', '#6e5a48'];
 const [WHITE, THATCH] = ['#f3eee0', '#9c8557'];
+const IRON = '#3f6f58';
 const STREET = [-9.6, -34.6] as const;
 
 // The sharpened logs on both sides of the gate, and the two square blockhouses over it.
@@ -94,7 +96,15 @@ function addShops(pieces: Pieces, park: OldPark): void {
 function addHorseshoe(put: Put, hang: Hang): void {
     put(new BoxGeometry(1.6, 0.95, 1.5), '#ead9a4', [0, 0.47, 0], undefined, WALL.victorian);
     put(new BoxGeometry(1.75, 0.07, 1.65), WHITE, [0, 0.97, 0]);
-    put(slopes(1.6, 0.28, 1.5, 0.6), SHAKE, [0, 1.12, 0]);
+    put(new BoxGeometry(1.6, 0.02, 1.5), '#8f897d', [0, 1.01, 0]);
+    for (const [x, z] of [
+        [-0.4, -0.3],
+        [0.45, -0.1],
+    ] as const)
+        put(new BoxGeometry(0.22, 0.12, 0.2), '#a9a499', [x, 1.07, z]);
+    // The curved top over the name.
+    const crown = new CylinderGeometry(0.43, 0.43, 0.05, 20, 1, false, Math.PI / 2, Math.PI);
+    put(crown.rotateX(Math.PI / 2).scale(1, 0.42, 1), WHITE, [0, 1.25, 0.83]);
     put(new BoxGeometry(2.06, 0.04, 1.96), WHITE, [0, 0.47, 0]);
     put(new BoxGeometry(2.06, 0.03, 1.96), '#d9d2bf', [0, 0.84, 0]);
     for (let i = 0; i < 6; i++)
@@ -210,7 +220,7 @@ function addWagon(put: Put, colour: string): void {
     addTeam(put, COATS[0], 2, 0.48, 1);
 }
 
-// Buttes and boulders of red sandstone, and the tall cactuses that Walt Disney had brought in.
+// Bare banks of pale sand, and the tall cactuses that Walt Disney had brought in.
 function addDesert(pieces: Pieces): void {
     const random = createRandom(41);
     for (const [x, z, size] of [
@@ -223,12 +233,12 @@ function addDesert(pieces: Pieces): void {
     ] as const) {
         const put = pieces.group(x, z, size, { turn: x });
         for (const [dx, dz, wide, tall] of [
-            [0, 0, 0.8, 1.2],
-            [0.7, 0.3, 0.55, 0.7],
-            [-0.6, 0.4, 0.5, 0.5],
+            [0, 0, 1.1, 0.7],
+            [0.9, 0.3, 0.8, 0.5],
+            [-0.8, 0.4, 0.7, 0.36],
         ] as const) {
-            put(new CylinderGeometry(wide * 0.7, wide, tall, 7), '#b5794e', [dx, tall / 2, dz]);
-            put(new CylinderGeometry(wide * 0.74, wide * 0.72, tall * 0.2, 7), '#c98f62', [
+            put(new CylinderGeometry(wide * 0.7, wide, tall, 7), '#c4a880', [dx, tall / 2, dz]);
+            put(new CylinderGeometry(wide * 0.74, wide * 0.72, tall * 0.2, 7), '#d9c7a2', [
                 dx,
                 tall * 0.9,
                 dz,
@@ -283,14 +293,34 @@ function addTrails(pieces: Pieces): void {
     );
 }
 
+// Where a band in straw hats played by the water, under a shingled roof on iron lacework.
+function addBandstand(put: Put): void {
+    put(new CylinderGeometry(0.46, 0.48, 0.09, 8), '#8a6c4c', [0, 0.05, 0]);
+    put(new ConeGeometry(0.58, 0.2, 8), '#4f463c', [0, 0.68, 0]);
+    put(new CylinderGeometry(0.44, 0.44, 0.07, 8, 1, true), IRON, [0, 0.56, 0]);
+    around(8, (angle) => {
+        const [x, z] = [Math.sin(angle) * 0.43, Math.cos(angle) * 0.43];
+        put(new BoxGeometry(0.03, 0.5, 0.03), IRON, [x, 0.33, z]);
+    });
+}
+
 // The Mark Twain's landing on the east bank, and the keel boats' small one across the water.
 function addLandings(pieces: Pieces, signs: Signs): void {
     const dock = pieces.group(-14.8, -35);
     dock(new BoxGeometry(0.8, 0.07, 2.8), '#8a6c4c', [0, 0.05, 0]);
-    dock(new BoxGeometry(0.6, 0.04, 1.8), WHITE, [0.05, 0.56, 0]);
-    dock(new BoxGeometry(0.5, 0.05, 1.7), '#a83a30', [0.05, 0.6, 0]);
+    dock(new BoxGeometry(0.62, 0.03, 1.9), IRON, [0.05, 0.56, 0]);
+    dock(new BoxGeometry(0.66, 0.04, 1.94), '#8fb09a', [0.05, 0.595, 0]);
+    for (const [x, z, size] of [
+        [0.2, 1.15, 0.13],
+        [0.05, 1.22, 0.1],
+        [0.18, -1.15, 0.12],
+    ] as const)
+        dock(new BoxGeometry(size, size, size), '#a88a5e', [x, 0.085 + size / 2, z]);
     for (const z of [-0.85, 0, 0.85])
-        dock(new BoxGeometry(0.04, 0.5, 0.04), WHITE, [-0.2, 0.31, z]);
+        for (const x of [-0.2, 0.3]) dock(new BoxGeometry(0.03, 0.5, 0.03), IRON, [x, 0.31, z]);
+    for (const z of [-0.42, 0.42])
+        for (const x of [-0.2, 0.3]) dock(new BoxGeometry(0.01, 0.07, 0.84), IRON, [x, 0.5, z]);
+    addBandstand(pieces.group(...BANDSTAND));
     const keel = pieces.group(-27, -32.4, 1, { turn: 0.75 });
     keel(new BoxGeometry(1.1, 0.06, 0.4), '#8a6c4c', [0, 0.05, 0.2]);
     keel(new BoxGeometry(0.6, 0.36, 0.42), PLANK, [0, 0.18, -0.35], undefined, WALL.planks);

@@ -4,7 +4,7 @@ import type { Uniforms } from '../scene/materials';
 import { segments } from '../scene/outline';
 import { CLOTHES, PERSON_COVER, PERSON_DOT, PERSON_LIGHT } from '../scene/people';
 import { between, createRandom, pick } from '../scene/random';
-import type { OldPark } from './old-park';
+import { isWalked, type OldPark } from './old-park';
 import { onPlot } from './plots';
 
 // Nobody counted them minute by minute, so this is only a likely number for a holiday Saturday.
@@ -63,7 +63,7 @@ const crosses = ([x, z]: Place, [tx, tz]: Place) => {
 export function createGuests(park: OldPark, uniforms: Uniforms) {
     const random = createRandom(97);
     const mapped = park.ways
-        .filter(({ kind }) => kind === 'paved')
+        .filter(({ kind }) => isWalked(kind))
         .flatMap(({ line, width }) =>
             segments(line).map(([a, b]): Stretch => ({
                 from: [a.x, a.y],

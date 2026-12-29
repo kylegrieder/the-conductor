@@ -8,6 +8,7 @@ import {
     CANAL,
     CANAL_WIDTH,
     CASEY,
+    EARTH_LOTS,
     LAGOON,
     LAGOON_ISLAND,
     LOTS,
@@ -33,7 +34,8 @@ const HALLS = {
     frontier: [200183847],
 } as const;
 // Round the hub, round its middle and round the carrousel.
-const RINGS = [200178812, 200180060, 200183824];
+const HUB_RINGS = [200178812, 200180060];
+const CARROUSEL_RING = 200183824;
 const FRONT_LOTS = [200178748, 200178749];
 const HOTEL_LOTS = [200179968, 200179969, 200179970];
 const HOTEL = [200179971, ...Array.from({ length: 13 }, (_, i) => 200233732 + i)];
@@ -41,7 +43,8 @@ const STREETS: readonly (readonly [OldWayKind, width: number, ids: readonly numb
     ['paved', 1.7, [200178811, 200178868]],
     ['paved', 1, [200178865, 200178881, 200178894, 200183822, 200183823, 200183848, 200184731]],
     ['paved', 0.8, [200178869, 200178871, 200178893, 200179096, 200179097, 200179987]],
-    ['paved', 1.1, RINGS],
+    ['rose', 1.9, HUB_RINGS],
+    ['paved', 1.1, [CARROUSEL_RING]],
     ['dirt', 0.8, [200184733]],
     ['drive', 1.1, [200179145]],
 ];
@@ -142,6 +145,7 @@ export function park1955(extract: OldMapExtract): OldPark {
             frontier: HALLS.frontier.map(ring),
         },
         lots: [...FRONT_LOTS.map(ring), ...LOTS, ...HOTEL_LOTS.map(ring)],
+        earthLots: EARTH_LOTS,
         hotel: HOTEL.map(ring),
         spots: SPOTS,
     };

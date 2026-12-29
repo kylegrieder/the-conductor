@@ -25,6 +25,8 @@ interface Entrance {
     readonly tent: Pair;
     readonly ribbon: string;
     readonly words: string;
+    // Harlequin diamonds in place of squares.
+    readonly diamonds?: true;
     // Where the porch stands, for a ride whose own place would put it under the carrousel's tent.
     readonly porch?: readonly [x: number, z: number];
 }
@@ -37,7 +39,8 @@ const ENTRANCES: Readonly<Record<string, Entrance>> = {
         words: 'Peter Pan',
     },
     'mr-toad': {
-        wall: [RED, GOLD],
+        wall: [CREAM, RED],
+        diamonds: true,
         tent: [OLIVE, '#e6d58c'],
         ribbon: '#e29aa8',
         words: "Mr. Toad's Wild Ride",
@@ -131,9 +134,27 @@ function addChequers(put: Put, [width, high]: readonly [number, number], colours
             ]);
 }
 
+function addDiamonds(put: Put, [width, high]: readonly [number, number], colours: Pair): void {
+    put(new BoxGeometry(width, high, 0.34), colours[0], [0, high / 2, 0.17]);
+    const [across, up] = [6, 5];
+    for (let i = 0; i < across; i++)
+        for (let j = 0; j < up; j++) {
+            const diamond = new BoxGeometry(0.707, 0.707, 0.35).rotateZ(Math.PI / 4);
+            put(diamond.scale(width / across, high / up, 1), colours[1], [
+                ((i + 0.5) / across - 0.5) * width,
+                ((j + 0.5) / up) * high,
+                0.17,
+            ]);
+        }
+}
+
 // A square chequered porch under a pointed tent, between two scaled turrets.
-function addEntrance(put: Put, hang: Hang, { wall, tent, ribbon, words }: Entrance): void {
-    addChequers(put, [0.72, 1.02], wall);
+function addEntrance(
+    put: Put,
+    hang: Hang,
+    { wall, tent, ribbon, words, diamonds }: Entrance,
+): void {
+    (diamonds ? addDiamonds : addChequers)(put, [0.72, 1.02], wall);
     put(new BoxGeometry(0.36, 0.42, 0.02), '#2f2a2c', [0, 0.21, 0.35]);
     put(new BoxGeometry(0.76, 0.15, 0.03), ribbon, [0, 0.8, 0.35]);
     put(new BoxGeometry(0.72, 0.1, 0.03), CREAM, [0, 0.8, 0.365]);

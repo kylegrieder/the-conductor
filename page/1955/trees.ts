@@ -69,8 +69,8 @@ const BEDS: readonly {
     },
     {
         kinds: ['round', 'shrub'],
-        count: 40,
-        size: [0.35, 0.5],
+        count: 70,
+        size: [0.4, 0.65],
         outline: [-1.6, -34.9, 2, -34.9, 2, -31.7, -1.6, -31.7],
     },
     {
@@ -85,7 +85,13 @@ const BEDS: readonly {
         size: [0.4, 0.7],
         outline: [3, -31.6, 7.4, -31.4, 8.8, -27, 14, -26, 17, -28.6, 18.4, -24, 9, -23, 5, -30],
     },
-    // The desert keeps a few low bushes.
+    // The desert keeps a few low bushes, and pines hardly taller than a guest.
+    {
+        kinds: ['conifer', 'conifer', 'round'],
+        count: 110,
+        size: [0.3, 0.6],
+        outline: [-7, -39, -15, -38, -22, -42, -23, -46, -19, -54, -9, -55, -7, -48],
+    },
     {
         kinds: ['shrub'],
         count: 200,
@@ -126,10 +132,17 @@ const BEDS: readonly {
 ];
 
 function hubTrees(): readonly OldTree[] {
-    // Young trees in a row along each kerb of Main Street.
-    return [-28.4, -26.6, -23.6, -22.4, -20, -18.6].flatMap((z) =>
+    const square = [
+        [-0.6, -13.25],
+        [1.4, -13.25],
+        [-0.1, -14.5],
+        [0.9, -14.5],
+    ].map(([x = 0, z = 0]) => ({ x, z }));
+    // Young trees in a row along each kerb of Main Street, and on Town Square's lawns.
+    const street = [-28.4, -26.6, -23.6, -22.4, -20, -18.6].flatMap((z) =>
         [-0.12, 0.86].map((x): OldTree => ({ kind: 'round', x, z, size: 0.2 })),
     );
+    return [...street, ...square.map((at): OldTree => ({ kind: 'round', ...at, size: 0.3 }))];
 }
 
 export function oldTrees(park: OldPark): readonly OldTree[] {

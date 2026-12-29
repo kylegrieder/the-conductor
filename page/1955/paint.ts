@@ -6,15 +6,16 @@ import type { Lamplight, Pool } from '../scene/lamplight';
 import { PAINTED } from '../scene/materials';
 import { grown } from '../scene/outline';
 import { between, createRandom } from '../scene/random';
-import { paintMainStreet } from '../scene/street-paving';
-import type { OldAreaKind, OldPark, OldWayKind } from './old-park';
+import { isWalked, type OldAreaKind, type OldPark, type OldWayKind } from './old-park';
+import { paintForecourt, paintPromenades, ROSE } from './promenades';
 
 // The bare earth between the orange trees, which the whole of the land lies on.
 export const EARTH = '#93805a';
 
 const AREAS: Readonly<Record<OldAreaKind, string>> = {
     paved: '#b9a998',
-    dirt: '#b8925f',
+    rose: ROSE,
+    dirt: '#bfa273',
     lawn: '#6d9445',
     scrub: '#8f8a55',
     jungle: '#4d6a34',
@@ -24,7 +25,8 @@ const AREAS: Readonly<Record<OldAreaKind, string>> = {
 };
 const WAYS: Readonly<Record<OldWayKind, string>> = {
     paved: '#b9a998',
-    dirt: '#cba873',
+    rose: ROSE,
+    dirt: '#d3bb8e',
     drive: '#77787a',
 };
 const BANKS = {
@@ -69,17 +71,8 @@ export function paintOldGround(park: OldPark, small: boolean): Texture {
             }
         }
         for (const { kind, width, line } of park.ways) stroke(brush, line, width, WAYS[kind]);
-        // The four beds in the middle of the hub, between its crossing paths.
-        for (const [x, z] of [-1, 1].flatMap((a) => [-1, 1].map((b) => [a, b] as const))) {
-            const [cx, cz] = [0.2 + x * 0.95, -33.3 + z * 0.98];
-            fill(
-                brush,
-                [cx - 0.5, cz - 0.4, cx + 0.5, cz - 0.5, cx + 0.4, cz + 0.5, cx - 0.5, cz + 0.4],
-                '#6d9445',
-            );
-        }
-        fill(brush, [0.4, -15.3, -0.9, -13, 1.7, -13], '#6d9445');
-        paintMainStreet(brush);
+        paintPromenades(brush);
+        paintForecourt(brush);
         stroke(brush, closed(park.autopia), 0.72, '#8f9a5a');
         stroke(brush, closed(park.autopia), 0.5, '#8d8c89');
         speckle(brush, small ? 7000 : 22_000);
@@ -114,8 +107,8 @@ export function paintOldLamps(park: OldPark, pools: readonly Pool[]): Texture {
     const plan: Lamplight = {
         paths: park.ways
             .filter(({ kind }) => kind !== 'dirt')
-            .map(({ kind, line }) => ({ line, strokes: kind === 'paved' ? WARM : DIM })),
-        plazas: park.areas.filter(({ kind }) => kind === 'paved').map(({ outline }) => outline),
+            .map(({ kind, line }) => ({ line, strokes: isWalked(kind) ? WARM : DIM })),
+        plazas: park.areas.filter(({ kind }) => isWalked(kind)).map(({ outline }) => outline),
         pools,
     };
     return paintLamplight(plan);

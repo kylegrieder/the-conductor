@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { extent, points } from '../scene/outline';
@@ -23,6 +23,7 @@ interface Halls {
     readonly far: Flat;
     readonly drum: readonly [x: number, z: number, radius: number];
     readonly dress: (put: Put, hang: Hang) => void;
+    readonly clad: (put: Put, length: number, seed: number) => void;
 }
 
 function addCircarama(put: Put, hang: Hang): void {
@@ -60,12 +61,14 @@ const HALLS: readonly [north: Halls, south: Halls] = [
         far: [13.26, -38.04, 13.66, -38.51, 16.42, -35.96, 14.95, -34.41, 13.3, -35.7],
         drum: [12.1, -36.4, 1.75],
         dress: addCircarama,
+        clad: addPanels,
     },
     {
         near: [7.65, -31.03, 9.22, -32.55, 10.6, -31, 9.69, -28.77],
         far: [14.23, -31.44, 14.83, -31.83, 16.51, -30.22, 13.66, -27.53, 13, -28.6],
         drum: [12.1, -30.05, 1.75],
         dress: addChemistry,
+        clad: addMosaic,
     },
 ];
 
@@ -78,6 +81,26 @@ function addFrame(put: Put, length: number): void {
     const slats = Math.round(length / 0.13);
     for (let i = 1; i < slats; i++)
         put(new BoxGeometry(0.03, 0.3, 0.1), LOUVRE, [(i / slats - 0.5) * length, 0.61, 0.09]);
+}
+
+// Monsanto's walls were dark speckled mosaic between bright metal fins.
+function addMosaic(put: Put, length: number, seed: number): void {
+    const bays = Math.max(2, Math.round(length / 0.3));
+    for (let i = 0; i <= bays; i++) {
+        const x = (i / bays - 0.5) * length;
+        put(new BoxGeometry(0.02, BOX - 0.06, 0.06), STEEL, [x, BOX / 2, 0.03]);
+        if (i === bays) continue;
+        const colour = ['#56534d', '#4c4a46', '#5e5a52'][(i + seed) % 3] ?? '#56534d';
+        const middle = [x + length / bays / 2, BOX / 2, 0.01] as const;
+        put(new BoxGeometry(length / bays - 0.02, BOX - 0.1, 0.03), colour, middle);
+    }
+    if (length < 1.4) return;
+    // An atom in gold on a dark blue square.
+    put(new BoxGeometry(0.46, 0.46, 0.02), '#2f4668', [length * 0.22, 0.52, 0.065]);
+    for (const turn of [0, Math.PI / 3, -Math.PI / 3]) {
+        const orbit = new TorusGeometry(0.17, 0.008, 4, 20).scale(1, 0.38, 1).rotateZ(turn);
+        put(orbit, GOLD, [length * 0.22, 0.52, 0.08]);
+    }
 }
 
 function addPanels(put: Put, length: number, seed: number): void {
@@ -201,7 +224,7 @@ export function addTomorrowHalls(pieces: Pieces, signs: Signs, park: OldPark): v
         addDrum(pieces, halls.drum);
         addBox(pieces, halls.near, (put, side, j) => {
             // Both outlines begin with the side that faces the way in from the hub.
-            if (j) return addPanels(put, side.length, j);
+            if (j) return halls.clad(put, side.length, j);
             addFrame(put, side.length);
             halls.dress(put, signs.group(side.x, side.z, { turn: side.turn }));
         });

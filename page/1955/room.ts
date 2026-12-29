@@ -1,7 +1,7 @@
 import type { Flat } from '../map/types';
 import { contains, extent, points, segments, type Ring } from '../scene/outline';
 import { between, type Random } from '../scene/random';
-import type { OldPark } from './old-park';
+import { isWalked, type OldPark } from './old-park';
 
 type Spot = readonly [x: number, z: number];
 
@@ -21,7 +21,8 @@ export function roomIn(park: OldPark): (x: number, z: number, gap?: number) => b
         ...Object.values(park.halls).flat(),
         ...park.hotel,
         ...park.lots,
-        ...park.areas.filter(({ kind }) => kind === 'paved').map(({ outline }) => outline),
+        ...park.earthLots,
+        ...park.areas.filter(({ kind }) => isWalked(kind)).map(({ outline }) => outline),
     ].map(boxed);
     const water = park.water.map(({ outline, holes }) => ({
         shore: boxed(outline),

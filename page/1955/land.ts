@@ -36,9 +36,9 @@ const INNER = { x0: -51.2, x1: 35.2, z0: -76.5, z1: 58.5 } as const;
 const HORIZON = 520;
 
 const TINTS: Readonly<Record<OldWaterKind, WaterBody['tint']>> = {
-    river: { r: 0.045, g: 0.062, b: 0.032 },
-    jungle: { r: 0.045, g: 0.07, b: 0.03 },
-    moat: { r: 0.03, g: 0.085, b: 0.075 },
+    river: { r: 0.15, g: 0.135, b: 0.062 },
+    jungle: { r: 0.13, g: 0.125, b: 0.055 },
+    moat: { r: 0.06, g: 0.09, b: 0.055 },
     canal: { r: 0.06, g: 0.1, b: 0.075 },
     lagoon: { r: 0.03, g: 0.12, b: 0.13 },
     pond: { r: 0.03, g: 0.12, b: 0.13 },
