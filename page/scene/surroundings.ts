@@ -69,8 +69,8 @@ function createTrees(map: ResortMap, uniforms: Uniforms) {
         .map(({ tree }) => tree);
     const round = trees
         .filter(({ kind }) => kind === 'round')
-        .map(({ x, z }): Instance => {
-            const size = between(random, 0.6, 1.05);
+        .map(({ x, z, young }): Instance => {
+            const size = between(random, 0.6, 1.05) * (young ? 0.5 : 1);
             const colour = new Color(pick(random, LEAVES)).multiplyScalar(
                 between(random, 0.8, 1.2),
             );

@@ -44,6 +44,7 @@ export interface SurroundingTree {
     readonly kind: 'round' | 'palm';
     readonly x: number;
     readonly z: number;
+    readonly young?: true;
 }
 
 interface Solid {
@@ -70,6 +71,12 @@ export function nearSegment(
 const nearLine = (line: Flat, x: number, z: number, reach: number): boolean =>
     segments(line).some((segment) => nearSegment(segment, x, z, reach));
 
+// The lot whose rows have tall palms, and the one whose trees are still saplings.
+const [PALM_LOT, YOUNG_LOT] = [
+    [-55, 16],
+    [-57, -20],
+] as const;
+
 // Tall fan palms line the avenues, and other trees stand everywhere else.
 function plant({
     surroundings,
@@ -78,14 +85,18 @@ function plant({
     const { buildings, tramway, trees } = surroundings;
     const solids = [...buildings.map(({ outline }) => outline), ...BUILT].map(solidOf);
     const avenues = streets.filter(({ kind }) => kind === 'avenue');
-    return points(trees).flatMap(({ x, y: z }) => {
+    const lotAt = (x: number, z: number): Ring =>
+        surroundings.parking.map(points).find((lot) => contains(lot, x, z)) ?? [];
+    const [palms, saplings] = [lotAt(...PALM_LOT), lotAt(...YOUNG_LOT)];
+    return points(trees).flatMap(({ x, y: z }): SurroundingTree[] => {
         const inside = solids.some(
             ({ corners, box: { x0, x1, z0, z1 } }) =>
                 x >= x0 && x <= x1 && z >= z0 && z <= z1 && contains(corners, x, z),
         );
         if (inside || nearLine(tramway, x, z, 0.45)) return [];
         const lined = avenues.some(({ line }) => nearLine(line, x, z, 1.6));
-        return [{ kind: lined ? 'palm' : 'round', x, z }];
+        if (lined || contains(palms, x, z)) return [{ kind: 'palm', x, z }];
+        return [{ kind: 'round', x, z, ...(contains(saplings, x, z) && { young: true }) }];
     });
 }
 

@@ -166,7 +166,7 @@ const PIER = [113878103, 118424339, 49824808, 122098715];
 // Pieces of something that is already drawn whole.
 export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     // The Grand Californian and the roofs over its drive, drawn wing by wing
-    183945740, 18438403, 189523873, 189523874, 408801401,
+    183945740, 18438396, 18438397, 18438403, 189523873, 189523874, 408801401,
     // Roofs of the monorail's western station and the parking structure's escalators
     337900419, 152418126, 312700737,
     // The bank of Grizzly River Run that grizzly-rapids.ts draws
