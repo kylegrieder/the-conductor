@@ -37,7 +37,14 @@ export interface AreaName {
     // For a station: the ride whose card it opens, and that ride's name, which is all the map shows.
     readonly ride?: string;
     readonly label?: string;
+    // A small place: its name gives way to every other, and no shared link is named for it.
+    readonly minor?: true;
+    // Which side it is looked at from and how steeply, where the usual view is blocked.
+    readonly turn?: number;
+    readonly tilt?: number;
 }
+
+export const DOWNTOWN = 'Downtown Disney';
 
 const land = (name: string, x: number, z: number, y = 3, distance = 32): AreaName => ({
     name,
@@ -60,6 +67,11 @@ const station = (label: string, ride: string, where: string, x: number, z: numbe
     ride,
     label,
 });
+const spot = (name: string, x: number, z: number, y: number): AreaName => ({
+    ...land(name, x, z, y, 9),
+    tiers: ['rides'],
+    minor: true,
+});
 const RAILROAD = ['Disneyland Railroad', 'e2d460e9-2bef-4613-b126-092ab7cb37e5'] as const;
 const MONORAIL = ['Disneyland Monorail', '56d0bd6d-5106-4420-8f60-0005475c04c3'] as const;
 
@@ -73,7 +85,7 @@ export const AREAS: readonly AreaName[] = [
         distance: 22,
     },
     {
-        name: 'Downtown Disney',
+        name: DOWNTOWN,
         tiers: ['lands', 'parks'],
         at: [-33, 3, -2],
         distance: 33,
@@ -98,6 +110,9 @@ export const AREAS: readonly AreaName[] = [
     hotel('Disneyland Hotel', -74, 2, 6.8, 38),
     hotel('Grand Californian Hotel', -29.5, 12.5, 4, 32),
     hotel('Pixar Place Hotel', -55, 32.5, 7.4, 32),
+    spot('Lawn Pavilion & LIVE! Stage', -61.9, 2.25, 1.2),
+    // The storefronts face north, away from the hotel above them, behind a row of trees.
+    { ...spot('World of Disney', -20.2, 4.6, 0.8), turn: Math.PI, tilt: 0.8 },
     station(...RAILROAD, 'Main Street Station', 0, -9),
     station(...RAILROAD, 'New Orleans Square Station', -26.8, -23),
     station(...RAILROAD, 'Toontown Station', 2.3, -64.2),
@@ -114,7 +129,7 @@ export function areaView(name: string | undefined, lifted = false): Orbit | unde
     const area = AREAS.find((each) => each.name === name);
     if (!area) return undefined;
     const [x, , z] = area.at;
-    const turn = 0.2;
+    const turn = area.turn ?? 0.2;
     const short = lifted ? LIFT : 0;
     return {
         x: x + Math.sin(turn) * short,
@@ -122,6 +137,6 @@ export function areaView(name: string | undefined, lifted = false): Orbit | unde
         z: z + Math.cos(turn) * short,
         distance: area.distance,
         turn,
-        tilt: 0.6,
+        tilt: area.tilt ?? 0.6,
     };
 }

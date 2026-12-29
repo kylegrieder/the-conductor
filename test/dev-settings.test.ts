@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { createClock, momentAt, wallClock } from '../page/dev/dev-clock';
-import { decodeSettings, encodeSettings, tunedPark, type DevSettings } from '../page/dev/settings';
+import {
+    decodeSettings,
+    encodeSettings,
+    switchedBy,
+    tunedPark,
+    type DevSettings,
+} from '../page/dev/settings';
+import { AREAS, areaView } from '../page/scene/areas';
 import { parkNow } from '../shared/park-now';
 import { RIDES } from '../shared/rides';
 
@@ -28,6 +35,15 @@ const all: DevSettings = {
 };
 
 describe('a developer link', () => {
+    it('bring back the view of every place that there is to fly to', () => {
+        for (const { name } of AREAS) {
+            const camera = areaView(name);
+            if (!camera) throw new Error(`No view of ${name}`);
+            const found = decodeSettings(encodeSettings({ camera })).camera;
+            expect(found?.distance, name).toBe(camera.distance);
+        }
+    });
+
     it('brings back every setting', () => {
         expect(decodeSettings(encodeSettings(all))).toEqual(all);
     });
@@ -43,6 +59,19 @@ describe('a developer link', () => {
 
     it('ignores values out of range', () => {
         expect(decodeSettings('t_5*r_7*c_2*g_-1*x_40*w_900*p_*at_0_0_0_9999_0_0.5')).toEqual({});
+    });
+});
+
+describe('the switches of a developer link', () => {
+    it('are all set, so that nothing remembered changes its view', () => {
+        expect(switchedBy(decodeSettings('off_towers'))).toEqual({
+            towers: false,
+            labels: true,
+            clips: true,
+            mickey: true,
+            film: false,
+        });
+        expect(switchedBy(decodeSettings('film'))).toMatchObject({ towers: true, film: true });
     });
 });
 

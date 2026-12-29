@@ -79,7 +79,9 @@ export function moved(orbit: Orbit, move: Move, pullBack = 1): Orbit {
     if (move.kind === 'pan') return panned(orbit, move.dx, move.dy, pullBack);
     if (move.kind === 'home') return WHOLE_RESORT;
     if (move.kind === 'zoom') {
-        return { ...orbit, distance: clamp(orbit.distance * move.factor, 14, 240) };
+        // Some flights end closer than this, and zooming in must not pull back from there.
+        const nearest = Math.min(14, orbit.distance);
+        return { ...orbit, distance: clamp(orbit.distance * move.factor, nearest, 240) };
     }
     return {
         ...orbit,

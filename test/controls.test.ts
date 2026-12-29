@@ -85,6 +85,21 @@ describe('the buttons', () => {
     });
 });
 
+describe('the Downtown Disney button', () => {
+    it('flies there, and back out when pressed again', () => {
+        const from = { ...state, park: 'dl', panel: 'ride', ride: 'a' } as const;
+        const there = { ...from, ...press(from, 'downtown') };
+        expect(there).toMatchObject({ area: 'Downtown Disney', park: undefined, ride: undefined });
+        expect(there.panel).toBeUndefined();
+        expect(press(there, 'downtown')).toMatchObject({ area: undefined, park: undefined });
+    });
+
+    it('lets go of the place when a park is chosen', () => {
+        const there = { ...state, ...press(state, 'downtown') };
+        expect(press(there, 'dca')).toMatchObject({ park: 'dca', area: undefined });
+    });
+});
+
 describe('the Ask Mickey button', () => {
     const asked = { ...state, panel: 'ask', ride: 'a', route: ['a', 'b'] } as const;
 
