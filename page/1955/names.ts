@@ -18,13 +18,8 @@ export interface Names {
     measure(): void;
 }
 
-export function createNames(
-    host: HTMLElement,
-    park: OldPark,
-    onChoose: (id: string) => void,
-    onHidden: () => void,
-): Names {
-    const names = FACTS.map(({ id, name }) => {
+function buttons(park: OldPark, onChoose: (id: string) => void) {
+    return FACTS.map(({ id, name }) => {
         const node = document.createElement('button');
         node.type = 'button';
         node.textContent = name;
@@ -34,6 +29,15 @@ export function createNames(
         const at = new Vector3(x, topOf(id), z);
         return { id, node, at, tier: tierOf(id), shown: false, width: 0, height: 0 };
     });
+}
+
+export function createNames(
+    host: HTMLElement,
+    park: OldPark,
+    onChoose: (id: string) => void,
+    onHidden: () => void,
+): Names {
+    const names = buttons(park, onChoose);
     host.replaceChildren(...names.map(({ node }) => node));
     const at = new Vector3();
     let keepClear: readonly Area[] = [];

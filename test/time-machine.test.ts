@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import hosting from '../firebase.json';
 import { dateText, FACTS } from '../page/1955/facts';
-import { clockAt, DAY_MINUTES, momentAt, OPENING_MINUTE } from '../page/1955/last-day';
+import { clockAt, crowdAt, DAY_MINUTES, momentAt, OPENING_MINUTE } from '../page/1955/last-day';
 import type { OldPark } from '../page/1955/old-park';
 import packed from '../page/map/1955.json';
 import { packMap, unpackMap } from '../page/map/packed-map';
@@ -54,7 +54,8 @@ describe('the cards of 1955', () => {
         for (const { id, opened, closed } of FACTS) {
             expect(opened, id).toMatch(/^1955(-\d\d-\d\d)?$/);
             expect(opened <= '1955-12-31', id).toBe(true);
-            if (closed !== 'still here') expect(closed >= '1955', id).toBe(true);
+            if (closed !== 'still here')
+                expect(closed >= opened.slice(0, closed.length), id).toBe(true);
         }
         const names = FACTS.map(({ name }) => name).join();
         expect(names).not.toMatch(
@@ -65,6 +66,7 @@ describe('the cards of 1955', () => {
     it('write a day in full and leave a bare year alone', () => {
         expect(dateText('1955-07-17')).toBe('July 17, 1955');
         expect(dateText('1966')).toBe('1966');
+        expect(dateText('1966 or 1967')).toBe('1966 or 1967');
         expect(dateText('still here')).toBe('Still here');
     });
 });
@@ -82,6 +84,14 @@ describe('the last day of 1955', () => {
         expect(clockAt(0)).toBe('12:00 AM');
         expect(clockAt(12 * 60 + 5)).toBe('12:05 PM');
         expect(clockAt(DAY_MINUTES)).toBe('11:59 PM');
+    });
+
+    it('has nobody in the park before it opens, and a crowd by the afternoon', () => {
+        const crowd = (hour: number) => crowdAt(momentAt(hour * 60));
+        expect([crowd(0), crowd(3), crowd(8), crowd(DAY_MINUTES / 60)]).toEqual([0, 0, 0, 0]);
+        expect(crowdAt(momentAt(OPENING_MINUTE))).toBe(1);
+        expect(crowd(22.5)).toBeGreaterThan(0);
+        expect(crowd(22.5)).toBeLessThan(1);
     });
 
     it('has the sun rise just before seven and set just before five', () => {

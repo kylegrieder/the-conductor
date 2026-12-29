@@ -52,6 +52,20 @@ function addHalls(pieces: Pieces, park: OldPark): void {
     }
 }
 
+function addLegs(put: Put): void {
+    around(3, (angle) => {
+        const spot = (out: number, height: number): Vec3 => [
+            Math.sin(angle + 0.5) * out,
+            height,
+            Math.cos(angle + 0.5) * out,
+        ];
+        addTimber(put, WHITE, spot(0.24, 1.15), spot(0.52, 0.42), 0.055, 0.09);
+        addTimber(put, WHITE, spot(0.52, 0.42), spot(0.58, 0), 0.045, 0.07);
+        addTimber(put, RED, spot(0.54, 0.3), spot(0.56, 0.2), 0.06, 0.085);
+        addTimber(put, RED, spot(0.565, 0.15), spot(0.575, 0.08), 0.06, 0.085);
+    });
+}
+
 // A white hull in two halves of a slim curve, widest at the middle, on three splayed legs.
 function addMoonliner(put: Put): void {
     const hull: readonly (readonly [radius: number, height: number])[] = [
@@ -103,17 +117,7 @@ function addMoonliner(put: Put): void {
         const at: Vec3 = [Math.sin(angle) * 0.262, 1.68, Math.cos(angle) * 0.262];
         put(new SphereGeometry(0.022, 6, 5), NAVY, at);
     });
-    around(3, (angle) => {
-        const spot = (out: number, height: number): Vec3 => [
-            Math.sin(angle + 0.5) * out,
-            height,
-            Math.cos(angle + 0.5) * out,
-        ];
-        addTimber(put, WHITE, spot(0.24, 1.15), spot(0.52, 0.42), 0.055, 0.09);
-        addTimber(put, WHITE, spot(0.52, 0.42), spot(0.58, 0), 0.045, 0.07);
-        addTimber(put, RED, spot(0.54, 0.3), spot(0.56, 0.2), 0.06, 0.085);
-        addTimber(put, RED, spot(0.565, 0.15), spot(0.575, 0.08), 0.06, 0.085);
-    });
+    addLegs(put);
     put(new CylinderGeometry(0.85, 0.9, 0.05, 28), '#cfccc4', [0, 0.025, 0]);
 }
 

@@ -20,6 +20,7 @@ import { createFantasyland } from './fantasyland';
 import { createFrontierland } from './frontierland';
 import { createGroves } from './groves';
 import { createGuests, MOST_GUESTS } from './guests';
+import { crowdAt } from './last-day';
 import { createOldLamps, poolsOf } from './lamps';
 import { createOldMainStreet } from './main-street';
 import type { OldPark, OldWaterKind } from './old-park';
@@ -108,6 +109,7 @@ export async function buildLand(
     await add(outside.object);
     const guests = createGuests(park, uniforms);
     await add(guests.object);
+    let [drawable, crowd] = [1, 1];
     for (const lamps of createOldLamps(park, uniforms)) await add(lamps);
     releaseCopies(scene);
     const moving = [street, railroad, tomorrowland, boats, whirls];
@@ -120,7 +122,12 @@ export async function buildLand(
             trees.setShare(Math.max(0.5, plantShare));
             groves.setShare(plantShare);
             outside.setShare(cars / 600);
-            guests.setShare(Math.min(1, people / MOST_GUESTS));
+            drawable = Math.min(1, people / MOST_GUESTS);
+            guests.setShare(drawable * crowd);
+        },
+        setMoment(ms: number) {
+            crowd = crowdAt(ms);
+            guests.setShare(drawable * crowd);
         },
         move: (seconds: number) => moving.forEach((each) => each.move(seconds)),
     };

@@ -67,6 +67,7 @@ function createView({ canvas, places, park, calm, onChoose, moment }: SceneOptio
         setMoment(ms: number) {
             shown = ms;
             hurried = true;
+            land.setMoment(ms);
             stillness.wake();
         },
         flyTo(id: string) {
@@ -201,7 +202,12 @@ export async function startScene(options: SceneOptions): Promise<OldScene> {
     viewer.flyTo(WHOLE_PARK);
     // Long enough to arrive, rather than sweep in from today's view, but not to start swaying.
     viewer.move(3.5);
-    await renderer.prepare(land.scene, viewer.camera, waitFor(LONGEST_SHADER_WAIT));
+    try {
+        await renderer.prepare(land.scene, viewer.camera, waitFor(LONGEST_SHADER_WAIT));
+    } catch (error) {
+        stop();
+        throw new Error('The park of 1955 could not be drawn', { cause: error });
+    }
     if (!signal.aborted) run();
     return { setMoment: view.setMoment, flyTo: view.flyTo };
 }

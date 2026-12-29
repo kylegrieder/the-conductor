@@ -8,6 +8,13 @@ export const OPENING_MINUTE = 14 * 60 + 40;
 // The moment that a minute of 31 December 1955 stands for, in the milliseconds the sky is told.
 export const momentAt = (minute: number): number => MIDNIGHT + minute * MINUTE_MS;
 
+// Nobody wrote down how full the park was by the hour, so this only empties it overnight.
+export function crowdAt(ms: number): number {
+    const hour = (ms - MIDNIGHT) / MINUTE_MS / 60;
+    const [arrived, left] = [(hour - 9) / 2, (24 - hour) / 3];
+    return Math.min(1, Math.max(0, Math.min(arrived, left)));
+}
+
 export function clockAt(minute: number): string {
     const whole = Math.min(DAY_MINUTES - 1, Math.max(0, Math.round(minute)));
     const hour = Math.floor(whole / 60);

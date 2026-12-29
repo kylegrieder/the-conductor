@@ -1,6 +1,6 @@
 export type FactKind = 'land' | 'attraction';
 
-// A date as exactly as it is known: a day as 1955-07-17, or only a year.
+// A date as exactly as it is known: a day as 1955-07-17, only a year, or the years in dispute.
 export type KnownDate = string;
 
 export interface Fact {
@@ -16,7 +16,7 @@ export interface Fact {
 const FIRST_DAY = '1955-07-17';
 const STILL = 'still here';
 
-// Dates come from Wikipedia, D23 and Yesterland, and whatever those disagree on is left out.
+// Dates come from Wikipedia, D23 and Yesterland, and show no more than those agree on.
 export const LANDS: readonly Fact[] = [
     {
         id: 'main-street',
@@ -189,7 +189,7 @@ export const ATTRACTIONS: readonly Fact[] = [
         kind: 'attraction',
         was: 'A rocket about 76 feet tall, painted for the airline TWA, that stood taller than anything else nearby.',
         opened: FIRST_DAY,
-        closed: '1966',
+        closed: '1966 or 1967',
         now: 'A smaller copy has stood close by since 1998.',
     },
     {
@@ -206,7 +206,7 @@ export const ATTRACTIONS: readonly Fact[] = [
         name: 'Circarama, U.S.A.',
         kind: 'attraction',
         was: 'A film shown on a full ring of screens, with the audience standing in the middle.',
-        opened: '1955-07-18',
+        opened: '1955',
         closed: '1997',
         now: 'Buzz Lightyear Astro Blasters.',
     },
@@ -261,7 +261,7 @@ export const ATTRACTIONS: readonly Fact[] = [
         kind: 'attraction',
         was: 'Horse-drawn coaches and covered wagons that carried guests across the bare desert.',
         opened: '1955',
-        closed: '1960',
+        closed: '1959 or 1960',
         now: 'The land around Big Thunder Mountain Railroad.',
     },
     {
@@ -326,5 +326,6 @@ const DAY = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC
 
 export function dateText(date: KnownDate): string {
     if (date === STILL) return 'Still here';
-    return date.length === 4 ? date : DAY.format(new Date(`${date}T00:00:00Z`));
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return date;
+    return DAY.format(new Date(`${date}T00:00:00Z`));
 }
