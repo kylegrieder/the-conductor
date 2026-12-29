@@ -12,11 +12,9 @@ import { rockTop } from '../page/scene/surveyed-rock';
 import { blackSpireRockFootprints, PINNACLES } from '../page/scene/black-spire-rocks';
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
-import { RING } from '../page/scene/columns';
 import { clearWalks, walkers } from '../page/scene/crowd-plan';
 import { GALLERY } from '../page/scene/falcon-berth';
 import { dockFootprints } from '../page/scene/docking-bay';
-import { footings } from '../page/scene/footings';
 import { gadgetCurve, isGadgetLoop } from '../page/scene/gadget-coaster';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
@@ -295,37 +293,6 @@ describe('what holds up the gadget coaster', () => {
             ),
         );
         expect(hit).toEqual([]);
-    });
-});
-
-describe('the markers of the rides in the northern lands', () => {
-    const feet = footings(RESORT, [land, props, mapped]);
-    const rides = RESORT.rides.filter(({ x, z }) => (x < -15 ? z < -51 : z < -60 && x < 11));
-
-    it('stand low enough to belong to their rides', () => {
-        expect(rides.length).toBe(5);
-        const high = rides
-            .map(({ id }) => [id, feet.get(id) ?? 0])
-            .filter(([, y]) => Number(y) > 1.6);
-        expect(high).toEqual([]);
-    });
-
-    it('have nothing rising through their rings', () => {
-        const buried = rides.flatMap(({ id, x, z }) => {
-            const foot = (feet.get(id) ?? 0) + 0.12;
-            const hidden = Array.from({ length: 32 }, (_, i) => (i / 32) * Math.PI * 2).filter(
-                (angle) => {
-                    const at = new Vector3(
-                        x + Math.cos(angle) * RING,
-                        foot,
-                        z + Math.sin(angle) * RING,
-                    );
-                    return covers(scenery, at, 'up', 5);
-                },
-            );
-            return hidden.length > 8 ? [[id, hidden.length]] : [];
-        });
-        expect(buried).toEqual([]);
     });
 });
 

@@ -57,7 +57,6 @@ const whirlwind: Whirl = {
     ride: 'Inside Out',
     at: [WHIRLWIND.x, WHIRLWIND.z],
     reach: 1,
-    top: 1.4,
     cycle: { run: 80, rest: 22, ramp: 7 },
     into: 45,
     parts: [
@@ -121,7 +120,6 @@ const critters: Whirl = {
     ride: "Jessie's Critter Carousel",
     at: [CAROUSEL.x, CAROUSEL.z],
     reach: 1,
-    top: 0,
     cycle: { run: 90, rest: 24, ramp: 6 },
     into: 55,
     parts: [

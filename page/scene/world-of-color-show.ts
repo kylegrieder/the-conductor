@@ -9,11 +9,10 @@ import {
     PlaneGeometry,
     Points,
     ShaderMaterial,
-    Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { placeOf } from './landmarks';
+import { WHEEL } from './pal-a-round';
 import type { ResortMap } from '../map/types';
 import { gather } from './audience';
 import type { Uniforms } from './materials';
@@ -151,7 +150,7 @@ function createShine() {
 
 const SPOKES = 24;
 // The wheel's own lights, which play along with the show on both of its sides.
-function createWheelLights(map: ResortMap, { pointSize }: Uniforms) {
+function createWheelLights({ pointSize }: Uniforms) {
     const [places, turns]: [number[], number[]] = [[], []];
     for (const side of [-0.24, 0.24])
         for (let spoke = 0; spoke < SPOKES; spoke++)
@@ -191,8 +190,7 @@ function createWheelLights(map: ResortMap, { pointSize }: Uniforms) {
     });
     const object = new Points(geometry, material);
     object.name = 'wheel lights';
-    const { x, z } = placeOf(map, 'Pixar Pal-A-Round');
-    object.position.copy(new Vector3(x, 2.85, z));
+    object.position.set(WHEEL.x, 2.85, WHEEL.z);
     object.rotation.y = -0.7;
     return {
         object,
@@ -225,7 +223,7 @@ function heldAt(scenes: readonly Scene[], seconds: number, pace: Pace): number {
 
 export function buildShow(map: ResortMap, uniforms: Uniforms): Production {
     const [water, mist, shine] = [createWater(), createMist(), createShine()];
-    const wheel = createWheelLights(map, uniforms);
+    const wheel = createWheelLights(uniforms);
     const watchers = createWatchers(audience(map), uniforms, createRandom(79));
     const playing = new Group().add(shine.object, mist.object, water.object, wheel.object);
     const object = new Group().add(playing, watchers.object);

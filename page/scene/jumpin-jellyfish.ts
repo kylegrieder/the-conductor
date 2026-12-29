@@ -134,7 +134,6 @@ const jellyfish = (tower: 0 | 1): Whirl => ({
     ride: "Jumpin' Jellyfish",
     at: TOWERS[tower],
     reach: 2.2,
-    top: 2.5,
     cycle: { run: 72, rest: 20, ramp: 5 },
     into: tower ? 34 : 8,
     parts: [

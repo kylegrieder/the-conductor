@@ -28,8 +28,6 @@ export interface Whirl {
     readonly at: readonly [x: number, z: number];
     // How far from its middle anything of it ever gets.
     readonly reach: number;
-    // Where the column over it starts, so that neither hides the other.
-    readonly top: number;
     readonly cycle: Cycle;
     // How far into its run it is when the page opens, so that rides do not start together.
     readonly into: number;

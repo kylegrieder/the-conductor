@@ -1,12 +1,12 @@
 import { Vector3 } from 'three';
 
 import { smoothRock } from './matterhorn-rock';
-import { drawnAt } from './matterhorn-track';
+import { drawnAt, SUMMIT } from './matterhorn-track';
 import { noise } from './rock-shapes';
 
 // The bare foot of the mountain ends here, on a shoulder above every tunnel.
-export const SHOULDER = drawnAt(21);
-const [FROM, TO] = [drawnAt(19.4), drawnAt(44.6)];
+export const SHOULDER = drawnAt(23.2);
+const [FROM, TO] = [drawnAt(20.4), drawnAt(SUMMIT - 0.4)];
 // The survey stopped short of the summit, which is drawn from photographs above this.
 const SURVEYED = drawnAt(40.5);
 const LEANS = drawnAt(36);

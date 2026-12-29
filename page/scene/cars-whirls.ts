@@ -123,7 +123,6 @@ function jamboree(which: 0 | 1): Whirl {
         ride: "Mater's Jingle Jamboree",
         at: middle,
         reach: 1.7,
-        top: 0.1,
         cycle: { run: 84, rest: 24, ramp: 5 },
         into: which ? 48 : 14,
         parts: [
@@ -234,7 +233,6 @@ const luigi: Whirl = {
     ride: "Luigi's Joy to the Whirl",
     at: FLOOR_MIDDLE,
     reach: 2.2,
-    top: 0.1,
     cycle: { run: 88, rest: 20, ramp: 4 },
     into: 26,
     parts: [

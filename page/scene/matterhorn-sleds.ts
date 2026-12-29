@@ -135,7 +135,6 @@ export const MATTERHORN_SLEDS: Whirl = {
     ride: 'Matterhorn Bobsleds',
     at: FOOT,
     reach: 5.4,
-    top: 5.6,
     // They follow each other all day long without a stop that could be seen from outside.
     cycle: { run: 86_400, rest: 1, ramp: 2 },
     into: 30,

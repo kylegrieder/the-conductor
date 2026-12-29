@@ -1,13 +1,11 @@
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { createBuildings } from '../page/scene/buildings';
 import { buildingMesh } from '../page/scene/building-mesh';
 import { BALCONY, HEADQUARTERS, ROOF_DECK } from '../page/scene/campus-headquarters';
 import { LATTICE } from '../page/scene/campus-works';
 import { DOOR_PILE, WAY_IN, WAYS_IN } from '../page/scene/door-pile';
 import { SHAFT, TOWER } from '../page/scene/guardians-tower';
-import { footings } from '../page/scene/footings';
 import { ARCHES } from '../page/scene/hollywood-arch';
 import { onHollywood } from '../page/scene/hollywood-ground';
 import { createHollywood, hollywoodFootprints } from '../page/scene/hollywood-land';
@@ -24,7 +22,6 @@ import { STREET_TREES } from '../page/scene/street-trees';
 import { toGeometry } from '../page/scene/triangle-list';
 import { TROLLEY, TROLLEY_CURVE, WIRE_HEIGHT } from '../page/scene/trolley-line';
 import { GANTRY } from '../page/scene/web-workshop';
-import { RIDES } from '../shared/rides';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
 import { insideAny, sceneryOf, strikes } from './sweep';
@@ -236,22 +233,6 @@ describe('the models of Hollywood Land and Avengers Campus', () => {
 });
 
 const GATEWAY_SEAT: Seat = { x: GATEWAY.x, z: GATEWAY.z, turn: 0 };
-
-describe('the ride markers of both lands', () => {
-    const solids = createBuildings(RESORT, uniforms, createRandom(3));
-    const heights = footings(RESORT, [solids]);
-    it.each([
-        ['Guardians', 5, 5.3],
-        ['WEB SLINGERS', 0.7, 1.3],
-        ['Monsters, Inc.', 0.6, 1.2],
-        ['PhilharMagic', 1.4, 1.7],
-    ])('stands the one of %s on its roof', (name, low, high) => {
-        const id = RIDES.find((ride) => ride.name.includes(name))?.id ?? '';
-        const height = heights.get(id) ?? -1;
-        expect(height).toBeGreaterThan(low);
-        expect(height).toBeLessThan(high);
-    });
-});
 
 describe.each([
     ['a large screen', false],

@@ -39,7 +39,7 @@ export const CAVES: readonly Cave[] = [
     { at: [12.4, -44.6], foot: drawnAt(10.8), wide: 0.34, tall: 0.36, looks: -0.1 },
     // Three on the south-west, towards Alice
     { at: [9.3, -42.2], foot: drawnAt(10), wide: 0.3, tall: 0.52, looks: 2.75 },
-    { at: [9.5, -41.8], foot: drawnAt(10.8), wide: 0.21, tall: 0.53, looks: 2.55 },
+    { at: [9.5, -41.8], foot: drawnAt(10.8), wide: 0.21, tall: 0.5, looks: 2.55 },
     { at: [9.9, -41.5], foot: drawnAt(9.2), wide: 0.28, tall: 0.47, looks: 2.1 },
 ];
 

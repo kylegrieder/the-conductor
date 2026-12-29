@@ -174,7 +174,6 @@ export const goldenZephyr: Whirl = {
     ride: 'Golden Zephyr',
     at: [-30.2, 34.8],
     reach: 3.2,
-    top: 3.4,
     cycle: { run: 85, rest: 25, ramp: 10 },
     into: 30,
     parts: [

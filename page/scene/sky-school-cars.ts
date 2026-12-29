@@ -94,7 +94,6 @@ export function skySchoolWhirl(map: ResortMap): Whirl {
         ride: "Goofy's Sky School",
         at: MIDDLE,
         reach: 2.4,
-        top: 0,
         cycle: { run: 86_400, rest: 1, ramp: 2 },
         into: INTO,
         parts: [

@@ -3,6 +3,7 @@ import { CatmullRomCurve3, Vector3 } from 'three';
 import survey from '../map/matterhorn.json';
 import type { Flat } from '../map/types';
 import { evenPace } from './even-pace';
+import { METRE as PARK_METRE } from './levels';
 import type { Put } from './pieces';
 import { band } from './shapes';
 import { beside, raise, strip, type Line, type Point } from './timber';
@@ -13,9 +14,11 @@ export type MatterhornSide = (typeof MATTERHORN_SIDES)[number];
 
 // How far its rails lie above the ground.
 const BED = 0.035;
-// Near the ground a metre is as tall as elsewhere in the park, so that the tracks clear each other,
-// but higher up that would stretch the mountain into a spike.
-const [LOW, METRE, UPPER_METRE] = [6, 0.125, 0.103];
+// The summit is 147 feet up, and stands as tall as that is anywhere else in the park.
+export const SUMMIT = 44.8;
+// Near the ground a metre is a little taller, so that the tracks clear each other.
+const [LOW, METRE] = [6, 0.125];
+const UPPER_METRE = (SUMMIT * PARK_METRE - LOW * METRE) / (SUMMIT - LOW);
 export const drawnAt = (metres: number): number =>
     Math.min(metres, LOW) * METRE + Math.max(0, metres - LOW) * UPPER_METRE;
 export function metresUp(y: number): number {
@@ -31,9 +34,9 @@ const OUTSIDE: Record<MatterhornSide, readonly (readonly [from: number, to: numb
         [26.95, 27.3],
         [32.7, 34.35],
         [38.7, 42.1],
-        [43.95, 46.1],
+        [44, 46.1],
         [47.1, 49.5],
-        [50.15, 100],
+        [50.2, 100],
     ],
     fantasy: [
         [0, 5.65],
