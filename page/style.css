@@ -645,7 +645,8 @@ footer {
 }
 
 /* A browser stops its handle half a width short of each end, so the bar sticks out by as much. */
-#time {
+#time,
+.volume {
     --handle: 18px;
 
     display: block;
@@ -657,19 +658,19 @@ footer {
     appearance: none;
 }
 
-#time::-webkit-slider-runnable-track {
+:is(#time, .volume)::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 3px;
     background: #7f88ad;
 }
 
-#time::-moz-range-track {
+:is(#time, .volume)::-moz-range-track {
     height: 6px;
     border-radius: 3px;
     background: #7f88ad;
 }
 
-#time::-webkit-slider-thumb {
+:is(#time, .volume)::-webkit-slider-thumb {
     width: var(--handle);
     height: var(--handle);
     margin-top: -6px;
@@ -679,7 +680,7 @@ footer {
     appearance: none;
 }
 
-#time::-moz-range-thumb {
+:is(#time, .volume)::-moz-range-thumb {
     width: var(--handle);
     height: var(--handle);
     border: 0;
@@ -688,28 +689,28 @@ footer {
 }
 
 @media (forced-colors: active) {
-    #time::-webkit-slider-runnable-track {
+    :is(#time, .volume)::-webkit-slider-runnable-track {
         background: GrayText;
         forced-color-adjust: none;
     }
 
-    #time::-moz-range-track {
+    :is(#time, .volume)::-moz-range-track {
         background: GrayText;
         forced-color-adjust: none;
     }
 
-    #time::-webkit-slider-thumb {
+    :is(#time, .volume)::-webkit-slider-thumb {
         background: Highlight;
         forced-color-adjust: none;
     }
 
-    #time::-moz-range-thumb {
+    :is(#time, .volume)::-moz-range-thumb {
         background: Highlight;
         forced-color-adjust: none;
     }
 }
 
-#time:focus-visible {
+:is(#time, .volume):focus-visible {
     outline: 3px solid var(--amber);
 }
 
@@ -2223,6 +2224,18 @@ button[aria-disabled='true'] {
 
 #filters button[aria-pressed='true']::after {
     content: '\2713' / '';
+}
+
+/* Each volume shows only while there is something to hear. */
+#filters .volume {
+    display: none;
+    width: calc(100% - 20px);
+    height: 44px;
+    margin: -8px 10px 0;
+}
+
+#filters [aria-pressed='true'] + .volume {
+    display: block;
 }
 
 /* Nothing but the park, and one quiet way back. */

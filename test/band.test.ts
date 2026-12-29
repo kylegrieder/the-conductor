@@ -11,12 +11,13 @@ const heard = {
     refuse: false,
     now: 0,
     disconnected: 0,
+    gains: [] as number[],
     shapes: new Set(),
 };
 
 class Node {
     readonly gain = {
-        setTargetAtTime: vi.fn(),
+        setTargetAtTime: (to: number) => heard.gains.push(to),
         setValueAtTime: vi.fn(),
         linearRampToValueAtTime: vi.fn(),
         exponentialRampToValueAtTime: vi.fn(),
@@ -71,6 +72,7 @@ beforeEach(() => {
         disconnected: 0,
     });
     heard.shapes.clear();
+    heard.gains.length = 0;
     vi.stubGlobal('AudioContext', Context);
     vi.stubGlobal('OscillatorNode', Voice);
     for (const kind of ['BiquadFilterNode', 'GainNode', 'AudioBufferSourceNode'])
@@ -180,6 +182,20 @@ describe('the band', () => {
         });
         await expect(player.play(wanted)).rejects.toThrow('No connection');
         expect(heard.disconnected).toBe(1);
+        player.stop();
+    });
+
+    it('follows the volume, down to silence', async () => {
+        const player = createPlayer(async () => createTune(MAIN_STREET));
+        await player.play({ ...wanted, volume: 0.5 });
+        const [half = 0] = heard.gains;
+        await player.play({ ...wanted, volume: 1 });
+        expect(heard.gains.at(-1)).toBeCloseTo(half * 4);
+        await player.play({ ...wanted, volume: 0 });
+        expect(heard.gains.at(-1)).toBe(0);
+        const said = heard.gains.length;
+        await player.play({ ...wanted, volume: 0 });
+        expect(heard.gains).toHaveLength(said);
         player.stop();
     });
 

@@ -1,4 +1,5 @@
 import { createPlayer } from '../band';
+import { listenToVolumes, rememberedVolumes } from '../volume';
 import { crowdAt } from './last-day';
 
 const COLOUR = 'conductor:1955-in-colour';
@@ -42,10 +43,11 @@ function createMusic(button: HTMLElement, moment: number) {
         return createTune(MAIN_STREET_1955);
     });
     let [isOn, average] = [false, crowdAt(moment) * BUSIEST];
+    let volume = rememberedVolumes().music;
     async function play(): Promise<void> {
         press(button, isOn);
         try {
-            await player.play({ playing: isOn && !document.hidden, average });
+            await player.play({ playing: isOn && !document.hidden, average, volume });
         } catch (error) {
             isOn = false;
             press(button, false);
@@ -58,6 +60,10 @@ function createMusic(button: HTMLElement, moment: number) {
         play,
         toggle() {
             isOn = !isOn;
+            void play();
+        },
+        setVolume(wanted: number) {
+            volume = wanted;
             void play();
         },
         setMoment(ms: number) {
@@ -108,6 +114,7 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
         },
         { signal },
     );
+    listenToVolumes((_, volume) => music.setVolume(volume), signal);
     musicButton.addEventListener('click', music.toggle, { signal });
     // The map keeps its touches to itself, so these are caught on the way down.
     document.addEventListener(

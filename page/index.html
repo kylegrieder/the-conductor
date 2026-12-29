@@ -100,10 +100,26 @@
                 <div role="group" aria-labelledby="effects">
                     <span id="effects">Effects</span>
                     <button type="button" data-press="film" aria-pressed="false">1928</button>
-                    <button type="button" data-press="music" aria-pressed="false">Music</button>
-                    <button type="button" data-press="noise" aria-pressed="false">
-                        Park noise
-                    </button>
+                    <button type="button" data-press="music" aria-pressed="false">Music</button
+                    ><input
+                        type="range"
+                        class="volume"
+                        data-volume="music"
+                        min="0"
+                        max="100"
+                        value="65"
+                        aria-label="Music volume"
+                    />
+                    <button type="button" data-press="noise" aria-pressed="false">Park noise</button
+                    ><input
+                        type="range"
+                        class="volume"
+                        data-volume="noise"
+                        min="0"
+                        max="100"
+                        value="65"
+                        aria-label="Park noise volume"
+                    />
                     <button type="button" data-press="saver" aria-pressed="false">
                         Battery saver
                     </button>

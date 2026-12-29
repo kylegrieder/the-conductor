@@ -1,9 +1,12 @@
 import type { Note, Tune } from './tune';
+import { DEFAULT_VOLUME, loudnessOf } from './volume';
 
-const LOUDNESS = 0.65;
+// At full volume, which leaves room for whatever else the visitor is listening to.
+const LOUDNESS = 0.45;
 const LOOK_AHEAD = 0.25;
 const CHECK_MS = 80;
 const FADE_SECONDS = 0.3;
+const VOLUME_SECONDS = 0.05;
 const WHOLE_PARK: readonly Playlist[] = [{ place: undefined, loudness: 1 }];
 
 export interface Playlist {
@@ -16,6 +19,8 @@ export interface Playing {
     readonly playing: boolean;
     // How busy the park is, in the minutes of an average wait.
     readonly average: number;
+    // From 0 to 1, as the visitor has set it.
+    readonly volume?: number;
     // Everything to be heard at once, or only the songs of the whole park.
     readonly mix?: readonly Playlist[];
 }
@@ -30,9 +35,17 @@ function createBand() {
     const context = new AudioContext();
     // Old speakers had no high notes, and the tune is easier on the ears without them.
     const speaker = new BiquadFilterNode(context, { type: 'lowpass', frequency: 3200 });
-    speaker.connect(new GainNode(context, { gain: LOUDNESS })).connect(context.destination);
+    const master = new GainNode(context, { gain: 0 });
+    speaker.connect(master).connect(context.destination);
+    let loudness = 0;
     return {
         context,
+        setVolume(volume: number): void {
+            const wanted = LOUDNESS * loudnessOf(volume);
+            if (wanted === loudness) return;
+            loudness = wanted;
+            master.gain.setTargetAtTime(wanted, context.currentTime, VOLUME_SECONDS);
+        },
         createStand(): GainNode {
             const stand = new GainNode(context, { gain: 0 });
             stand.connect(speaker);
@@ -118,7 +131,7 @@ export function createPlayer(load: (place?: string) => Promise<Tune>): Player {
     }
 
     return {
-        async play({ playing, mix = WHOLE_PARK, ...wanted }) {
+        async play({ playing, mix = WHOLE_PARK, volume = DEFAULT_VOLUME, ...wanted }) {
             average = wanted.average;
             if (playing !== (timer !== undefined)) {
                 clearInterval(timer);
@@ -128,7 +141,9 @@ export function createPlayer(load: (place?: string) => Promise<Tune>): Player {
                 // Phones allow sound only from the press itself, so this comes before the songs.
                 await band.context.resume();
             }
-            if (playing) await blend(mix);
+            if (!playing) return;
+            band?.setVolume(volume);
+            await blend(mix);
         },
         stop() {
             clearInterval(timer);

@@ -62,6 +62,7 @@ export function startSound(store: Store<AppState>): Sound {
     let timer: ReturnType<typeof setInterval> | undefined;
     let playing = { music: false, noise: false };
     let park: ParkNow | undefined;
+    let { volumes } = store.get();
 
     async function attempt(name: 'music' | 'noise', start: () => Promise<void>): Promise<void> {
         try {
@@ -79,17 +80,23 @@ export function startSound(store: Store<AppState>): Sound {
         const { average, rain } = park;
         const heard = hearing && listener && { ear: listener.ear(), ...hearing };
         const mix = heard?.musicAt(heard.ear);
-        const music = { playing: playing.music, average, ...(mix && { mix }) };
+        const music = {
+            playing: playing.music,
+            average,
+            volume: volumes.music,
+            ...(mix && { mix }),
+        };
         void attempt('music', () => player.play(music));
         if (playing.noise && heard && listener)
-            noises.set(heard, heard.noisesAt(heard.ear, park, listener.rides), rain);
+            noises.set(heard, heard.noisesAt(heard.ear, park, listener.rides), rain, volumes.noise);
     }
 
     async function fetchHearing(): Promise<void> {
         if (!hearing && (playing.music || playing.noise)) hearing = await loadHearing();
     }
 
-    function update({ snapshot, now, at, music, noise }: AppState): void {
+    function update({ snapshot, now, at, music, noise, ...state }: AppState): void {
+        volumes = state.volumes;
         const isHeard = woken && !document.hidden;
         const before = playing;
         playing = { music: isHeard && music, noise: isHeard && noise };

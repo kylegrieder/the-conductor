@@ -4,6 +4,7 @@ import { aboard, type RideAlongKey } from './ride-alongs';
 import { DOWNTOWN, stationOf, type AreaName } from './scene/areas';
 import { NO_ROUTE, PHONE_START, seesMickey, type AppState, type Store } from './store';
 import { PHONE } from './view';
+import { listenToVolumes, rememberedVolumes } from './volume';
 
 export type Button =
     | 'dl'
@@ -312,7 +313,11 @@ export function showControls(
     store.set({
         ...(window.matchMedia(PHONE).matches && PHONE_START),
         ...restoredState(isInvited),
+        volumes: rememberedVolumes(),
     });
+    listenToVolumes((name, volume) => {
+        store.set({ volumes: { ...store.get().volumes, [name]: volume } });
+    }, listeners.signal);
     let lastPanel: AppState['panel'];
 
     function show(state: AppState): void {

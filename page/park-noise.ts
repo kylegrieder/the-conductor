@@ -1,15 +1,17 @@
 import type { Heard } from './listening';
 import type { Recording } from './noises';
+import { loudnessOf } from './volume';
 
-const LOUDNESS = 0.45;
-const RAIN_LOUDNESS = 0.05;
+const LOUDNESS = 0.16;
+const RAIN_LOUDNESS = 0.11;
 const FADE_SECONDS = 0.5;
+const VOLUME_SECONDS = 0.05;
 const RETRY_SECONDS = 30;
 // Encoders add silence at both ends, so each loop has a little more than its whole seconds.
 const LOOP_START = 0.2;
 
 export interface ParkNoise {
-    set(heard: readonly Heard[], rain: number): void;
+    set(heard: readonly Heard[], rain: number, volume: number): void;
     // Forgets where it was, or coming back would begin with the sounds of the last place.
     hush(): void;
 }
@@ -33,20 +35,24 @@ function hiss(context: AudioContext): AudioBufferSourceNode {
 }
 
 // Leaves the browser alone while nothing changes, which is most of the time.
-function createGlide(context: AudioContext, param: AudioParam): (to: number) => void {
+function createGlide(
+    context: AudioContext,
+    param: AudioParam,
+    seconds = FADE_SECONDS,
+): (to: number) => void {
     let last = 0;
     return (to) => {
-        if (to === last || (to !== 0 && Math.abs(to - last) < 0.002)) return;
+        if (to === last || (to !== 0 && Math.abs(to - last) < 0.0005)) return;
         last = to;
-        param.setTargetAtTime(to, context.currentTime, FADE_SECONDS);
+        param.setTargetAtTime(to, context.currentTime, seconds);
     };
 }
 
-function createRain(context: AudioContext): (hard: number) => void {
+function createRain(context: AudioContext, to: AudioNode): (hard: number) => void {
     const rain = new GainNode(context, { gain: 0 });
     const patter = new BiquadFilterNode(context, { type: 'bandpass', frequency: 1900, Q: 0.4 });
     const drops = hiss(context);
-    drops.connect(patter).connect(rain).connect(context.destination);
+    drops.connect(patter).connect(rain).connect(to);
     drops.start();
     const glide = createGlide(context, rain.gain);
     return (hard) => glide(RAIN_LOUDNESS * Math.sqrt(hard));
@@ -80,9 +86,10 @@ export function createParkNoise(
     load: (name: Recording) => Promise<ArrayBuffer>,
 ): ParkNoise {
     const channels = new Map<string, Channel>();
-    const everything = new GainNode(context, { gain: LOUDNESS });
+    const everything = new GainNode(context, { gain: 0 });
     everything.connect(context.destination);
-    const setRain = createRain(context);
+    const setVolume = createGlide(context, everything.gain, VOLUME_SECONDS);
+    const setRain = createRain(context, everything);
     const take = createShelf(context, load);
 
     function open({ every }: Heard): Channel {
@@ -116,7 +123,8 @@ export function createParkNoise(
             }
             channels.clear();
         },
-        set(heard, rain) {
+        set(heard, rain, volume) {
+            setVolume(LOUDNESS * loudnessOf(volume));
             const { currentTime } = context;
             setRain(rain);
             const keys = new Set(heard.map(({ key }) => key));
