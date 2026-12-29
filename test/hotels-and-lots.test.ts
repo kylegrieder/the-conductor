@@ -2,13 +2,16 @@ import { DoubleSide, Mesh, MeshBasicMaterial, Vector2, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Flat } from '../page/map/types';
+import { AREAS } from '../page/scene/areas';
 import { buildingMesh } from '../page/scene/building-mesh';
-import { walkers } from '../page/scene/crowd-plan';
+import { planCrowd } from '../page/scene/crowd-plan';
+import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
-import { segments } from '../page/scene/outline';
+import { circle, segments } from '../page/scene/outline';
 import { createPieces } from '../page/scene/pieces';
 import { plants } from '../page/scene/plants';
 import { addParasol } from '../page/scene/pool-deck';
+import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { hotelPools } from '../page/scene/resort-grounds';
 import { addResortWest } from '../page/scene/resort-west';
@@ -62,29 +65,74 @@ describe('the hotels, the parking structures and their lots', () => {
             .map(([, x, z, , base = 0]) => ({ x, z, base }));
         expect(spots.length).toBeGreaterThan(100);
         const wet = insideAny(hotelPools(RESORT) as readonly Flat[]);
+        // The pole, and points round the edge of the cloth
+        const parts = [
+            [0, 0],
+            ...circle(0, 0, 0.13).flatMap((x, i, all) => (i % 2 ? [] : [[x, all[i + 1] ?? 0]])),
+        ];
         const wrong = spots.filter(
-            ({ x, z, base }) => under(x, z, base + 0.3) || (base === 0 && wet(x, z)),
+            ({ x, z, base }) =>
+                parts.some(([across = 0, out = 0]) => under(x + across, z + out, base + 0.3, 8)) ||
+                (base === 0 && wet(x, z)),
         );
         expect(wrong.map(({ x, z }) => name(x, z))).toEqual([]);
     });
 
     it.each([13, 1, 2, 3])('let guests walk through nothing that is drawn, in crowd %i', (seed) => {
-        const people = walkers(RESORT, createRandom(seed), 3500).filter(({ from: [x, z] }) =>
-            west(x, z),
+        const legs = planCrowd(RESORT, seed, 3500).stops.flatMap((stops) =>
+            stops.slice(1).flatMap(({ spot: to }, i) => {
+                const { spot: from, under: below } = stops[i] ?? { spot: to, under: false };
+                return west(...from) || west(...to) ? [{ from, to, below }] : [];
+            }),
         );
-        expect(people.length).toBeGreaterThan(300);
-        const caught = people.flatMap(({ from, to }) => {
+        expect(legs.length).toBeGreaterThan(1000);
+        const caught = legs.flatMap(({ from, to, below }) => {
             const ahead = new Vector3(to[0] - from[0], 0, to[1] - from[1]);
             if (ahead.length() < 0.01) return [];
             const body = new Vector3(0.03, 0.13, 0.03);
             const count = Math.ceil(ahead.length() / 0.05);
-            return Array.from({ length: count + 1 }, (_, i) =>
-                new Vector3(from[0], 0.12, from[1]).addScaledVector(ahead, i / count),
-            )
+            return Array.from({ length: count + 1 }, (_, i) => {
+                const at = new Vector3(from[0], 0, from[1]).addScaledVector(ahead, i / count);
+                return at.setY((below ? 0 : raisedAt(at.x, at.z)) + 0.12);
+            })
                 .filter((at) => strikes(scenery, at, ahead, body))
                 .map(({ x, z }) => name(x, z));
         });
         expect([...new Set(caught)]).toEqual([]);
+    });
+
+    it.each([
+        ['the canopy of the Pixar Place Hotel', -48.85, 32.64],
+        ['the canopy of the lobby', -74.1, -2.15],
+        ['the eastern edge of the parking structure', -49.37, -66.87],
+        ['the shade over the security gates', -57.11, -52.55],
+    ])('keep guests out of the posts below %s', (_, x, z) => {
+        const post = new Vector3(0.12, 0.05, 0.12);
+        expect(strikes(scenery, new Vector3(x, 0.2, z), new Vector3(0, 0, 1), post)).toBe(true);
+        expect(insideAny(landFootprints(RESORT))(x, z)).toBe(true);
+    });
+
+    it('leave the ground between the halls and the garage open', () => {
+        const shut = insideAny(landFootprints(RESORT));
+        expect([-82.5, -81, -79.5, -78.5].filter((x) => shut(x, 3.4))).toEqual([]);
+    });
+
+    it('carry their names just above their roofs', () => {
+        const hotels = AREAS.filter(({ name: title }) => title.endsWith('Hotel'));
+        expect(hotels).toHaveLength(3);
+        for (const { name: title, at } of hotels) {
+            const [x, y, z] = at;
+            const steps = Array.from({ length: 33 }, (_, i) => i / 2 - 8);
+            const roofs = steps.flatMap((across) =>
+                steps.map((out) => {
+                    const above = new Vector3(x + across, 12, z + out);
+                    return firstHit(scenery, above, new Vector3(0, -1, 0), 12)?.y ?? 0;
+                }),
+            );
+            const highest = Math.max(...roofs);
+            expect(highest, title).toBeLessThan(y - 0.3);
+            expect(highest, title).toBeGreaterThan(y - 2.5);
+        }
     });
 
     it('leave every lane of the streets beside them open', () => {

@@ -2,6 +2,7 @@ import { CylinderGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { addBox, type Span } from './boxes';
+import { circle, placed, points } from './outline';
 import type { Parked } from './parking-structures';
 import type { Pieces, Put } from './pieces';
 import { addParasol, addSlideTower } from './pool-deck';
@@ -226,14 +227,15 @@ export const placeGarageBays = (): readonly Parked[] =>
     );
 
 // The canopy over the drive, set at an angle to the tower.
+const ENTRANCE = { x: -49.2, z: 33.5, turn: Math.PI / 4 } as const;
+const ENTRANCE_POSTS = [-0.85, 0.85].flatMap((x) => [-0.36, 0.36].map((z) => [x, z] as const));
+
 function addEntrance(pieces: Pieces): void {
-    const put = pieces.group(-49.2, 33.5, 1, { turn: Math.PI / 4 });
+    const put = pieces.group(ENTRANCE.x, ENTRANCE.z, 1, { turn: ENTRANCE.turn });
     addBox(put, '#f3f1ea', [-1.05, 1.05], [0.62, 0.7], [-0.48, 0.48]);
     put(slopes(1.7, 0.1, 0.66, 0.6), '#5fa3c4', [0, 0.75, 0]);
-    for (const x of [-0.85, 0.85]) {
-        for (const z of [-0.36, 0.36]) {
-            put(new CylinderGeometry(0.035, 0.05, 0.62, 8, 1, true), TAN, [x, 0.31, z]);
-        }
+    for (const [x, z] of ENTRANCE_POSTS) {
+        put(new CylinderGeometry(0.035, 0.05, 0.62, 8, 1, true), TAN, [x, 0.31, z]);
     }
 }
 
@@ -259,6 +261,7 @@ export const pixarPlaceFootprints = (): readonly Flat[] => [
     box(-55.9, -52.3, 31.6, 37.2),
     box(-52.35, -50.6, 31.5, 32.75),
     box(-61.45, -57.6, 30.1, 39.05),
+    ...points(placed(ENTRANCE, ENTRANCE_POSTS)).map(({ x, y: z }) => circle(x, z, 0.05)),
 ];
 
 // The same with the canopy over the way into its garage.

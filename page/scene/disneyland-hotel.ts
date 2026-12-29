@@ -2,12 +2,18 @@ import { ConeGeometry, CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { addBox, type Span } from './boxes';
-import { points } from './outline';
+import { circle, points } from './outline';
 import type { Parked } from './parking-structures';
 import { addTimber, type Line, type Point } from './timber';
 import { addTower, type Tower } from './hotel-tower';
 import { around, type Pieces } from './pieces';
-import { addGazebo, addParasol, addSlideTower } from './pool-deck';
+import {
+    addGazebo,
+    addParasol,
+    addSlideTower,
+    gazeboFootprints,
+    parasolFootprints,
+} from './pool-deck';
 import { band, slopes } from './shapes';
 
 const PALE = '#e6dfd0';
@@ -225,6 +231,10 @@ function addTent(pieces: Pieces, x: number, z: number, radius: number): void {
     });
 }
 
+const LOBBY_POSTS = [-75.3, -74.1, -72.9].flatMap((x) => [-3.7, -2.15].map((z) => [x, z] as const));
+const DOOR_POSTS = [-73.15, -72.3, -71.9, -71.05].map((x) => [x, 19.24] as const);
+const GAZEBO = [-68, 12.8] as const;
+
 // The lobby, and the wide canopy that cars draw up beneath, with its rows of blue lanterns.
 function addLobby(pieces: Pieces): void {
     const put = pieces.group(0, 0);
@@ -241,17 +251,15 @@ function addLobby(pieces: Pieces): void {
             put(new ConeGeometry(0.17, 0.14, 4).rotateY(Math.PI / 4), BLUE, [x, 0.79, z]);
         }
     }
-    for (const x of [-75.3, -74.1, -72.9]) {
-        for (const z of [-3.7, -2.15]) {
-            put(new CylinderGeometry(0.05, 0.05, 0.6, 8, 1, true), '#c3c8cc', [x, 0.3, z]);
-        }
+    for (const [x, z] of LOBBY_POSTS) {
+        put(new CylinderGeometry(0.05, 0.05, 0.6, 8, 1, true), '#c3c8cc', [x, 0.3, z]);
     }
     // The lift tower on the southern side of the Frontier Tower, and the roof over its door
     addBox(put, PALE, [-72.1, -71.2], [0, 6.05], [17.96, 18.75], 1);
     addBox(put, ROOF, [-72.14, -71.16], [6.05, 6.12], [17.96, 18.79]);
     addBox(put, '#cbb79b', [-73.3, -70.9], [0.42, 0.5], [18.8, 19.35]);
-    for (const x of [-73.15, -72.3, -71.9, -71.05]) {
-        addBox(put, PALE, [x - 0.04, x + 0.04], [0, 0.42], [19.2, 19.28]);
+    for (const [x, z] of DOOR_POSTS) {
+        addBox(put, PALE, [x - 0.04, x + 0.04], [0, 0.42], [z - 0.04, z + 0.04]);
     }
 }
 
@@ -282,7 +290,7 @@ function addGardens(pieces: Pieces): void {
     // The brown shingled bar beside the pools
     addBox(put, '#6d5140', [-71.05, -69.15], [0, 0.55], [7, 9.05], 1);
     put(slopes(2.3, 0.62, 2.5, 0.3), '#66504a', [-70.1, 0.86, 8.02]);
-    addGazebo(pieces, -68, 12.8);
+    addGazebo(pieces, ...GAZEBO);
     addSlideTower(pieces, {
         ...{ x: -74.35, z: 8.45, turn: 0.2, base: 0, height: 1.05 },
         colours: ['#e8a13a', '#5fb0b7'],
@@ -319,7 +327,11 @@ export const disneylandHotelFootprints = (): readonly Flat[] => [
     }),
     box(-84, -78.15, -11.15, 3),
     box(-83.75, -78.2, -12.45, -11.3),
-    box(-83.6, -76, 1.85, 7.5),
+    // The halls, with open ground between them and the garage
+    box(-82.66, -77.44, 3.74, 7.56),
+    box(-83.6, -82.66, 3.1, 7.4),
+    box(-77.44, -76, 1.85, 6.8),
+    box(-78.1, -77.44, 1.85, 3.74),
     box(-76.3, -74.9, 5.6, 7),
     box(-76.8, -76.1, 2.85, 3.55),
     box(-83.7, -82.35, 10.05, 12.2),
@@ -329,4 +341,7 @@ export const disneylandHotelFootprints = (): readonly Flat[] => [
     box(-71.05, -69.15, 7, 9.05),
     // The cabanas by the slides
     box(-76.1, -73.6, 11.85, 12.25),
+    ...[...LOBBY_POSTS, ...DOOR_POSTS].map(([x, z]) => circle(x, z, 0.05)),
+    ...SHADES.flatMap(([, line]) => parasolFootprints(line)),
+    ...gazeboFootprints(...GAZEBO),
 ];

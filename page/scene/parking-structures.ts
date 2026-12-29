@@ -3,6 +3,7 @@ import { CylinderGeometry, type BufferGeometry } from 'three';
 import type { Flat } from '../map/types';
 import { addBox, rectangle, type Span } from './boxes';
 import { carBody } from './cars';
+import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { band } from './shapes';
 import { addTimber, type Point } from './timber';
@@ -140,26 +141,34 @@ function addDeck(put: Put, deck: Deck): void {
         1,
     );
     if (deck.well) addRail(put, deck.well, -1);
-    addColumns(put, deck);
+    for (const [x, z] of columnsOf(deck)) {
+        addBox(put, CONCRETE, [x - 0.05, x + 0.05], [0, TOP - 0.05], [z - 0.05, z + 0.05]);
+    }
 }
 
-function addColumns(put: Put, { x: [west, east], z: [north, south] }: Deck): void {
-    const post = (x: number, z: number) => {
-        if (GATES.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 0.75)) return;
-        addBox(put, CONCRETE, [x - 0.05, x + 0.05], [0, TOP - 0.05], [z - 0.05, z + 0.05]);
-    };
+type Spot = readonly [x: number, z: number];
+
+// The columns round the open edge, but not where guests walk in.
+function columnsOf({ x: [west, east], z: [north, south] }: Deck): readonly Spot[] {
     const across = Math.round((east - west) / 1.8);
-    for (let i = 0; i <= across; i++) {
-        const x = west + 0.12 + (i / across) * (east - west - 0.24);
-        post(x, north + 0.12);
-        post(x, south - 0.12);
-    }
     const along = Math.round((south - north) / 1.8);
-    for (let i = 1; i < along; i++) {
-        const z = north + 0.12 + (i / along) * (south - north - 0.24);
-        post(west + 0.12, z);
-        post(east - 0.12, z);
-    }
+    const rows = Array.from({ length: across + 1 }, (_, i): readonly Spot[] => {
+        const x = west + 0.12 + (i / across) * (east - west - 0.24);
+        return [
+            [x, north + 0.12],
+            [x, south - 0.12],
+        ];
+    });
+    const sides = Array.from({ length: along - 1 }, (_, i): readonly Spot[] => {
+        const z = north + 0.12 + ((i + 1) / along) * (south - north - 0.24);
+        return [
+            [west + 0.12, z],
+            [east - 0.12, z],
+        ];
+    });
+    return [...rows, ...sides]
+        .flat()
+        .filter(([x, z]) => !GATES.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 0.75));
 }
 
 interface Ramp {
@@ -376,12 +385,15 @@ function addWalkDown(put: Put): void {
     }
 }
 
+const SHADE_POSTS = Array.from({ length: 7 }, (_, i) => -56 + i * 1.15).flatMap((z) =>
+    [-57.11, -57.99].map((x): Spot => [x, z]),
+);
+
 // The long shade over the security gates between the two structures.
 function addGateShade(put: Put): void {
     addBox(put, '#5f7f97', [-58.08, -57.02], [0.7, 0.76], [-56.35, -48.85]);
-    for (let z = -56; z < -48.8; z += 1.15) {
-        addBox(put, '#c9cccd', [-57.14, -57.08], [0, 0.7], [z - 0.03, z + 0.03]);
-        addBox(put, '#c9cccd', [-58.02, -57.96], [0, 0.7], [z - 0.03, z + 0.03]);
+    for (const [x, z] of SHADE_POSTS) {
+        addBox(put, '#c9cccd', [x - 0.03, x + 0.03], [0, 0.7], [z - 0.03, z + 0.03]);
     }
 }
 
@@ -446,6 +458,8 @@ function escalatorFootprint({ from: [fx, fz], to: [tx, tz], width }: Escalator):
 
 export const parkingFootprints = (): readonly Flat[] => [
     ...DECKS.flatMap(({ solid }) => solid.map(([x, z]) => rectangle(x, z).flat())),
+    ...DECKS.flatMap(columnsOf).map(([x, z]) => circle(x, z, 0.07)),
+    ...SHADE_POSTS.map(([x, z]) => circle(x, z, 0.05)),
     ...ESCALATORS.map(escalatorFootprint),
     walkDown(WALK_DOWN.slice(0, -1)),
 ];
