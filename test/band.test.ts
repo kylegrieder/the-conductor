@@ -3,16 +3,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPlayer } from '../page/band';
 import { createTune, MAIN_STREET, MAIN_STREET_1955 } from '../page/songs';
 
-const heard = { voices: 0, resumed: 0, suspended: 0, closed: 0, refuse: false, shapes: new Set() };
+const heard = {
+    voices: 0,
+    resumed: 0,
+    suspended: 0,
+    closed: 0,
+    refuse: false,
+    now: 0,
+    disconnected: 0,
+    gains: [] as number[],
+    shapes: new Set(),
+};
 
 class Node {
     readonly gain = {
-        setTargetAtTime: vi.fn(),
+        setTargetAtTime: (to: number) => heard.gains.push(to),
         setValueAtTime: vi.fn(),
         linearRampToValueAtTime: vi.fn(),
         exponentialRampToValueAtTime: vi.fn(),
     };
     connect = (next: unknown) => next;
+    disconnect = () => heard.disconnected++;
     start = vi.fn();
     stop = vi.fn();
 }
@@ -27,7 +38,9 @@ class Voice extends Node {
 
 class Context {
     state = 'suspended';
-    currentTime = 0;
+    get currentTime(): number {
+        return heard.now;
+    }
     sampleRate = 8;
     destination = new Node();
     createBuffer = (_: number, length: number) => ({ length, copyToChannel: vi.fn() });
@@ -45,12 +58,21 @@ class Context {
     }
 }
 
-const wanted = { playing: true, average: 20, rain: 0 };
+const wanted = { playing: true, average: 20 };
 
 beforeEach(() => {
     vi.useFakeTimers();
-    Object.assign(heard, { voices: 0, resumed: 0, suspended: 0, closed: 0, refuse: false });
+    Object.assign(heard, {
+        voices: 0,
+        resumed: 0,
+        suspended: 0,
+        closed: 0,
+        refuse: false,
+        now: 0,
+        disconnected: 0,
+    });
     heard.shapes.clear();
+    heard.gains.length = 0;
     vi.stubGlobal('AudioContext', Context);
     vi.stubGlobal('OscillatorNode', Voice);
     for (const kind of ['BiquadFilterNode', 'GainNode', 'AudioBufferSourceNode'])
@@ -99,6 +121,33 @@ describe('the band', () => {
         player.stop();
     });
 
+    it('plays two lands at once on the way from one to the other, then goes on with one', async () => {
+        const beats: Record<string, number[]> = {};
+        const load = vi.fn(async (place = 'the park') => (beat: number) => {
+            (beats[place] ??= []).push(beat);
+            return { notes: [], seconds: 0.1 };
+        });
+        const player = createPlayer(load);
+        const hear = async (...places: string[]) => {
+            const mix = places.map((place) => ({ place, loudness: 0.7 }));
+            await player.play({ ...wanted, mix });
+            vi.advanceTimersByTime(80);
+        };
+        await hear('Fantasyland');
+        await hear('Fantasyland', 'Cars Land');
+        const first = beats['Fantasyland']?.length ?? 0;
+        expect(first).toBeGreaterThan(0);
+        expect(beats['Cars Land']?.[0]).toBe(0);
+        await hear('Cars Land');
+        expect(beats['Fantasyland']).toHaveLength(first);
+        await player.play({ ...wanted, playing: false });
+        heard.now = 10;
+        await hear('Fantasyland');
+        expect(beats['Fantasyland']?.[first]).toBe(first);
+        expect(load).toHaveBeenCalledTimes(2);
+        player.stop();
+    });
+
     it('says so when the browser refuses', async () => {
         heard.refuse = true;
         const player = createPlayer(async () => createTune(MAIN_STREET));
@@ -124,6 +173,29 @@ describe('the band', () => {
         await player.play(wanted);
         vi.advanceTimersByTime(200);
         expect(heard.voices).toBeGreaterThan(0);
+        player.stop();
+    });
+
+    it('lets go of the place it kept for songs that never came', async () => {
+        const player = createPlayer(async () => {
+            throw new Error('No connection');
+        });
+        await expect(player.play(wanted)).rejects.toThrow('No connection');
+        expect(heard.disconnected).toBe(1);
+        player.stop();
+    });
+
+    it('follows the volume, down to silence', async () => {
+        const player = createPlayer(async () => createTune(MAIN_STREET));
+        await player.play({ ...wanted, volume: 0.5 });
+        const [half = 0] = heard.gains;
+        await player.play({ ...wanted, volume: 1 });
+        expect(heard.gains.at(-1)).toBeCloseTo(half * 4);
+        await player.play({ ...wanted, volume: 0 });
+        expect(heard.gains.at(-1)).toBe(0);
+        const said = heard.gains.length;
+        await player.play({ ...wanted, volume: 0 });
+        expect(heard.gains).toHaveLength(said);
         player.stop();
     });
 
