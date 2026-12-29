@@ -126,8 +126,8 @@ const TRIMMED: readonly Trim[] = [
     // The two ends of San Fransokyo's bridge, and the wharf
     { west: -17.6, east: -10.6, north: 32.6, south: 42, share: 0.45, woods: 0.5, palms: true },
     // Grizzly River Run and its bridges, the Redwood Creek Challenge Trail, and the airfield
-    { west: -21.6, east: -9.6, north: 13.4, south: 27, share: 0.5, woods: 0.5, palms: true },
-    { west: -27.4, east: -21.6, north: 20.4, south: 28, share: 0.42, woods: 0.45, palms: true },
+    { west: -21.6, east: -9.6, north: 13.4, south: 27, share: 0.8, woods: 0.8, palms: true },
+    { west: -27.4, east: -21.6, north: 20.4, south: 28, share: 0.7, woods: 0.7, palms: true },
     { west: -13.8, east: -5, north: 8.6, south: 13.4, share: 0.55, woods: 0.6, palms: true },
     // Radiator Springs, and the desert round its racers' roads, which has no palms
     { west: -6.2, east: 9.8, north: 27, south: 42.4, share: 0.6, woods: 0.6, round: true },
@@ -151,6 +151,8 @@ const inPalmRow = (x: number, z: number) =>
     PALM_ROWS.some(
         ({ west, east, north, south }) => x > west && x < east && z > north && z < south,
     );
+// The leafy western side of Paradise Gardens, where the aerial photograph shows hardly a palm.
+const inGroves = (x: number, z: number) => x > -45 && x < -26 && z > 24.4 && z < 40;
 // The north and the middle of Tom Sawyer Island and the jungle, which are unbroken canopies.
 const THICK = [
     { west: -13.1, east: -3.9, north: -31, south: -17, times: 1.4 },
@@ -222,7 +224,7 @@ const VIEWS = [
     // San Fransokyo's bridge, the Mermaid's arch, Jessie's carousel and the bear of Grizzly Peak
     [-15.6, 35.6, 0.8],
     [-12.4, 37.1, 0.7],
-    [-23.15, 34, 1],
+    [-22.42, 34, 1],
     [-21.4, 49.6, 0.7],
     [-7.9, 23.9, 1],
     // The arch of Cars Land, the way in to the racers' queue, the truss and Fillmore's dome
@@ -342,8 +344,12 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             (dice() < 0.03 && !PALMLESS.has(zones.zoneAt(x, z)));
         // Rolls the same dice as any other tree, so that the plants after it stay as they are
         if (inPalmRow(x, z)) return { kind: 'palm', x, z, size: between(dice, 0.62, 0.8) };
-        if (palm && (!trim || trim.palms))
-            return { kind: 'palm', x, z, size: between(dice, 0.9, 1.25) };
+        if (palm && (!trim || trim.palms)) {
+            const size = between(dice, 0.9, 1.25);
+            return inGroves(x, z)
+                ? { kind: 'round', x, z, size: size * 0.6 }
+                : { kind: 'palm', x, z, size };
+        }
         return tree(x, z, between(dice, 0.6, 1.15) * (trim?.share ?? 1), dice);
     };
     const mapped = points(map.trees).map((at) => planted(at, random));

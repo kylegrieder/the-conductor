@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { waterGeometry } from '../page/scene/ground';
 import { METRE } from '../page/scene/levels';
 import { createUniforms } from '../page/scene/materials';
+import { plants } from '../page/scene/plants';
+import { createRandom } from '../page/scene/random';
 import { createWaterfront } from '../page/scene/waterfront-lands';
 import { RESORT } from './map-fixture';
 import { firstHit, sceneryOf } from './sweep';
@@ -53,5 +55,21 @@ describe('Paradise Bay', () => {
         const field = tintsAt(-25.9, 41.1);
         expect(field).toHaveLength(1);
         expect(field).not.toEqual(tintsAt(-19.5, 39.5));
+    });
+});
+
+describe('the trees of the west', () => {
+    const trees = plants(RESORT, createRandom(7)).filter(({ kind }) => kind !== 'shrub');
+    const within = (west: number, east: number, north: number, south: number) =>
+        trees.filter(({ x, z }) => x > west && x < east && z > north && z < south);
+
+    it('cover Grizzly Peak and Redwood Creek like a forest', () => {
+        expect(within(-21.6, -5, 13.4, 27).length).toBeGreaterThan(180);
+        expect(within(-27.4, -21.6, 20.4, 28).length).toBeGreaterThan(25);
+    });
+
+    it('are hardly ever palms behind Paradise Gardens', () => {
+        const palms = within(-45, -26, 24.4, 40).filter(({ kind }) => kind === 'palm');
+        expect(palms.length).toBeLessThan(8);
     });
 });
