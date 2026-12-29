@@ -10,11 +10,14 @@ const LOOP_START = 0.2;
 
 export interface ParkNoise {
     set(heard: readonly Heard[], rain: number): void;
+    // Forgets where it was, or coming back would begin with the sounds of the last place.
+    hush(): void;
 }
 
 interface Channel {
     readonly gain: GainNode;
-    readonly side: StereoPannerNode;
+    readonly setLoudness: (loudness: number) => void;
+    readonly setSide: (pan: number) => void;
     source: AudioBufferSourceNode | undefined;
     next: number;
 }
@@ -29,16 +32,24 @@ function hiss(context: AudioContext): AudioBufferSourceNode {
     return new AudioBufferSourceNode(context, { buffer, loop: true });
 }
 
+// Leaves the browser alone while nothing changes, which is most of the time.
+function createGlide(context: AudioContext, param: AudioParam): (to: number) => void {
+    let last = 0;
+    return (to) => {
+        if (to === last || (to !== 0 && Math.abs(to - last) < 0.002)) return;
+        last = to;
+        param.setTargetAtTime(to, context.currentTime, FADE_SECONDS);
+    };
+}
+
 function createRain(context: AudioContext): (hard: number) => void {
     const rain = new GainNode(context, { gain: 0 });
     const patter = new BiquadFilterNode(context, { type: 'bandpass', frequency: 1900, Q: 0.4 });
     const drops = hiss(context);
     drops.connect(patter).connect(rain).connect(context.destination);
     drops.start();
-    return (hard) => {
-        const loudness = RAIN_LOUDNESS * Math.sqrt(hard);
-        rain.gain.setTargetAtTime(loudness, context.currentTime, FADE_SECONDS);
-    };
+    const glide = createGlide(context, rain.gain);
+    return (hard) => glide(RAIN_LOUDNESS * Math.sqrt(hard));
 }
 
 // Fetches each recording the first time that it is wanted.
@@ -80,7 +91,9 @@ export function createParkNoise(
         gain.connect(side).connect(everything);
         // Arriving somewhere should not take a whole wait to be heard.
         const next = context.currentTime + (every ? Math.random() * 0.4 * every[0] : 0);
-        return { gain, side, source: undefined, next };
+        const setLoudness = createGlide(context, gain.gain);
+        const setSide = createGlide(context, side.pan);
+        return { gain, setLoudness, setSide, source: undefined, next };
     }
 
     function start(channel: Channel, buffer: AudioBuffer, every: Heard['every']): void {
@@ -96,21 +109,28 @@ export function createParkNoise(
     }
 
     return {
+        hush() {
+            for (const { gain, source } of channels.values()) {
+                source?.stop();
+                gain.disconnect();
+            }
+            channels.clear();
+        },
         set(heard, rain) {
             const { currentTime } = context;
             setRain(rain);
             const keys = new Set(heard.map(({ key }) => key));
-            for (const [key, { gain, source }] of channels) {
+            for (const [key, { setLoudness, source }] of channels) {
                 if (keys.has(key)) continue;
-                gain.gain.setTargetAtTime(0, currentTime, FADE_SECONDS);
+                setLoudness(0);
                 source?.stop(currentTime + FADE_SECONDS * 6);
                 channels.delete(key);
             }
             for (const each of heard) {
                 const channel = channels.get(each.key) ?? open(each);
                 channels.set(each.key, channel);
-                channel.gain.gain.setTargetAtTime(each.loudness, currentTime, FADE_SECONDS);
-                channel.side.pan.setTargetAtTime(each.pan, currentTime, FADE_SECONDS);
+                channel.setLoudness(each.loudness);
+                channel.setSide(each.pan);
                 const buffer = take(each.recording);
                 const isDue = each.every ? currentTime >= channel.next : !channel.source;
                 if (buffer && isDue) start(channel, buffer, each.every);

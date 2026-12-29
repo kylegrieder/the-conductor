@@ -91,6 +91,7 @@ export function createPlayer(load: (place?: string) => Promise<Tune>): Player {
             },
             (error: unknown) => {
                 groups.delete(place);
+                stand.disconnect();
                 throw error;
             },
         );

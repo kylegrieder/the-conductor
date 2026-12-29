@@ -74,7 +74,26 @@ describe('the noise of the park', () => {
         noise.set([crowd], 0);
         noise.set([], 0);
         expect(recordings()[0]?.stopped).toBe(true);
-        expect(loudness.at(-2)).toBe(0);
+        expect(loudness.at(-1)).toBe(0);
+    });
+
+    it('says nothing to the browser while nothing changes', async () => {
+        const { noise } = start();
+        noise.set([crowd], 0.5);
+        const said = loudness.length;
+        noise.set([crowd], 0.5);
+        expect(loudness).toHaveLength(said);
+    });
+
+    it('starts afresh after it was turned off', async () => {
+        const { noise } = start();
+        noise.set([crowd], 0);
+        await settle();
+        noise.set([crowd], 0);
+        noise.hush();
+        expect(recordings()).toEqual([{ loop: true, stopped: true }]);
+        noise.set([crowd], 0);
+        expect(recordings()).toHaveLength(2);
     });
 
     it('leaves a while between one scream and the next', async () => {

@@ -29,7 +29,10 @@ function createNoisePlayer() {
     return {
         // Phones allow sound only from the press itself, so the rest is fetched after this.
         async play(playing: boolean): Promise<void> {
-            if (!playing) return context?.suspend();
+            if (!playing) {
+                noise?.hush();
+                return context?.suspend();
+            }
             context ??= new AudioContext();
             await context.resume();
         },
@@ -64,6 +67,8 @@ export function startSound(store: Store<AppState>): Sound {
         try {
             await start();
         } catch (error) {
+            // Everything asked for while one download failed fails with it, and once is enough.
+            if (!store.get()[name]) return;
             store.set({ [name]: false });
             throw new Error(`The ${name} could not start`, { cause: error });
         }
@@ -92,8 +97,9 @@ export function startSound(store: Store<AppState>): Sound {
         if (isOn || !park) park = parkNow(snapshot, now, at);
         if (playing.noise !== before.noise) void attempt('noise', () => noises.play(playing.noise));
         hear();
+        if (playing.noise) void attempt('noise', fetchHearing);
         // Without it the music of the whole park simply goes on, and the next change asks again.
-        void fetchHearing().catch(() => {});
+        else void fetchHearing().catch(() => {});
         if (isOn === (timer !== undefined)) return;
         clearInterval(timer);
         timer = isOn ? setInterval(hear, LISTEN_MS) : undefined;

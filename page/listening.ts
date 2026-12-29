@@ -2,7 +2,7 @@ import type { Park } from '../shared/contract';
 import type { ParkNow } from '../shared/park-now';
 import type { Playlist } from './band';
 import { NOISES, type Noise, type Recording } from './noises';
-import { AREAS } from './scene/areas';
+import { AREAS, DOWNTOWN } from './scene/areas';
 
 // What the camera looks at, from how far away and from which side.
 export interface Ear {
@@ -56,13 +56,20 @@ interface Around {
 
 // The lands around the camera and how much of what is heard belongs to each, adding up to 1 or less.
 function landsAround(ear: Ear): readonly Around[] {
-    const away = LANDS.map(({ name, park, at: [x, , z] }) => {
+    const away = LANDS.map(({ name, at: [x, , z] }) => {
+        const park: Park | undefined = name === DOWNTOWN ? undefined : z < 0 ? 'dl' : 'dca';
         return { name, park, distance: Math.hypot(x - ear.x, z - ear.z) };
     });
     const nearest = Math.min(...away.map(({ distance }) => distance));
     const presence = portion(nearest, LAND_REACH, LAND_EDGE);
+    // Taking away the third land's share leaves two at most, and nothing jumps as it changes.
+    const third = away.map(({ distance }) => distance).sort((a, b) => a - b)[2] ?? Infinity;
+    const extra = portion(third, nearest + BLEND, nearest);
     const near = away
-        .map((land) => ({ ...land, share: portion(land.distance, nearest + BLEND, nearest) }))
+        .map((land) => ({
+            ...land,
+            share: portion(land.distance, nearest + BLEND, nearest) - extra,
+        }))
         .filter(({ share }) => share > 0);
     const sum = near.reduce((total, { share }) => total + share, 0);
     return presence > 0

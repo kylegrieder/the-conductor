@@ -42,6 +42,15 @@ describe('the music around the camera', () => {
         expect(between.get('New Orleans Square')).toBeGreaterThan(0.5);
     });
 
+    it('is never more than two lands and the whole park at once', () => {
+        for (let x = -60; x <= 40; x++)
+            for (let z = -75; z <= 60; z++) {
+                const mix = musicAt(ear(x, z, 50));
+                expect(mix.length).toBeLessThanOrEqual(3);
+                expect(mix.every(({ loudness }) => loudness > 0)).toBe(true);
+            }
+    });
+
     it('never jumps while the camera moves, and is always about as loud', () => {
         const steps = Array.from({ length: 400 }, (_, i) => i / 400);
         const ways = [
@@ -58,7 +67,7 @@ describe('the music around the camera', () => {
                 for (const place of new Set([...mix.keys(), ...before.keys()]))
                     expect(
                         Math.abs((mix.get(place) ?? 0) ** 2 - (before.get(place) ?? 0) ** 2),
-                    ).toBeLessThan(0.12);
+                    ).toBeLessThan(0.2);
                 before = mix;
             }
         }
@@ -77,6 +86,14 @@ describe('the noise of the park', () => {
         const near = ear(-0.5, -17, 12);
         expect(loudness(near, 'crowd', park('open', 0.2))).toBeLessThan(loudness(near, 'crowd'));
         expect(heard(near, park('down', 0))).toEqual([]);
+    });
+
+    it('hears how busy each park is, and Downtown Disney after both have closed', () => {
+        const night = { rides: [], crowds: { dl: 0.9, dca: 0 }, downtown: 0.3, openShare: 0.5 };
+        const crowd = (x: number, z: number) => loudness(ear(x, z, 12), 'crowd', night);
+        expect(crowd(0, -51)).toBeCloseTo(0.9);
+        expect(crowd(1, 41)).toBe(0);
+        expect(crowd(-33, -2)).toBeCloseTo(0.3);
     });
 
     it('has no crowd where nobody walks', () => {

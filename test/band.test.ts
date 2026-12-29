@@ -10,6 +10,7 @@ const heard = {
     closed: 0,
     refuse: false,
     now: 0,
+    disconnected: 0,
     shapes: new Set(),
 };
 
@@ -21,6 +22,7 @@ class Node {
         exponentialRampToValueAtTime: vi.fn(),
     };
     connect = (next: unknown) => next;
+    disconnect = () => heard.disconnected++;
     start = vi.fn();
     stop = vi.fn();
 }
@@ -59,7 +61,15 @@ const wanted = { playing: true, average: 20 };
 
 beforeEach(() => {
     vi.useFakeTimers();
-    Object.assign(heard, { voices: 0, resumed: 0, suspended: 0, closed: 0, refuse: false, now: 0 });
+    Object.assign(heard, {
+        voices: 0,
+        resumed: 0,
+        suspended: 0,
+        closed: 0,
+        refuse: false,
+        now: 0,
+        disconnected: 0,
+    });
     heard.shapes.clear();
     vi.stubGlobal('AudioContext', Context);
     vi.stubGlobal('OscillatorNode', Voice);
@@ -161,6 +171,15 @@ describe('the band', () => {
         await player.play(wanted);
         vi.advanceTimersByTime(200);
         expect(heard.voices).toBeGreaterThan(0);
+        player.stop();
+    });
+
+    it('lets go of the place it kept for songs that never came', async () => {
+        const player = createPlayer(async () => {
+            throw new Error('No connection');
+        });
+        await expect(player.play(wanted)).rejects.toThrow('No connection');
+        expect(heard.disconnected).toBe(1);
         player.stop();
     });
 

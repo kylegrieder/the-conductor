@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Loaded first, because a busy machine can take longer over it than a test may wait.
+import '../page/hearing';
 import { MAIN_STREET, MAIN_STREET_1955 } from '../page/songs';
 import { startSound, type Sound } from '../page/sound';
 import { createStore, freshState } from '../page/store';
@@ -12,7 +14,7 @@ const player = vi.hoisted(() => ({
     stop: vi.fn(),
 }));
 vi.mock('../page/band', () => ({ createPlayer: () => player }));
-const noise = vi.hoisted(() => ({ set: vi.fn() }));
+const noise = vi.hoisted(() => ({ set: vi.fn(), hush: vi.fn() }));
 vi.mock('../page/park-noise', () => ({ createParkNoise: () => noise }));
 
 const SONGS: readonly Song[] = [...new Set([...MAIN_STREET.songs, ...MAIN_STREET_1955.songs])];
@@ -183,6 +185,25 @@ describe('sound left on from another visit', () => {
             expect(noise.set).not.toHaveBeenCalled();
             sound.stop();
             expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it('turns off and says so only once when the songs cannot be fetched', async () => {
+            vi.useRealTimers();
+            const thrown = vi.fn();
+            const others = process.listeners('unhandledRejection');
+            process.removeAllListeners('unhandledRejection').on('unhandledRejection', thrown);
+            const refused = new Error('No connection');
+            player.play.mockRejectedValueOnce(refused).mockRejectedValueOnce(refused);
+            const store = createStore({ ...freshState(0), music: true });
+            const sound = startSound(store);
+            store.set({ now: 1 });
+            store.set({ now: 2 });
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            process.removeAllListeners('unhandledRejection');
+            for (const other of others) process.on('unhandledRejection', other);
+            expect(store.get().music).toBe(false);
+            expect(thrown).toHaveBeenCalledTimes(1);
+            sound.stop();
         });
 
         it('starts and stops the noise by itself', async () => {
