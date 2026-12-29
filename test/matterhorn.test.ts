@@ -1,6 +1,7 @@
 import { Box3, InstancedMesh, Matrix4, Ray, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { RIDES } from '../shared/rides';
 import { evenPace } from '../page/scene/even-pace';
 import { createUniforms } from '../page/scene/materials';
 import { CAVES, FALLS, matterhornGeometry, mouthOf } from '../page/scene/matterhorn';
@@ -284,5 +285,29 @@ describe('the bobsleds', () => {
             });
             before = after;
         }
+    });
+
+    it('wait empty and nose to tail at their platforms while the ride is closed', () => {
+        const ride = RIDES.find(({ name }) => name === MATTERHORN_SLEDS.ride);
+        rides.show([{ id: ride?.id ?? '', kind: 'closed' }]);
+        const all = (name: string) =>
+            Array.from({ length: part(name).count }, (_, i) => {
+                const matrix = new Matrix4();
+                part(name).getMatrixAt(i, matrix);
+                return matrix;
+            });
+        const waiting = all('bobsleds').map((matrix) => middle(matrix));
+        expect(all('bobsled riders').every((matrix) => matrix.determinant() === 0)).toBe(true);
+        expect(all('bobsled seats').every((matrix) => matrix.determinant() !== 0)).toBe(true);
+        for (const { y } of waiting) expect(metresUp(y)).toBeLessThan(0.7);
+        waiting.forEach((here, i) => {
+            for (const there of waiting.slice(i + 1))
+                expect(here.distanceTo(there)).toBeGreaterThan(long);
+        });
+        waiting.forEach((here, i) => {
+            const ahead = waiting[i - 1];
+            if (ahead && i % (trains * 2)) expect(here.distanceTo(ahead)).toBeLessThan(0.4);
+        });
+        rides.show([{ id: ride?.id ?? '', kind: 'open' }]);
     });
 });
