@@ -12,7 +12,6 @@ import {
 } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
-import { thunderCurve } from './big-thunder-track';
 import { evenPace } from './even-pace';
 import {
     GADGET_RED,
@@ -26,6 +25,7 @@ import { instanced, type Instance } from './instances';
 import { face } from './facing';
 import { litMaterial, type Uniforms } from './materials';
 import { points } from './outline';
+import { createMineTrains } from './mine-trains';
 import { createMonorail } from './monorail';
 import {
     isPierCoaster,
@@ -74,15 +74,6 @@ interface Train {
     // Whether it rides over a loop, where its middle is below the track.
     readonly upright?: true;
 }
-
-// Big Thunder Mountain's, which has a track of its own.
-const MINE_TRAIN: Train = {
-    speed: TRAIN_SPEEDS.thunder,
-    colours: ['#b3242c', '#d88a2a'],
-    cars: 6,
-    size: 0.25,
-    lift: 0.09,
-};
 
 // The map has no track heights, so hills are invented.
 function coasterHeight(line: Flat): Profile {
@@ -318,17 +309,23 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         litMaterial(uniforms, { surface: 'plain' }),
         tracks.flatMap(supports),
     );
-    const mine = { curve: thunderCurve(), train: MINE_TRAIN };
     const trains = createTrains(
-        [...[...tracks, mine].flatMap(carsOf), ...trolleyCars(), ...roadCars()],
+        [...tracks.flatMap(carsOf), ...trolleyCars(), ...roadCars()],
         uniforms,
     );
+    const mine = createMineTrains(uniforms);
     const headlights = createHeadlights(uniforms);
     const monorail = createMonorail(map, uniforms);
     const line = railroadCurve(map.railroad);
     const railroad = createRailroadTrains(line, uniforms);
     const trams = createTrams(map, uniforms);
-    for (const each of [trains.mesh, monorail.object, railroad.object, headlights.object])
+    for (const each of [
+        trains.mesh,
+        mine.object,
+        monorail.object,
+        railroad.object,
+        headlights.object,
+    ])
         each.name = 'trains';
     trams.object.name = 'trams';
     return {
@@ -336,6 +333,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
             rails.build(uniforms),
             posts,
             trains.mesh,
+            mine.object,
             headlights.object,
             monorail.object,
             createRailroadBed(line, uniforms),
@@ -344,6 +342,7 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
         ),
         move(seconds) {
             trains.move(seconds);
+            mine.move(seconds);
             headlights.move(seconds);
             monorail.move(seconds);
             railroad.move(seconds);

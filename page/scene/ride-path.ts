@@ -216,9 +216,10 @@ const SEATS: Readonly<Record<RideAlongKey, (map: ResortMap) => Seat>> = {
     }),
     racers: racer,
     thunder: () => ({
-        ...atSpeed(TRAIN_SPEEDS.thunder, 0.06),
+        // Just ahead of the engine, whose cab hides the view from the cars behind it
+        ...atSpeed(TRAIN_SPEEDS.thunder, 0.2),
         curve: thunderCurve(),
-        high: 0.195,
+        high: 0.16,
         isDark: (_, share) => thunderHides(share),
     }),
     sky: (map) => ({

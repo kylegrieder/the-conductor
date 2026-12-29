@@ -65,8 +65,8 @@ describe('the cars of the coasters', () => {
         const usual = (gaps: readonly number[]) => gaps.toSorted((a, b) => a - b)[150] ?? 0;
         const coupled = pairs.filter((gaps) => usual(gaps) < 1.5);
         const shares = coupled.flat();
-        expect(count).toBeGreaterThan(25);
-        expect(coupled.length).toBeGreaterThan(20);
+        expect(count).toBe(24);
+        expect(coupled.length).toBeGreaterThan(15);
         // Cars are measured straight across the hairpins of Goofy's Sky School
         expect(Math.min(...shares)).toBeGreaterThan(0.6);
         expect(Math.max(...shares)).toBeLessThan(1.1);

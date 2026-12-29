@@ -357,11 +357,11 @@ function clearOf(lines: readonly Line[], own: Line) {
 
 // The dark way in under the ground, beside the station.
 function addWayIn(put: Put): void {
-    put(new BoxGeometry(0.04, 0.22, 0.17), '#17110d', [-14.06, 0.11, -40.52]);
+    put(new BoxGeometry(0.04, 0.26, 0.17), '#17110d', [-14.06, 0.13, -40.52]);
     for (const side of [-0.1, 0.1]) {
-        put(new BoxGeometry(0.06, 0.25, 0.03), TIMBER, [-14.05, 0.125, -40.52 + side]);
+        put(new BoxGeometry(0.06, 0.29, 0.03), TIMBER, [-14.05, 0.145, -40.52 + side]);
     }
-    put(new BoxGeometry(0.07, 0.04, 0.24), TIMBER, [-14.05, 0.25, -40.52]);
+    put(new BoxGeometry(0.07, 0.04, 0.24), TIMBER, [-14.05, 0.29, -40.52]);
 }
 
 export function addThunderTrack(put: Put): void {
