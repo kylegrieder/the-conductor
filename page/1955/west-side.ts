@@ -56,6 +56,7 @@ export function addJungleGate(put: Put, hang: Hang): void {
 
 interface Shop {
     readonly x: number;
+    readonly z?: number;
     readonly wide: number;
     readonly high: number;
     readonly wall: string;
@@ -64,13 +65,25 @@ interface Shop {
 }
 // False fronts along the street from the arcade of logs down to the river.
 const SHOPS: readonly Shop[] = [
-    { x: -8.02, wide: 0.44, high: 1.12, wall: '#b9b9b4', sign: '#cfcdc4', words: 'PENDLETON' },
+    {
+        x: -7.84,
+        z: -33.42,
+        wide: 0.42,
+        high: 1.12,
+        wall: '#b9b9b4',
+        sign: '#cfcdc4',
+        words: 'PENDLETON',
+    },
     { x: -10.55, wide: 0.75, high: 0.98, wall: '#8fa9ac', sign: '#d9c48c' },
     { x: -11.3, wide: 0.7, high: 1.1, wall: '#d8cfae', sign: '#7a3a2c' },
     { x: -12, wide: 0.66, high: 0.9, wall: '#7d8f7a', sign: '#e6d6a4' },
 ];
 
-function addShop(put: Put, hang: Hang, { wide, high, wall, sign, words }: Omit<Shop, 'x'>): void {
+function addShop(
+    put: Put,
+    hang: Hang,
+    { wide, high, wall, sign, words }: Omit<Shop, 'x' | 'z'>,
+): void {
     put(new BoxGeometry(wide, high, 0.5), wall, [0, high / 2, -0.25], undefined, WALL.victorian);
     put(new BoxGeometry(wide * 1.04, 0.06, 0.09), WHITE, [0, high, 0.01]);
     put(new BoxGeometry(wide * 0.8, 0.28, 0.02), GLASS, [0, 0.17, 0.012]);
@@ -93,17 +106,17 @@ function addArcade(put: Put, hang: Hang): void {
     put(new BoxGeometry(0.84, 0.03, 0.44), SHAKE, [0, 0.52, 0.3], (porch) => {
         porch.rotation.x = 0.24;
     });
-    put(new BoxGeometry(0.66, 0.2, 0.03), '#a9926a', [0, 0.62, 0.5]);
+    put(new BoxGeometry(0.46, 0.18, 0.03), '#a9926a', [0.05, 0.75, 0.5]);
     const look = { board: '#a9926a', ink: DARK, face: 'slab' } as const;
-    hang('DAVY CROCKETT\nARCADE', look, [0.63, 0.17], [0, 0.62, 0.52]);
+    hang('DAVY CROCKETT\nARCADE', look, [0.44, 0.16], [0.05, 0.75, 0.52]);
     for (const x of [-0.38, -0.13, 0.13, 0.38])
         put(new CylinderGeometry(0.025, 0.028, 0.46, 6), DARK, [x, 0.23, 0.48]);
 }
 
 export function addFrontierStreet(pieces: Pieces, signs: Signs): void {
     const south = { turn: Math.PI };
-    for (const { x, ...shop } of SHOPS)
-        addShop(pieces.group(x, -33.14, 1, south), signs.group(x, -33.14, south), shop);
+    for (const { x, z = -33.14, ...shop } of SHOPS)
+        addShop(pieces.group(x, z, 1, south), signs.group(x, z, south), shop);
     addArcade(pieces.group(-7.42, -32, 1, south), signs.group(-7.42, -32, south));
 }
 

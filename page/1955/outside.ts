@@ -186,7 +186,7 @@ function addHotel(pieces: ReturnType<typeof createPieces>, signs: Signs, park: O
             'DISNEYLAND\nHOTEL',
             look,
             [0.94, 0.28],
-            [0, 1.25, 0.037],
+            [0, 1.25, 0.044],
         );
 }
 

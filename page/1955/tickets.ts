@@ -31,7 +31,6 @@ const PRICES: Readonly<Record<string, string>> = {
     'main-street':
         'The park itself cost $1, or 50¢ for a child. A streetcar or the cinema was 10¢ more.',
     circus: '50¢, or $1 for a reserved seat, on top of the way into the park.',
-    'keel-boats': 'A C ticket. Accounts differ on what it cost in cash.',
     'parking-lot': '25¢ a day for each car.',
     hotel: 'Rooms began at about $15 a night.',
 };

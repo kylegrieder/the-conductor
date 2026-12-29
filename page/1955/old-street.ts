@@ -20,7 +20,7 @@ import { INN, PAVILION } from './plots';
 import { addBackstage } from './backstage';
 import { addShopSigns } from './shop-signs';
 import { SHOPS } from './shops';
-import type { Signs } from './signs';
+import type { Hang, Signs } from './signs';
 import { slab } from './solids';
 import { addTables } from './tables';
 
@@ -56,9 +56,11 @@ function addLampPosts(pieces: Pieces): void {
         }
 }
 
-function addMarquee(put: Put): void {
+function addMarquee(put: Put, hang: Hang): void {
     put(new BoxGeometry(0.62, 0.12, 0.26), '#efe0b0', [0, 0.46, 0.13]);
     put(new BoxGeometry(0.64, 0.03, 0.28), RED, [0, 0.4, 0.13]);
+    const look = { board: '#2f3f5a', ink: '#fff0c0' } as const;
+    hang('MAIN STREET CINEMA', look, [0.59, 0.095], [0, 0.467, 0.262]);
 }
 
 function addTownSquare(pieces: Pieces): void {
@@ -111,7 +113,8 @@ export function createOldStreet(uniforms: Uniforms, signs: Signs): Mesh {
     addShopSigns(pieces, signs);
     addGarlands(pieces);
     addLampPosts(pieces);
-    addMarquee(pieces.group(1.13, -17.86, 1, { turn: -Math.PI / 2 }));
+    const west = { turn: -Math.PI / 2 };
+    addMarquee(pieces.group(1.13, -17.86, 1, west), signs.group(1.13, -17.86, west));
     addTownSquare(pieces);
     addStreetRails(pieces.group(0, 0));
     addInn(pieces);

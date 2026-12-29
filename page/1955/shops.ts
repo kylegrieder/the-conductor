@@ -309,7 +309,8 @@ export const BACKS: readonly Block[] = [
     [2.45, -18, 1.9, 3.8, 0.8],
     [2.1, -23.4, 1.5, 3.7, 0.78],
     // The Opera House, which was the park's own sawmill and the largest hall in it.
-    [6.25, -12.95, 4.1, 4.7, 1.12],
+    [6.8, -12.95, 3, 4.7, 1.12],
+    [4.8, -13, 1, 4.6, 0.72],
     // The stores and workshops in the yard.
     [-4.3, -22.6, 0.7, 2.4, 0.5],
     [9.6, -16.9, 1.8, 1.3, 0.55],

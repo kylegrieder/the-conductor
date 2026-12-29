@@ -39,7 +39,6 @@ export const BOARDS: Readonly<Record<string, Board>> = {
     'Maxwell House Coffee Shop': board('MAXWELL HOUSE COFFEE', '#2f4a66', WHITE, { wide: 0.8 }),
     'Wonderland Music': board('WONDERLAND\nMUSIC CO.', '#6f7f7a', '#fff0c0', { face: 'slab' }),
     Tobacconist: board('TOBACCONIST', '#ded2b4', DARK, { wide: 0.86 }),
-    'Main Street Cinema': board('MAIN STREET CINEMA', '#2f3f5a', '#fff0c0', { wide: 0.7 }),
     'Yale & Towne': board('YALE & TOWNE', '#e0ac3a', DARK, { wide: 0.86 }),
     'Butcher shop': board('BUTCHER SHOP', '#5d7a66', WHITE, { wide: 0.86 }),
     'Swift Market House': board('MARKET HOUSE', RED, WHITE, { wide: 0.8 }),

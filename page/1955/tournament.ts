@@ -25,6 +25,8 @@ interface Entrance {
     readonly tent: Pair;
     readonly ribbon: string;
     readonly words: string;
+    // Where the porch stands, for a ride whose own place would put it under the carrousel's tent.
+    readonly porch?: readonly [x: number, z: number];
 }
 // How each way in was dressed, from photographs of the courtyard's first year.
 const ENTRANCES: Readonly<Record<string, Entrance>> = {
@@ -45,6 +47,7 @@ const ENTRANCES: Readonly<Record<string, Entrance>> = {
         tent: [OLIVE, '#e6d58c'],
         ribbon: '#d98a98',
         words: 'Snow White and her Adventures',
+        porch: [-1.84, -44.88],
     },
     'club-theater': {
         wall: [CREAM, RED],
@@ -132,9 +135,9 @@ function addChequers(put: Put, [width, high]: readonly [number, number], colours
 function addEntrance(put: Put, hang: Hang, { wall, tent, ribbon, words }: Entrance): void {
     addChequers(put, [0.72, 1.02], wall);
     put(new BoxGeometry(0.36, 0.42, 0.02), '#2f2a2c', [0, 0.21, 0.35]);
-    put(new BoxGeometry(0.66, 0.13, 0.04), ribbon, [0, 0.56, 0.36]);
-    put(new BoxGeometry(0.72, 0.1, 0.03), CREAM, [0, 0.56, 0.4]);
-    hang(words, { board: CREAM, ink: '#3a2c30' }, [0.7, 0.085], [0, 0.56, 0.418]);
+    put(new BoxGeometry(0.76, 0.15, 0.03), ribbon, [0, 0.8, 0.35]);
+    put(new BoxGeometry(0.72, 0.1, 0.03), CREAM, [0, 0.8, 0.365]);
+    hang(words, { board: CREAM, ink: '#3a2c30' }, [0.7, 0.085], [0, 0.8, 0.382]);
     addStripedCone(put, tent, [0.52, 1, 0.12, 0.44], [0, 0.17], 12);
     addStripedCone(put, tent, [0.44, 1.12, 0.62], [0, 0.17], 12);
     addPennant(put, ribbon, 0, 1.72, 0.17);
@@ -231,7 +234,7 @@ export function addTournament(pieces: Pieces, signs: Signs, park: OldPark): void
         });
     });
     for (const [id, dress] of Object.entries(ENTRANCES)) {
-        const spot = park.spots[id] ?? [0, 0];
+        const spot = dress.porch ?? park.spots[id] ?? [0, 0];
         const [nearest] = court.toSorted((a, b) => alongSide(a, spot).off - alongSide(b, spot).off);
         if (!nearest) continue;
         const place = pieces.group(nearest.x, nearest.z, 1, { turn: nearest.turn });
