@@ -410,6 +410,16 @@ export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
     [617512966, [[-34.4, -57.95, -33.45, -56.35, -30.95, -57.75, -31.5, -58.8]]],
     // The workshop inside the loop of Chip 'n' Dale's coaster, clear of its track
     [112306054, [[-3.3, -65.6, -3.3, -65.78, -2.45, -65.78, -2.6, -65.3]]],
+    // The Wine Country Trattoria, without the trees north of its court
+    [
+        430885555,
+        [
+            [
+                -11.5, 27.7, -9, 27.3, -8.2, 27.2, -7.3, 27, -7.2, 27.6, -7.4, 27.6, -7.3, 27.9,
+                -8.5, 28.2, -8.5, 29.2, -11.2, 29.7, -11.4, 28.7, -12.4, 28.8, -12.6, 27.8,
+            ],
+        ],
+    ],
     // Toy Story Midway Mania! and the arcade beside it, set back behind their seaside fronts
     [
         113878103,

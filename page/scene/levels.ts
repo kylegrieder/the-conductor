@@ -19,6 +19,7 @@ const ROOFS = {
     berry: '#b34a58',
     red: '#cf4f55',
     clay: '#a96a5a',
+    olive: '#77745f',
 } as const;
 
 // One level of a roof by where its sides lie and how high the height survey found it in metres,
