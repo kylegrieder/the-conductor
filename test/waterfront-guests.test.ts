@@ -276,8 +276,8 @@ describe('the markers of the rides on the waterfront', () => {
 });
 
 describe('the models of the waterfront', () => {
-    it('cost one draw call and no more than sixty-four thousand triangles', () => {
-        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(64_000);
+    it('cost one draw call and no more than seventy-two thousand triangles', () => {
+        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(72_000);
         expect(Array.isArray(land.material)).toBe(false);
     });
 

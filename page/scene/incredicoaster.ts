@@ -29,7 +29,7 @@ const PIER_FRAME: Lattice = {
     splay: 0.035,
 };
 const SKY_FRAME: Lattice = {
-    colour: '#a9c0d4',
+    colour: '#86a5d2',
     gap: 0.6,
     storey: 0.42,
     half: 0.1,

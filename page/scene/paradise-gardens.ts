@@ -1,14 +1,13 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
 
 import type { Flat } from '../map/types';
-import { WALL } from './architecture';
 import { addGardenDining, diningFootprints, diningRoofs } from './garden-dining';
 import { addMermaidPalace, palaceFootprints, palaceRoofs } from './mermaid-palace';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { JELLY_TOWERS } from './pier-rides';
 import { addDeck, addPiles } from './raised-deck';
-import { wedge } from './shapes';
+import { addSkySchool, skySchoolFootprints, skySchoolRoofs } from './sky-school';
 import { addFence, addTimber } from './timber';
 import { LAGOON_WALK } from './waterfront-ways';
 
@@ -37,32 +36,6 @@ function addJellyfish(pieces: Pieces): void {
             put(new ConeGeometry(0.05, 0.2, 4, 1, true), '#b08a4a', at);
         });
     });
-}
-
-const BARN = { x: -35.38, z: 29.44 } as const;
-// Its front posts stand closer together, because the coaster dips past the western one.
-const BARN_POSTS = [
-    [-0.44, -0.62],
-    [0.44, -0.62],
-    [-0.44, 0],
-    [0.44, 0],
-    [-0.24, 0.7],
-    [0.44, 0.7],
-] as const;
-
-// The barn where guests board Goofy's Sky School, under long pale panels with gaps between them.
-function addSkySchoolBarn(pieces: Pieces): void {
-    const put = pieces.group(BARN.x, BARN.z);
-    const red = '#b0302e';
-    for (const [x, z] of BARN_POSTS) put(new BoxGeometry(0.04, 0.6, 0.04), red, [x, 0.3, z]);
-    put(new BoxGeometry(0.97, 0.05, 1.35), '#7a4a42', [0, 0.62, 0]);
-    for (const x of [-0.32, 0, 0.32])
-        put(new BoxGeometry(0.27, 0.04, 1.32), '#ece7da', [x, 0.66, 0.02]);
-    put(new BoxGeometry(0.77, 0.2, 0.06), '#d8904a', [0.12, 0.49, 0.705], undefined, WALL.planks);
-    put(wedge(0.82, 0.36, 0.09), '#d8904a', [0.12, 0.59, 0.71]);
-    for (const side of [-1, 1]) {
-        addTimber(put, red, [0.12 + side * 0.42, 0.58, 0.74], [0.12, 0.96, 0.74], 0.05);
-    }
 }
 
 // The white and teal tower beside Corn Dog Castle.
@@ -144,7 +117,7 @@ export function addParadiseGardens(pieces: Pieces): void {
     addMermaidPalace(pieces);
     addGardenDining(pieces);
     addJellyfish(pieces);
-    addSkySchoolBarn(pieces);
+    addSkySchool(pieces);
     addCastleTower(pieces);
     addLagoonWalk(put);
     addSwingsRing(put);
@@ -172,13 +145,13 @@ export const gardensFootprints = (): readonly Flat[] => [
     ...palaceFootprints(),
     ...JELLY_TOWERS.map(([x, z]) => circle(x, z, 0.42)),
     ...diningFootprints(),
-    ...BARN_POSTS.map(([x, z]) => circle(BARN.x + x, BARN.z + z, 0.04)),
+    ...skySchoolFootprints(),
     ...VIEWPOINTS.map(([x, z]) => square({ x, z }, 0.42, 0.42)),
 ];
-// What stands over a walk: the palace's arcade, the green one, the barn and the castle's tower.
+// What stands over a walk: the palace's arcade, the green one, the school's station and the castle's tower.
 export const gardensRoofs = (): readonly Flat[] => [
     ...palaceRoofs(),
     ...diningRoofs(),
-    square({ x: BARN.x, z: BARN.z + 0.03 }, 1.06, 1.46),
+    ...skySchoolRoofs(),
     square(CASTLE_TOWER, 0.44, 0.44),
 ];

@@ -1,3 +1,5 @@
+import { PlaneGeometry, type Object3D } from 'three';
+
 import { WALL } from './architecture';
 import type { Pieces, Put } from './pieces';
 import { addTimber } from './timber';
@@ -150,11 +152,13 @@ export interface Lettering {
     readonly deep?: number;
     // Lit after dark, as neon is.
     readonly glow?: true;
+    // Painted on a board, for words too small for anyone to see their sides.
+    readonly flat?: true;
 }
 
 // One letter in the plane of its group, with its middle over the origin.
 export function addLetter(put: Put, letter: string, base: number, look: Lettering): void {
-    const { colour, height, thick, deep = thick, glow } = look;
+    const { colour, height, thick, deep = thick, glow, flat } = look;
     const wide = height * 0.72;
     for (const [x0, y0, x1, y1] of STROKES[letter] ?? []) {
         const at = (x: number, y: number) =>
@@ -164,6 +168,15 @@ export function addLetter(put: Put, letter: string, base: number, look: Letterin
         const spare = thick / 2 / Math.hypot(b[0] - a[0], b[1] - a[1]);
         const past = (from: typeof a, to: typeof a) =>
             [to[0] + (to[0] - from[0]) * spare, to[1] + (to[1] - from[1]) * spare, 0] as const;
+        if (flat) {
+            const long = Math.hypot(b[0] - a[0], b[1] - a[1]) + thick;
+            const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0] as const;
+            const turn = (stroke: Object3D) => {
+                stroke.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]);
+            };
+            put(new PlaneGeometry(long, thick), colour, middle, turn, glow && WALL.neon);
+            continue;
+        }
         // An upright timber has its width across the letter, and any other has it through the letter
         const [width, tall] = x0 === x1 ? [thick, deep] : [deep, thick];
         addTimber(put, colour, past(b, a), past(a, b), width, tall, glow && WALL.neon);
@@ -184,17 +197,24 @@ interface Wording {
     readonly colour: string;
     readonly height?: number;
     readonly glow?: true;
+    readonly flat?: true;
 }
 
 // Words on a board, read from in front of it.
 export function addWords(pieces: Pieces, board: Board, words: string, look: Wording): void {
     const { x, z, turn, across = 0, out } = board;
-    const { gap, base, colour, glow, height = gap * 1.15 } = look;
+    const { gap, base, colour, glow, flat, height = gap * 1.15 } = look;
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
     [...words].forEach((letter, i) => {
         const along = across + (i - (words.length - 1) / 2) * gap;
         const at = [x + cos * along + sin * out, z - sin * along + cos * out] as const;
-        const lettering = { colour, height, thick: height * 0.2, ...(glow && { glow }) };
+        const lettering = {
+            colour,
+            height,
+            thick: height * 0.2,
+            ...(glow && { glow }),
+            ...(flat && { flat }),
+        };
         addLetter(pieces.group(...at, 1, { turn }), letter, base, lettering);
     });
 }
