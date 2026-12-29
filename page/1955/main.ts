@@ -21,7 +21,7 @@ openPage({
         ['Price', priceText(id)],
     ]),
     async loadEra() {
-        const [{ eraOf }, map] = await Promise.all([import('./era'), loadMap(mapUrl)]);
+        const [{ eraOf }, map] = await Promise.all([import('./era-1955'), loadMap(mapUrl)]);
         return eraOf(unpackMap<OldPark>(map));
     },
 });
