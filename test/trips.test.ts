@@ -58,8 +58,10 @@ describe('trips', () => {
     });
 
     it('seldom turn straight back', () => {
-        // The share swings by a percent or two between small samples
-        const many = createTrips(ways, clear, createRandom(4), 4000);
+        // One crowd alone may turn back a percent more or less often than most do
+        const many = Array.from({ length: 24 }, (_, i) =>
+            createTrips(ways, clear, createRandom(i + 1), 400),
+        ).flat();
         const turns = many.flatMap((trip) =>
             trip.slice(1).map((leg, i) => {
                 const before = trip[i] ?? leg;
