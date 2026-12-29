@@ -1,7 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MAIN_STREET, MAIN_STREET_1955 } from '../page/songs';
+import { startSound } from '../page/sound';
+import { createStore, freshState } from '../page/store';
 import { createTune, readScore, type Song } from '../page/tune';
+
+const player = vi.hoisted(() => ({
+    play: vi.fn(async (_wanted: { playing: boolean }) => {}),
+    stop: vi.fn(),
+}));
+vi.mock('../page/band', () => ({ createPlayer: () => player }));
 
 const SONGS: readonly Song[] = [...new Set([...MAIN_STREET.songs, ...MAIN_STREET_1955.songs])];
 
@@ -84,5 +92,48 @@ describe('the tune', () => {
         const steps = MAIN_STREET.songs.reduce((sum, song) => sum + lengthOf(song), 0);
         const tune = createTune(MAIN_STREET);
         expect(tune(steps + 9, 10)).toEqual(tune(9, 10));
+    });
+});
+
+describe('sound left on from another visit', () => {
+    const heard = new Map<string, () => void>();
+    const activation = { hasBeenActive: false };
+    const asked = () => player.play.mock.calls.map(([{ playing }]) => playing);
+    const gesture = (type: string) => heard.get(type)?.();
+
+    beforeEach(() => {
+        heard.clear();
+        player.play.mockClear();
+        activation.hasBeenActive = false;
+        vi.stubGlobal('navigator', { userActivation: activation });
+        vi.stubGlobal('document', {
+            hidden: false,
+            addEventListener: (type: string, listener: () => void) => heard.set(type, listener),
+            removeEventListener: () => {},
+        });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const start = () => {
+        const store = createStore({ ...freshState(0), sound: true });
+        startSound(store);
+        store.set({ now: 1 });
+        return store;
+    };
+
+    it('waits for a press or a key, which the browser asks for', () => {
+        const store = start();
+        gesture('keydown');
+        expect(asked()).toEqual([false]);
+        activation.hasBeenActive = true;
+        gesture('pointerup');
+        expect(asked()).toEqual([false, true]);
+        expect(store.get().sound).toBe(true);
+    });
+
+    it('plays at once where the visitor has already pressed something', () => {
+        activation.hasBeenActive = true;
+        start();
+        expect(asked()).toEqual([true]);
     });
 });

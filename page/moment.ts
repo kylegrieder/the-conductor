@@ -44,9 +44,9 @@ const RESORT: Place = {
     view: WHOLE_RESORT,
 };
 // The parks are left out, because any view of one is nearer to one of its lands.
-const LANDS: readonly Place[] = AREAS.filter(({ park, hasCard }) => !park && !hasCard).map(
-    ({ name }) => ({ name, slug: slugOf(name), view: areaView(name) ?? viewOf(undefined) }),
-);
+const LANDS: readonly Place[] = AREAS.filter(
+    ({ park, hasCard, minor }) => !park && !hasCard && !minor,
+).map(({ name }) => ({ name, slug: slugOf(name), view: areaView(name) ?? viewOf(undefined) }));
 export const PLACES: readonly Place[] = [RESORT, ...LANDS];
 
 export function placeOf({ x, z, distance }: Orbit): Place {
