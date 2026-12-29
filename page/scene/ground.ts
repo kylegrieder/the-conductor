@@ -15,12 +15,13 @@ import { createGlow } from './glow';
 import { paintGround, paintShade } from './ground-paint';
 import { planLamplight } from './lamplight';
 import { litMaterial, type Uniforms } from './materials';
-import { extent, points, segments } from './outline';
+import { contains, extent, points, ring, segments } from './outline';
 import { between, createRandom, type Random } from './random';
 import { hotelPaths, hotelPlazas } from './resort-grounds';
 import { rideBulbs } from './ride-lights';
 import { CUTTING, RAMPS } from './underpass';
 import { createWater, type WaterBody } from './water';
+import { PLATFORM } from './world-of-color-water';
 import { createZones } from './zones';
 
 const LAMP_GAP = 1.6;
@@ -39,27 +40,40 @@ export function lampPosts(map: ResortMap, random: Random): readonly number[] {
     });
 }
 
-const [CLEAR, RIVER, CREEK, SHADED] = [
+const [CLEAR, RIVER, CREEK, SHADED, BAY, STAGE] = [
     { r: 0.035, g: 0.13, b: 0.12 },
     { r: 0.016, g: 0.052, b: 0.044 },
     { r: 0.075, g: 0.045, b: 0.022 },
     { r: 0.017, g: 0.045, b: 0.046 },
+    { r: 0.031, g: 0.045, b: 0.046 },
+    // Redder and bluer than green, which the water's shader takes for the show's fountains
+    { r: 0.047, g: 0.041, b: 0.043 },
 ];
+
+const inBay = (x: number, z: number) => x > -36 && x < -8 && z > 32 && z < 48.5;
 
 // Fantasyland's lagoon and storybook canal lie dark under their trees, as the rivers do.
 function tintOf(shore: readonly Vector2[]) {
     const { x0, x1, z0, z1 } = extent(shore);
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
     if (x > -13.5 && x < -9 && z > -43 && z < -40) return CREEK;
+    if (inBay(x, z)) return BAY;
+    // The rapids run in the shade of the pines
+    if (x > -22 && x < -4 && z > 13 && z < 27) return SHADED;
     if (x > 0 && x < 15 && z > -55 && z < -51) return SHADED;
     return x < -14 && x > -30 && z < -31 && z > -48 ? RIVER : CLEAR;
 }
 
-const bodiesOf = ({ water }: ResortMap): readonly WaterBody[] =>
-    water.map(({ outline, holes }) => {
+export function bodiesOf({ water }: ResortMap): readonly WaterBody[] {
+    const [sx = 0, sz = 0] = PLATFORM;
+    const platform = points(PLATFORM);
+    const bodies = water.map(({ outline, holes }) => {
         const [shore, islands] = [points(outline), holes.map(points)];
-        return { shore, islands, tint: tintOf(shore) };
+        const stage = contains(ring(outline), sx, sz);
+        return { shore, islands: stage ? [...islands, platform] : islands, tint: tintOf(shore) };
     });
+    return [...bodies, { shore: platform, islands: [], tint: STAGE }];
+}
 
 // Level ground as far as the horizon, open where the avenue's ramps sink through it.
 export function landGeometry(): BufferGeometry {

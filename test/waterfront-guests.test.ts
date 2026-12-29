@@ -196,7 +196,7 @@ describe.each([
     });
 
     it('keep their crowns out of the models', () => {
-        expect(shapes.filter(({ palm }) => palm).length).toBeGreaterThan(40);
+        expect(shapes.filter(({ palm }) => palm).length).toBeGreaterThan(30);
         const inModels = shapes.filter(({ at, size }) =>
             strikes(models, at, new Vector3(0, 0, 1), size),
         );

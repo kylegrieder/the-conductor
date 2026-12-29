@@ -206,7 +206,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
         { pitch: 1.3, fronts: { width: 1.3, parapet: 0.02 } },
     ),
     // A mission-style winery.
-    vineyard: kit(['#f0dfbb', '#e0c394'], ['#ba6039', '#a85334'], '#8a5a36', WALL.arcade, 'hip', {
+    vineyard: kit(['#f0dfbb', '#e0c394'], ['#9f6555', '#935a4b'], '#8a5a36', WALL.arcade, 'hip', {
         fronts: { width: 1.2, parapet: 0.04 },
     }),
     downtown: kit(
@@ -246,11 +246,15 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     }),
     // Shops of Pixar Pier that stand on San Fransokyo's side of the water.
     seaside: KITS.pier,
+    // Knick's Knacks and the ice cream stand behind it, whose flat roofs are edged in blue.
+    pierhall: { ...KITS.pier, roofs: ['#b3b8b2'], trim: '#7db8d8', roof: 'flat' },
+    // Paradise Garden Grill and the hall beside the Mermaid.
+    gardenhall: { ...KITS.paradise, roofs: ['#eceeea'], roof: 'flat', largest: Infinity },
     // Rushin' River Outfitters, in red boards under green trim.
     clapboard: {
         ...KITS.grizzly,
         walls: ['#a2301f'],
-        roofs: ['#4c5a4a'],
+        roofs: ['#6f6862'],
         trim: '#3f6a4a',
         pattern: WALL.planks,
     },
@@ -331,6 +335,8 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     // The halls of Pirates of the Caribbean and Indiana Jones Adventure, and the latter's green sheds.
     sagehall: hall('#c6c4b4', '#b9c3be'),
     whitehall: hall('#cfd2cc', '#eceeea'),
+    // The halls behind Pixar Pier
+    showhall: hall('#cfd2cc', '#eceeea'),
     greenhall: hall('#8b9c85', '#9cae95'),
     // North African mud brick around the Adventureland Bazaar.
     adobe: {

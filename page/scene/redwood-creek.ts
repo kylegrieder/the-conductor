@@ -10,7 +10,7 @@ import { addFence, addPlanks, addTimber, mitred, raise, type Line } from './timb
 import { ROPE_BRIDGES } from './waterfront-ways';
 
 const [LOG, PLANK, ROPE] = ['#8a4a2a', '#a07a50', '#2e2a26'];
-const [STONE, SHINGLE] = ['#9a968c', '#4e5a46'];
+const [STONE, SHINGLE] = ['#9a968c', '#6b655b'];
 
 // Lookouts on tall bases, two of logs and one of stone.
 export const LOOKOUTS = [

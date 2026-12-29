@@ -91,12 +91,12 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     // The Adventureland Bazaar
     [500610785, 'adobe'],
     // The halls and sheds behind Pixar Pier and Paradise Gardens
-    [49824709, 'backstage'],
-    [49824692, 'backstage'],
-    [49824693, 'backstage'],
-    [49824683, 'backstage'],
-    [49824685, 'backstage'],
-    [263309755, 'backstage'],
+    [49824709, 'showhall'],
+    [49824692, 'showhall'],
+    [49824693, 'showhall'],
+    [49824683, 'showhall'],
+    [49824685, 'showhall'],
+    [263309755, 'showhall'],
     [336697424, 'backstage'],
     [122763728, 'backstage'],
     [107526345, 'backstage'],
@@ -105,13 +105,31 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [600554493, 'backstage'],
     [123418104, 'backstage'],
     [123418108, 'backstage'],
+    // The Little Mermaid's palace and San Fransokyo's halls, whose many roofs are drawn one by one
+    [337426362, 'drawn'],
+    [408071563, 'drawn'],
+    [534139871, 'drawn'],
+    [122091403, 'drawn'],
+    // The Wine Country Trattoria
+    [430885555, 'drawn'],
     // Knick's Knacks, and the ice cream stand behind it
-    [49824676, 'seaside'],
+    [49824676, 'pierhall'],
     // Pixar Place Hotel, Parkside Market and the stairs of the northern parking structure
     [734584452, 'drawn'],
     [1254353988, 'drawn'],
     [200396309, 'drawn'],
-    [49824680, 'seaside'],
+    [49824680, 'pierhall'],
+    // Paradise Garden Grill, the shop by Golden Zephyr and the hall beside the Mermaid
+    [49824810, 'gardenhall'],
+    [441105047, 'gardenhall'],
+    [337265672, 'gardenhall'],
+    [122630778, 'seaside'],
+    [112630942, 'gardenhall'],
+    // The sheds beside the palace and the cannery
+    [197891135, 'backlot'],
+    [49824673, 'backlot'],
+    [1185064676, 'backlot'],
+    [381880221, 'drawn'],
     // Rushin' River Outfitters, Humphrey's and the Smokejumpers Grill
     [437242279, 'clapboard'],
     [49824834, 'shed'],
@@ -244,6 +262,8 @@ export const HIDDEN_WAYS: ReadonlySet<number> = new Set([
     361502506,
     // Sheds over the railroad's tunnel behind Tiana's Bayou Adventure
     107403736, 325930772,
+    // The blue canopy over a street of San Fransokyo, drawn with its halls
+    428705413,
     // A red tunnel of the Incredicoaster, drawn with its track
     182136186,
     // The Millennium Falcon's control tower and hangar, drawn in falcon-berth.ts
@@ -390,6 +410,16 @@ export const CUT_OUTLINES: ReadonlyMap<number, readonly Flat[]> = new Map([
     [617512966, [[-34.4, -57.95, -33.45, -56.35, -30.95, -57.75, -31.5, -58.8]]],
     // The workshop inside the loop of Chip 'n' Dale's coaster, clear of its track
     [112306054, [[-3.3, -65.6, -3.3, -65.78, -2.45, -65.78, -2.6, -65.3]]],
+    // The Wine Country Trattoria, without the trees north of its court
+    [
+        430885555,
+        [
+            [
+                -11.5, 27.7, -9, 27.3, -8.2, 27.2, -7.3, 27, -7.2, 27.6, -7.4, 27.6, -7.3, 27.9,
+                -8.5, 28.2, -8.5, 29.2, -11.2, 29.7, -11.4, 28.7, -12.4, 28.8, -12.6, 27.8,
+            ],
+        ],
+    ],
     // Toy Story Midway Mania! and the arcade beside it, set back behind their seaside fronts
     [
         113878103,

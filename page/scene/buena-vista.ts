@@ -35,7 +35,7 @@ export function addBuenaVista(pieces: Pieces): void {
 
 // The Esplanade, the park's entrance and Buena Vista Street, as one mesh.
 export function createBuenaVista(uniforms: Uniforms): Mesh {
-    const pieces = createPieces({ windowed: true });
+    const pieces = createPieces({ windowed: true, rooted: true });
     addBuenaVista(pieces);
     return pieces.build(uniforms);
 }

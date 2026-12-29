@@ -86,9 +86,9 @@ const zephyr: Whirl = {
 };
 
 const SWING_ROWS = [
-    { count: 16, out: 0.8 },
-    { count: 16, out: 0.6 },
-    { count: 8, out: 0.42 },
+    { count: 16, out: 0.66 },
+    { count: 16, out: 0.5 },
+    { count: 8, out: 0.35 },
 ] as const;
 const SWINGS = SWING_ROWS.reduce((sum, { count }) => sum + count, 0);
 const SWING_SPEED = TURN / 7;
@@ -110,16 +110,16 @@ const poseTop = (
 
 function swingsTop(put: Put): void {
     put(new CylinderGeometry(0.25, 0.18, 0.62, 14), '#2f5fa0', [0, -0.28, 0]);
-    put(new CylinderGeometry(0.86, 0.27, 0.16, 24), '#24406e', [0, 0.06, 0]);
-    put(new CylinderGeometry(0.88, 0.88, 0.07, 24, 1, true), '#c23a36', [0, 0.16, 0]);
-    put(new CylinderGeometry(0.89, 0.89, 0.018, 24, 1, true), GOLD, [0, 0.2, 0]);
+    put(new CylinderGeometry(0.7, 0.27, 0.16, 24), '#24406e', [0, 0.06, 0]);
+    put(new CylinderGeometry(0.72, 0.72, 0.07, 24, 1, true), '#c23a36', [0, 0.16, 0]);
+    put(new CylinderGeometry(0.73, 0.73, 0.018, 24, 1, true), GOLD, [0, 0.2, 0]);
     around(12, (angle) => {
         const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        addTimber(put, '#f2d58a', [x * 0.28, -0.03, z * 0.28], [x * 0.84, 0.125, z * 0.84], 0.014);
+        addTimber(put, '#f2d58a', [x * 0.28, -0.03, z * 0.28], [x * 0.68, 0.125, z * 0.68], 0.014);
     });
     for (let i = 0; i < 16; i++) {
-        const slice = new ConeGeometry(0.88, 0.22, 1, 1, true, (i / 16) * TURN, TURN / 16);
-        put(slice, i % 2 ? '#f0e8dc' : '#c23a36', [0, 0.3, 0]);
+        const slice = new ConeGeometry(0.72, 0.22, 1, 1, true, (i / 16) * TURN, TURN / 16);
+        put(slice, i % 2 ? '#f3ece0' : '#e0bfb2', [0, 0.3, 0]);
     }
     put(new SphereGeometry(0.06, 8, 6), '#f2c94c', [0, 0.43, 0]);
 }

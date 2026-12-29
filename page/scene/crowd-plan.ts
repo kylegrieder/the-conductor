@@ -18,6 +18,7 @@ import { onHotelGrounds } from './resort-grounds';
 import { trunkFootprints } from './street-trees';
 import { createTrips, legLength, tripLength, type Leg, type Trip } from './trips';
 import { createWalkways } from './walkways';
+import { lagoonBeds } from './waterfront-paving';
 import { createZones, type Zones } from './zones';
 
 type Spot = readonly [x: number, z: number];
@@ -97,7 +98,7 @@ const TOES = 0.02;
 
 function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
     const houses = filedBoxes(
-        [...landFootprints(map), ...trunkFootprints()].map((outline) => ({
+        [...landFootprints(map), ...trunkFootprints(), ...lagoonBeds()].map((outline) => ({
             corners: points(outline),
             box: extent(points(outline)),
         })),

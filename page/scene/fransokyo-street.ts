@@ -15,10 +15,10 @@ const [WHITE_LAMP, ORANGE_LAMP, RED_LAMP] = ['#fff2d8', '#ff8a40', '#f03426'];
 
 // The gate house crosses the street between two blocks, on the outline that the map gives it.
 export const GATE_HOUSE = { x: -6.99, z: 34.94, turn: -0.956, wide: 1.14, deep: 0.36 } as const;
-const [UNDER, EAVES] = [0.62, 1.24];
+const [UNDER, EAVES] = [0.46, 0.92];
 // The bakery's front, whose ground floor opens onto the square.
 export const BAKERY = { x: -9.1, z: 36.25, turn: 0.6435 } as const;
-export const BREAD_TOWER = { x: -8.75, z: 35.35, radius: 0.19, top: 2.52 } as const;
+export const BREAD_TOWER = { x: -8.75, z: 35.35, radius: 0.19, top: 1.62 } as const;
 export const EMBLEM = { x: -8.02, z: 35.47, turn: 0.4 } as const;
 export const CRANE = { x: -11.8, z: 35.9, turn: 0.75 } as const;
 const SEA_WALL = { x: -10.25, z: 34.165, turn: -2.563, wide: 2 } as const;
@@ -33,21 +33,25 @@ function addBreadTower(pieces: Pieces): void {
             (low + high) / 2,
             0,
         ]);
-    drum(1.2, top, CREAM);
-    drum(1.84, 2, RED, 0.006);
-    drum(2.01, 2.17, BLUE, 0.006);
-    drum(2.44, 2.48, '#b8a888', 0.03);
-    put(new CylinderGeometry(0.1, 0.1, 0.012, 12).rotateX(Math.PI / 2), RED, [0, 2.31, radius]);
+    drum(0.4, top, CREAM);
+    drum(top - 0.68, top - 0.52, RED, 0.006);
+    drum(top - 0.51, top - 0.35, BLUE, 0.006);
+    drum(top - 0.08, top - 0.04, '#b8a888', 0.03);
+    put(new CylinderGeometry(0.1, 0.1, 0.012, 12).rotateX(Math.PI / 2), RED, [
+        0,
+        top - 0.21,
+        radius,
+    ]);
     around(8, (angle) => {
         const at = radius + 0.02;
         const [px, pz] = [Math.sin(angle) * at, Math.cos(angle) * at];
-        put(new BoxGeometry(0.01, 0.12, 0.01), IRON, [px, 2.53, pz]);
+        put(new BoxGeometry(0.01, 0.12, 0.01), IRON, [px, top + 0.01, pz]);
     });
-    drum(2.58, 2.592, IRON, 0.026);
+    drum(top + 0.06, top + 0.072, IRON, 0.026);
     put(new CylinderGeometry(0.07, 0.07, 0.12, 8), '#b8a888', [0, top + 0.05, 0]);
     // The ladder up its side
     for (const side of [-0.025, 0.025])
-        put(new BoxGeometry(0.008, 1.1, 0.008), IRON, [radius + 0.004, 1.95, side]);
+        put(new BoxGeometry(0.008, 1.1, 0.008), IRON, [radius + 0.004, top - 0.57, side]);
 }
 
 function addBakeryFront(pieces: Pieces): void {
@@ -71,21 +75,21 @@ function addGateHouse(pieces: Pieces): void {
     addBox(put, BARN, [-half, half], [UNDER, EAVES], [-front, front], WALL.ribs);
     put(wedge(deep / 2 + 0.05, 0.13, wide).rotateY(Math.PI / 2), ROOF, [0, EAVES, 0]);
     for (const side of [-0.28, 0.28]) {
-        addBox(put, CREAM, [side - 0.17, side + 0.17], [1.03, 1.18], [front, front + 0.015]);
+        addBox(put, CREAM, [side - 0.17, side + 0.17], [0.76, 0.88], [front, front + 0.015]);
         for (const pane of [-0.08, 0.08]) {
             const at = side + pane;
-            addBox(put, '#39474a', [at - 0.07, at + 0.07], [1.05, 1.16], [front, front + 0.022]);
+            addBox(put, '#39474a', [at - 0.07, at + 0.07], [0.775, 0.865], [front, front + 0.022]);
         }
     }
-    addBox(put, IRON, [-0.5, 0.5], [0.78, 0.98], [front, front + 0.02]);
-    addBox(put, '#fff6e0', [-0.485, 0.485], [0.795, 0.965], [front, front + 0.03]);
+    addBox(put, IRON, [-0.5, 0.5], [0.545, 0.725], [front, front + 0.02]);
+    addBox(put, '#fff6e0', [-0.485, 0.485], [0.56, 0.71], [front, front + 0.03]);
     const board = { x, z, turn, across: 0, out: front + 0.034 };
-    addWords(pieces, board, 'SAN FRANSOKYO', { gap: 0.071, base: 0.835, colour: IRON });
+    addWords(pieces, board, 'SAN FRANSOKYO', { gap: 0.071, base: 0.59, colour: IRON });
     // A row of lamps on goosenecks below the board
     for (let i = 0; i < 6; i++) {
         const across = (i - 2.5) * 0.18;
-        addBox(put, IRON, [across - 0.006, across + 0.006], [0.72, 0.732], [front, front + 0.07]);
-        put(new SphereGeometry(0.02, 6, 4), '#ffe2a0', [across, 0.735, front + 0.07]);
+        addBox(put, IRON, [across - 0.006, across + 0.006], [0.5, 0.512], [front, front + 0.07]);
+        put(new SphereGeometry(0.02, 6, 4), '#ffe2a0', [across, 0.515, front + 0.07]);
     }
 }
 
@@ -113,8 +117,10 @@ function addStreetLanterns(pieces: Pieces): void {
     const { x, z, turn } = GATE_HOUSE;
     const put = pieces.group(x, z, 1, { turn });
     const papers = [WHITE_LAMP, ORANGE_LAMP, WHITE_LAMP, RED_LAMP, ORANGE_LAMP];
+    // Rails from the gate house that the wires hang between
+    for (const side of STREET) addTimber(put, IRON, [side, 0.875, 0.1], [side, 0.875, 1.3], 0.034);
     [0.57, 0.81, 1.05, 1.29].forEach((along, row) => {
-        const line = sagging(1.34, 0.08, along);
+        const line = sagging(0.86, 0.06, along);
         addWire(put, line);
         line.forEach((at, i) => {
             const paper = papers[(i + row * 2) % papers.length] ?? WHITE_LAMP;
@@ -122,7 +128,7 @@ function addStreetLanterns(pieces: Pieces): void {
         });
     });
     [0.69, 0.93, 1.17].forEach((along) => {
-        const line = sagging(1.37, 0.05, along);
+        const line = sagging(0.89, 0.04, along);
         addWire(put, line);
         line.slice(1, -1).forEach(([px, y, pz], i) => {
             const colour = ['#ffb020', '#30c8a0', '#ff5040'][i % 3] ?? '#ffb020';
@@ -195,17 +201,17 @@ function addCrane(pieces: Pieces): void {
 
 // A ribbed tank on a trestle, over the roofs nearest the bridge.
 function addTank(pieces: Pieces): void {
-    const put = pieces.group(-10.75, 35.35, 1, { turn: SEA_WALL.turn });
+    const put = pieces.group(-10.82, 35.66, 1, { turn: SEA_WALL.turn });
     for (const [px, pz] of [
-        [-0.13, -0.13],
-        [0.13, -0.13],
-        [0.13, 0.13],
-        [-0.13, 0.13],
+        [-0.1, -0.1],
+        [0.1, -0.1],
+        [0.1, 0.1],
+        [-0.1, 0.1],
     ] as const)
-        put(new BoxGeometry(0.035, 0.5, 0.035), WOOD, [px, 1.65, pz]);
-    put(new BoxGeometry(0.4, 0.03, 0.4), WOOD, [0, 1.9, 0]);
-    put(new CylinderGeometry(0.17, 0.17, 0.36, 14), '#c9b890', [0, 2.09, 0], undefined, WALL.ribs);
-    put(new ConeGeometry(0.19, 0.08, 14), ROOF, [0, 2.3, 0]);
+        put(new BoxGeometry(0.03, 0.32, 0.03), WOOD, [px, 0.62, pz]);
+    put(new BoxGeometry(0.32, 0.03, 0.32), WOOD, [0, 0.78, 0]);
+    put(new CylinderGeometry(0.15, 0.15, 0.22, 14), '#c9b890', [0, 0.9, 0], undefined, WALL.ribs);
+    put(new ConeGeometry(0.17, 0.08, 14), ROOF, [0, 1.05, 0]);
 }
 
 export function addFransokyoStreet(pieces: Pieces): void {

@@ -14,6 +14,7 @@ import { whirlTops } from './whirling-rides';
 // Rides whose ring needs lifting over the roofs or the coaster's track around it.
 const LIFTED: ReadonlyMap<string, number> = new Map([
     ['86ab3069-110d-49c5-a7e7-29ddf28695a6', 0.85],
+    ['5d07a2b1-49ca-4de7-9d32-6d08edf69b08', 1.2],
     ['f44a5072-3cda-4c7c-8574-33ad09d16cca', 1.4],
 ]);
 const CELL = 4;

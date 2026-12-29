@@ -63,7 +63,13 @@ export function createWater(bodies: readonly WaterBody[], uniforms: Uniforms): M
                 vec3 eye = normalize(cameraPosition - vWorld);
                 vec3 bounced = reflect(-eye, n);
                 float mirror = .04 + .96 * pow(1. - max(dot(n, eye), 0.), 4.);
-                vec3 colour = vTint * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
+                vec2 cell = vWorld.xz * 18.;
+                vec2 blur = fwidth(cell);
+                float speck = step(.88, fract(sin(dot(floor(cell), vec2(12.9, 78.2))) * 4375.5));
+                // Specks smaller than a pixel would flicker as the camera moves
+                speck = mix(speck, .12, smoothstep(.3, .9, max(blur.x, blur.y)));
+                float jets = step(vTint.g, min(vTint.r, vTint.b)) * speck;
+                vec3 colour = (vTint + jets * vec3(.03, .027, .016)) * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
                 colour += mix(horizon, zenith, clamp(bounced.y * 1.3, 0., 1.)) * mirror;
                 colour += sunColour * pow(max(dot(bounced, sunDirection), 0.), 260.) * 3.;
                 vec2 lampUv = ${LAMP_UV} + n.xz * .012;

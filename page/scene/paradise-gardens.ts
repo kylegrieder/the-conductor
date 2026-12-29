@@ -2,6 +2,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'thr
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
+import { addMermaidPalace, palaceFootprints, palaceRoofs } from './mermaid-palace';
 import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { JELLY_TOWERS } from './pier-rides';
@@ -9,54 +10,6 @@ import { addDeck, addPiles } from './raised-deck';
 import { slopes, wedge } from './shapes';
 import { addFence, addTimber } from './timber';
 import { LAGOON_WALK } from './waterfront-ways';
-
-const [CREAM, TRIM, BLUE] = ['#e8d6a0', '#f2ebd8', '#4a8fd0'];
-const [COPPER, GLASS] = ['#b07a4a', '#4f8f98'];
-
-const FRONT = { x: -23.15, z: 33.02 } as const;
-const FRONT_WIDE = 4.9;
-const DOME = { x: -2.9, z: -0.55 } as const;
-
-// Half a drum on its edge, facing south, for arches and barrel roofs.
-const arch = (radius: number, thick: number) =>
-    new CylinderGeometry(radius, radius, thick, 16, 1, false, -Math.PI / 2, Math.PI).rotateX(
-        -Math.PI / 2,
-    );
-
-function addCupola(put: Put, x: number, y: number, z: number): void {
-    put(new CylinderGeometry(0.1, 0.11, 0.16, 8), TRIM, [x, y + 0.08, z]);
-    put(new SphereGeometry(0.12, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), COPPER, [x, y + 0.16, z]);
-    put(new ConeGeometry(0.02, 0.14, 5), '#d9a93f', [x, y + 0.34, z]);
-}
-
-// The aquarium palace of The Little Mermaid, with a great arch between two long wings.
-function addMermaid(pieces: Pieces): void {
-    const put = pieces.group(FRONT.x, FRONT.z);
-    put(new BoxGeometry(FRONT_WIDE, 1.12, 0.2), CREAM, [0, 0.56, -0.02], undefined, WALL.arcade);
-    put(new BoxGeometry(FRONT_WIDE + 0.06, 0.06, 0.28), TRIM, [0, 1.13, 0]);
-    put(new BoxGeometry(FRONT_WIDE + 0.06, 0.1, 0.28), TRIM, [0, 0.05, 0]);
-    for (const side of [-1, 1]) {
-        const roof = new CylinderGeometry(0.3, 0.3, 1.5, 9, 1, false, -Math.PI / 2, Math.PI);
-        put(roof.rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), BLUE, [side * 1.62, 1.14, -0.24]);
-        addCupola(put, side * 0.92, 1.42, 0.04);
-        addCupola(put, side * 2.36, 1.14, 0.04);
-        put(new BoxGeometry(0.2, 1.42, 0.3), TRIM, [side * 0.92, 0.71, 0.02]);
-    }
-    put(new BoxGeometry(1.7, 1.1, 0.26), CREAM, [0, 0.55, 0.02]);
-    put(arch(0.85, 0.26), CREAM, [0, 1.1, 0.02]);
-    put(arch(0.72, 0.28), TRIM, [0, 1.08, 0.03]);
-    put(arch(0.6, 0.3), GLASS, [0, 1.06, 0.04]);
-    put(new BoxGeometry(1.2, 0.74, 0.3), GLASS, [0, 0.7, 0.04]);
-    for (const x of [-0.3, 0, 0.3]) {
-        put(new BoxGeometry(0.025, 1.14, 0.02), TRIM, [x, 0.9, 0.2]);
-    }
-    put(new BoxGeometry(1.2, 0.025, 0.02), TRIM, [0, 1.06, 0.2]);
-    // A shell on the keystone
-    put(new SphereGeometry(0.13, 8, 5).scale(1.2, 1, 0.5), COPPER, [0, 1.9, 0.14]);
-    const dome = new SphereGeometry(0.5, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-    put(new CylinderGeometry(0.5, 0.5, 0.3, 14), TRIM, [DOME.x, 1.27, DOME.z]);
-    put(dome, BLUE, [DOME.x, 1.42, DOME.z]);
-}
 
 // Two towers wrapped in kelp, which lift riders under their jellyfish.
 function addJellyfish(pieces: Pieces): void {
@@ -95,7 +48,7 @@ function addSkySchoolBarn(pieces: Pieces): void {
         }
     }
     for (let i = 0; i < 8; i++) {
-        put(slopes(1.1, 0.2, 0.18, 0.12), i % 2 ? '#e8b83a' : '#c8403a', [
+        put(slopes(1.1, 0.2, 0.18, 0.12), i % 3 ? '#efece4' : '#c8403a', [
             0,
             0.7,
             -0.63 + i * 0.18,
@@ -181,7 +134,7 @@ function addSwingsRing(put: Put): void {
 
 export function addParadiseGardens(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    addMermaid(pieces);
+    addMermaidPalace(pieces);
     addJellyfish(pieces);
     addSkySchoolBarn(pieces);
     addCastleTower(pieces);
@@ -208,13 +161,13 @@ export const gardensFootprints = (): readonly Flat[] => [
     circle(-30.2, 34.8, 0.84),
     circle(-33.9, 38.2, 0.54),
     ...swingsRing(),
-    square({ x: FRONT.x, z: FRONT.z + 0.04 }, FRONT_WIDE + 0.08, 0.32),
+    ...palaceFootprints(),
     ...JELLY_TOWERS.map(([x, z]) => circle(x, z, 0.42)),
     square({ x: BARN.x, z: BARN.z + 0.05 }, 1.2, 1.56),
     ...VIEWPOINTS.map(([x, z]) => square({ x, z }, 0.42, 0.42)),
 ];
-// The dome of the aquarium palace and the tower beside Corn Dog Castle, on roofs of their own.
+// The walks along the aquarium palace and the tower beside Corn Dog Castle, on roofs of their own.
 export const gardensRoofs = (): readonly Flat[] => [
-    circle(FRONT.x + DOME.x, FRONT.z + DOME.z, 0.5),
+    ...palaceRoofs(),
     square(CASTLE_TOWER, 0.44, 0.44),
 ];

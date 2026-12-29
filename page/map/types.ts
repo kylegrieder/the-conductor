@@ -21,10 +21,13 @@ export type BuildingStyle =
     | 'backstage'
     | 'sagehall'
     | 'whitehall'
+    | 'showhall'
     | 'greenhall'
     | 'toonstage'
     | 'adobe'
     | 'seaside'
+    | 'pierhall'
+    | 'gardenhall'
     | 'clapboard'
     | 'shed'
     // Drawn by hand elsewhere, and only kept on the map as something solid.

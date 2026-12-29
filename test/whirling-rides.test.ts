@@ -1,4 +1,4 @@
-import { InstancedMesh, Matrix4, Vector3 } from 'three';
+import { Box3, InstancedMesh, Line3, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { RIDES } from '../shared/rides';
@@ -9,6 +9,80 @@ import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
 import { createWhirls, type Whirl, type Whirls } from '../page/scene/whirl';
 import { WHIRLS } from '../page/scene/whirling-rides';
+import { RESORT } from './map-fixture';
+import { plantedOnPage } from './page-planting';
+import { firstHit, sceneryOf } from './sweep';
+
+// Each edge of a shape once, as it stands before it moves.
+function edgesOf({ geometry }: InstancedMesh): readonly Line3[] {
+    const position = geometry.getAttribute('position');
+    const corners = geometry.index?.array ?? [];
+    const known = new Map<string, Line3>();
+    for (let i = 0; i < corners.length; i++) {
+        const next = i % 3 === 2 ? i - 2 : i + 1;
+        const ends = [corners[i] ?? 0, corners[next] ?? 0].map((corner) =>
+            new Vector3().fromBufferAttribute(position, corner),
+        );
+        const [a, b] = ends;
+        const name = ends
+            .map((end) =>
+                end
+                    .toArray()
+                    .map((n) => n.toFixed(3))
+                    .join(),
+            )
+            .sort()
+            .join();
+        if (a && b) known.set(name, new Line3(a, b));
+    }
+    return [...known.values()];
+}
+
+// Where the moving parts of a ride cut through any leaf during one whole ride.
+function brushes(whirl: Whirl): readonly string[] {
+    const [cx, cz] = whirl.at;
+    const trees = plantedOnPage(
+        RESORT,
+        false,
+        (x, z) => Math.hypot(x - cx, z - cz) < 1 + whirl.reach,
+    );
+    const boxes = trees.map((tree) => new Box3().setFromObject(tree));
+    const leaves = sceneryOf(...trees);
+    const rides = createWhirls([whirl], createUniforms());
+    const parts: { part: InstancedMesh; edges: readonly Line3[] }[] = [];
+    rides.object.traverse((part) => {
+        if (part instanceof InstancedMesh) parts.push({ part, edges: edgesOf(part) });
+    });
+    const [place, box, line] = [new Matrix4(), new Box3(), new Line3()];
+    const found = new Set<string>();
+    const sweep = ({ part, edges }: (typeof parts)[number]) => {
+        part.geometry.computeBoundingBox();
+        for (let i = 0; i < part.count; i++) {
+            part.getMatrixAt(i, place);
+            place.setPosition(
+                new Vector3().setFromMatrixPosition(place).add(new Vector3(cx, 0, cz)),
+            );
+            box.copy(part.geometry.boundingBox ?? box).applyMatrix4(place);
+            if (!boxes.some((tree) => tree.intersectsBox(box))) continue;
+            for (const edge of edges) {
+                line.copy(edge).applyMatrix4(place);
+                const met = firstHit(
+                    leaves,
+                    line.start,
+                    line.delta(new Vector3()),
+                    line.distance(),
+                );
+                if (met) found.add(`${met.x.toFixed(0)},${met.z.toFixed(0)}`);
+            }
+        }
+    };
+    const long = Math.min(whirl.cycle.run + whirl.cycle.rest, 150);
+    for (let at = 0; at < long; at += 0.7) {
+        rides.move(at);
+        parts.forEach(sweep);
+    }
+    return [...found];
+}
 
 const watch = (whirl: Whirl) => {
     const rides = createWhirls([whirl], createUniforms());
@@ -78,6 +152,13 @@ describe('the rides that spin', () => {
             const before = matrixOf();
             rides.move(5);
             expect(matrixOf()).toEqual(before);
+        },
+    );
+
+    it.each(WHIRLS.map((whirl) => [whirl.ride, whirl] as const))(
+        'never brushes a tree: %s',
+        (_, whirl) => {
+            expect(brushes(whirl)).toEqual([]);
         },
     );
 });

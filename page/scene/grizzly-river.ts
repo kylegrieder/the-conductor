@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, OctahedronGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
 import { guestGround } from './coaster-lattice';
@@ -33,7 +33,7 @@ function addRoadBridges(put: Put): void {
     ];
     addFence(put, end, { colour: LOG, height: 0.14, bars: 2, gap: 0.24, thick: 0.018 });
     addDeck(put, RIVER_EXIT, LOGS);
-    addDeck(put, SCENIC_ROUTE, { ...LOGS, deck: '#a8766a' });
+    addDeck(put, SCENIC_ROUTE, { ...LOGS, deck: '#8d7d70' });
     for (const way of [MOUNTAIN_ROAD, VIEWPOINT]) {
         addPiles(put, way, { colour: LOG, gap: 0.5, radius: 0.035, above: -0.05 });
     }
@@ -136,6 +136,7 @@ function addAqueduct(put: Put): void {
 }
 
 export const TURNTABLE = { x: -15.2, z: 21.2, radius: 0.5 } as const;
+const AWNING = 0.98;
 function addTurntable(pieces: Pieces): void {
     const put = pieces.group(TURNTABLE.x, TURNTABLE.z);
     const { radius } = TURNTABLE;
@@ -151,6 +152,12 @@ function addTurntable(pieces: Pieces): void {
         );
     });
     put(new CylinderGeometry(0.1, 0.12, 0.12, 8), LOG, [0, 0.1, 0]);
+    // An eight-sided awning round a higher roof, on one mast
+    put(new CylinderGeometry(0.035, 0.05, 0.8, 8), LOG, [0, 0.5, 0]);
+    put(new CylinderGeometry(0.42, AWNING, 0.08, 8), '#dccfb4', [0, 0.45, 0]);
+    put(new CylinderGeometry(0.36, 0.36, 0.2, 8), '#5a4a3c', [0, 0.58, 0]);
+    put(new CylinderGeometry(0.04, 0.46, 0.2, 8), '#8d8480', [0, 0.77, 0]);
+    put(new ConeGeometry(0.03, 0.2, 6), LOG, [0, 0.95, 0]);
 }
 
 // The platform of logs and stones at the head of the Scenic Route.
@@ -198,5 +205,10 @@ export const riverRideFootprints = (map: ResortMap): readonly Flat[] => {
 export const riverRideRoofs = (): readonly Flat[] => {
     const strip = (line: Line, half: number) =>
         [...mitred(line, half), ...mitred(line, -half).toReversed()].flatMap(([x, , z]) => [x, z]);
-    return [strip(LIFT, 0.24), strip(AQUEDUCT, 0.24), ...rapidsRoofs()];
+    return [
+        circle(TURNTABLE.x, TURNTABLE.z, AWNING),
+        strip(LIFT, 0.24),
+        strip(AQUEDUCT, 0.24),
+        ...rapidsRoofs(),
+    ];
 };
