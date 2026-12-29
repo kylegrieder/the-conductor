@@ -43,6 +43,7 @@ const TINY = '/page/mini/main.ts';
 const SCENE = '/page/scene/index.ts';
 const WORKER_FILE = '/crowd-worker.ts';
 const FLEET = /street-(models|fleet)\.ts/;
+const SONGS = /[\\/]page[\\/](songs|tune)\.ts$/;
 
 // Moves what both parks draw into one chunk, or today's first download would grow with the split.
 function sharedByBothParks() {
@@ -79,6 +80,7 @@ function sharedByBothParks() {
         { name: 'models', test: (id: string) => models.has(id), priority: 4 },
         { name: 'scene', test: (id: string) => scene.has(id), priority: 4 },
         { name: 'street-fleet', test: FLEET, priority: 6 },
+        { name: 'songs', test: SONGS, priority: 6 },
     ];
     return { plugin, codeSplitting: { includeDependenciesRecursively: false, groups } };
 }

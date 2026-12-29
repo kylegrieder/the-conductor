@@ -1,4 +1,4 @@
-import { beatLength, notesFor, type Note } from './tune';
+import type { Note, Tune } from './tune';
 
 const LOUDNESS = 0.9;
 const LOOK_AHEAD = 0.25;
@@ -45,11 +45,13 @@ function createBand() {
             const loudness = RAIN_LOUDNESS * Math.sqrt(hard);
             rain.gain.setTargetAtTime(loudness, context.currentTime, RAIN_FADE_SECONDS);
         },
-        play({ pitch, length, volume, shape, late }: Note, at: number): void {
-            const start = at + late;
+        play({ pitch, length, volume, shape, held }: Note, start: number): void {
             const voice = new OscillatorNode(context, { type: shape, frequency: pitch });
             const loudness = new GainNode(context, { gain: 0 });
-            loudness.gain.setValueAtTime(volume, start);
+            loudness.gain.setValueAtTime(0, start);
+            // A note that starts at full volume clicks.
+            loudness.gain.linearRampToValueAtTime(volume, start + (held ? 0.03 : 0.004));
+            if (held) loudness.gain.setValueAtTime(volume, start + length * 0.75);
             loudness.gain.exponentialRampToValueAtTime(0.0001, start + length);
             voice.connect(loudness).connect(speaker);
             voice.start(start);
@@ -58,19 +60,21 @@ function createBand() {
     };
 }
 
-export function createPlayer(): Player {
+export function createPlayer(load: () => Promise<Tune>): Player {
+    let tune: Tune | undefined;
     let band: ReturnType<typeof createBand> | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
     let [average, beat, next] = [0, 0, 0];
 
     function playAhead(): void {
-        if (band?.context.state !== 'running') return;
+        if (!tune || band?.context.state !== 'running') return;
         const { currentTime } = band.context;
         // After a pause the missed beats are dropped, or they would all play at once.
         next = Math.max(next, currentTime + 0.03);
         while (next < currentTime + LOOK_AHEAD) {
-            for (const note of notesFor(beat, average, Math.random)) band.play(note, next);
-            next += beatLength(average);
+            const { notes, seconds } = tune(beat, average);
+            for (const note of notes) band.play(note, next);
+            next += seconds;
             beat++;
         }
     }
@@ -85,7 +89,9 @@ export function createPlayer(): Player {
             if (playing) {
                 band ??= createBand();
                 band.setRain(rain);
+                // Phones allow sound only from the press itself, so this comes before the songs.
                 await band.context.resume();
+                tune ??= await load();
             } else await band?.context.suspend();
         },
         stop() {
