@@ -6,6 +6,7 @@ import { HEIGHT_SCALE, roofUnits } from '../page/scene/building-mesh';
 import { FALLS } from '../page/scene/jungle-cruise';
 import { createUniforms } from '../page/scene/materials';
 import { coveredGround } from '../page/scene/land-footprints';
+import { MALL_BEDS } from '../page/scene/mall-gardens';
 import { contains, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
@@ -152,7 +153,8 @@ describe('what stands around the new models', () => {
     const solids = coveredGround(RESORT).map(points);
 
     it('is no tree inside them', () => {
-        const inside = insideAny(coveredGround(RESORT));
+        // The planters of the mall are there for trees
+        const inside = insideAny(coveredGround(RESORT).filter((bed) => !MALL_BEDS.includes(bed)));
         const growing = plants(RESORT, createRandom(7)).filter(({ x, z }) => inside(x, z));
         expect(growing).toEqual([]);
     });

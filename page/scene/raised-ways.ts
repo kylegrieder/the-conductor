@@ -119,7 +119,7 @@ export const CANAL_BRIDGES: readonly RaisedWay[] = [
     {
         line: [
             [13.94, -60],
-            [12.52, -60.4],
+            [11.7, -60.66],
         ],
         width: 0.24,
         rise: 0.26,

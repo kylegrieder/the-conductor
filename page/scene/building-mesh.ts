@@ -27,6 +27,9 @@ function insideLandmark(map: ResortMap, { x, y }: Vector2): boolean {
     );
 }
 
+const isOpenBelow = (style: Building['style']) =>
+    style === 'canopy' || style === 'tent' || style === 'turnstiles';
+
 export const POST = 0.025;
 
 // Where the posts of a canopy stand.
@@ -151,8 +154,7 @@ export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
         const kit = kitFor(building.style, zoneAt(centre.x, centre.y));
         const dice = diceFor(building);
         if (building.style === 'star') addStar(list, building);
-        else if (building.style === 'canopy' || building.style === 'tent')
-            addCanopy(list, building, kit, dice);
+        else if (isOpenBelow(building.style)) addCanopy(list, building, kit, dice);
         else addBuilding(list, building, kit, dice);
     }
     const hills: Hill[] = [...map.mesas];
@@ -189,7 +191,7 @@ export function roofUnits(map: ResortMap, random: Random): readonly Box[] {
         const zone = zoneAt(centre.x, centre.y);
         const kit = kitFor(style, zone);
         const themed = zone !== 'plain' && size <= kit.largest;
-        if (/^(canopy|tent|star)$/.test(style ?? '') || themed) return [];
+        if (isOpenBelow(style) || style === 'star' || themed) return [];
         if (size <= 5 || hasSlopedRoof(corners) || insideLandmark(map, centre)) return [];
         const [first, ...rest] = triangles(corners, holes.map(ring));
         if (!first) return [];

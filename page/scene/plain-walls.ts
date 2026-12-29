@@ -54,7 +54,7 @@ const shops = () =>
         });
 const frontOf = ([corner]: Ring): number =>
     corner && onHotelGrounds(corner.x, corner.y) ? PILLARS : SHOP_FRONTS;
-const OPEN: ReadonlySet<string> = new Set(['canopy', 'tent', 'star']);
+const OPEN: ReadonlySet<string> = new Set(['canopy', 'tent', 'turnstiles', 'star']);
 
 const around = (corners: Ring): Edge[] =>
     corners.map((from, i) => [from, corners[(i + 1) % corners.length] ?? from]);
@@ -69,7 +69,7 @@ function wallsOf(map: ResortMap): readonly Wall[] {
     ].map(({ outline }) => outline);
     const hills = map.mesas.map(({ outline }) => ring(outline));
     const posts = map.buildings
-        .filter(({ style }) => style === 'canopy' || style === 'tent')
+        .filter(({ style }) => style && style !== 'star' && OPEN.has(style))
         .flatMap(({ outline }) => postSpots(ring(outline)));
     const ways = waysOf(map);
     const rails = map.bridges
