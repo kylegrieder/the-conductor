@@ -14,7 +14,7 @@ import type { Amounts, CrowdPlan, Place, Stop } from './crowd-plan';
 import { pullOf, type NearRide } from './crowd-pull';
 import { MAKE_WAY } from './make-way';
 import type { Uniforms } from './materials';
-import { PERSON_DOT, PERSON_LIGHT } from './people';
+import { PERSON_COVER, PERSON_DOT, PERSON_LIGHT } from './people';
 import { RAISED_AT } from './raised-ways';
 import { STEP_ASIDE } from './step-aside';
 import { STOPS } from './trips';
@@ -37,6 +37,7 @@ varying vec3 vColour;
 uniform float time, pointSize, guestCap;
 uniform highp sampler2D trips;
 ${PERSON_LIGHT}
+${PERSON_COVER}
 ${RAISED_AT}
 ${STEP_ASIDE}
 ${MAKE_WAY}
@@ -60,9 +61,10 @@ void main() {
     // Guests shrink away where it empties and at the end of a trip, so nobody blinks out.
     float size = smoothstep(0., .01, along) * (1. - smoothstep(.99, 1., along))
         * smoothstep(gait.z, gait.z + .03, crowding) * aside.z * way.z;
-    vColour = personLight(color, world);
+    float wide = 1.;
+    vColour = personLight(covered(color, gait.x + gait.z, wide), world);
     gl_Position = size > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * size;
+    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * size * wide;
 }`;
 
 const EVERY_RIDE_COUNTS: ReadonlySet<Place> = new Set(['dl', 'dca', 'island']);
@@ -70,11 +72,11 @@ const EVERY_RIDE_COUNTS: ReadonlySet<Place> = new Set(['dl', 'dca', 'island']);
 // Made ahead of the guests, because its shader takes longer to ready than any other.
 export function createCrowdMaterial(uniforms: Uniforms): ShaderMaterial {
     const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps } = uniforms;
-    const { vehicles, stretches, ropes } = uniforms;
+    const { vehicles, stretches, ropes, rain } = uniforms;
     return new ShaderMaterial({
         uniforms: {
             ...{ time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps },
-            ...{ vehicles, stretches, ropes },
+            ...{ vehicles, stretches, ropes, rain },
             trips: { value: null },
         },
         vertexShader: CROWD_VERTEX,

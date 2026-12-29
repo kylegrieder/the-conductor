@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Points, ShaderMaterial } from 'three';
 
 import type { Uniforms } from './materials';
-import { CLOTHES, PERSON_DOT, PERSON_LIGHT } from './people';
+import { CLOTHES, PERSON_COVER, PERSON_DOT, PERSON_LIGHT } from './people';
 import { pick, type Random } from './random';
 
 const VERTEX = `
@@ -11,14 +11,16 @@ varying vec3 vColour;
 uniform float time, pointSize, guestCap;
 uniform vec2 watched;
 ${PERSON_LIGHT}
+${PERSON_COVER}
 void main() {
     float here = smoothstep(watched.x, watched.x + .5, place.x)
         * (1. - smoothstep(watched.y, watched.y + .5, place.x));
     vec3 world = position + vec3(0., .01 * abs(sin(time * 3. + place.y * 40.)), 0.);
     vec4 view = modelViewMatrix * vec4(world, 1.);
-    vColour = personLight(color, world);
+    float wide = 1.;
+    vColour = personLight(covered(color, place.x + place.y, wide), world);
     gl_Position = here > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * here;
+    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * here * wide;
 }`;
 
 export interface Watcher {
@@ -53,7 +55,7 @@ export function createWatchers(
         )
         .setAttribute('color', new Float32BufferAttribute(colours, 3))
         .setAttribute('place', new Float32BufferAttribute(places, 2));
-    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps, rain } = uniforms;
     const watched = { value: [0, 0] };
     const object = new Points(
         geometry,
@@ -65,6 +67,7 @@ export function createWatchers(
                 ambient,
                 sunColour,
                 lampMap,
+                rain,
                 night,
                 lamps,
                 watched,

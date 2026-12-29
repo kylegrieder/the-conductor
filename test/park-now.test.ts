@@ -77,6 +77,8 @@ describe('parkNow', () => {
             parked: 0,
             lamps: 1,
             cloud: 0,
+            rain: 0,
+            wet: 0,
         });
     });
 
@@ -85,12 +87,12 @@ describe('parkNow', () => {
         expect(park).toMatchObject({ lamps: 0, crowd: 0, openShare: 0 });
     });
 
-    it('uses the cloud cover nearest the current hour', () => {
+    it('lets the clouds change between one hour and the next', () => {
         const snapshot = makeSnapshot({
             weather: [hour(NOW - HOUR, 10), hour(NOW, 75), hour(NOW + HOUR, 100)],
         });
-        expect(parkNow(snapshot, NOW + HOUR / 4).cloud).toBe(0.75);
-        expect(parkNow(snapshot, NOW + (3 * HOUR) / 4).cloud).toBe(1);
+        expect(parkNow(snapshot, NOW + HOUR / 4).cloud).toBeCloseTo(0.8125);
+        expect(parkNow(snapshot, NOW + (3 * HOUR) / 4).cloud).toBeCloseTo(0.9375);
     });
 });
 
