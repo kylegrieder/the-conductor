@@ -3,7 +3,7 @@ import { PASSING_TRACK, TROLLEY_CURVE } from './trolley-line';
 type Brush = CanvasRenderingContext2D;
 type Spots = readonly (readonly [x: number, z: number])[];
 
-const [WALK, ROAD, BRICK, EDGE] = ['#c3bbac', '#9a9894', '#a0645a', '#cfc8ba'];
+const [WALK, ROAD, BRICK, EDGE] = ['#aea79c', '#85817e', '#a0645a', '#c3bcaf'];
 const [PALE, DARK, EARTH, YARD] = ['#c6c9ca', '#9a9fa3', '#a8896c', '#8c8a86'];
 
 const BOULEVARD: Spots = [

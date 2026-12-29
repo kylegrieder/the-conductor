@@ -87,6 +87,8 @@ const TRIMMED: readonly Trim[] = [
     // The fronts of the boathouse and the Tiki Room, and the entrance arch
     { west: -11.6, east: -8, north: -27.3, south: -24.9, share: 0.75, palms: true },
     { west: -6.6, east: -3.6, north: -31, south: -29, share: 0.7, palms: true },
+    // The leafy yard south of the Hyperion Theater
+    { west: 17.9, east: 24.4, north: 18.6, south: 22.6, share: 0.62, round: true },
     // The river between the dock and the jungle, and the pool below Schweitzer Falls
     { west: -11.3, east: -7.8, north: -24.9, south: -22.6, share: 0.6, woods: 0.65, palms: true },
     { west: -8.7, east: -6.2, north: -19.9, south: -17.8, share: 0.7, woods: 0.7, palms: true },

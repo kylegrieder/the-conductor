@@ -244,7 +244,7 @@ describe('the ride markers of both lands', () => {
         ['Guardians', 5, 5.3],
         ['WEB SLINGERS', 0.7, 1.3],
         ['Monsters, Inc.', 0.6, 1.2],
-        ['PhilharMagic', 0.6, 1.5],
+        ['PhilharMagic', 1.4, 1.7],
     ])('stands the one of %s on its roof', (name, low, high) => {
         const id = RIDES.find((ride) => ride.name.includes(name))?.id ?? '';
         const height = heights.get(id) ?? -1;

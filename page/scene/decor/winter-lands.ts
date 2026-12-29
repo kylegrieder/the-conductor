@@ -19,6 +19,7 @@ import {
     type Frame,
     type Site,
 } from './kit';
+import { MICKEYS_TREE } from './places';
 
 type Spot = readonly [x: number, z: number];
 
@@ -142,7 +143,8 @@ function addToontown(decor: Decor): void {
         const at = mickeys([side * 0.54 * (1 - share), 0.44 + 0.84 * share, 0.285]);
         decor.put(new IcosahedronGeometry(0.03, 0), TOYS[i % 3] ?? RED, at);
     }
-    decor.tree(mickeys([0.86, 0, 0.2]), { tall: 0.42, wide: 0.11, balls: TOYS });
+    const { x, z, radius } = MICKEYS_TREE;
+    decor.tree([x, 0, z], { tall: 0.42, wide: radius, balls: TOYS });
     const minnies = placeIn(MINNIES);
     const pinks = ['#ef6fa8', '#f6a8c8', '#e0408a'];
     decor.tree(minnies([0.62, 0, 0.42]), { tall: 0.56, wide: 0.15, balls: pinks, bulbs: pinks });
