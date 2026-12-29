@@ -15,12 +15,12 @@ ${PERSON_COVER}
 void main() {
     float here = smoothstep(watched.x, watched.x + .5, place.x)
         * (1. - smoothstep(watched.y, watched.y + .5, place.x));
-    vec3 world = position + vec3(0., .01 * abs(sin(time * 3. + place.y * 40.)), 0.);
+    vec3 world = position + vec3(0., .004 * abs(sin(time * 3. + place.y * 40.)), 0.);
     vec4 view = modelViewMatrix * vec4(world, 1.);
     float wide = 1.;
     vColour = personLight(covered(color, place.x + place.y, wide), world);
-    gl_Position = here > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * here * wide * figureSize(view.z);
+    gl_Position = here > .01 && isSeen(view.z, place.x + place.y) ? projectionMatrix * view : vec4(0., 0., -2., 1.);
+    gl_PointSize = personSize(view.z) * here * wide;
 }`;
 
 export interface Watcher {

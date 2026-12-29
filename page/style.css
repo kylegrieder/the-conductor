@@ -2480,6 +2480,13 @@ button[aria-disabled='true'] {
         font-size: 0.875rem;
     }
 
+    #menu:not([aria-expanded='true']) ~ #controls {
+        display: none;
+    }
+}
+
+/* Without room for one row, the places to fly to move into the menu, and Mickey joins them while it is open. */
+@media (max-width: 1179px), (max-height: 480px) {
     .park-view :is(#menu, #filter-button) {
         margin: 0;
     }
@@ -2487,21 +2494,32 @@ button[aria-disabled='true'] {
     .park-view #filter-button {
         width: 44px;
         padding: 0;
+    }
+
+    .park-view header {
+        column-gap: 10px;
+    }
+
+    #filter-button[aria-expanded='true'] + #filters {
+        top: min(100% + 6px, 50px);
+    }
+
+    .park-view #menu[aria-expanded='true'] ~ #filter-button {
         margin-left: auto;
     }
 
-    #menu:not([aria-expanded='true']) ~ #controls {
+    #menu:not([aria-expanded='true']) ~ #controls > #flights {
         display: none;
     }
 
-    #controls {
+    #controls:where(#menu[aria-expanded='true'] ~ *) {
         position: absolute;
-        top: calc(100% + 6px);
+        top: min(100% + 6px, 50px);
         right: 0;
         display: grid;
         gap: 10px;
         width: min(20rem, 100%);
-        max-height: calc(100dvh - 72px);
+        max-height: calc(100dvh - 88px);
         padding: 10px 14px 14px;
         overflow-y: auto;
         border: 1px solid var(--line);
@@ -2514,12 +2532,12 @@ button[aria-disabled='true'] {
         display: contents;
     }
 
-    #controls :is(button, a) {
+    #controls:where(#menu[aria-expanded='true'] ~ *) :is(button, a) {
         flex: 1 0 auto;
         padding-inline: 10px;
     }
 
-    #controls > button {
+    #controls:where(#menu[aria-expanded='true'] ~ *) > button {
         justify-content: flex-start;
         border: 0;
         background: none;
@@ -2555,41 +2573,14 @@ button[aria-disabled='true'] {
     }
 }
 
-/* The buttons don't fit beside the title here, so they take a row of their own below it. */
-@media (min-width: 731px) and (max-width: 1179px) and (min-height: 481px) {
-    .park-view header {
-        flex-wrap: wrap;
-        gap: 6px 14px;
-    }
-
-    .park-view header p {
-        display: none;
-    }
-
-    .park-view :is(#menu, #filter-button) {
-        margin: 0;
-    }
-
-    .park-view header > #controls {
-        order: 4;
-        flex: 1 0 100%;
-        flex-wrap: nowrap;
-        gap: 8px;
-    }
-
-    #controls > :is(button, [role='group']) {
-        flex: none;
-    }
-
-    #controls > button,
-    #controls > [role='group'] button {
-        padding-inline: 10px;
-        white-space: nowrap;
+@media (max-width: 730px), (max-height: 480px) {
+    .park-view #filter-button {
+        margin-left: auto;
     }
 }
 
 /* Leaves room for one row of buttons beside the title. */
-@media (min-width: 731px) and (max-width: 1320px) and (min-height: 481px) {
+@media (min-width: 1180px) and (max-width: 1320px) and (min-height: 481px) {
     .park-view h1 {
         font-size: 2rem;
         white-space: nowrap;

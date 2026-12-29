@@ -103,8 +103,8 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
                 float wide = 1.;
                 vColour = personLight(covered(clothes[colour], who + lane * .31 + place.x * .17, wide), world) * 1.3;
                 vSkin *= 1.3;
-                gl_Position = shown > .5 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-                gl_PointSize = clamp(.14 * pointSize / -view.z, 1.6, guestCap + 1.) * wide * figureSize(view.z);
+                gl_Position = shown > .5 && isSeen(view.z, place.x + place.y * .37) ? projectionMatrix * view : vec4(0., 0., -2., 1.);
+                gl_PointSize = personSize(view.z) * wide;
             }`,
         fragmentShader: PERSON_DOT,
     });

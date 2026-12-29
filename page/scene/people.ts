@@ -9,6 +9,12 @@ const skins = SKINS.map(
     (hex) => `vec3(${new Color(hex).toArray().map((part) => part.toFixed(4))})`,
 );
 
+// The share of the picture's height that a guest right beside the camera may take.
+export const NEAREST_GUEST = 0.05;
+
+// The fewest pixels that still show as a steady dot.
+const SMALLEST = 1.3;
+
 // A figure is a head above a body, so it is taller than the plain dot it becomes far away.
 const FIGURE = 1.5;
 
@@ -20,15 +26,23 @@ vec3 skin = vec3(.5);
 uniform vec3 ambient, sunColour;
 uniform sampler2D lampMap;
 uniform float night, lamps;
-// Whoever uses this declares pointSize before it.
-float nearness(float depth) { return smoothstep(2.2, 4., .13 * pointSize / -depth); }
-float figureSize(float depth) { return mix(1., ${FIGURE}, nearness(depth)); }
+// Whoever uses this declares pointSize and guestCap before it.
+float dotSize(float depth) { return .13 * pointSize / -depth; }
+bool hasHead(float depth) { return dotSize(depth) > 3.; }
+float personSize(float depth) {
+    return clamp(dotSize(depth), ${SMALLEST.toFixed(2)}, guestCap) * (hasHead(depth) ? ${FIGURE} : 1.);
+}
+// Where guests would be too small to draw, fewer stand for all, so a distant crowd never swells.
+bool isSeen(float depth, float who) {
+    float size = dotSize(depth) / ${SMALLEST.toFixed(2)};
+    return fract(sin(who * 53.9) * 7351.3) < size * size;
+}
 vec3 personLight(vec3 colour, vec3 vWorld) {
     vec3 lamp = texture2D(lampMap, ${LAMP_UV}).rgb * night * ${lampsOn('vWorld.xz')} * 1.5;
     vec3 light = ambient * .4 + sunColour * .16;
     vSkin = skin * light + (skin * .85 + .15) * lamp;
     // How upright it looks from here, and whether it is large enough to have a head.
-    vFigure = vec2(viewMatrix[1][1], nearness((viewMatrix * vec4(vWorld, 1.)).z));
+    vFigure = vec2(viewMatrix[1][1], float(hasHead((viewMatrix * vec4(vWorld, 1.)).z)));
     return colour * light + (colour * .85 + .15) * lamp;
 }`;
 

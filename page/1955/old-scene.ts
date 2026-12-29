@@ -1,5 +1,6 @@
 import { IN_COLOUR, nextWave } from '../scene/film';
 import { createLoop } from '../scene/loop';
+import { NEAREST_GUEST } from '../scene/people';
 import { listenForTaps } from '../scene/pick';
 import { governorFor, LEVELS, renderRatio } from '../scene/quality';
 import { createRenderer, type SceneRenderer } from '../scene/renderer';
@@ -123,6 +124,7 @@ function createPicture(
         uniforms.coarse.value = renderer.resize(width, height, ratio, settings) ? 1 : 0;
         reshape(width / height);
         uniforms.pointSize.value = (height * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+        uniforms.guestCap.value = height * ratio * NEAREST_GUEST;
         view.measure();
     }
 
