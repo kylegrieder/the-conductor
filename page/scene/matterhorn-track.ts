@@ -11,10 +11,17 @@ import { beside, raise, strip, type Line, type Point } from './timber';
 export const MATTERHORN_SIDES = ['tomorrow', 'fantasy'] as const;
 export type MatterhornSide = (typeof MATTERHORN_SIDES)[number];
 
-// How tall a metre of the mountain is drawn, and how far its rails lie above the ground.
-export const METRE = 0.125;
+// How far its rails lie above the ground.
 const BED = 0.035;
-export const metresUp = (y: number): number => (y - BED) / METRE;
+// Near the ground a metre is as tall as elsewhere in the park, so that the tracks clear each other,
+// but higher up that would stretch the mountain into a spike.
+const [LOW, METRE, UPPER_METRE] = [6, 0.125, 0.103];
+export const drawnAt = (metres: number): number =>
+    Math.min(metres, LOW) * METRE + Math.max(0, metres - LOW) * UPPER_METRE;
+export function metresUp(y: number): number {
+    const metres = (y - BED) / METRE;
+    return metres < LOW ? metres : LOW + (y - BED - LOW * METRE) / UPPER_METRE;
+}
 
 // Where each track is out in the open, by how far along from its station.
 const OUTSIDE: Record<MatterhornSide, readonly (readonly [from: number, to: number])[]> = {
@@ -54,7 +61,7 @@ export function matterhornCurve(side: MatterhornSide): CatmullRomCurve3 {
     const at = [...start];
     const stop = () => {
         const [x = 0, z = 0, high = 0] = at;
-        return new Vector3(x * ACROSS, high * UPWARD * METRE + BED, z * ACROSS);
+        return new Vector3(x * ACROSS, drawnAt(high * UPWARD) + BED, z * ACROSS);
     };
     const stops = [stop()];
     for (let i = 0; i < steps.length; i++) {

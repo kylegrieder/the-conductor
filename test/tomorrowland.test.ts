@@ -42,12 +42,12 @@ describe('the Matterhorn', () => {
         return shades.filter((shade) => shade > 0.7).length / shades.length;
     };
 
-    it('is as tall as life and a little wider than it is tall', () => {
-        // The real one is 45 m high, drawn a quarter taller like everything else.
-        expect(max.y).toBeGreaterThan(5.2);
-        expect(max.y).toBeLessThan(6.2);
+    it('is about as tall as life and clearly wider than it is tall', () => {
+        // The real one is 45 m high, and is stretched less than the rest so that it stays broad.
+        expect(max.y).toBeGreaterThan(4.6);
+        expect(max.y).toBeLessThan(5);
         // The survey's rock is 60 m from north to south.
-        expect(max.z - min.z).toBeGreaterThan(max.y * 1.05);
+        expect(max.z - min.z).toBeGreaterThan(max.y * 1.2);
     });
 
     it('is bare rock low down, patchy half way and snowy at the top', () => {

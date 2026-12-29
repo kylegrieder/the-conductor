@@ -1,5 +1,5 @@
 import survey from '../map/matterhorn.json';
-import { METRE, trackSpots, type TrackSpot } from './matterhorn-track';
+import { drawnAt, trackSpots, type TrackSpot } from './matterhorn-track';
 import { noise } from './rock-shapes';
 
 // The middle of the mountain on the map.
@@ -19,11 +19,16 @@ const OPEN = 0.2;
 const ROOF = 0.21;
 const FLOOR = 0.05;
 
+// The survey measured from the earth heaped inside the mountain, which is higher than the paths round it.
+const HEAPED = 2.2;
+const abovePaths = (metres: number): number =>
+    metres + HEAPED * Math.min(1, Math.max(0, (metres - 7) / 9));
+
 const surveyed = Float32Array.from(HEIGHTS, (letter, i) => {
     const digit = DIGITS.indexOf(letter);
     if (digit < 0) return NOTHING;
     const [column, row] = [i % COLUMNS, Math.floor(i / COLUMNS)];
-    return digit * unit * METRE + (noise(column * 1.7, row) - 0.5) * 0.06;
+    return drawnAt(abovePaths(digit * unit)) + (noise(column * 1.7, row) - 0.5) * 0.06;
 });
 const heightAt = (column: number, row: number): number =>
     column < 0 || column >= COLUMNS || row < 0 || row >= ROWS
