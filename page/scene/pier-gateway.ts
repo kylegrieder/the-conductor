@@ -12,7 +12,7 @@ import { addFence, addPlanks, mitred, type Line } from './timber';
 import { PIER_BRIDGE } from './waterfront-ways';
 
 const [CREAM, TRIM, BLUE] = ['#ede6d6', '#f4f1ea', '#2c86b8'];
-const [BERRY, GILT, RED] = ['#a83a52', '#c9a24a', '#c8303c'];
+const [BERRY, GILT, RED] = ['#bd2c3c', '#c9a24a', '#c8303c'];
 const LAKE_GLASS = '#3e6e8a';
 
 const ARCH = { x: -16.87, z: 39.95, half: 0.51 } as const;
@@ -272,6 +272,9 @@ export const LOUNGE_LIGHTS: readonly (readonly [x: number, z: number, reach: num
     [TERRACE.x, TERRACE.z, 0.9],
     [-16.8, 42.2, 1.1],
     [-16.75, 44.45, 1.3],
+    // Knick's Knacks and the ice cream stand
+    [-15.1, 43.5, 1],
+    [-13.8, 43.7, 0.7],
     ...TOWERS.map(({ x, z }) => [x, z, 0.8] as const),
 ];
 

@@ -27,7 +27,6 @@ export type BuildingStyle =
     | 'toonstage'
     | 'adobe'
     | 'seaside'
-    | 'pierhall'
     | 'gardenhall'
     | 'clapboard'
     | 'shed'

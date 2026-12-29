@@ -246,8 +246,6 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     }),
     // Shops of Pixar Pier that stand on San Fransokyo's side of the water.
     seaside: KITS.pier,
-    // Knick's Knacks and the ice cream stand behind it, whose flat roofs are edged in blue.
-    pierhall: { ...KITS.pier, roofs: ['#b3b8b2'], trim: '#7db8d8', roof: 'flat' },
     // Paradise Garden Grill and the hall beside the Mermaid.
     gardenhall: { ...KITS.paradise, roofs: ['#eceeea'], roof: 'flat', largest: Infinity },
     // Rushin' River Outfitters, in red boards under green trim.

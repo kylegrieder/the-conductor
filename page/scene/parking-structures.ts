@@ -408,11 +408,13 @@ const STAIRS = [
     [-57.7, -42.4],
 ] as const;
 
+const LIFTS = [-55.3, -54.22] as const;
+
 // The lift hall over the escalators, the lift towers beside it, and the open frame round the corner.
 function addCorner(put: Put): void {
     addBox(put, TILE, [-51.6, -50.4], [TOP, 2.92], [-61.3, -60.12]);
     addBox(put, WHITE, [-51.66, -50.34], [2.92, 2.98], [-61.36, -60.06]);
-    for (const x of [-55.3, -54.22]) {
+    for (const x of LIFTS) {
         addBox(put, TILE, [x - 0.32, x + 0.32], [0, 3.16], [-59.66, -59.16]);
         addBox(put, '#8fa3ad', [x - 0.12, x + 0.12], [0.3, 2.9], [-59.7, -59.12]);
         addBox(put, WHITE, [x - 0.36, x + 0.36], [3.16, 3.22], [-59.7, -59.12]);
@@ -449,11 +451,12 @@ const walkDown = (line: readonly Point[]): Flat => [
     ...line.toReversed().flatMap(([x, , z]) => [x + 0.3, z]),
 ];
 
-// The trough of a moving stair and the struts of its roof, which lean out from it.
+// The trough of a moving stair and the struts of its roof, which reach out past its sides and foot.
 function escalatorFootprint({ from: [fx, fz], to: [tx, tz], width }: Escalator): Flat {
     const long = Math.hypot(tx - fx, tz - fz);
     const [ox, oz] = [((tz - fz) / long) * width * 0.62, ((fx - tx) / long) * width * 0.62];
-    return [fx - ox, fz - oz, fx + ox, fz + oz, tx + ox, tz + oz, tx - ox, tz - oz];
+    const [endX, endZ] = [tx + (tx - fx) * 0.07, tz + (tz - fz) * 0.07];
+    return [fx - ox, fz - oz, fx + ox, fz + oz, endX + ox, endZ + oz, endX - ox, endZ - oz];
 }
 
 export const parkingFootprints = (): readonly Flat[] => [
@@ -461,6 +464,7 @@ export const parkingFootprints = (): readonly Flat[] => [
     ...DECKS.flatMap(columnsOf).map(([x, z]) => circle(x, z, 0.07)),
     ...SHADE_POSTS.map(([x, z]) => circle(x, z, 0.05)),
     ...ESCALATORS.map(escalatorFootprint),
+    ...LIFTS.map((x) => rectangle([x - 0.32, x + 0.32], [-59.7, -59.12]).flat()),
     walkDown(WALK_DOWN.slice(0, -1)),
 ];
 // Guests may step off the end of the footbridge, but nothing may grow through it.

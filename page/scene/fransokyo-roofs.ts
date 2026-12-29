@@ -197,9 +197,10 @@ export function addFransokyoRoofs(pieces: Pieces): void {
     }
 }
 
-// The other two stand on the outlines that the map gives them.
 export const canneryFootprints = (): readonly Flat[] => [
     ...hallFootprints(CANNERY),
+    ...hallFootprints(WATERSIDE),
+    ...hallFootprints(STREETSIDE),
     placed(STREETSIDE, [
         [0.72, -1.88],
         [0.78, -1.88],
@@ -216,6 +217,4 @@ export const canneryFootprints = (): readonly Flat[] => [
 export const squareRoofs = (): readonly Flat[] => [
     placed(STREETSIDE, CANOPY),
     circle(BLENDER.x, BLENDER.z, 0.36),
-    ...hallFootprints(WATERSIDE),
-    ...hallFootprints(STREETSIDE),
 ];

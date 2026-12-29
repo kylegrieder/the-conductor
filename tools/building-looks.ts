@@ -127,13 +127,14 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [356357072, 'drawn'],
     // The Wine Country Trattoria
     [430885555, 'drawn'],
-    // Knick's Knacks, and the ice cream stand behind it
-    [49824676, 'pierhall'],
+    // Knick's Knacks, the ice cream stand beside it and the boards between them
+    [49824676, 'drawn'],
+    [49824680, 'drawn'],
+    [284627811, 'drawn'],
     // Pixar Place Hotel, Parkside Market and the stairs of the northern parking structure
     [734584452, 'drawn'],
     [1254353988, 'drawn'],
     [200396309, 'drawn'],
-    [49824680, 'pierhall'],
     // Paradise Garden Grill, the shop by Golden Zephyr and the hall beside the Mermaid
     [49824810, 'gardenhall'],
     [441105047, 'gardenhall'],
