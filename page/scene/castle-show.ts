@@ -12,7 +12,7 @@ import {
 import { fireworksAt } from '../timeline';
 import type { CastleLights } from './castle-lights';
 import { fetchLater } from './fetch-later';
-import type { FireworksStyle } from './fireworks';
+import type { FireworksStyle } from './firework-bursts';
 import type { Uniforms } from './materials';
 import { createLeaps, type Pace } from './night-show';
 
