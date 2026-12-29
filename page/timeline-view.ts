@@ -1,4 +1,3 @@
-import { SMALL_SCREEN } from './view';
 import { STEP_MS } from '../shared/contract';
 import { skyAt } from './scene/astronomy';
 import type { Show } from '../shared/contract';
@@ -24,6 +23,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const STRIP_STEP = 20 * MINUTE;
 const LONGEST_FRAME = 0.1;
+// As wide as "12 am" and the gap after it, in pixels.
+const LABEL_WIDTH = 52;
 // Often enough to follow a replay by ear, without talking over itself.
 const SPOKEN_EVERY_MS = 4000;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -117,8 +118,13 @@ function mark(range: Range, at: number, text: string): HTMLElement {
     return node;
 }
 
+// The fewest hours between two labels that leaves room for each, by the width they share.
+export const hoursBetweenLabels = (width: number, hours: number): number =>
+    [3, 6].find((every) => (width / hours) * every >= LABEL_WIDTH) ?? 12;
+
 function drawHours(range: Range): void {
-    const every = window.innerWidth <= SMALL_SCREEN ? 6 : 3;
+    const { clientWidth } = byId('hours', HTMLElement);
+    const every = hoursBetweenLabels(clientWidth, (range.to - range.from) / HOUR);
     // Two labels closer than this share of the day would touch.
     const room = (every / 2) * HOUR;
     const first = Math.ceil(range.from / HOUR) * HOUR;

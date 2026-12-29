@@ -2465,51 +2465,6 @@ button[aria-disabled='true'] {
     }
 }
 
-/* Tablets held upright have just enough room for one row of buttons. */
-@media (min-width: 731px) and (max-width: 900px) and (min-height: 481px) {
-    .park-view h1 {
-        font-size: 1.625rem;
-        white-space: nowrap;
-    }
-
-    .park-view header p {
-        max-width: 13rem;
-    }
-
-    .park-view h1 {
-        font-size: 1.25rem;
-    }
-
-    .park-view #unfold {
-        width: 28px;
-    }
-
-    .park-view header {
-        gap: 12px;
-    }
-
-    .park-view header > #controls {
-        flex-wrap: nowrap;
-        gap: 8px;
-    }
-
-    #controls > :is(button, [role='group']) {
-        flex: none;
-    }
-
-    #controls > button,
-    #controls > [role='group'] button {
-        padding-inline: 10px;
-        white-space: nowrap;
-    }
-
-    .park-view :is(#menu, #filter-button) {
-        width: 44px;
-        margin-left: -4px;
-        padding: 0;
-    }
-}
-
 /* Phones, either way up: the park gets the screen, and every button folds into the menu. */
 @media (max-width: 730px), (max-height: 480px) {
     .park-view header {
@@ -2525,6 +2480,13 @@ button[aria-disabled='true'] {
         font-size: 0.875rem;
     }
 
+    #menu:not([aria-expanded='true']) ~ #controls {
+        display: none;
+    }
+}
+
+/* Without room for one row, the places to fly to move into the menu, and Mickey joins them while it is open. */
+@media (max-width: 1179px), (max-height: 480px) {
     .park-view :is(#menu, #filter-button) {
         margin: 0;
     }
@@ -2532,21 +2494,32 @@ button[aria-disabled='true'] {
     .park-view #filter-button {
         width: 44px;
         padding: 0;
+    }
+
+    .park-view header {
+        column-gap: 10px;
+    }
+
+    #filter-button[aria-expanded='true'] + #filters {
+        top: min(100% + 6px, 50px);
+    }
+
+    .park-view #menu[aria-expanded='true'] ~ #filter-button {
         margin-left: auto;
     }
 
-    #menu:not([aria-expanded='true']) ~ #controls {
+    #menu:not([aria-expanded='true']) ~ #controls > #flights {
         display: none;
     }
 
-    #controls {
+    #controls:where(#menu[aria-expanded='true'] ~ *) {
         position: absolute;
-        top: calc(100% + 6px);
+        top: min(100% + 6px, 50px);
         right: 0;
         display: grid;
         gap: 10px;
         width: min(20rem, 100%);
-        max-height: calc(100dvh - 72px);
+        max-height: calc(100dvh - 88px);
         padding: 10px 14px 14px;
         overflow-y: auto;
         border: 1px solid var(--line);
@@ -2559,12 +2532,12 @@ button[aria-disabled='true'] {
         display: contents;
     }
 
-    #controls :is(button, a) {
+    #controls:where(#menu[aria-expanded='true'] ~ *) :is(button, a) {
         flex: 1 0 auto;
         padding-inline: 10px;
     }
 
-    #controls > button {
+    #controls:where(#menu[aria-expanded='true'] ~ *) > button {
         justify-content: flex-start;
         border: 0;
         background: none;
@@ -2600,45 +2573,17 @@ button[aria-disabled='true'] {
     }
 }
 
-/* Three places are too many for one row beside the title here, so the third goes below. */
-@media (min-width: 731px) and (max-width: 1023px) and (min-height: 481px) {
-    .park-view header > #controls {
-        flex-wrap: wrap;
-    }
-
-    #controls > #flights {
-        display: grid;
-        grid-template-columns: auto 34px auto 34px;
-    }
-
-    #fly-to {
-        grid-column: 1 / -1;
-    }
-
-    #flights [data-press='dl'] {
-        border-radius: 4px 0 0;
-    }
-
-    #flights [aria-controls='dca-rides'] {
-        border-radius: 0 4px 0 0;
-    }
-
-    #flights [data-press='downtown'] {
-        grid-column: 1 / 4;
-        margin: -1px 0 0;
-        border-radius: 0 0 0 4px;
-    }
-
-    #flights [aria-controls='downtown-rides'] {
-        margin-top: -1px;
-        border-radius: 0 0 4px;
+@media (max-width: 730px), (max-height: 480px) {
+    .park-view #filter-button {
+        margin-left: auto;
     }
 }
 
-/* Keeps the buttons on one row beside the title. */
-@media (min-width: 901px) and (max-width: 1080px) and (min-height: 481px) {
+/* Leaves room for one row of buttons beside the title. */
+@media (min-width: 1180px) and (max-width: 1320px) and (min-height: 481px) {
     .park-view h1 {
         font-size: 2rem;
+        white-space: nowrap;
     }
 
     .park-view header p {
