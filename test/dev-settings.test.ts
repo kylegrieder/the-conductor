@@ -8,6 +8,7 @@ import {
     tunedPark,
     type DevSettings,
 } from '../page/dev/settings';
+import { AREAS, areaView } from '../page/scene/areas';
 import { parkNow } from '../shared/park-now';
 import { RIDES } from '../shared/rides';
 
@@ -34,6 +35,15 @@ const all: DevSettings = {
 };
 
 describe('a developer link', () => {
+    it('bring back the view of every place that there is to fly to', () => {
+        for (const { name } of AREAS) {
+            const camera = areaView(name);
+            if (!camera) throw new Error(`No view of ${name}`);
+            const found = decodeSettings(encodeSettings({ camera })).camera;
+            expect(found?.distance, name).toBe(camera.distance);
+        }
+    });
+
     it('brings back every setting', () => {
         expect(decodeSettings(encodeSettings(all))).toEqual(all);
     });
