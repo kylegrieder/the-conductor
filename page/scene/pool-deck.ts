@@ -21,13 +21,15 @@ export interface SlideTower {
     readonly turn: number;
     readonly base: number;
     readonly height: number;
-    readonly colours: readonly [first: string, second: string];
+    readonly colours: readonly string[];
     readonly frame: string;
+    // The same as its frame when left out.
+    readonly roof?: string;
 }
 
 // An open stair tower with two flumes that wind down to the water.
 export function addSlideTower(pieces: Pieces, tower: SlideTower): void {
-    const { x, z, turn, base, height, colours, frame } = tower;
+    const { x, z, turn, base, height, colours, frame, roof = frame } = tower;
     const put = pieces.group(x, z, 1, { turn, base });
     for (const px of [-0.2, 0.2]) {
         for (const pz of [-0.2, 0.2]) {
@@ -38,7 +40,7 @@ export function addSlideTower(pieces: Pieces, tower: SlideTower): void {
         const up = height * share;
         addBox(put, '#d9d4c6', [-0.24, 0.24], [up - 0.02, up], [-0.24, 0.24]);
     }
-    put(new ConeGeometry(0.42, 0.18, 4).rotateY(Math.PI / 4), frame, [0, height + 0.38, 0]);
+    put(new ConeGeometry(0.42, 0.18, 4).rotateY(Math.PI / 4), roof, [0, height + 0.38, 0]);
     colours.forEach((colour, i) => {
         const way = i ? 1 : -1;
         const steps = 14;

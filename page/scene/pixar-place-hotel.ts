@@ -1,11 +1,11 @@
-import { CylinderGeometry, SphereGeometry } from 'three';
+import { CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { addBox, type Span } from './boxes';
 import { circle, placed, points } from './outline';
 import type { Parked } from './parking-structures';
 import type { Pieces, Put } from './pieces';
-import { addParasol, addSlideTower } from './pool-deck';
+import { addPixelPool } from './pixel-pool';
 import { prism, slopes } from './shapes';
 import { addTimber } from './timber';
 
@@ -16,33 +16,6 @@ const GLASS = '#3d4249';
 const DECK = 0.95;
 // The lower roof beside it, with the larger of the two splash pads.
 const SPLASH = 0.88;
-const TILES: Readonly<Record<string, string>> = {
-    b: '#3f8fd6',
-    c: '#4fc3da',
-    w: '#eef0ec',
-    y: '#e9b949',
-    n: '#2f5fa8',
-};
-const SPLASH_PAD = ['bccb', 'ccbw', 'bcyb', 'wbcb', 'bnnb', 'bnny', 'wbbw', 'bwyb', 'cbyc', 'bcbb'];
-const SLIDE_PAD = [' bbc ', 'bbcb ', 'bywcb', 'byywb', 'cbyb ', 'bcbb '];
-// The sun umbrellas, in groups beside the pool as the aerial photograph has them.
-const RED_SHADES = [
-    ...[-55.6, -55.3].flatMap((x) => [32, 32.3, 33.5, 33.9].map((z) => [x, z] as const)),
-    ...[-53.9, -53.6].flatMap((x) =>
-        [31.9, 32.2, 32.6, 33, 33.6, 34, 35.3].map((z) => [x, z] as const),
-    ),
-    ...([
-        [-55.2, 26.9],
-        [-55, 26.7],
-        [-55.6, 27.7],
-        [-54.3, 29.6],
-        [-53.9, 29.6],
-        [-54.1, 30.1],
-        [-54.3, 30.5],
-        [-53.9, 30.5],
-    ] as const),
-] as const;
-
 interface Slab {
     readonly x: number;
     readonly z: number;
@@ -140,47 +113,6 @@ function addPodium(pieces: Pieces): void {
     addBox(put, '#c9c5ba', [-57.6, -55.9], [0.5, 0.62], [32.35, 32.95]);
 }
 
-const mosaic = (
-    put: Put,
-    base: number,
-    [x, z]: readonly [number, number],
-    rows: readonly string[],
-) =>
-    rows.forEach((row, j) =>
-        [...row].forEach((tile, i) => {
-            const colour = TILES[tile];
-            if (!colour) return;
-            const [west, north] = [x + i * 0.3, z + j * 0.3];
-            addBox(put, colour, [west, west + 0.3], [base, base + 0.012], [north, north + 0.3]);
-        }),
-    );
-
-// The pool deck: a meeting hall under a round roof, a long pool, and two bright splash pads.
-function addPoolDeck(pieces: Pieces): void {
-    const put = pieces.group(0, 0);
-    const floor = DECK + 0.02;
-    put(new CylinderGeometry(0.72, 0.72, 0.4, 8), '#d9d2c2', [-54.2, floor + 0.2, 28.05]);
-    put(new CylinderGeometry(0.34, 0.82, 0.16, 8), '#6f6c69', [-54.2, floor + 0.48, 28.05]);
-    put(new CylinderGeometry(0.1, 0.34, 0.08, 8), '#b9c3c8', [-54.2, floor + 0.6, 28.05]);
-    addBox(put, '#e3ded1', [-55.6, -55], [floor, floor + 0.34], [29.25, 30.75], 1);
-    addBox(put, '#7d8d9c', [-55.66, -54.94], [floor + 0.34, floor + 0.4], [29.19, 30.81]);
-    addBox(put, '#e3ded1', [-55.55, -54.05], [floor, floor + 0.4], [31.15, 31.55], 1);
-    addBox(put, '#a7a7a6', [-55.62, -53.98], [floor + 0.4, floor + 0.46], [31.1, 31.6]);
-    addBox(put, '#f0ece2', [-54.98, -54.28], [floor, floor + 0.02], [31.95, 33.7]);
-    addBox(put, '#49b2cc', [-54.88, -54.38], [floor, floor + 0.03], [32.05, 33.6]);
-    mosaic(put, SPLASH - 0.02, [-53.1, 26.5], SPLASH_PAD);
-    mosaic(put, floor, [-55.7, 34.2], SLIDE_PAD);
-    addSlideTower(pieces, {
-        ...{ x: -55.5, z: 36.1, turn: Math.PI / 2, base: floor, height: 0.85 },
-        colours: ['#66c5c4', '#66c5c4'],
-        frame: '#5fb4cb',
-    });
-    // The lamp and its yellow ball, on the lawn below the towers
-    addBox(put, '#5d6148', [-52.6, -51.75], [SPLASH - 0.02, SPLASH], [30.3, 31.1]);
-    put(new SphereGeometry(0.12, 10, 8), '#e2b33a', [-52.2, SPLASH + 0.1, 30.7]);
-    RED_SHADES.forEach(([x, z]) => addParasol(put, x, z, '#d5383c', floor));
-}
-
 function addGarage(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     const [[west, east], [north, south]] = [GARAGE.x, GARAGE.z];
@@ -244,7 +176,7 @@ export function addPixarPlaceHotel(pieces: Pieces): void {
     const link = pieces.group(0, 0);
     addBox(link, WALL, [-52.35, -50.6], [0, PLACE_TOWER.height + 0.3], [31.5, 32.75]);
     addPodium(pieces);
-    addPoolDeck(pieces);
+    addPixelPool(pieces, DECK + 0.02, SPLASH - 0.02);
     addGarage(pieces);
     addEntrance(pieces);
 }

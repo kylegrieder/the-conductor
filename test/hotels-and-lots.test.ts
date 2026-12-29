@@ -9,6 +9,7 @@ import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { circle, segments } from '../page/scene/outline';
 import { createPieces } from '../page/scene/pieces';
+import { POOL_CANOPIES } from '../page/scene/pixel-pool';
 import { plants } from '../page/scene/plants';
 import { addParasol } from '../page/scene/pool-deck';
 import { raisedAt } from '../page/scene/raised-ways';
@@ -16,6 +17,7 @@ import { createRandom } from '../page/scene/random';
 import { hotelPools } from '../page/scene/resort-grounds';
 import { addResortWest } from '../page/scene/resort-west';
 import { surroundingTrees } from '../page/scene/surrounding-spots';
+import { TOLL_BOOTHS } from '../page/scene/toll-plazas';
 import { toGeometry } from '../page/scene/triangle-list';
 import { RESORT } from './map-fixture';
 import { firstHit, insideAny, sceneryOf, strikes } from './sweep';
@@ -57,6 +59,23 @@ describe('the hotels, the parking structures and their lots', () => {
         expect(grown.length).toBeGreaterThan(1200);
         const covered = grown.filter(({ x, z }) => under(x, z));
         expect(covered.map(({ kind, x, z }) => `${kind} ${name(x, z)}`)).toEqual([]);
+    });
+
+    it('keep the canopies of the pool open below', () => {
+        for (const { x, z, high } of POOL_CANOPIES) {
+            const [mx, mz] = [x[0] * 0.3 + x[1] * 0.7, (z[0] + z[1]) / 2];
+            const roof = under(mx, mz, 1.08, 1)?.y ?? 0;
+            expect(Math.abs(roof - 0.97 - high)).toBeLessThan(0.02);
+        }
+    });
+
+    it('have a booth in every toll lane, and only sky over the lanes between', () => {
+        const top = (x: number, z: number) =>
+            firstHit(scenery, new Vector3(x, 9, z), new Vector3(0, -1, 0), 9)?.y ?? 0;
+        for (const { x, z } of TOLL_BOOTHS) {
+            expect(top(x, z)).toBeGreaterThan(0.25);
+            expect(top(x + 0.27, z)).toBeLessThan(0.1);
+        }
     });
 
     it('open their umbrellas under the sky, on dry land', () => {
