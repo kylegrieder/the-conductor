@@ -65,6 +65,15 @@ export const WAYS: readonly Way[] = [
     // Through both tunnels under the railroad.
     ['paved', 0.8, [-2.6, -7, -2.6, -10.6, -1.6, -11.8]],
     ['paved', 0.8, [3.4, -7, 3.4, -10.6, 2.6, -11.8]],
+    // The service road from the yard, round behind Tomorrowland's halls.
+    [
+        'drive',
+        0.55,
+        [
+            4.2, -16.6, 4.4, -21.6, 6.4, -23.8, 9.6, -25.2, 14, -26.1, 18, -27.2, 21.4, -28, 24.4,
+            -28.9,
+        ],
+    ],
     ['drive', 0.8, [-46.7, -16.4, -48.4, -16.4]],
     ['drive', 0.8, [19.5, -8.8, 24, -11.5, 32, -11.5, 34, -11.5]],
     ['drive', 0.9, [18.8, 11.4, 34, 11.4]],
@@ -92,8 +101,8 @@ export const AREAS: readonly Area[] = [
     ['paved', [-1.6, -43, 1.6, -43, 2.9, -46.4, 3.4, -49.6, -4.9, -51, -5.2, -48.3, -2.6, -47.2]],
     ['paved', [6.4, -38.8, 8.6, -39, 9.6, -43, 8.4, -46.4, 5.6, -47.6, 6.6, -44.2, 5.9, -41.6]],
     // The terraces of the Plaza Pavilion and the Red Wagon Inn.
-    ['paved', [-1.6, -27.4, -4.6, -28.6, -4.4, -30.2, -3, -31.2, -1.6, -30.6]],
-    ['paved', [2.2, -27, 4.2, -27.8, 5, -30.4, 4, -31.2, 2.4, -30.4]],
+    ['rose', [-1.6, -27.4, -4.6, -28.6, -4.4, -30.2, -3, -31.2, -1.6, -30.6]],
+    ['rose', [2.2, -27, 4.2, -27.8, 5, -30.4, 4, -31.2, 2.4, -30.4]],
     // The plaza at the way into Tomorrowland, and the ground between its halls.
     [
         'paved',
@@ -109,24 +118,43 @@ export const AREAS: readonly Area[] = [
             -31.2, -12.4, -33, -8, -33.5,
         ],
     ],
-    // Town Square, and the forecourt between the gates and the trains.
-    ['paved', [-3.4, -15.9, 4, -15.9, 4, -11.2, -3.4, -11.2]],
-    ['paved', [-9.4, -7.6, 9.8, -7.6, 8.4, -4.2, 4, -2.8, -3.6, -2.6, -8, -4]],
+    // Town Square and Main Street's pavements, and the forecourt between the gates and the cars.
+    ['rose', [-3.4, -15.9, 4, -15.9, 4, -11.2, -3.4, -11.2]],
+    ['rose', [-0.5, -30.4, 1.3, -30.4, 1.3, -15.5, -0.5, -15.5]],
+    ['asphalt', [-9.4, -7.6, 9.8, -7.6, 8.4, -4.2, 4, -2.8, -3.6, -2.6, -8, -4]],
     ['soil', [-34.4, -37.4, -36.4, -37.6, -36.6, -39.8, -33.6, -39.4]],
     ['gravel', [-46.4, -58.4, -36.6, -58.4, -35.8, -47, -36.4, -20, -36, -11, -46.4, -17]],
     ['gravel', [-34.6, -10.2, -20.4, -10.8, -18.6, -9.6, -10.4, -4.8, -10.6, -8.8, -34, -10.4]],
     ['gravel', [20.5, -29, 31.2, -29, 31.2, -17, 26, -12.4, 20.4, -11.4, 14.6, -16.4, 17.6, -22]],
     ['lawn', [-5.4, -31, -7.2, -29.8, -6.6, -27.4, -4.6, -28.4]],
+    // The dusty yard behind Main Street, with its workshops and stores.
+    [
+        'gravel',
+        [
+            3.2, -25, 3.3, -15.8, 8.6, -15.6, 8.8, -10.9, 11.6, -11.8, 14.6, -13.6, 17, -16, 18.4,
+            -19, 18, -23.4, 14, -25, 9.4, -24.4, 6.6, -23.2,
+        ],
+    ],
     // What the parking lot was laid on, and the earth not yet paved around it.
     ['gravel', [-46.4, 10.4, -19.8, 10.4, -19.6, 23.4, -46.4, 23.6]],
     ['gravel', [18.6, -10.4, 32.4, -10.4, 32.4, 23.4, 18.6, 23.4]],
+    // The strips that ran down to Katella Avenue, one still ploughed and one graded.
+    ['soil', [-7.2, 23.8, 0.1, 23.8, 0.1, 58.4, -7.2, 58.4]],
+    ['gravel', [0.9, 23.8, 13.8, 23.8, 13.8, 58.4, 0.9, 58.4]],
     ['lawn', [-66.4, -15.6, -51.4, -15.6, -51.4, 19.6, -66.4, 19.6]],
+    // The apron on which cars waited to pay for parking.
+    [
+        'asphalt',
+        [23, 11, 24.4, 10, 26.8, 10, 28.4, 11, 28.4, 11.8, 26.8, 13.5, 24.4, 13.5, 23, 11.8],
+    ],
 ];
 
 // Lots that OpenHistoricalMap leaves out.
 export const LOTS: readonly Flat[] = [
     [-19.4, 12.7, -0.6, 12.7, -0.6, 21.6, -19.4, 21.6],
     [1.3, 12.7, 18.2, 12.7, 18.2, 21.6, 1.3, 21.6],
+];
+export const EARTH_LOTS: readonly Flat[] = [
     [19.6, -9.6, 31.2, -9.6, 31.2, 9.6, 19.6, 9.6],
     [-44, 12.7, -20.8, 12.7, -20.8, 21.6, -44, 21.6],
 ];
@@ -152,7 +180,10 @@ export const SPOTS = {
     clock: [7.6, -33.3],
     moonliner: [19.7, -32.9],
     'rocket-to-the-moon': [21, -30.9],
+    'flight-circle': [17.95, -35],
     circarama: [8.9, -35.2],
+    'hall-of-chemistry': [9.4, -30.8],
+    'red-wagon-inn': [6.1, -27.8],
     autopia: [23.6, -37.1],
     'phantom-boats': [20.8, -43.6],
     frontierland: [-17, -37.4],

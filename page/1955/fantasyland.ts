@@ -1,14 +1,15 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, type Object3D } from 'three';
 
 import { createCastle } from '../scene/castle';
-import { addDumbo, addTeaParty, FANTASYLAND_WHIRLS } from '../scene/fantasyland-rides';
+import { addTeaParty, FANTASYLAND_WHIRLS } from '../scene/fantasyland-rides';
 import type { Uniforms } from '../scene/materials';
 import { createPieces, type Pieces, type Put } from '../scene/pieces';
-import { addFence } from '../scene/timber';
 import { createWhirls, type Whirl, type Whirls } from '../scene/whirl';
 import { recoloured, repaint } from './colours';
+import { asOneOfTen, addOldDumbo } from './old-dumbo';
 import type { OldPark } from './old-park';
 import { addPirateShip } from './pirate-ship';
+import type { Hang, Signs } from './signs';
 import { addPennant, addStripedCone } from './solids';
 import { addTables } from './tables';
 import { addCarrouselTent, addTournament } from './tournament';
@@ -16,7 +17,7 @@ import { addCarrouselTent, addTournament } from './tournament';
 const CREAM = '#f3ead2';
 const [RED, BLUE, YELLOW, GREEN] = ['#c23a34', '#3a6fb0', '#e6b93c', '#3f8f63'];
 // The big top of the Mickey Mouse Club Circus, with its ring of side walls and two poles.
-function addBigTop(put: Put): void {
+function addBigTop(put: Put, hang: Hang): void {
     const stripes = ['#cf4a4a', '#f6efe2'];
     addStripedCone(put, stripes, [1.9, 0, 0.6, 1.9], [0, 0], 36);
     addStripedCone(put, stripes, [2, 0.6, 0.62, 0.7], [0, 0], 36);
@@ -41,6 +42,10 @@ function addBigTop(put: Put): void {
         [-1, 0.65, 1.75],
         (tent) => (tent.rotation.y = 0.3),
     );
+    const look = { board: '#f6efe2', ink: RED, face: 'slab' } as const;
+    hang('MAIN ENTRANCE', look, [0.7, 0.11], [-1.17, 0.43, 2.064], (sign) => {
+        sign.rotation.y = -0.5;
+    });
     [RED, BLUE, YELLOW, GREEN].forEach((colour, i) => {
         const at = [2.6, 0.17, -1.2 + i * 0.62] as const;
         put(new BoxGeometry(0.5, 0.2, 0.26), colour, at);
@@ -70,7 +75,8 @@ const coloursFor = (part: string) =>
     part === 'carrousel horses' ? COATS : part === 'tea cups' ? CHINA : undefined;
 
 function asItWas(whirl: Whirl, at: readonly [number, number]): Whirl {
-    const parts = whirl.parts.map((part) => {
+    const parts = whirl.parts.map((today) => {
+        const part = /^elephants|arms$/.test(today.name) ? asOneOfTen(today) : today;
         const colours = coloursFor(part.name);
         const spread = Array.from(
             { length: part.count },
@@ -113,11 +119,11 @@ function addBanners(pieces: Pieces): void {
     }
 }
 
-export function createFantasyland(park: OldPark, uniforms: Uniforms): OldFantasyland {
+export function createFantasyland(park: OldPark, uniforms: Uniforms, signs: Signs): OldFantasyland {
     const at = (id: string) => park.spots[id] ?? ([0, 0] as const);
     const [ring, cups, elephants, tent] = ['carrousel', 'tea-party', 'dumbo', 'circus'].map(at);
     const pieces = createPieces();
-    addTournament(pieces, park);
+    addTournament(pieces, signs, park);
     addPirateShip(pieces.group(...at('pirate-ship'), 1, { turn: -1.2, base: 0.02 }));
     addTables(pieces, [3.1, -48.5], 12, ['#f1ede0', '#e8d9b0', '#f1ede0'], 0.8);
     addBanners(pieces);
@@ -125,16 +131,8 @@ export function createFantasyland(park: OldPark, uniforms: Uniforms): OldFantasy
         pieces.group(spot?.[0] ?? 0, spot?.[1] ?? 0, scale);
     addCarrouselTent(stand(ring));
     addTeaParty(stand(cups, 0.9));
-    addDumbo(recoloured(stand(elephants), OLD_ELEPHANTS));
-    addFence(
-        stand(elephants),
-        Array.from({ length: 21 }, (_, i) => {
-            const angle = (i / 20) * Math.PI * 2;
-            return [Math.cos(angle) * 1.25, 0, Math.sin(angle) * 1.25] as const;
-        }),
-        { colour: YELLOW, height: 0.12 },
-    );
-    addBigTop(stand(tent));
+    addOldDumbo(stand(elephants));
+    addBigTop(stand(tent), signs.group(tent?.[0] ?? 0, tent?.[1] ?? 0));
     const [horses, dumbos, tea] = FANTASYLAND_WHIRLS;
     const whirls = createWhirls(
         [
