@@ -10,7 +10,7 @@ import { tierOf, topOf, type Tier } from './views';
 const STAYING_BONUS = 6;
 // A name the keyboard is on must not vanish while the camera sways.
 const FOCUS_BONUS = 1000;
-const SOLID = 'header > *, #timeline, #credit, #ride';
+const SOLID = 'header > *, #filters, #timeline, #credit, #ride';
 
 export interface Names {
     place(camera: PerspectiveCamera, tier: Tier): void;

@@ -1,4 +1,4 @@
-import { IN_COLOUR } from '../scene/film';
+import { IN_COLOUR, nextWave } from '../scene/film';
 import { createLoop } from '../scene/loop';
 import { listenForTaps } from '../scene/pick';
 import { governorFor, LEVELS, renderRatio } from '../scene/quality';
@@ -17,6 +17,7 @@ export interface SceneOptions {
     readonly park: OldPark;
     readonly calm: boolean;
     readonly moment: number;
+    readonly film: boolean;
     onChoose(id: string): void;
     // Called once there is a picture of the park to look at.
     onOpen(): void;
@@ -25,6 +26,7 @@ export interface SceneOptions {
 
 export interface OldScene {
     setMoment(ms: number): void;
+    setFilm(film: boolean): void;
     flyTo(id: string): void;
 }
 
@@ -32,14 +34,15 @@ const LONGEST_STEP = 0.05;
 // A lost graphics card never reports that it is ready.
 const LONGEST_SHADER_WAIT = 5000;
 const CLEAR = { cloud: 0.08, rain: 0 } as const;
-const FILM = { grow: 1, intro: 'none', raise: 0, wave: IN_COLOUR, iris: IN_COLOUR } as const;
+const FILM = { grow: 1, intro: 'none', raise: 0, iris: IN_COLOUR } as const;
 const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const isSmall = () => window.innerWidth <= SMALL_SCREEN;
 
 type Land = Awaited<ReturnType<typeof buildLand>>;
 
 // The visitor's view of the park: the camera, the moment, and the names over it.
-function createView({ canvas, places, park, calm, onChoose, moment }: SceneOptions, land: Land) {
+function createView(options: SceneOptions, land: Land) {
+    const { canvas, places, park, calm, onChoose, moment } = options;
     const { uniforms, lighting } = land;
     const stillness = createStillness(calm);
     const viewer = createViewer(
@@ -56,6 +59,9 @@ function createView({ canvas, places, park, calm, onChoose, moment }: SceneOptio
     let tier: Tier = 'lands';
     let hurried = false;
     let shown = moment;
+    let { film } = options;
+    // Starts where the last wave would have ended, so that no colour shows before the film.
+    let wave = nextWave(0, film, 0, true);
     return {
         viewer,
         names,
@@ -70,6 +76,10 @@ function createView({ canvas, places, park, calm, onChoose, moment }: SceneOptio
             land.setMoment(ms);
             stillness.wake();
         },
+        setFilm(wanted: boolean) {
+            film = wanted;
+            stillness.wake();
+        },
         flyTo(id: string) {
             viewer.flyTo(viewOf(id, park, isSmall()));
             stillness.wake();
@@ -82,7 +92,8 @@ function createView({ canvas, places, park, calm, onChoose, moment }: SceneOptio
             viewer.move(step);
             const light = lighting.update(shown, CLEAR, viewer.pullBack(), hurried);
             hurried = false;
-            return light;
+            wave = nextWave(wave, film, step, calm);
+            return { ...light, film: { ...FILM, wave } };
         },
         placeNames() {
             tier = tierAt(viewer.orbit().distance, tier);
@@ -124,9 +135,9 @@ function createPicture(
             resize();
         }
         if (governor.timing() || !view.due(at)) return;
-        const light = view.move(Math.min(elapsed / 1000, LONGEST_STEP));
+        const look = view.move(Math.min(elapsed / 1000, LONGEST_STEP));
         const time = uniforms.time.value;
-        renderer.render({ scene, camera, ...light, time, film: FILM, staged: false });
+        renderer.render({ scene, camera, ...look, time, staged: false });
         if (frames === 1) onOpen();
         if (frames++ % 2 === 0) view.placeNames();
     }
@@ -192,7 +203,9 @@ export async function startScene(options: SceneOptions): Promise<OldScene> {
         picture.restart();
         picture.resize();
     };
-    document.querySelectorAll('#ride, #timeline').forEach((panel) => panels.observe(panel));
+    document
+        .querySelectorAll('#ride, #timeline, #filters')
+        .forEach((panel) => panels.observe(panel));
     canvas.addEventListener('webglcontextlost', stop, { signal });
     window.addEventListener('resize', reshape, { signal });
     document.addEventListener('visibilitychange', run, { signal });
@@ -209,5 +222,5 @@ export async function startScene(options: SceneOptions): Promise<OldScene> {
         throw new Error('The park of 1955 could not be drawn', { cause: error });
     }
     if (!signal.aborted) run();
-    return { setMoment: view.setMoment, flyTo: view.flyTo };
+    return { setMoment: view.setMoment, setFilm: view.setFilm, flyTo: view.flyTo };
 }

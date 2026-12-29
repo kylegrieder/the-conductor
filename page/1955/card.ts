@@ -1,4 +1,5 @@
 import { dateText, FACTS, type Fact } from './facts';
+import { ticketText } from './tickets';
 
 const row = (label: string, text: string): readonly HTMLElement[] => {
     const [term, detail] = [document.createElement('dt'), document.createElement('dd')];
@@ -7,9 +8,11 @@ const row = (label: string, text: string): readonly HTMLElement[] => {
     return [term, detail];
 };
 
-function rowsOf({ opened, closed, now }: Fact): readonly HTMLElement[] {
+function rowsOf({ id, opened, closed, now }: Fact): readonly HTMLElement[] {
+    const ticket = ticketText(id);
     return [
         ...row('Opened', dateText(opened)),
+        ...(ticket ? row('Ticket', ticket) : []),
         ...(closed === 'still here' ? [] : row('Closed', dateText(closed))),
         ...row(closed === 'still here' ? 'Still here' : 'There now', now),
     ];

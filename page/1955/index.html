@@ -32,6 +32,29 @@
             <div id="top">
                 <h1>Disneyland, 1955</h1>
                 <a id="back" href="/">Back to today</a>
+                <button
+                    type="button"
+                    id="filter-button"
+                    aria-label="Effects"
+                    title="Effects"
+                    aria-expanded="false"
+                    aria-controls="filters"
+                    hidden
+                >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M2 5h16M2 10h16M2 15h16" />
+                        <circle cx="13" cy="5" r="2.4" />
+                        <circle cx="6" cy="10" r="2.4" />
+                        <circle cx="12" cy="15" r="2.4" />
+                    </svg>
+                </button>
+                <div id="filters">
+                    <div role="group" aria-labelledby="effects">
+                        <span id="effects">Effects</span>
+                        <button type="button" id="film" aria-pressed="true">1928</button>
+                        <button type="button" id="sound" aria-pressed="false">Sound</button>
+                    </div>
+                </div>
             </div>
             <p id="about">
                 Positions come from historical maps and photographs, and some are approximate. The

@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import hosting from '../firebase.json';
+import { rememberFilm, wantsFilm } from '../page/1955/effects';
 import { dateText, FACTS } from '../page/1955/facts';
 import { clockAt, crowdAt, DAY_MINUTES, momentAt, OPENING_MINUTE } from '../page/1955/last-day';
 import type { OldPark } from '../page/1955/old-park';
+import { TICKETS, ticketText } from '../page/1955/tickets';
 import packed from '../page/map/1955.json';
 import { packMap, unpackMap } from '../page/map/packed-map';
 import { skyAt } from '../page/scene/astronomy';
@@ -68,6 +70,54 @@ describe('the cards of 1955', () => {
         expect(dateText('1966')).toBe('1966');
         expect(dateText('1966 or 1967')).toBe('1966 or 1967');
         expect(dateText('still here')).toBe('Still here');
+    });
+});
+
+describe('the tickets of 1955', () => {
+    it('belong to places that have a card, and to the three letters there were', () => {
+        const ids = FACTS.map(({ id }) => id);
+        for (const [id, tickets] of Object.entries(TICKETS)) {
+            expect(ids).toContain(id);
+            for (const [letter, cents] of tickets) {
+                expect(['A', 'B', 'C']).toContain(letter);
+                expect([10, 25, 35, 50]).toContain(cents);
+            }
+        }
+    });
+
+    it('say what a price was and when, and stay away where it is unknown', () => {
+        expect(ticketText('dumbo')).toBe(
+            'B, worth 25¢. From the first adult ticket books, sold from October 11, 1955.',
+        );
+        expect(ticketText('stagecoach')).toContain('B, worth 25¢, for a covered wagon');
+        expect(ticketText('castle')).toBeUndefined();
+    });
+});
+
+describe('the 1928 film over 1955', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('is on until a visitor turns it off, and remembers that', () => {
+        const kept = new Map<string, string>();
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => kept.get(key) ?? null,
+            setItem: (key: string, value: string) => kept.set(key, value),
+            removeItem: (key: string) => kept.delete(key),
+        });
+        expect(wantsFilm()).toBe(true);
+        rememberFilm(false);
+        expect(wantsFilm()).toBe(false);
+        rememberFilm(true);
+        expect(wantsFilm()).toBe(true);
+    });
+
+    it('is on where the browser keeps nothing', () => {
+        const refuse = () => {
+            throw new Error('Storage is blocked');
+        };
+        vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse, removeItem: refuse });
+        expect(wantsFilm()).toBe(true);
+        expect(() => rememberFilm(false)).not.toThrow();
     });
 });
 

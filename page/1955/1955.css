@@ -4,6 +4,7 @@
 }
 
 #top {
+    position: relative;
     display: flex;
     align-items: start;
     justify-content: space-between;
@@ -11,7 +12,24 @@
 }
 
 #top h1 {
+    margin-right: auto;
     white-space: nowrap;
+}
+
+.park-view #top > #filter-button {
+    order: 0;
+    margin: 0 0 0 -14px;
+    background: rgb(14 23 56 / 88%);
+}
+
+/* The open menu lies over the note, the card and the names. */
+.park-view header:has(#filter-button[aria-expanded='true']) {
+    z-index: 11;
+}
+
+/* The old film has no color, and these are drawn over it too. */
+.filmed :is(#ride, footer) {
+    filter: grayscale(1);
 }
 
 /* The page's one caveat stays readable on phones, where the other page drops its subtitle. */
@@ -97,11 +115,13 @@
 }
 
 @media (max-width: 820px) {
+    /* Stops above the slider, so that the time can still be changed with a card open. */
     .park-view #ride {
-        bottom: 0;
+        position: absolute;
+        bottom: 8px;
         height: auto;
-        max-height: 60dvh;
-        padding-bottom: 18px;
+        max-height: min(56dvh, 100% - 8px);
+        border-radius: 8px;
         background: var(--panel);
     }
 }
@@ -115,12 +135,13 @@
 }
 
 @media (max-width: 640px) {
-    #top h1 {
-        font-size: 1.625rem;
+    /* Small enough for the title and both buttons to share the narrowest row. */
+    .park-view #top h1 {
+        font-size: min(1.3125rem, 5vw);
     }
 
     #top {
-        gap: 8px;
+        gap: 6px;
     }
 
     #timeline {
@@ -131,6 +152,10 @@
     .park-view header #about {
         max-width: none;
         font-size: 0.8125rem;
+    }
+
+    .park-view #top > #filter-button {
+        margin-left: 0;
     }
 
     #back {

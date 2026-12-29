@@ -7,6 +7,7 @@ import './1955.css';
 import mapUrl from '../map/1955.json?url';
 import { unpackMap } from '../map/packed-map';
 import { fillCard, fillList } from './card';
+import { showEffects, type Effects } from './effects';
 import { clockAt, momentAt, OPENING_MINUTE } from './last-day';
 import type { OldPark } from './old-park';
 import type { OldScene } from './old-scene';
@@ -27,6 +28,8 @@ const card = byId('ride', HTMLElement);
 const slider = byId('time', HTMLInputElement);
 const loading = byId('loading', HTMLElement);
 const note = byId('note', HTMLElement);
+const filters = byId('filter-button', HTMLElement);
+let effects: Effects | undefined;
 
 function has3d(): boolean {
     const context = document.createElement('canvas').getContext('webgl2');
@@ -37,10 +40,12 @@ function has3d(): boolean {
 
 function setParkVisible(visible: boolean): void {
     document.body.classList.toggle('park-view', visible);
-    for (const part of [canvas, places, byId('timeline', HTMLElement)]) part.hidden = !visible;
+    const parts = [canvas, places, filters, byId('timeline', HTMLElement)];
+    for (const part of parts) part.hidden = !visible;
 }
 
 function showListOnly(why: string): void {
+    effects?.stop();
     loading.hidden = true;
     card.hidden = true;
     setParkVisible(false);
@@ -65,6 +70,8 @@ async function openPark(): Promise<void> {
     slider.valueAsNumber = OPENING_MINUTE;
     showClock();
     let scene: OldScene | undefined;
+    const { film, ...menu } = showEffects(momentAt(OPENING_MINUTE), (on) => scene?.setFilm(on));
+    effects = { film, ...menu };
     const choose = (id: string) => {
         fillCard(card, id);
         scene?.flyTo(id);
@@ -77,21 +84,24 @@ async function openPark(): Promise<void> {
     slider.addEventListener('input', () => {
         showClock();
         scene?.setMoment(momentAt(slider.valueAsNumber));
+        menu.setMoment(momentAt(slider.valueAsNumber));
     });
     byId('close-card', HTMLElement).addEventListener('click', close);
     document.addEventListener('keydown', ({ key }) => {
-        if (key === 'Escape') close();
+        if (key === 'Escape' && !menu.close()) close();
     });
     const [{ startScene }, park] = await Promise.all([import('./old-scene'), loadPark()]);
     scene = await startScene({
         ...{ canvas, places, park, onChoose: choose },
         calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         moment: momentAt(slider.valueAsNumber),
+        film: film(),
         onOpen: () => loading.classList.add('done'),
         onLost: () => showListOnly(STOPPED),
     });
-    // The time may have been changed while the park was being built.
+    // Either may have been changed while the park was being built.
     scene.setMoment(momentAt(slider.valueAsNumber));
+    scene.setFilm(film());
 }
 
 fillList(byId('list', HTMLElement));
