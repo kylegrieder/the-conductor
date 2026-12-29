@@ -13,6 +13,7 @@ const [PIECE, EARLY] = [0.75, 1.2];
 export const NARROWS: readonly (readonly [x: number, z: number, radius: number])[] = [
     [14.6, -57.8, 1.6],
     [4.1, -38.1, 1.6],
+    [7.05, -45.1, 0.75],
     [0.8, -15.6, 1.4],
     [4.2, 16.1, 1.2],
     [-2.2, 18.5, 0.5],

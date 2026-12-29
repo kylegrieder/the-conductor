@@ -39,17 +39,19 @@ export function lampPosts(map: ResortMap, random: Random): readonly number[] {
     });
 }
 
-const [CLEAR, RIVER, CREEK] = [
+const [CLEAR, RIVER, CREEK, SHADED] = [
     { r: 0.035, g: 0.13, b: 0.12 },
     { r: 0.016, g: 0.052, b: 0.044 },
     { r: 0.075, g: 0.045, b: 0.022 },
+    { r: 0.017, g: 0.045, b: 0.046 },
 ];
 
-// The Rivers of America with their coves are dark green, and Big Thunder's creek is brown.
+// Fantasyland's lagoon and storybook canal lie dark under their trees, as the rivers do.
 function tintOf(shore: readonly Vector2[]) {
     const { x0, x1, z0, z1 } = extent(shore);
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
     if (x > -13.5 && x < -9 && z > -43 && z < -40) return CREEK;
+    if (x > 0 && x < 15 && z > -55 && z < -51) return SHADED;
     return x < -14 && x > -30 && z < -31 && z > -48 ? RIVER : CLEAR;
 }
 

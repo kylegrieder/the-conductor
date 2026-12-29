@@ -8,6 +8,7 @@ import { createBridges } from '../page/scene/bridges';
 import { walkers } from '../page/scene/crowd-plan';
 import { trackHeight } from '../page/scene/embankment';
 import { coveredGround, landFootprints } from '../page/scene/land-footprints';
+import { MALL_BEDS } from '../page/scene/mall-gardens';
 import { createUniforms } from '../page/scene/materials';
 import { contains, edgeDistance, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
@@ -248,7 +249,10 @@ describe('what stands in these lands', () => {
     });
 
     it('has no plant growing through it', () => {
-        const covered = coveredGround(RESORT).map(points);
+        // The planters of the mall are there for trees
+        const covered = coveredGround(RESORT)
+            .filter((bed) => !MALL_BEDS.includes(bed))
+            .map(points);
         const growing = plants(RESORT, createRandom(7)).filter(({ x, z }) =>
             covered.some((solid) => contains(solid, x, z)),
         );

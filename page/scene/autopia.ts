@@ -92,19 +92,18 @@ const CANOPY_POSTS = [
 ] as const;
 const ROOF = 0.56;
 
-// Tilted slats over the bay where the cars are boarded, beneath the PeopleMover's old track.
+// Solar panels over the bay where the cars are boarded, beneath the PeopleMover's old track.
 function addCanopy(put: Put): void {
     const { west, east, north, south } = CANOPY;
     for (const [x, z] of CANOPY_POSTS) {
         put(new CylinderGeometry(0.02, 0.02, ROOF, 6), POST, [x, ROOF / 2, z]);
     }
-    const slats = 8;
-    for (let i = 0; i < slats; i++) {
-        const z = south + ((north - south) * (i + 0.5)) / slats;
-        const slat = new BoxGeometry(east - west, 0.018, 0.17);
-        put(slat, i % 2 ? TEAL : CREAM, [(west + east) / 2, ROOF, z], (piece) => {
-            piece.rotation.x = 0.3;
-        });
+    const [wide, deep] = [(east - west) / 6, (south - north) / 4];
+    const frame = new BoxGeometry(east - west + 0.06, 0.018, south - north + 0.06);
+    put(frame, CREAM, [(west + east) / 2, ROOF, (north + south) / 2]);
+    for (let i = 0; i < 24; i++) {
+        const [x, z] = [west + wide * ((i % 6) + 0.5), north + deep * (Math.floor(i / 6) + 0.5)];
+        put(new BoxGeometry(wide - 0.05, 0.02, deep - 0.09), '#3b4d78', [x, ROOF + 0.012, z]);
     }
     for (const x of [west + 0.08, (west + east) / 2, east - 0.08]) {
         const beam = new BoxGeometry(0.03, 0.03, south - north);

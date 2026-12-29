@@ -17,7 +17,7 @@ export const TEA_CUPS = [6.7, -48.55] as const;
 
 const TURN = Math.PI * 2;
 const [WHITE, GOLD, BRASS, NAVY] = ['#f6f3ee', '#d9a93f', '#b98a4a', '#2c3a86'];
-const [PLUM, ROSE, SKY] = ['#7a62b0', '#e9a9c9', '#66aad1'];
+const [PLUM, SKY] = ['#7a62b0', '#66aad1'];
 
 // A cylinder that lies along the way a thing travels.
 const lying = (from: number, to: number, long: number, sides = 8) =>
@@ -32,8 +32,18 @@ export function carrousel(put: Put): void {
     put(new CylinderGeometry(1.1, 1.13, 0.05, 32), '#d8b8a4', [0, 0.025, 0]);
     for (let i = 0; i < 24; i++) {
         const slice = new CylinderGeometry(0.1, 1.13, 0.42, 1, 1, true, (i / 24) * TURN, TURN / 24);
-        put(slice, [PLUM, WHITE, ROSE, WHITE][i % 4] ?? WHITE, [0, 0.95, 0]);
+        put(slice, i % 2 ? '#2f80cc' : '#3d92da', [0, 0.95, 0]);
     }
+    // The cream crown painted round its peak, with petals along the edge
+    put(new CylinderGeometry(0.1, 0.56, 0.19, 24, 1, true), '#f3ead2', [0, 1.075, 0]);
+    around(8, (angle, i) => {
+        const at = [Math.sin(angle) * 0.56, 0.977, Math.cos(angle) * 0.56] as const;
+        put(new CylinderGeometry(0.17, 0.17, 0.012, 12), '#f3ead2', at, (petal) => {
+            petal.rotation.set(0.39, angle, 0, 'YXZ');
+        });
+        const jewel = [Math.sin(angle) * 0.5, 1.02, Math.cos(angle) * 0.5] as const;
+        put(ball(0.045, 1, 0.4), i % 2 ? PLUM : GOLD, jewel);
+    });
     put(new CylinderGeometry(1.14, 1.14, 0.07, 32, 1, true), SKY, [0, 0.71, 0]);
     put(new CylinderGeometry(1.15, 1.15, 0.02, 32, 1, true), GOLD, [0, 0.755, 0]);
     // The valance hangs in scallops, edged in white
