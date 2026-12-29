@@ -2465,51 +2465,6 @@ button[aria-disabled='true'] {
     }
 }
 
-/* Tablets held upright have just enough room for one row of buttons. */
-@media (min-width: 731px) and (max-width: 900px) and (min-height: 481px) {
-    .park-view h1 {
-        font-size: 1.625rem;
-        white-space: nowrap;
-    }
-
-    .park-view header p {
-        max-width: 13rem;
-    }
-
-    .park-view h1 {
-        font-size: 1.25rem;
-    }
-
-    .park-view #unfold {
-        width: 28px;
-    }
-
-    .park-view header {
-        gap: 12px;
-    }
-
-    .park-view header > #controls {
-        flex-wrap: nowrap;
-        gap: 8px;
-    }
-
-    #controls > :is(button, [role='group']) {
-        flex: none;
-    }
-
-    #controls > button,
-    #controls > [role='group'] button {
-        padding-inline: 10px;
-        white-space: nowrap;
-    }
-
-    .park-view :is(#menu, #filter-button) {
-        width: 44px;
-        margin-left: -4px;
-        padding: 0;
-    }
-}
-
 /* Phones, either way up: the park gets the screen, and every button folds into the menu. */
 @media (max-width: 730px), (max-height: 480px) {
     .park-view header {
@@ -2600,45 +2555,44 @@ button[aria-disabled='true'] {
     }
 }
 
-/* Three places are too many for one row beside the title here, so the third goes below. */
-@media (min-width: 731px) and (max-width: 1023px) and (min-height: 481px) {
-    .park-view header > #controls {
+/* The buttons don't fit beside the title here, so they take a row of their own below it. */
+@media (min-width: 731px) and (max-width: 1179px) and (min-height: 481px) {
+    .park-view header {
         flex-wrap: wrap;
+        gap: 6px 14px;
     }
 
-    #controls > #flights {
-        display: grid;
-        grid-template-columns: auto 34px auto 34px;
+    .park-view header p {
+        display: none;
     }
 
-    #fly-to {
-        grid-column: 1 / -1;
+    .park-view :is(#menu, #filter-button) {
+        margin: 0;
     }
 
-    #flights [data-press='dl'] {
-        border-radius: 4px 0 0;
+    .park-view header > #controls {
+        order: 4;
+        flex: 1 0 100%;
+        flex-wrap: nowrap;
+        gap: 8px;
     }
 
-    #flights [aria-controls='dca-rides'] {
-        border-radius: 0 4px 0 0;
+    #controls > :is(button, [role='group']) {
+        flex: none;
     }
 
-    #flights [data-press='downtown'] {
-        grid-column: 1 / 4;
-        margin: -1px 0 0;
-        border-radius: 0 0 0 4px;
-    }
-
-    #flights [aria-controls='downtown-rides'] {
-        margin-top: -1px;
-        border-radius: 0 0 4px;
+    #controls > button,
+    #controls > [role='group'] button {
+        padding-inline: 10px;
+        white-space: nowrap;
     }
 }
 
-/* Keeps the buttons on one row beside the title. */
-@media (min-width: 901px) and (max-width: 1080px) and (min-height: 481px) {
+/* Leaves room for one row of buttons beside the title. */
+@media (min-width: 731px) and (max-width: 1320px) and (min-height: 481px) {
     .park-view h1 {
         font-size: 2rem;
+        white-space: nowrap;
     }
 
     .park-view header p {
