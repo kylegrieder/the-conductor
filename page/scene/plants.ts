@@ -2,9 +2,11 @@ import type { Vector2 } from 'three';
 
 import type { GreenKind, ResortMap } from '../map/types';
 import { crownRoom } from './crown-room';
+import { onHubBrick } from './hub-paving';
 import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
+import { MALL_BEDS } from './mall-gardens';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
 import { between, createRandom, type Random } from './random';
@@ -56,8 +58,8 @@ const TRIMMED: readonly Trim[] = [
     { west: -8.8, east: -3, north: -65.6, south: -60.2, share: 0.5, woods: 0.5, round: true },
     { west: -0.35, east: 1.2, north: -26.3, south: -15.9, share: 0.45 },
     { west: -3.4, east: 4, north: -15.9, south: -10, share: 0.75 },
-    // The west side of the hub, which the streetcar circles
-    { west: -1.6, east: 0, north: -33, south: -31.4, share: 0.55 },
+    // The beds of the hub, which the streetcar circles
+    { west: -1.8, east: 2.5, north: -35.4, south: -31.2, share: 0.42, round: true },
     // The banks of the castle's moat
     { west: -3, east: 4.2, north: -42.5, south: -36, share: 0.55 },
     // Fantasyland's courtyard
@@ -66,6 +68,9 @@ const TRIMMED: readonly Trim[] = [
     { west: 5, east: 19.5, north: -37.6, south: -28.6, share: 0.5 },
     // The storybook canal's islands, and the little train beside it
     { west: -4.6, east: 7.4, north: -56, south: -50.4, share: 0.42, woods: 0.45, round: true },
+    // The gardens beside the mall, and the chalet of the bobsleds
+    { west: 9.4, east: 13.5, north: -57.2, south: -50.9, share: 0.5, woods: 0.5, round: true },
+    { west: 8.9, east: 13.9, north: -50.9, south: -47.2, share: 0.55, woods: 0.55 },
     // The canal and the mall in front of the boat ride, and the bank beside its wall
     { west: 7.2, east: 16.4, north: -62.4, south: -57.2, share: 0.34, woods: 0.4, round: true },
     // Autopia, whose roads run between the trees
@@ -82,6 +87,8 @@ const TRIMMED: readonly Trim[] = [
     // The fronts of the boathouse and the Tiki Room, and the entrance arch
     { west: -11.6, east: -8, north: -27.3, south: -24.9, share: 0.75, palms: true },
     { west: -6.6, east: -3.6, north: -31, south: -29, share: 0.7, palms: true },
+    // The leafy yard south of the Hyperion Theater
+    { west: 17.9, east: 24.4, north: 18.6, south: 22.6, share: 0.62, round: true },
     // The river between the dock and the jungle, and the pool below Schweitzer Falls
     { west: -11.3, east: -7.8, north: -24.9, south: -22.6, share: 0.6, woods: 0.65, palms: true },
     { west: -8.7, east: -6.2, north: -19.9, south: -17.8, share: 0.7, woods: 0.7, palms: true },
@@ -166,11 +173,18 @@ function besideParade(plant: Plant): Plant | undefined {
 const VIEWS = [
     // The tree or the pumpkin at the foot of Main Street, as seen from the station
     [0.4, -14.7, 1.25],
+    // The parasols round the hub and in front of the Plaza Inn
+    [1.2, -31.9, 0.15],
+    [-0.7, -29.3, 0.15],
+    [3.8, -29.7, 0.15],
+    [3.4, -29, 0.15],
+    [4, -28.6, 0.15],
     // The ways in to Snow White's and Pinocchio's rides
     [-0.55, -45.05, 0.5],
     [-0.95, -46.1, 0.5],
     // Alice's deck of leaves, and the tea party beside it
     [6.05, -46.1, 1.15],
+    [4.95, -46.95, 0.65],
     [6.7, -48.55, 1.2],
     // The umbrellas in front of the test kitchen
     [10.72, 26.8, 0.6],
@@ -218,7 +232,7 @@ const VIEWS = [
     [3.1, 45, 0.9],
     [-4.2, 33.1, 1],
 ] as const;
-// The tall pines and cedars between the railroad and Mickey's Toontown, in metres by the survey.
+// The tall pines and cedars round Mickey's Toontown and Fantasyland, in metres by the survey.
 const PINES = [
     [0.35, -66.05, 23],
     [2.05, -65.35, 24],
@@ -230,9 +244,66 @@ const PINES = [
     [9.4, -64.8, 23],
     [8.8, -64.35, 23],
     [7.5, -64.35, 17],
+    [16.25, -61.75, 29],
+    [15.55, -60.65, 29],
+    [4.6, -60.6, 20],
+    [5.55, -60.6, 19],
+    [5.35, -58.85, 28],
+    [3.3, -58.6, 27],
+    [0.1, -58.05, 31],
+    [5.25, -57.9, 29],
+    [-1.5, -57.5, 23],
+    [6.85, -56.55, 24],
+    [2.25, -55.75, 18],
+    [-1.95, -55.95, 29],
+    [0.3, -55.8, 26],
+    [-1.1, -55.75, 26],
+    [-5, -55.75, 17],
+    [-6.05, -55.45, 18],
+    [-3.9, -55.4, 21],
+    [-6.25, -54.05, 17],
+    [-7.8, -50.55, 21],
+    [-7.65, -49, 31],
+    [-8.5, -47.8, 28],
+    [-7.7, -47.25, 27],
+    [-7.5, -46.2, 26],
+    [-8.4, -45.8, 25],
+    [-7.6, -45.4, 29],
 ] as const;
 // Drawn shorter than they grow, so that the land behind them stays in view.
 const PINE_SIZE = 0.036;
+// The trees of the mall and its gardens as the aerial photograph shows them, by size.
+export const MALL_TREES = [
+    // In the planters
+    [11.4, -56.5, 0.5],
+    [10.42, -55.7, 0.55],
+    [10.5, -55.28, 0.45],
+    [10.85, -53.92, 0.55],
+    [11.35, -52.85, 0.4],
+    [10.45, -52.95, 0.5],
+    [10.5, -52.42, 0.5],
+    // The grove west of the mall
+    [7.35, -56.35, 0.85],
+    [8.45, -55.9, 0.7],
+    [7.75, -55.35, 0.85],
+    [8.45, -54.85, 0.65],
+    [7.6, -54.3, 0.85],
+    [8.45, -53.7, 0.65],
+    [7.7, -53.35, 0.75],
+    [7.2, -51.4, 0.6],
+    [7.65, -50.8, 0.6],
+    // Between the mall and the bobsleds
+    [9.6, -50.25, 0.65],
+    [10.45, -50, 0.55],
+    [11.7, -50.9, 0.65],
+    [12.4, -50.35, 0.7],
+    [13.3, -48.75, 0.6],
+    // Round the canal
+    [9, -58.4, 0.45],
+    [12.5, -59.08, 0.4],
+    [13.05, -59.33, 0.35],
+    [13.45, -59.8, 0.35],
+] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
 function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
@@ -240,6 +311,15 @@ function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
         .map((item) => ({ item, order: random() }))
         .sort((a, b) => a.order - b.order)
         .map(({ item }) => item);
+}
+
+// Mixes a few in evenly, because slow devices draw only the first part of the list.
+function spread<T>(list: readonly T[], few: readonly T[]): readonly T[] {
+    const gap = Math.ceil(list.length / (few.length || 1));
+    return list.flatMap((item, i) => {
+        const extra = i % gap === 0 ? few[i / gap] : undefined;
+        return extra === undefined ? [item] : [extra, item];
+    });
 }
 
 const trimOf = (x: number, z: number) =>
@@ -298,6 +378,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const clear = ({ x, z }: Plant) =>
         !onBank(x, z) &&
         !takenByStreetTree(x, z) &&
+        !onHubBrick(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
         !inside(x, z);
     const fitted = crownRoom(map);
@@ -315,9 +396,18 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         z,
         size: metres * PINE_SIZE,
     }));
-    return [
-        ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
-        ...growing(surveyed),
-        ...growing(pines),
-    ];
+    const hand = MALL_TREES.flatMap(([x, z, size]): readonly Plant[] => {
+        const planter = MALL_BEDS.some((bed) => contains(points(bed), x, z));
+        const fits = inside(x, z) && !planter ? undefined : fitted({ kind: 'round', x, z, size });
+        const passed = fits && besideParade(fits);
+        return passed ? [passed] : [];
+    });
+    return spread(
+        [
+            ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
+            ...growing(surveyed),
+            ...growing(pines),
+        ],
+        hand,
+    );
 }

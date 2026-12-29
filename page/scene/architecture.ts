@@ -147,7 +147,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     // Plain white panels around show buildings that have no windows.
     tomorrow: kit(
         ['#f0efe9', '#dfe1e0', '#e6e3dc'],
-        ['#b9bdbd', '#aeb4b6', '#c2c2bc'],
+        ['#e3e4e0', '#dadcd9', '#e6e4de'],
         '#4fb3cb',
         WALL.ribs,
         'flat',
@@ -229,6 +229,14 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
 const STONE: Palette = ['#a08e78', '#94836e', '#ab9a82'];
 const { tomorrow } = KITS;
 
+const hall = (wall: string, roof: string): Kit => ({
+    ...KITS.plain,
+    walls: [wall],
+    roofs: [roof],
+    pattern: WALL.bare,
+    largest: Infinity,
+});
+
 // Buildings people know on sight, which their land's own mix of colours would get wrong.
 const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     timber: kit(['#75563d'], ['#4f6350', '#465a4a'], '#5a4029', WALL.grid, 'gable', {
@@ -274,9 +282,16 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     spaceport: {
         ...tomorrow,
         walls: ['#eceae3'],
-        roofs: ['#a9afb3'],
+        roofs: ['#e2e3df'],
         largest: Infinity,
         tallest: 0.78,
+    },
+    // The blue deck between Space Mountain's wings.
+    courtyard: {
+        ...tomorrow,
+        walls: ['#e4e6e8'],
+        roofs: ['#7fa3cf'],
+        largest: Infinity,
     },
     smallworld: {
         ...tomorrow,
@@ -313,6 +328,10 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.bare,
         largest: 0,
     },
+    // The halls of Pirates of the Caribbean and Indiana Jones Adventure, and the latter's green sheds.
+    sagehall: hall('#c6c4b4', '#b9c3be'),
+    whitehall: hall('#cfd2cc', '#eceeea'),
+    greenhall: hall('#8b9c85', '#9cae95'),
     // North African mud brick around the Adventureland Bazaar.
     adobe: {
         ...KITS.vineyard,
@@ -326,10 +345,19 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     cottage: {
         ...KITS.street,
         walls: ['#ebd3bf'],
-        roofs: ['#8a7d78'],
+        roofs: ['#bfa987'],
         trim: '#ffffff',
         fronts: { width: 1.4, parapet: 0.03 },
     },
+    // The halls on both sides of Disneyland's entrance, and the roofs over its gates.
+    gatehouse: {
+        ...KITS.street,
+        walls: ['#efe2c8', '#e6d3b4', '#f1ead8'],
+        roofs: ['#ebe6d6'],
+        roof: 'flat',
+        largest: Infinity,
+    },
+    turnstiles: { ...KITS.street, roofs: ['#a3ada5'], pitch: 0.4 },
 };
 
 export function kitFor(style: BuildingStyle | undefined, zone: Zone): Kit {

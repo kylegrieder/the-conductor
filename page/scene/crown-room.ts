@@ -14,6 +14,8 @@ import { filedBoxes } from './filed-boxes';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
 import { onHollywood } from './hollywood-ground';
 import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
+import { MALL_BEDS } from './mall-gardens';
+import { trackSpots } from './matterhorn-track';
 import { monorailCurve } from './monorail-line';
 import { northFootprints, northRoofs } from './north-lands';
 import { contains, edgeDistance, extent, points } from './outline';
@@ -32,6 +34,8 @@ import { WATERFRONT } from './waterfront-ways';
 const SPREAD: Readonly<Partial<Record<Plant['kind'], number>>> = { round: 0.62, conifer: 0.32 };
 const NORTH = { west: -43, east: 18, north: -90, south: -50.5 } as const;
 const AUTOPIA = { west: 13.5, east: 31, north: -57, south: -38 } as const;
+// The station of the bobsleds, which the first of these stops short of.
+const CHALET = { west: 8.5, east: 13.9, north: -51, south: -46.5 } as const;
 const [TRAIN, CAR] = [0.17, 0.08];
 // Trains above this height pass over the trees.
 const TREETOPS = 1.7;
@@ -76,10 +80,12 @@ function solidsOf(map: ResortMap) {
         ...hollywoodFootprints(),
         ...hollywoodRoofs(),
         ...decks,
-    ].map((outline) => {
-        const corners = points(outline);
-        return { corners, box: extent(corners) };
-    });
+    ]
+        .filter((outline) => !MALL_BEDS.includes(outline))
+        .map((outline) => {
+            const corners = points(outline);
+            return { corners, box: extent(corners) };
+        });
 }
 
 interface Train {
@@ -88,6 +94,12 @@ interface Train {
     readonly z: number;
     readonly half: number;
 }
+const bobsledsOf = (): Train[] =>
+    trackSpots().flatMap((spots) =>
+        spots
+            .filter(({ at, outside }, i) => outside && i % 2 === 0 && at.y < PALM.high)
+            .map(({ at: { x, y, z } }) => ({ x, y, z, half: CAR })),
+    );
 function trainsOf(map: ResortMap): readonly Train[] {
     const { pier, sky } = pierCoasters(map);
     return [
@@ -100,12 +112,14 @@ function trainsOf(map: ResortMap): readonly Train[] {
         { curve: monorailCurve(map), half: TRAIN, here: anywhere },
         { curve: thunderCurve(), half: CAR, here: anywhere },
         { curve: TROLLEY_CURVE, half: TRAIN, here: onLine },
-    ].flatMap(({ curve, half, here }) =>
-        curve
-            .getSpacedPoints(Math.ceil(curve.getLength() / 0.1))
-            .filter(({ x, y, z }) => y < PALM.high && here(x, z))
-            .map(({ x, y, z }) => ({ x, y, z, half })),
-    );
+    ]
+        .flatMap(({ curve, half, here }) =>
+            curve
+                .getSpacedPoints(Math.ceil(curve.getLength() / 0.1))
+                .filter(({ x, y, z }) => y < PALM.high && here(x, z))
+                .map(({ x, y, z }) => ({ x, y, z, half })),
+        )
+        .concat(bobsledsOf());
 }
 
 // Where boats go, apart from the raised river of Grizzly River Run, which its own banks keep clear.
@@ -201,7 +215,8 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
         const spread = SPREAD[kind];
         if (!spread) return plant;
         const reach = spread * size;
-        const crowded = onModelled(x, z) || [NORTH, AUTOPIA].some((land) => within(land, x, z));
+        const crowded =
+            onModelled(x, z) || [NORTH, AUTOPIA, CHALET].some((land) => within(land, x, z));
         const r = reach + EAVES;
         const around = [x - r, x + r, z - r, z + r] as const;
         const toModels = (crowded ? solidsNear(...around) : [])

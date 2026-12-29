@@ -46,7 +46,8 @@ describe('the Matterhorn', () => {
         // The real one is 45 m high, drawn a quarter taller like everything else.
         expect(max.y).toBeGreaterThan(5.2);
         expect(max.y).toBeLessThan(6.2);
-        expect(max.z - min.z).toBeGreaterThan(max.y * 1.1);
+        // The survey's rock is 60 m from north to south.
+        expect(max.z - min.z).toBeGreaterThan(max.y * 1.05);
     });
 
     it('is bare rock low down, patchy half way and snowy at the top', () => {
@@ -78,8 +79,17 @@ describe('Space Mountain', () => {
         expect(topAt(cone, 0.6, 0.1)).toBeCloseTo(topAt(cone, 0.1, 0.6), 1);
     });
 
-    it('stands on the mapped building it shares with the Magic Eye Theater', () => {
-        expect(blocksAt(16, -25).some(({ style }) => style === 'spaceport')).toBe(true);
+    it('has a low blue courtyard between two wings of its building', () => {
+        const [court, ...others] = blocksAt(16, -25);
+        expect(court?.style).toBe('courtyard');
+        expect(others).toEqual([]);
+        for (const [x, z] of [
+            [12.5, -26],
+            [19, -23],
+        ] as const) {
+            const [wing] = blocksAt(x, z).filter(({ style }) => style === 'spaceport');
+            expect(wing?.height).toBeGreaterThan((court?.height ?? 0) * 1.5);
+        }
     });
 });
 
@@ -181,13 +191,15 @@ describe('Tomorrowland’s landmarks', () => {
     });
 
     it('draws Space Mountain’s building without the parts inside it', () => {
-        const [base] = RESORT.buildings.filter(({ style }) => style === 'spaceport');
-        if (!base) throw new Error('No spaceport');
+        const wings = RESORT.buildings.filter(({ style }) => style === 'spaceport');
+        expect(wings).toHaveLength(2);
         const within = RESORT.buildings.filter(
             ({ outline, height, style }) =>
                 style !== 'spaceport' &&
                 height < 1 &&
-                points(outline).every(({ x, y }) => contains(ring(base.outline), x, y)),
+                wings.some((wing) =>
+                    points(outline).every(({ x, y }) => contains(ring(wing.outline), x, y)),
+                ),
         );
         expect(within).toEqual([]);
     });

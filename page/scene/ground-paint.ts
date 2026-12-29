@@ -12,6 +12,7 @@ import { paintBuenaStreet, paintEsplanade } from './buena-paving';
 import { paintDowntown } from './downtown-paving';
 import { paintHollywood, paintOverLawns } from './hollywood-paving';
 import { paintBusBays } from './bus-paving';
+import { paintHubBrick, paintHubPlaza } from './hub-paving';
 import { PLAZA_LIGHT, type Lamplight, type Pool } from './lamplight';
 import { BAY, bayPairs } from './lot-bays';
 import { LAMPED, PAINTED } from './materials';
@@ -20,6 +21,7 @@ import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
 import { paintMainStreet } from './street-paving';
+import { CANAL_BEDS, YELLOW_COURT } from './small-world-grounds';
 import { FOUNTAIN } from './toontown-park';
 import type { Zone, Zones } from './zones';
 
@@ -27,16 +29,16 @@ type Brush = CanvasRenderingContext2D;
 
 const PAVING: Readonly<Record<Zone, string>> = {
     street: '#b08a7c',
-    adventure: '#a98d68',
-    orleans: '#b3a596',
+    adventure: '#a39383',
+    orleans: '#a39d97',
     bayou: '#a08a6b',
-    frontier: '#b98a5f',
+    frontier: '#a28c78',
     galaxy: '#8f8276',
-    fantasy: '#c4a5a0',
+    fantasy: '#ab989a',
     toon: '#92908c',
-    tomorrow: '#aeb4bd',
-    buena: '#b7a392',
-    hollywood: '#b9a7a2',
+    tomorrow: '#a9a6a6',
+    buena: '#a59b92',
+    hollywood: '#a59d99',
     avengers: '#8f9193',
     cars: '#9b7d6e',
     fransokyo: '#a99a90',
@@ -47,6 +49,9 @@ const PAVING: Readonly<Record<Zone, string>> = {
     downtown: '#bba99a',
     plain: '#b1aca2',
 };
+// The grey asphalt of the mall in front of the canal boat ride, and a red court west of it.
+const MALL_PAVING = '#979096';
+const FLOWER_COURT: Flat = [6.4, -60.7, 7.3, -60.65, 7.5, -60.1, 6.5, -60.05];
 const GREENS: Readonly<Record<GreenKind, readonly string[]>> = {
     grass: ['#5f8a3a', '#6d9445', '#557f38'],
     wood: ['#3d6330', '#456b35'],
@@ -61,7 +66,11 @@ const ORNAMENT_VALLEY: Flat = [
 ];
 // The little beach beside Golden Zephyr.
 const BEACH: Flat = BEACH_SHORE.flat();
-const DESERT = ['#b99a6c', '#c09f74'] as const;
+// The dry lands' own earth, where the map has scrub or sand.
+const EARTH: Readonly<Partial<Record<Zone, Partial<Record<GreenKind, readonly string[]>>>>> = {
+    cars: { scrub: ['#b99a6c', '#c09f74'] },
+    frontier: { scrub: ['#a5805e', '#ad8a66'], sand: ['#b28d69'] },
+};
 const ASPHALT = '#44464a';
 
 // Autopia is planted all over, except where its own roads are drawn.
@@ -97,6 +106,12 @@ const TOON_BRICK: readonly Flat[] = [
         5.8, -67.6, 6.6, -67.75, 7.1, -68.2, 7.8, -68.1, 8.2, -67.5, 9.1, -66.9, 8.7, -66.5, 7.6,
         -67.4, 6.4, -67.5,
     ],
+];
+// The planted banks of Storybook Land, inside and between Casey Jr.'s tracks.
+const STORYBOOK_BANKS: Flat = [
+    -4.75, -53.9, -3.9, -54.85, -2, -55.35, 2.2, -55.4, 4.4, -55.35, 5.6, -54.7, 6.1, -53.6, 6,
+    -52.4, 5.2, -51.5, 3.9, -51.8, 3.2, -53, 2.6, -53.8, -1.9, -53.85, -2.3, -52.9, -3.3, -52.4,
+    -4.6, -52.8,
 ];
 const FOUNTAIN_RINGS = [
     [1.42, '#a7a39b'],
@@ -223,7 +238,8 @@ function middle(outline: Flat): readonly [x: number, z: number] {
 
 export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
     const planted = ring(AUTOPIA);
-    const paving = ([x = 0, z = 0]: Flat) => PAVING[zones.zoneAt(x, z)];
+    const paving = ([x = 0, z = 0]: Flat) =>
+        x > 4.2 && x < 17 && z > -62 && z < -46.5 ? MALL_PAVING : PAVING[zones.zoneAt(x, z)];
     const texture = paint(small ? 14 : 28, '#8f8a72', (brush) => {
         fill(brush, RESORT_GROUNDS, BACKSTAGE);
         for (const outline of map.ground.planted) {
@@ -235,10 +251,11 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             stroke(brush, outline, 0.12, paving(outline));
         }
         fill(brush, SPIRE_COURTS, PAVING.galaxy);
-        fill(brush, THUNDER_DESERT, '#c3a377');
+        fill(brush, THUNDER_DESERT, '#a97f5c');
         fill(brush, GRIZZLY_WOODS, BEDS);
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
         fill(brush, FORECOURT, '#b9b6ac');
+        fill(brush, STORYBOOK_BANKS, GREENS.grass[0] ?? '#5f8a3a');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
         map.parking.forEach((outline) => paintParking(brush, outline));
         fill(brush, ORNAMENT_VALLEY, '#c69a72');
@@ -252,14 +269,16 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         paintRoute66(brush);
         paintDowntown(brush);
         paintEsplanade(brush);
+        paintHubBrick(brush);
         paintMainStreet(brush);
         paintBuenaStreet(brush);
         paintHollywood(brush);
         map.green.forEach(({ kind, outline }, i) => {
-            const dry =
-                kind === 'scrub' && zones.zoneAt(outline[0] ?? 0, outline[1] ?? 0) === 'cars';
-            const shades = dry ? DESERT : GREENS[kind];
             const [x = 0, z = 0] = outline;
+            // Fantasyland's border cuts through the desert
+            const desert = contains(ring(THUNDER_DESERT), ...middle(outline));
+            const earth = EARTH[desert ? 'frontier' : zones.zoneAt(x, z)];
+            const shades = earth?.[kind] ?? GREENS[kind];
             // Nothing on Batuu is mown
             const wild = kind !== 'wood' && zones.zoneAt(...middle(outline)) === 'galaxy';
             fill(brush, outline, wild ? '#4f5f3a' : (shades[i % shades.length] ?? '#5f8a3a'));
@@ -267,7 +286,14 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
                 stroke(brush, outline, 0.05, '#d6cdbd');
         });
         paintOverLawns(brush);
+        paintHubPlaza(brush);
         fill(brush, BEACH, '#cdb894');
+        for (const bed of CANAL_BEDS) {
+            fill(brush, bed, '#5f4b42');
+            stroke(brush, [...bed, ...bed.slice(0, 2)], 0.09, '#4f7a3c');
+        }
+        fill(brush, YELLOW_COURT, '#cbb85a');
+        fill(brush, FLOWER_COURT, '#806461');
         paintSpeckles(brush, small ? 9_000 : 34_000, random);
     });
     texture.colorSpace = SRGBColorSpace;

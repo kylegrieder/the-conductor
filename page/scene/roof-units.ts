@@ -12,6 +12,7 @@ const SHADES = {
     white: '#efede6',
     glass: '#9fc6cb',
     tan: '#b9ab93',
+    sage: '#a2a494',
 } as const;
 type Shade = keyof typeof SHADES;
 

@@ -10,7 +10,7 @@ type Spot = readonly [x: number, z: number];
 // Separate weathered roofs over the one block that the Golden Horseshoe and its neighbours share.
 const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[] = [
     [
-        '#a0937f',
+        '#d3d6d1',
         [
             [-9.5, -32.95],
             [-8.15, -32.95],
@@ -20,7 +20,7 @@ const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[]
         ],
     ],
     [
-        '#8d8375',
+        '#c3c7c2',
         [
             [-9.5, -31.65],
             [-7.5, -31.65],
@@ -29,7 +29,7 @@ const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[]
         ],
     ],
     [
-        '#94897a',
+        '#cdd0cb',
         [
             [-10.38, -32.88],
             [-9.62, -32.88],
@@ -39,7 +39,7 @@ const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[]
         ],
     ],
     [
-        '#a3947d',
+        '#dfe1dd',
         [
             [-11.8, -32.85],
             [-10.8, -32.85],
@@ -50,7 +50,7 @@ const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[]
         ],
     ],
     [
-        '#8d8375',
+        '#c3c7c2',
         [
             [-10.68, -32.25],
             [-10.15, -31.42],
@@ -76,6 +76,6 @@ export function addFrontierRoofs(put: Put): void {
         [-9.1, -30.9, 0.2, 0.24, 0.11],
         [-10.3, -30.9, 0.3, 0.16, 0.07],
     ] as const) {
-        put(new BoxGeometry(wide, tall, deep), '#877e72', [x, ROOF + 0.02 + tall / 2, z]);
+        put(new BoxGeometry(wide, tall, deep), '#a4a8a6', [x, ROOF + 0.02 + tall / 2, z]);
     }
 }

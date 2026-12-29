@@ -24,7 +24,12 @@ export const buntingAt = (side: 'west' | 'east', z: number): number | undefined 
 export const BUNTING_ALONG = Array.from({ length: 22 }, (_, i) => -16.7 - i * 0.42);
 
 // Bulbs outline only the shops that face the street or the square, and not the roofs behind them.
-export const facesGuests = (x: number, z: number): boolean => z > -16 || (x > -1.1 && x < 1.9);
+export function facesGuests(x: number, z: number): boolean {
+    if (z > -16) return true;
+    // Between the corners of each block stand vents and hatches, which carry no bulbs
+    const behind = (z > -25.3 && z < -21.9) || (z > -20 && z < -16.3);
+    return behind ? x > -1 && x < 1.75 : x > -1.1 && x < 1.9;
+}
 
 // A place on Route 66, by how far along it is and how far to one side.
 export function onRoute66(along: number, out: number): readonly [x: number, z: number] {
@@ -39,12 +44,16 @@ export const GARLANDS = Array.from({ length: 7 }, (_, i) => ({
     posts: [onRoute66(1.6 + i * 1.9, -POST), onRoute66(1.6 + i * 1.9, POST)] as const,
 }));
 
+// Beside the porch of Mickey's House.
+export const MICKEYS_TREE = { x: -1.025, z: -71.045, radius: 0.11 } as const;
+
 // Kept clear of guests all year, so that nobody has to move when a season begins.
 export const decorFootprints = (): readonly Flat[] => {
     const { x, z, half } = DOWNTOWN_TREE;
     return [
         circle(TOWN_TREE.x, TOWN_TREE.z, TOWN_TREE.radius + 0.04),
         circle(POINSETTIAS.x, POINSETTIAS.z, POINSETTIAS.radius + 0.07),
+        circle(MICKEYS_TREE.x, MICKEYS_TREE.z, MICKEYS_TREE.radius + 0.04),
         [x - half, z - half, x + half, z - half, x + half, z + half, x - half, z + half],
         ...GARLANDS.flatMap(({ posts }) => posts.map(([px, pz]) => circle(px, pz, 0.035))),
     ];

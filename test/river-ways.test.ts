@@ -174,11 +174,13 @@ describe('the mine train', () => {
 
     it('has room for the whole of itself wherever it can be seen', () => {
         // Its wheels may touch the rails
-        const size = new Vector3(0.125, 0.1, 0.255);
+        const [car, engine] = [new Vector3(0.13, 0.13, 0.255), new Vector3(0.1, 0.13, 0.32)];
         const struck = seen.filter(
             ({ at, ahead }) =>
                 !byMouth(at) &&
-                strikes(scenery, at.clone().add(new Vector3(0, 0.115, 0)), ahead, size),
+                [car, engine].some((size) =>
+                    strikes(scenery, at.clone().add(new Vector3(0, 0.1175, 0)), ahead, size),
+                ),
         );
         expect(struck.map(({ at }) => round(at))).toEqual([]);
     });

@@ -1,5 +1,6 @@
 import { BoxGeometry, BufferAttribute, Vector3, type Object3D } from 'three';
 
+import type { Flat } from '../map/types';
 import type { Put } from './pieces';
 
 export type Point = readonly [x: number, y: number, z: number];
@@ -159,3 +160,7 @@ export function addBents(put: Put, line: Line, bents: Bents): void {
         addTimber(put, colour, [b[0], foot + 0.03, b[2]], [a[0], y - 0.05, a[2]], thick * 0.6);
     });
 }
+
+// The ground under something long, this far to either side of its middle.
+export const strip = (line: Line, half: number): Flat =>
+    [...beside(line, half), ...beside(line, -half).toReversed()].flatMap(([x, , z]) => [x, z]);

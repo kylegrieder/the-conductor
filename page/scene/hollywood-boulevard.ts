@@ -7,9 +7,11 @@ import { addShops, CREAM, shopsFootprint, shopsOverhang, TILE, type ShopRow } fr
 import { addBlockHouse, flatOf, type Block } from './flat-roofs';
 import { addHollywoodSigns, signFootprints, signRoofs } from './hollywood-signs';
 import type { Pieces, Put } from './pieces';
+import { addRoofPlan, type RoofPlan } from './roof-units';
 import { slopes } from './shapes';
 
-const [WHITE_ROOF, TEAL] = ['#d5d3cb', '#5f9a92'];
+const TEAL = '#5f9a92';
+const ANIMATION_ROOF = 1.32;
 
 // The fronts along both pavements of the boulevard, and round the corner towards the campus.
 const ROWS: readonly ShopRow[] = [
@@ -110,13 +112,21 @@ const ROWS: readonly ShopRow[] = [
 ];
 
 const BLOCKS: readonly Block[] = [
-    // The cinema behind the northern fronts
+    // The cinema behind the northern fronts, with its taller auditorium
     {
         outline: rectangle([4.9, 9.56], [10.42, 14.16]),
-        high: 0.9,
+        high: 0.85,
         wall: '#d8c4a0',
-        roof: '#c9b596',
+        roof: '#bdb6a8',
         rim: CREAM,
+    },
+    {
+        outline: rectangle([6.56, 9.56], [10.42, 13.58]),
+        from: 0.85,
+        high: 1.5,
+        wall: '#d8c4a0',
+        roof: '#eceeec',
+        rim: '#c9a184',
     },
     // The ribbed corner beside the arch
     {
@@ -134,9 +144,9 @@ const BLOCKS: readonly Block[] = [
     // The halls of the animation building
     {
         outline: rectangle([9.4, 16.68], [17.55, 21.78]),
-        high: 1.12,
+        high: ANIMATION_ROOF,
         wall: '#e6d6b0',
-        roof: WHITE_ROOF,
+        roof: '#e6e7e3',
         windows: WALL.deco,
         rim: '#c9b48c',
     },
@@ -153,9 +163,17 @@ const BLOCKS: readonly Block[] = [
             [8.28, 20.98],
             [5.36, 20.98],
         ],
+        high: 0.62,
+        wall: '#ede3c4',
+        roof: '#b3ada0',
+        rim: CREAM,
+    },
+    {
+        outline: rectangle([4.72, 7.24], [17.66, 19.2]),
+        from: 0.62,
         high: 1.1,
         wall: '#ede3c4',
-        roof: '#c4b89c',
+        roof: '#eceeec',
         rim: CREAM,
     },
     {
@@ -195,56 +213,58 @@ function addRibs(put: Put): void {
     }
 }
 
-// Ducts and air units on the flat roofs, as they lie in the aerial photographs.
+// Ducts and air units on the flat roofs, as they lie in the aerial photograph and the height survey.
+const MACHINES: readonly RoofPlan[] = [
+    {
+        high: ANIMATION_ROOF,
+        units: {
+            patch: [
+                [11.45, 19.65, 1.2, 0.42, 0.14],
+                [12.2, 21.28, 2.2, 0.36, 0.14],
+                [13.6, 20.45, 1.5, 0.36, 0.14],
+                [15.4, 19.65, 1.4, 0.26, 0.12],
+                [15.2, 20.72, 1.6, 0.34, 0.13],
+            ],
+            tan: [
+                [10.72, 19.2, 0.12, 1.4, 0.15],
+                [12.32, 19, 0.12, 1.2, 0.15],
+                [14.42, 18.95, 0.12, 1, 0.15],
+                [16.3, 18.85, 0.12, 1, 0.15],
+                [13.05, 21, 0.12, 0.7, 0.15],
+                [9.8, 21, 0.12, 1, 0.15],
+            ],
+            plant: [
+                [11.55, 18.5, 1.1, 0.13, 0.08],
+                [15, 18.5, 0.9, 0.13, 0.08],
+                [14.6, 21.42, 1.5, 0.14, 0.09],
+            ],
+        },
+    },
+    {
+        high: 0.85,
+        units: {
+            patch: [
+                [5.45, 11, 0.8, 0.24, 0.08],
+                [5.3, 13.2, 0.26, 0.5, 0.05],
+            ],
+        },
+    },
+    {
+        high: 0.62,
+        units: {
+            white: [
+                [5.6, 19.8, 0.6, 0.3, 0.14],
+                [6.6, 20.3, 0.7, 0.26, 0.16],
+                [7.95, 20.72, 0.4, 0.3, 0.12],
+            ],
+            plant: [[6.2, 20.72, 0.5, 0.18, 0.1]],
+        },
+    },
+];
+
 function addRoofworks(put: Put): void {
-    const tan = '#cfae88';
-    for (const [across, along] of [
-        [
-            [10.2, 10.32],
-            [18.5, 19.9],
-        ],
-        [
-            [10.8, 11.7],
-            [18.42, 18.54],
-        ],
-        [
-            [11.62, 11.74],
-            [18.42, 19.8],
-        ],
-        [
-            [14.1, 14.22],
-            [18.4, 19.8],
-        ],
-        [
-            [14.1, 14.9],
-            [18.4, 18.52],
-        ],
-        [
-            [15.7, 15.82],
-            [18.6, 19.8],
-        ],
-        [
-            [13.55, 13.67],
-            [19.1, 21],
-        ],
-        [
-            [9.8, 10.2],
-            [20.3, 21.3],
-        ],
-    ] as const) {
-        addBox(put, tan, across, [1.1, 1.24], along);
-    }
-    for (const [x, z] of [
-        [10.9, 19.8],
-        [14.8, 19.9],
-        [12.4, 20.8],
-        [15.4, 21],
-        [5.7, 19.3],
-        [6.4, 20.2],
-    ] as const) {
-        addBox(put, '#b9bdb0', [x - 0.35, x + 0.35], [1.08, 1.27], [z - 0.14, z + 0.14]);
-    }
-    put(new CylinderGeometry(0.2, 0.2, 0.18, 12), '#eceae4', [13.1, 1.2, 19.95]);
+    for (const plan of MACHINES) addRoofPlan(put, plan);
+    put(new CylinderGeometry(0.2, 0.2, 0.2, 12), '#eceae4', [13.45, ANIMATION_ROOF + 0.09, 19.8]);
     for (const x of [9.75, 10.1, 10.45]) {
         put(new CylinderGeometry(0.14, 0.14, 0.5, 10), '#d9dcda', [x, 0.61, 11.45]);
         put(new CylinderGeometry(0.03, 0.13, 0.05, 10), '#c5c9c8', [x, 0.885, 11.45]);
@@ -256,7 +276,7 @@ const PORCH = { across: [9.56, 11.05], along: [11.15, 13.65] } as const;
 const PORCH_POSTS = [11.2, 12.4, 13.6].flatMap((z) => [10.36, 11].map((x) => [x, z] as const));
 
 function addPorch(put: Put): void {
-    addBox(put, '#c9b596', PORCH.across, [0.34, 0.4], PORCH.along);
+    addBox(put, '#bdb6a8', PORCH.across, [0.34, 0.4], PORCH.along);
     addBox(put, '#b8332e', [11, 11.07], [0.32, 0.42], PORCH.along);
     for (const [x, z] of PORCH_POSTS)
         addBox(put, CREAM, [x - 0.02, x + 0.02], [0, 0.35], [z - 0.02, z + 0.02]);
