@@ -58,7 +58,9 @@ describe('trips', () => {
     });
 
     it('seldom turn straight back', () => {
-        const turns = trips.flatMap((trip) =>
+        // The share swings by a percent or two between small samples
+        const many = createTrips(ways, clear, createRandom(4), 4000);
+        const turns = many.flatMap((trip) =>
             trip.slice(1).map((leg, i) => {
                 const before = trip[i] ?? leg;
                 const dot =
