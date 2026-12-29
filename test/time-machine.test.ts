@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 
+import { FrontSide, InstancedMesh, Mesh, type BufferGeometry, type Material } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import hosting from '../firebase.json';
 import { rememberFilm, wantsFilm } from '../page/1955/effects';
 import { OLD_COLOURS } from '../page/1955/fantasyland';
 import { dateText, FACTS } from '../page/1955/facts';
+import { createGroves } from '../page/1955/groves';
 import { createGuests } from '../page/1955/guests';
 import { clockAt, crowdAt, DAY_MINUTES, momentAt, OPENING_MINUTE } from '../page/1955/last-day';
 import type { OldPark } from '../page/1955/old-park';
@@ -75,6 +77,23 @@ describe('the cards of 1955', () => {
         expect(dateText('1966')).toBe('1966');
         expect(dateText('1966 or 1967')).toBe('1966 or 1967');
         expect(dateText('still here')).toBe('Still here');
+    });
+});
+
+describe('the groves far from the park', () => {
+    it('show their tops and sides to someone looking down on them', () => {
+        const rows = createGroves(createUniforms()).object.children.filter(
+            (part): part is Mesh<BufferGeometry, Material> =>
+                part instanceof Mesh &&
+                !(part instanceof InstancedMesh) &&
+                part.material.side === FrontSide,
+        );
+        expect(rows).toHaveLength(1);
+        for (const { geometry } of rows) {
+            const normal = geometry.getAttribute('normal');
+            const up = Array.from({ length: normal.count }, (_, i) => normal.getY(i));
+            expect(up.filter((y) => y <= 0)).toEqual([]);
+        }
     });
 });
 

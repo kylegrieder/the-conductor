@@ -116,10 +116,10 @@ function rows(list: readonly Plot[]): BufferGeometry {
                     loft(
                         [new Vector3(x, 0, z0), new Vector3(x, 0, z1)],
                         [
-                            [0.52, 0],
-                            [0.3, 0.44],
-                            [-0.3, 0.44],
                             [-0.52, 0],
+                            [-0.3, 0.44],
+                            [0.3, 0.44],
+                            [0.52, 0],
                         ],
                     ),
                 );
