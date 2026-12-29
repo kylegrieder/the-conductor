@@ -25,7 +25,7 @@ const ROCKS: Readonly<Record<MesaKind | 'granite' | 'badlands' | 'riverbank', Ro
     bayou: { bands: ['#a06a40', '#8b7a45', '#7a5434'], top: '#56732f', climb: 1.2, fins: 0 },
     castlerock: { bands: ['#c3a58a', '#cfb59c', '#9e968a'], climb: 0.8, fins: 0 },
     riverbank: { bands: ['#c4ae92', '#d0bda3', '#9f8b74'], top: '#7c8a52', climb: 1, fins: 0 },
-    lagoon: { bands: ['#8d8272', '#a39579', '#756c61'], top: '#5f7a45', climb: 1.5, fins: 0 },
+    lagoon: { bands: ['#c2a678', '#d6bd90', '#a78b62'], top: '#d9c196', climb: 1.5, fins: 0 },
     granite: { bands: ['#93816c', '#a8967f', '#76675a'], top: '#56703c', climb: 1.8, fins: 0 },
     badlands: { bands: ['#93836d', '#a5947b', '#7c6e5c'], climb: 1.3, fins: 4 },
 };

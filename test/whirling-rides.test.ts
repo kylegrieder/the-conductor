@@ -49,7 +49,8 @@ describe('the rides that spin', () => {
     it.each(WHIRLS.map((whirl) => [whirl.ride, whirl] as const))(
         'never jumps from one frame to the next: %s',
         (_, whirl) => {
-            const long = whirl.cycle.run + whirl.cycle.rest;
+            // The bobsleds run all day, and go round about once a minute
+            const long = Math.min(whirl.cycle.run + whirl.cycle.rest, 150);
             const placesAt = watch(whirl);
             let before = placesAt(0);
             for (let at = 0.1; at < long; at += 0.1) {

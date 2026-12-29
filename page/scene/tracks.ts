@@ -13,23 +13,15 @@ import {
 
 import type { Flat, ResortMap } from '../map/types';
 import { evenPace } from './even-pace';
-import {
-    GADGET_RED,
-    GADGET_TRAIN,
-    gadgetCurve,
-    isGadgetLoop,
-    isGadgetSiding,
-} from './gadget-coaster';
+import { GADGET_RED, GADGET_TRAIN, gadgetCurve, isGadgetLoop } from './gadget-coaster';
 import { createHeadlights } from './headlights';
 import { instanced, type Instance } from './instances';
 import { face } from './facing';
 import { litMaterial, type Uniforms } from './materials';
-import { points } from './outline';
 import { createMineTrains } from './mine-trains';
 import { createMonorail } from './monorail';
 import {
     isPierCoaster,
-    isPierSiding,
     isSkySchool,
     pierCoasterCurve,
     skySchoolCurve,
@@ -37,7 +29,7 @@ import {
 } from './pier-coaster';
 import { createPieces } from './pieces';
 import { createRailroadBed } from './railroad-bed';
-import { curveOf, railroadCurve, type Profile } from './railroad-line';
+import { railroadCurve } from './railroad-line';
 import { createRailroadTrains } from './railroad-trains';
 import { roadCarBoxes } from './road-cars';
 import { TRAIN_SPEEDS } from './train-speeds';
@@ -73,13 +65,6 @@ interface Train {
     readonly lift?: number;
     // Whether it rides over a loop, where its middle is below the track.
     readonly upright?: true;
-}
-
-// The map has no track heights, so hills are invented.
-function coasterHeight(line: Flat): Profile {
-    const corners = points(line);
-    const centre = corners.reduce((sum, { y }) => sum + y, 0) / corners.length;
-    return (x, z) => 0.45 + 0.75 * (1 + Math.sin(x * 1.1 + centre) * Math.cos(z * 0.9));
 }
 
 // The toy bricks that hold up the Gadgetcoaster.
@@ -139,31 +124,15 @@ function skySchool(line: Flat): Track {
     };
 }
 
-function coaster(line: Flat, i: number): Track {
+// Each is drawn by hand, because the map has no track heights.
+function coaster(line: Flat): Track | undefined {
     if (isGadgetLoop(line)) return gadgetCoaster(line);
-
     if (isPierCoaster(line)) return pierCoaster(line);
-    if (isSkySchool(line)) return skySchool(line);
-
-    const curve = curveOf(line, coasterHeight(line), false);
-    const track = {
-        curve,
-        closed: false,
-        radius: 0.05,
-        colour: i === 1 ? '#7d5236' : '#c9b07a',
-        posts: { gap: 1.3, width: 0.035 },
-    };
-    if (curve.getLength() <= 18) return track;
-    const colours = ['#e8b23a', '#e8b23a'] as const;
-    return { ...track, train: { speed: 1.5, colours, cars: 5, size: 0.32 } };
+    return isSkySchool(line) ? skySchool(line) : undefined;
 }
 
-function layTracks({ coasters }: ResortMap): readonly Track[] {
-    return coasters
-        .map((line, i) => ({ line, i }))
-        .filter(({ line }) => line.length >= 8 && !isGadgetSiding(line) && !isPierSiding(line))
-        .map(({ line, i }) => coaster(line, i));
-}
+const layTracks = ({ coasters }: ResortMap): readonly Track[] =>
+    coasters.flatMap((line) => coaster(line) ?? []);
 
 // Where posts stand and how tall they are, moved a little along the track if a train passes below.
 function postSpots({ curve, posts }: Track): Vector3[] {

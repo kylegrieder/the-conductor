@@ -105,13 +105,17 @@ export function launchbay(put: Put): void {
     put(new TorusGeometry(2.76, 0.012, 4, 64).rotateX(Math.PI / 2), red, [0, 0.74, 0]);
     put(new CylinderGeometry(2.35, 2.35, 0.4, 48), '#3a4356', [0, 0.8, 0]);
     put(new CylinderGeometry(2.98, 2.35, 0.34, 48, 1, true), soffit, [0, 1.14, 0]);
-    put(new CylinderGeometry(3, 2.98, 0.1, 64), silver, [0, 1.34, 0]);
+    put(new CylinderGeometry(3, 2.98, 0.1, 64), '#b4c6da', [0, 1.34, 0]);
     put(new CylinderGeometry(3.01, 3.01, 0.03, 64, 1, true), red, [0, 1.31, 0]);
-    put(new CylinderGeometry(0.5, 2.85, 0.24, 48), '#d9ceb0', [0, 1.5, 0]);
+    put(new CylinderGeometry(0.5, 2.85, 0.24, 48), '#efeee8', [0, 1.5, 0]);
+    // The roof steps up over its eastern side
+    const wedge = new Shape().moveTo(0.4, 0).absarc(0, 0, 2.85, -0.65, 0.33, false);
+    const step = new ExtrudeGeometry(wedge.closePath(), { depth: 0.24, bevelEnabled: false });
+    put(step.rotateX(Math.PI / 2), '#f6f5f0', [0, 1.62, 0]);
     put(new CylinderGeometry(0.5, 0.55, 0.1, 24), silver, [0, 1.66, 0]);
     around(24, (angle, i) => {
         const [x, z] = [Math.sin(angle), Math.cos(angle)];
-        put(new BoxGeometry(0.03, 0.03, 2.36), '#bfb292', [x * 1.68, 1.505, z * 1.68], (seam) => {
+        put(new BoxGeometry(0.03, 0.03, 2.36), '#dbdad3', [x * 1.68, 1.505, z * 1.68], (seam) => {
             seam.rotation.order = 'YXZ';
             seam.rotation.set(0.102, angle, 0);
         });
