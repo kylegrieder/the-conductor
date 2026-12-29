@@ -45,6 +45,7 @@ import { createLandmarks } from './landmarks';
 import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
+import { NEAREST_GUEST } from './people';
 import { createMeter, type Figures } from './meter';
 import { createMickey } from './mickey';
 import { createAttention } from './mickey/attention';
@@ -85,8 +86,6 @@ import { createWorldOfColor } from './world-of-color';
 import { paceOf } from './night-show';
 import { createSkyChange } from './sky-change';
 
-// The share of the picture's height that a guest right beside a train may fill.
-const NEAREST_GUEST = 0.05;
 // The rain around a seat, which would dwarf the guests at the size it has over the whole map.
 const SEATED_RAIN = 6;
 
@@ -410,11 +409,11 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         holidays = worn.season === 'winter';
     }
 
-    // Seats look through a wider lens than the map, and guests stand right beside the train.
-    function sizePoints(riding: boolean): void {
+    // Seats look through a wider lens than the map.
+    function sizePoints(): void {
         const { fov } = viewer.camera;
         uniforms.pointSize.value = pixelsHigh / (2 * Math.tan((fov * Math.PI) / 360));
-        uniforms.guestCap.value = riding ? pixelsHigh * NEAREST_GUEST : 9;
+        uniforms.guestCap.value = pixelsHigh * NEAREST_GUEST;
     }
 
     function resize(): void {
@@ -534,7 +533,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         viewer.follow(name === undefined ? undefined : paradeSpot(shows, name, now));
         viewer.move(step);
         rideAlong.move(step, uniforms.time.value);
-        sizePoints(riding);
+        sizePoints();
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;

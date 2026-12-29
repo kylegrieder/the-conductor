@@ -22,12 +22,12 @@ void main() {
     // There and back along one stretch, with a pause at either end.
     float turn = abs(fract(time * gait.y + gait.x) * 2. - 1.);
     vec2 at = mix(way.xy, way.zw, smoothstep(.04, .96, turn));
-    vec3 world = vec3(at.x, .12 + .02 * abs(sin(time * 5. + gait.x * 60.)) * step(.0001, gait.y), at.y);
+    vec3 world = vec3(at.x, .12 + .006 * abs(sin(time * 5. + gait.x * 60.)) * step(.0001, gait.y), at.y);
     vec4 view = modelViewMatrix * vec4(world, 1.);
     float wide = 1.;
     vColour = personLight(covered(color, gait.z, wide), world);
-    gl_Position = projectionMatrix * view;
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * wide;
+    gl_Position = isSeen(view.z, gait.x + gait.z) ? projectionMatrix * view : vec4(0., 0., -2., 1.);
+    gl_PointSize = personSize(view.z) * wide;
 }`;
 
 interface Stretch {
