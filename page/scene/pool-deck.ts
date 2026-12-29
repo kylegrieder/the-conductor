@@ -1,14 +1,19 @@
 import { ConeGeometry, CylinderGeometry } from 'three';
 
+import type { Flat } from '../map/types';
 import { addBox, addPipe } from './boxes';
+import { circle, points } from './outline';
 import type { Pieces, Put } from './pieces';
-import { around } from './pieces';
 import type { Line } from './timber';
 
 export function addParasol(put: Put, x: number, z: number, colour: string, base = 0): void {
     put(new CylinderGeometry(0.008, 0.008, 0.24, 4, 1, true), '#e8e6de', [x, base + 0.12, z]);
     put(new ConeGeometry(0.15, 0.07, 8), colour, [x, base + 0.25, z]);
 }
+
+// Room for a pole, but not for the cloth, which guests walk below.
+export const parasolFootprints = (spots: Flat): readonly Flat[] =>
+    points(spots).map(({ x, y: z }) => circle(x, z, 0.03));
 
 export interface SlideTower {
     readonly x: number;
@@ -52,14 +57,21 @@ export function addSlideTower(pieces: Pieces, tower: SlideTower): void {
     });
 }
 
+const GAZEBO_COLUMNS = Array.from({ length: 8 }, (_, i) => {
+    const angle = (i / 8) * Math.PI * 2;
+    return [Math.sin(angle) * 0.34, Math.cos(angle) * 0.34] as const;
+});
+export const gazeboFootprints = (x: number, z: number): readonly Flat[] =>
+    GAZEBO_COLUMNS.map(([across, out]) => circle(x + across, z + out, 0.03));
+
 // A round summerhouse on columns.
 export function addGazebo(pieces: Pieces, x: number, z: number): void {
     const put = pieces.group(x, z);
     put(new CylinderGeometry(0.42, 0.45, 0.05, 12), '#d8d3c8', [0, 0.025, 0]);
-    around(8, (angle) => {
-        const at = [Math.sin(angle) * 0.34, 0.27, Math.cos(angle) * 0.34] as const;
-        put(new CylinderGeometry(0.014, 0.014, 0.46, 5, 1, true), '#f4f2ec', at);
-    });
+    for (const [across, out] of GAZEBO_COLUMNS) {
+        const column = new CylinderGeometry(0.014, 0.014, 0.46, 5, 1, true);
+        put(column, '#f4f2ec', [across, 0.27, out]);
+    }
     put(new CylinderGeometry(0.4, 0.4, 0.05, 12), '#f4f2ec', [0, 0.52, 0]);
     put(new ConeGeometry(0.42, 0.24, 12), '#dfe7ec', [0, 0.665, 0]);
 }

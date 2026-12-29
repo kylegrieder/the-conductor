@@ -7,7 +7,7 @@ import { paintDowntown } from './downtown-paving';
 import { paintHollywood, paintOverLawns } from './hollywood-paving';
 import { paintBusBays } from './bus-paving';
 import { paintHubBrick, paintHubPlaza } from './hub-paving';
-import { BAY, bayPairs } from './lot-bays';
+import { bayLines } from './lot-bays';
 import { PAINTED } from './materials';
 import { contains, extent, points, ring } from './outline';
 import { between, type Random } from './random';
@@ -125,9 +125,9 @@ function paintParking(brush: Brush, outline: Flat): void {
     fill(brush, outline, '#6b6d70');
     brush.clip();
     brush.beginPath();
-    for (const [x, z] of bayPairs(outline)) {
-        brush.moveTo(x, z);
-        brush.lineTo(x, z + 2 * BAY.long);
+    for (const [from, to] of bayLines(outline)) {
+        brush.moveTo(...from);
+        brush.lineTo(...to);
     }
     brush.strokeStyle = '#c9cbc8';
     brush.lineWidth = 0.03;

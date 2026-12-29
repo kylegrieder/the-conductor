@@ -19,14 +19,16 @@ import {
 import { dressSmallWorld } from '../page/scene/decor/small-world';
 import { alongEdges, eavesOf, roofsIn } from '../page/scene/decor/surfaces';
 import { dressForWinter } from '../page/scene/decor/winter';
+import { PLANTERS } from '../page/scene/downtown-furniture';
 import { createLandmarks } from '../page/scene/landmarks';
 import { createUniforms } from '../page/scene/materials';
 import { createPieces } from '../page/scene/pieces';
 import { toEdge } from '../page/scene/plain-walls';
 import { createRandom } from '../page/scene/random';
+import { addResortWest } from '../page/scene/resort-west';
 import { dressAt, type Dress } from '../shared/seasons';
 import { RESORT } from './map-fixture';
-import { firstHit, sceneryOf } from './sweep';
+import { firstHit, sceneryOf, strikes } from './sweep';
 
 const PLAIN: Dress = { season: undefined, mansion: false, smallWorld: false };
 const WINTER: Dress = { season: 'winter', mansion: true, smallWorld: true };
@@ -217,6 +219,26 @@ describe('what the seasons put up', () => {
             }),
         );
         expect(wrong).toEqual([]);
+    });
+
+    it('puts nothing inside the hotels and shops west of the parks', () => {
+        const pieces = createPieces();
+        addResortWest(pieces);
+        const scenery = sceneryOf(pieces.build(uniforms));
+        const inPlanter = ({ x, z }: Vector3) =>
+            PLANTERS.some(([px, pz]) => Math.hypot(px - x, pz - z) < 0.2);
+        const stuck = new Set<string>();
+        built.get('winter')?.traverse((part) => {
+            if (!(part instanceof Mesh)) return;
+            const position = part.geometry.getAttribute('position');
+            for (let i = 0; i < position.count; i++) {
+                const at = new Vector3().fromBufferAttribute(position, i);
+                if (at.x > -14 || inPlanter(at)) continue;
+                if (strikes(scenery, at, new Vector3(0, 0, 1), new Vector3(0.02, 0.02, 0.02)))
+                    stuck.add(`${at.x.toFixed(1)},${at.z.toFixed(1)}`);
+            }
+        });
+        expect([...stuck]).toEqual([]);
     });
 
     it('stands clear of every guest', () => {

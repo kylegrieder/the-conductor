@@ -1,9 +1,9 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, type Vector2 } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, Vector2 } from 'three';
 
 import type { Flat, GreenKind, ResortMap } from '../map/types';
 import { DOWNTOWN_GROUNDS } from './downtown-paving';
 import { BEDS } from './ground-paint';
-import { BAY, bayPairs } from './lot-bays';
+import { bayLines } from './lot-bays';
 import { litMaterial, type Uniforms } from './materials';
 import { points, segments, triangles } from './outline';
 import { beside, bridges, LANE } from './streets';
@@ -25,6 +25,9 @@ const LOT = '#6b6d70';
 const YARDS: readonly Flat[] = [
     [-28.6, -79.6, 20.3, -79.8, 21.2, -75.6, -28.6, -75.6],
     [-43.4, 57.6, 9.4, 57.6, 9.4, 61.2, -38.4, 61.2],
+    // North of the parking structures, where trucks and trailers stand
+    [-66.2, -97.3, -55, -97.3, -55, -91, -53.4, -88.3, -58.5, -87.3, -66.2, -87.3],
+    [-84.4, -93.2, -75.3, -93.2, -75.3, -88.8, -84.4, -88.8],
 ];
 const YARD = '#77797a';
 const MARKING = '#a9abaa';
@@ -154,10 +157,9 @@ function partsBeyondPaint(line: Flat): readonly (readonly Vector2[])[] {
 
 function addLot(sheet: Sheet, outline: Flat): void {
     sheet.area(outline, LOT);
-    for (const [x, z] of bayPairs(outline)) {
-        const at = (dx: number, dz: number) => ({ x: x + dx, y: z + dz });
-        const long = BAY.long * 2;
-        sheet.quad([at(-0.015, 0), at(0.015, 0), at(0.015, long), at(-0.015, long)], MARKING);
+    for (const line of bayLines(outline)) {
+        const ends = line.map(([x, z]) => new Vector2(x, z));
+        sheet.strip(ends, -0.015, 0.015, MARKING);
     }
 }
 

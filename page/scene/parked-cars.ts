@@ -3,21 +3,33 @@ import { Color, Group, type Object3D } from 'three';
 import type { Flat, ResortMap } from '../map/types';
 import { instanced } from './instances';
 import { landFootprints } from './land-footprints';
-import { bayPairs, BAY } from './lot-bays';
+import { bayRows } from './lot-bays';
 import { litMaterial, type Uniforms } from './materials';
 import { contains, extent, points, ringArea, segments } from './outline';
 import { parkedShape, roofBays, type Parked } from './parking-structures';
 import { createRandom, pick } from './random';
 import { LANE } from './streets';
+import { hotelGarageBays } from './disneyland-hotel';
+import { placeGarageBays } from './pixar-place-hotel';
 import { nearSegment, surroundingTrees, type SurroundingTree } from './surrounding-spots';
 
 const PAINT = [
     '#ecece8',
+    '#e6e7e6',
+    '#dfe1e2',
+    '#d3d6d8',
+    '#b4b8bb',
+    '#787d82',
+    '#4a4e53',
     '#c4c7ca',
+    '#a3a8ad',
     '#8d9196',
+    '#5b6066',
     '#3a3d42',
+    '#303338',
     '#26282b',
-    '#8c1f1c',
+    '#1f2124',
+    '#6d2a28',
     '#2d4d78',
 ] as const;
 const LEVEL = 0.03;
@@ -60,71 +72,69 @@ function obstacles(map: ResortMap) {
     return { covers, lines, lots };
 }
 
-// Whether a car can stand at a place in one lot, clear of all that lies on top of it.
-function clearIn(
-    { covers: solids, lines: ways, lots }: ReturnType<typeof obstacles>,
-    trees: readonly Spot[],
-    lot: Flat,
-) {
-    const box = extent(points(lot));
-    const size = ringArea(points(lot));
-    // A smaller lot inside this one has its own rows.
-    const inner = lots.filter((other) => other.outline !== lot && other.size < size);
-    const covers = [...solids, ...inner].filter(({ around }) => meets(around, box, 0));
-    const lines = ways.filter(({ around, reach }) => meets(around, box, reach));
-    const near = trees.filter(({ x, z }) => meets({ x0: x, x1: x, z0: z, z1: z }, box, CLEAR.tree));
-    // One row at a time, because most of what is in a lot is nowhere near any one row.
-    return (z: number) => {
-        const row = { x0: box.x0, x1: box.x1, z0: z - HALF.long, z1: z + HALF.long };
-        const [over, beside, trunks] = [
-            covers.filter(({ around }) => meets(around, row, 0)),
-            lines.filter(({ around, reach }) => meets(around, row, reach)),
-            near.filter((tree) => Math.abs(tree.z - z) < CLEAR.tree),
-        ];
-        return (x: number): boolean => {
-            const [west, east] = [x - HALF.wide, x + HALF.wide];
-            const isCovered = ({ corners, around }: (typeof covers)[number]) =>
-                around.x0 < east &&
-                around.x1 > west &&
-                (contains(corners, x, z) ||
-                    [west, east].some(
-                        (side) =>
-                            contains(corners, side, row.z0) || contains(corners, side, row.z1),
-                    ));
-            return !(
-                over.some(isCovered) ||
-                trunks.some((tree) => Math.hypot(tree.x - x, tree.z - z) < CLEAR.tree) ||
-                beside.some(
-                    ({ segment, around, reach }) =>
-                        around.x0 - reach < x &&
-                        around.x1 + reach > x &&
-                        nearSegment(segment, x, z, reach),
-                )
-            );
-        };
-    };
+interface Beside extends Omit<ReturnType<typeof obstacles>, 'lots'> {
+    readonly trees: readonly Spot[];
+}
+
+const within = ({ covers, lines, trees }: Beside, box: Box): Beside => ({
+    covers: covers.filter(({ around }) => meets(around, box, 0)),
+    lines: lines.filter(({ around, reach }) => meets(around, box, reach)),
+    trees: trees.filter(({ x, z }) => meets({ x0: x, x1: x, z0: z, z1: z }, box, CLEAR.tree)),
+});
+
+const holds = ({ x0, x1, z0, z1 }: Box, x: number, z: number, reach = 0): boolean =>
+    x > x0 - reach && x < x1 + reach && z > z0 - reach && z < z1 + reach;
+
+// Whether a car can stand at a place, clear of all that lies there.
+function isClear({ covers, lines, trees }: Beside, { at: [x, , z], turn }: Parked): boolean {
+    const [ahead, across] = [Math.sin(turn), Math.cos(turn)];
+    const corners = [-1, 1].flatMap((side) =>
+        [-1, 1].map((end) => [
+            x + across * HALF.wide * side + ahead * HALF.long * end,
+            z - ahead * HALF.wide * side + across * HALF.long * end,
+        ]),
+    );
+    const isCovered = (cover: (typeof covers)[number]) =>
+        [[x, z], ...corners].some(
+            ([a = 0, b = 0]) => holds(cover.around, a, b) && contains(cover.corners, a, b),
+        );
+    return !(
+        trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < CLEAR.tree) ||
+        lines.some(
+            ({ segment, around, reach }) =>
+                holds(around, x, z, reach) && nearSegment(segment, x, z, reach),
+        ) ||
+        covers.some(isCovered)
+    );
 }
 
 export function lotBays(
     map: ResortMap,
     planted: readonly SurroundingTree[] = surroundingTrees(map),
 ): readonly Parked[] {
-    const known = obstacles(map);
+    const { covers, lines, lots } = obstacles(map);
     const trees: Spot[] = [
         ...planted,
         ...points([...map.trees, ...map.surveyedTrees]).map(({ x, y: z }) => ({ x, z })),
     ];
     return [...map.parking, ...map.surroundings.parking].flatMap((lot) => {
-        const clearAlong = clearIn(known, trees, lot);
-        const rows = new Map<number, (x: number) => boolean>();
-        return bayPairs(lot).flatMap(([left, top]) =>
-            [0, 1].flatMap((side): Parked[] => {
-                const [x, z] = [left + BAY.wide / 2, top + BAY.long * (side + 0.5)];
-                const isClear = rows.get(z) ?? clearAlong(z);
-                rows.set(z, isClear);
-                return isClear(x) ? [{ at: [x, LEVEL, z], turn: side ? Math.PI : 0 }] : [];
-            }),
-        );
+        const corners = points(lot);
+        const size = ringArea(corners);
+        // A smaller lot inside this one has its own rows.
+        const inner = lots.filter((other) => other.outline !== lot && other.size < size);
+        const beside = within({ covers: [...covers, ...inner], lines, trees }, extent(corners));
+        return bayRows(lot).flatMap((bays) => {
+            const row = bays.map(({ x, z, long: [dx, dz] }): Parked => ({
+                at: [x, LEVEL, z],
+                turn: Math.atan2(dx, dz),
+            }));
+            const { x0, x1, z0, z1 } = extent(points(row.flatMap(({ at: [x, , z] }) => [x, z])));
+            const { long } = HALF;
+            // One row at a time, because most of what is in a lot is nowhere near any one row
+            const strip = { x0: x0 - long, x1: x1 + long, z0: z0 - long, z1: z1 + long };
+            const near = within(beside, strip);
+            return row.filter((car) => isClear(near, car));
+        });
     });
 }
 
@@ -138,7 +148,7 @@ export function createParkedCars(map: ResortMap, uniforms: Uniforms): ParkedCars
     const random = createRandom(53);
     const material = litMaterial(uniforms, { surface: 'car', vertexColors: true });
     // One mesh for each side of the resort, so that the side out of view is not drawn.
-    const bays = [...roofBays(), ...lotBays(map)];
+    const bays = [...roofBays(), ...hotelGarageBays(), ...placeGarageBays(), ...lotBays(map)];
     const meshes = [true, false].map((west) => {
         const cars = bays
             .filter(({ at: [x] }) => x < -40 === west)

@@ -305,24 +305,17 @@ describe('roofs under the monorail', () => {
     });
 });
 
-describe('the boards round the works', () => {
-    it('stand on the ground on all four sides', () => {
-        const boards = alone(addEsplanade);
-        const [west, east, north, south] = [4.45, 5.85, -2.95, 3.05];
-        const sides = Array.from({ length: 24 }, (_, i) => (i + 0.5) / 24).flatMap((share) => {
-            const [x, z] = [west + (east - west) * share, north + (south - north) * share];
-            return [
-                [x, north - 0.1, 0, 1],
-                [x, south + 0.1, 0, -1],
-                [west - 0.1, z, 1, 0],
-                [east + 0.1, z, -1, 0],
-            ] as const;
-        });
-        const open = sides.filter(([x, z, dx, dz]) =>
-            [0.01, 0.15, 0.3].some(
-                (y) => !firstHit(boards, new Vector3(x, y, z), new Vector3(dx, 0, dz), 0.2),
-            ),
+describe('the cover over the eastern bag checks', () => {
+    it('has a roof from end to end, and open lanes below it', () => {
+        const checks = alone(addEsplanade);
+        const down = new Vector3(0, -1, 0);
+        const across = new Vector3(1, 0, 0);
+        const spots = Array.from({ length: 24 }, (_, i) => -2.7 + i * 0.24);
+        const bare = spots.filter((z) => !firstHit(checks, new Vector3(5, 1, z), down, 0.7));
+        expect(bare).toEqual([]);
+        const lanes = spots.filter(
+            (z) => !firstHit(checks, new Vector3(4.3, 0.15, z), across, 1.7),
         );
-        expect(open).toEqual([]);
+        expect(lanes.length).toBeGreaterThan(6);
     });
 });

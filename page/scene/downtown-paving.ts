@@ -35,10 +35,25 @@ const RIBBONS: readonly (readonly [line: Line, colour: string])[] = [
     [EAST.map(([x, z], i) => [x, z + (i % 2 ? -0.32 : 0.2)]), SAND],
 ];
 
+const PALE_BLUE = '#93a8c4';
 const [ASPHALT, CONCRETE, PALE, YARD] = ['#5a5c5f', '#aaa396', '#b0ada7', '#bcae98'];
 
 // Yards, terraces and squares, each as its colour and the corners that go round it.
 export const DOWNTOWN_GROUNDS: readonly (readonly [colour: string, corners: Flat])[] = [
+    // Below the parking structures, and the lanes that lead to them
+    [
+        ASPHALT,
+        [
+            -84.2, -78.2, -49.2, -78.2, -49.2, -61, -58.1, -61, -58.1, -42.3, -83.2, -42.3, -83.2,
+            -59.9, -84.2, -59.9,
+        ],
+    ],
+    [ASPHALT, [-48.8, -73.3, -43.6, -73.3, -47.2, -66, -48.8, -66]],
+    // The trams' plaza, in bands of grey and pale blue
+    [CONCRETE, [-58.1, -59.9, -52.3, -59.9, -51.9, -56, -52.6, -47, -53.4, -44.8, -58.1, -44.8]],
+    ...[-59.2, -57.1, -54.9, -52.6, -50.4, -48.1].map(
+        (z) => [PALE_BLUE, [-57, z, -52.6, z, -52.6, z + 1, -57, z + 1]] as const,
+    ),
     // The car park and the service ways round the bowling alley and the curved shops
     [ASPHALT, [-42, -10.5, -36.9, -10.5, -37.2, -8.3, -36.8, -7.2, -40.4, -6.5, -42, -6.9]],
     [CONCRETE, [-37.1, -3.4, -33.7, -4.6, -33.2, -3, -32, -1.5, -34, -2.4, -36.4, -3.2]],

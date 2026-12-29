@@ -5,7 +5,7 @@ import { ROUTE_66 } from '../route-66';
 // The round bed at the foot of Main Street, which holds the tree in winter and the pumpkin in autumn.
 export const TOWN_TREE = { x: 0.4, z: -15.05, radius: 0.42 } as const;
 export const POINSETTIAS = { x: 0.35, z: -13.6, radius: 0.33 } as const;
-export const DOWNTOWN_TREE = { x: -53.4, z: 3.3, half: 0.4 } as const;
+export const DOWNTOWN_TREE = { x: -53.4, z: 3.05, half: 0.4 } as const;
 // From one row of shops to the other, and where the garlands hang between them.
 export const STREET = {
     west: -0.3,

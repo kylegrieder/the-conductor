@@ -2,13 +2,13 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'thr
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
-import { addBox } from './boxes';
-import { addHall, hallFootprints, type Hall } from './levels';
+import { addBox, type Span } from './boxes';
+import { addHall, hallFootprints, METRE, type Hall } from './levels';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addSail, sailPosts, sailRoof, type Sail } from './sails';
 import { band, slopes, wedge } from './shapes';
-import { addFence, addPlanks, type Line } from './timber';
+import { addFence, addPlanks, mitred, type Line } from './timber';
 import { PIER_BRIDGE } from './waterfront-ways';
 
 const [CREAM, TRIM, BLUE] = ['#ede6d6', '#f4f1ea', '#2c86b8'];
@@ -211,6 +211,76 @@ function addCrossing(put: Put): void {
     }
 }
 
+const BULB = '#ffe0a8';
+const ringAt = (x: number, y: number, z: number, radius: number): Line =>
+    Array.from({ length: 9 }, (_, i): Line[number] => {
+        const angle = (i / 8) * Math.PI * 2;
+        return [x - Math.sin(angle) * radius, y, z + Math.cos(angle) * radius];
+    });
+const squareAt = (y: number, [w, e]: Span, [n, s]: Span): Line => [
+    [w, y, n],
+    [e, y, n],
+    [e, y, s],
+    [w, y, s],
+    [w, y, n],
+];
+
+// The strings of bulbs along the eaves run clockwise, so that each ribbon leans outwards.
+const EAVES: readonly Line[] = [
+    ...LOUNGE.levels.map(([, west, east, north, south, high, highEast = high]): Line => {
+        const [low, top] = [high * METRE + 0.012, highEast * METRE + 0.012];
+        return [
+            [east, top, south],
+            [west, low, south],
+            [west, low, north],
+            [east, top, north],
+        ];
+    }),
+    [
+        [VERANDA.west - 0.04, 0.395, VERANDA.south + 0.03],
+        [VERANDA.west - 0.04, 0.395, VERANDA.north - 0.03],
+    ],
+    squareAt(0.35, [DOCK.west, DOCK.east], [DOCK.north - 0.05, DOCK.south + 0.05]),
+    squareAt(
+        0.35,
+        [TERRACE.x - TERRACE.wide / 2, TERRACE.x + TERRACE.wide / 2],
+        [TERRACE.z - TERRACE.deep / 2, TERRACE.z + TERRACE.deep / 2],
+    ),
+    ringAt(BAR.x, 0.265, BAR.z, BAR.radius),
+    ringAt(GLASS.x, 1.27, GLASS.z, GLASS.radius * 1.2),
+    ringAt(-18.12, 1.31, 43.44, 0.3),
+    [
+        [CROSSING.west, 1.07, CROSSING.north],
+        [CROSSING.ridge, 1.25, CROSSING.north],
+        [CROSSING.east, 1.07, CROSSING.north],
+    ],
+    [
+        [CROSSING.east, 1.07, CROSSING.south],
+        [CROSSING.ridge, 1.25, CROSSING.south],
+        [CROSSING.west, 1.07, CROSSING.south],
+    ],
+    [...TENT.rim, ...TENT.rim.slice(0, 1)],
+    ...TOWERS.map(({ x, z }) => ringAt(x, 0.93, z, 0.37)),
+];
+
+// Where the roofs, the tent and the towers are lit from below, and how far each light reaches.
+export const LOUNGE_LIGHTS: readonly (readonly [x: number, z: number, reach: number])[] = [
+    [-18.3, 42.95, 1.5],
+    [DOCK.west + 0.75, 41.61, 1.2],
+    [GLASS.x, GLASS.z, 0.8],
+    [BAR.x, BAR.z, 1],
+    [TERRACE.x, TERRACE.z, 0.9],
+    [-16.8, 42.2, 1.1],
+    [-16.75, 44.45, 1.3],
+    ...TOWERS.map(({ x, z }) => [x, z, 0.8] as const),
+];
+
+function addBulbs(put: Put, line: Line): void {
+    const outer = mitred(line, 0.024).map(([x, y, z]) => [x, y - 0.014, z] as const);
+    const inner = line.map(([x, y, z]) => [x, y + 0.014, z] as const);
+    put(band(outer, inner), BULB, [0, 0, 0], undefined, WALL.neon);
+}
+
 function addLamplight(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addHall(pieces, LOUNGE);
@@ -220,6 +290,7 @@ function addLamplight(pieces: Pieces): void {
     addRedRoofs(put);
     addCrossing(put);
     addSail(put, TENT);
+    EAVES.forEach((line) => addBulbs(put, line));
 }
 
 export function addPierGateway(pieces: Pieces): void {

@@ -130,23 +130,11 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         expect(usuallyIn(west, east, north, south)).toBeGreaterThanOrEqual(least);
     });
 
-    it('keep clear of the corners of the works', () => {
+    it('walk beneath the cover of the eastern bag checks, and round their tables', () => {
         const clear = clearWalks(RESORT);
-        const grazing = [
-            [4.45, -2.95, -1, -1],
-            [5.85, -2.95, 1, -1],
-            [5.85, 3.05, 1, 1],
-            [4.45, 3.05, -1, 1],
-        ].flatMap(([x = 0, z = 0, dx = 0, dz = 0]) => {
-            // A slanting walk whose shoulder would touch the outside of the boards
-            const [cx, cz] = [x + dx * 0.035, z + dz * 0.035];
-            const [from, to] = [
-                [cx - dz * 0.4, cz + dx * 0.4],
-                [cx + dz * 0.4, cz - dx * 0.4],
-            ] as const;
-            return clear(from, to) ? [[x, z]] : [];
-        });
-        expect(grazing).toEqual([]);
+        const lanes = [-2.24, -1.315, -0.39, 0.535, 1.46, 2.385];
+        expect(lanes.filter((z) => clear([4.4, z + 0.45], [5.9, z + 0.45]))).toHaveLength(6);
+        expect(lanes.filter((z) => clear([4.4, z], [5.9, z]))).toEqual([]);
     });
 
     it('pass through the lanes of the gates', () => {
@@ -192,7 +180,7 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         expect(keepsOffRails([-0.2, 11], [0.9, 11])).toBe(true);
     });
 
-    it('find a way through on every path outside the works and the buildings', () => {
+    it('find a way through on every path outside the buildings', () => {
         const blocked = insideAny(buenaFootprints());
         const shut = RESORT.paths.flatMap(segments).flatMap(([from, to]) => {
             const way = to.clone().sub(from);
@@ -206,12 +194,9 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
                 return open ? [] : [[+at.x.toFixed(2), +at.y.toFixed(2)]];
             });
         });
-        // The building site for the new security checks closes the paths that ran across it
-        const works = ([x = 0, z = 0]: readonly number[]) =>
-            x > 4.4 && x < 5.9 && z > -3 && z < 3.1;
         // One path starts in the middle of the kiosk
         const kiosk = ([x = 0, z = 0]: readonly number[]) => Math.hypot(x - 0.24, z - 0.05) < 0.3;
-        expect(shut.filter((at) => !works(at) && !kiosk(at))).toEqual([]);
+        expect(shut.filter((at) => !kiosk(at))).toEqual([]);
     });
 });
 

@@ -13,16 +13,17 @@ export const FULLY_PAINTED = {
 
 // The hotels, parking structures and shops drawn by hand, where nothing from the map may grow.
 const BUILT: readonly Flat[] = [
-    [-84.6, -78.2, -48.6, -78.2, -48.6, -59.4, -84.6, -59.4],
-    [-83.4, -59.6, -57.2, -59.6, -57.2, -42, -83.4, -42],
-    [-57.4, -47.2, -53.6, -47.2, -53.6, -41.8, -57.4, -41.8],
+    [-84.4, -78.4, -48.9, -78.4, -48.9, -59, -84.4, -59],
+    [-83.4, -59.6, -56.8, -59.6, -56.8, -42.1, -83.4, -42.1],
+    [-57.4, -48.3, -53.4, -48.3, -53.4, -41.8, -57.4, -41.8],
     [-54.3, -59.7, -50.8, -59.7, -52, -56.8, -54.3, -56.8],
     [-84.4, -11.2, -77.2, -11.2, -77.2, 8.2, -84.4, 8.2],
     [-77.6, -4.1, -69, -4.1, -69, 1.1, -77.6, 1.1],
     [-68.3, 1.9, -65.7, 1.9, -65.7, 10.4, -68.3, 10.4],
     [-77.5, 15.6, -67.8, 15.6, -67.8, 18.9, -77.5, 18.9],
-    [-83.6, 12.7, -76.7, 12.7, -76.7, 16.1, -83.6, 16.1],
-    [-80, 8.4, -77.3, 8.4, -77.3, 13, -80, 13],
+    [-83.6, 12.7, -76.1, 12.7, -76.1, 16.1, -83.6, 16.1],
+    [-80, 8.2, -76.4, 8.2, -76.4, 13, -80, 13],
+    [-71.4, 6.6, -68.8, 6.6, -68.8, 9.4, -71.4, 9.4],
     [-61.6, 26, -47.7, 26, -47.7, 39.3, -61.6, 39.3],
     [-60.9, 3.5, -57.4, 3.5, -57.4, 9.6, -60.9, 9.6],
     [-54.1, 2.4, -50.3, 2.4, -50.3, 9.5, -54.1, 9.5],
@@ -30,6 +31,11 @@ const BUILT: readonly Flat[] = [
     [-57.8, 8.4, -53.6, 8.4, -53.6, 12.2, -57.8, 12.2],
     [-60.8, 9.4, -57.2, 9.4, -57.2, 12.2, -60.8, 12.2],
     [-57.3, 2, -53.9, 2, -53.9, 8.4, -57.3, 8.4],
+    // The footbridge from the structures, and the bend that leads down from it
+    [
+        -56.5, -42, -55.3, -42, -55.2, -37, -54, -36.4, -52.4, -36, -51.4, -35, -51, -33.5, -51,
+        -28.7, -52.1, -28.7, -52.1, -34, -53, -35.2, -55.4, -35.8, -56.5, -37,
+    ],
     // The trading post's pool, and the palms beside its water
     [-55.5, -0.4, -54.3, -0.4, -54.3, 0.45, -55.5, 0.45],
     [-56.6, -6.1, -55.8, -6.1, -55.8, -4.6, -56.6, -4.6],
@@ -39,6 +45,7 @@ export interface SurroundingTree {
     readonly kind: 'round' | 'palm';
     readonly x: number;
     readonly z: number;
+    readonly young?: true;
 }
 
 interface Solid {
@@ -65,6 +72,12 @@ export function nearSegment(
 const nearLine = (line: Flat, x: number, z: number, reach: number): boolean =>
     segments(line).some((segment) => nearSegment(segment, x, z, reach));
 
+// The lot whose rows have tall palms, and the one whose trees are still saplings.
+const [PALM_LOT, YOUNG_LOT] = [
+    [-55, 16],
+    [-57, -20],
+] as const;
+
 // Tall fan palms line the avenues, and other trees stand everywhere else.
 function plant({
     surroundings,
@@ -73,14 +86,18 @@ function plant({
     const { buildings, tramway, trees } = surroundings;
     const solids = [...buildings.map(({ outline }) => outline), ...BUILT].map(solidOf);
     const avenues = streets.filter(({ kind }) => kind === 'avenue');
-    return points(trees).flatMap(({ x, y: z }) => {
+    const lotAt = (x: number, z: number): Ring =>
+        surroundings.parking.map(points).find((lot) => contains(lot, x, z)) ?? [];
+    const [palms, saplings] = [lotAt(...PALM_LOT), lotAt(...YOUNG_LOT)];
+    return points(trees).flatMap(({ x, y: z }): SurroundingTree[] => {
         const inside = solids.some(
             ({ corners, box: { x0, x1, z0, z1 } }) =>
                 x >= x0 && x <= x1 && z >= z0 && z <= z1 && contains(corners, x, z),
         );
         if (inside || nearLine(tramway, x, z, 0.45)) return [];
         const lined = avenues.some(({ line }) => nearLine(line, x, z, 1.6));
-        return [{ kind: lined ? 'palm' : 'round', x, z }];
+        if (lined || contains(palms, x, z)) return [{ kind: 'palm', x, z }];
+        return [{ kind: 'round', x, z, ...(contains(saplings, x, z) && { young: true }) }];
     });
 }
 

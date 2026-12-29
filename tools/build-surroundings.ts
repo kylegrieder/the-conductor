@@ -12,7 +12,7 @@ import {
     type GeoPoint,
     type Point,
 } from './map-geometry';
-import { DRAWN_BY_HAND, TRAM_WAYS } from './surrounding-looks';
+import { DRAWN_BY_HAND, EXTRA_LOTS, TRAM_WAYS } from './surrounding-looks';
 
 type Heights = Readonly<Record<string, number>>;
 type Tags = Readonly<Record<string, string>>;
@@ -182,7 +182,10 @@ export function buildSurroundings(
             .filter((line) => lineLength(line) > 0.8)
             .map(flat),
         plazas: areas(ways, (way) => way.tags.highway === 'pedestrian' && onGrounds(way), 0.3),
-        parking: areas(ways, ({ tags }) => tags.amenity === 'parking' && !tags.building, 2),
+        parking: [
+            ...areas(ways, ({ tags }) => tags.amenity === 'parking' && !tags.building, 2),
+            ...EXTRA_LOTS,
+        ],
         green: findGreen(ways),
         pools: areas(
             ways,

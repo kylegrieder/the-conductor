@@ -1,3 +1,5 @@
+import type { Flat } from '../page/map/types';
+
 // The parking trams' way round, by OpenStreetMap way, from the resort's end of the loading area.
 export const TRAM_WAYS: readonly { readonly way: number; readonly back?: true }[] = [
     // Out to the Esplanade, on the left of the two-way road
@@ -28,6 +30,15 @@ export const TRAM_WAYS: readonly { readonly way: number; readonly back?: true }[
     { way: 570409691 },
     { way: 570409690 },
     { way: 128168615 },
+];
+
+// The cast members' lots north of the structures, which nobody has mapped, off the aerial photograph.
+export const EXTRA_LOTS: readonly Flat[] = [
+    [-58.5, -87.3, -48.3, -87.3, -48, -84.6, -47.4, -82.3, -47.3, -79.9, -58.5, -79.9],
+    [
+        -46.1, -89.1, -32.9, -89.1, -32.6, -86.5, -33.6, -83, -35.3, -80.2, -37.3, -79.6, -42.7,
+        -79.6, -42.7, -80.7, -46.1, -80.7,
+    ],
 ];
 
 // Drawn by hand in the page, so the map leaves them out.

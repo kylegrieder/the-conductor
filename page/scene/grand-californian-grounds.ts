@@ -3,14 +3,15 @@ import { ConeGeometry, CylinderGeometry, IcosahedronGeometry } from 'three';
 import type { Flat } from '../map/types';
 import { addBox, addPipe, type Span } from './boxes';
 import { boxFootprint, type Spot } from './downtown-fronts';
+import { WALL } from './architecture';
 import { addBlockHouse } from './flat-roofs';
-import { circle } from './outline';
+import { circle, points } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addParasol } from './pool-deck';
 import { wedge } from './shapes';
 import { addTimber } from './timber';
 
-const [TIMBER, STONE, CAP, ROOF] = ['#5e3529', '#9a8b78', '#c4b596', '#7f8d79'];
+const [TIMBER, STONE, CAP, ROOF] = ['#5e3529', '#9a8b78', '#c4b596', '#657063'];
 const [WATER, DECK, KERB, AMBER] = ['#4db8cc', '#bfa58d', '#d8cbb4', '#e9b45c'];
 const [LEAF, PINE] = ['#4a6b36', '#35522f'];
 
@@ -41,14 +42,14 @@ export const POOLS: readonly (readonly Spot[])[] = [
         [-27.8, 21.2],
         [-28.2, 20.95],
     ],
-    oval(-28.7, 18.02, 0.18, 0.18),
+    oval(-26.2, 18.98, 0.2, 0.2),
     oval(-32, 20.85, 0.26, 0.26),
 ];
 const DECKING: readonly Spot[] = [
     [-28.3, 15.5],
     [-26.7, 15],
-    [-24.9, 15.5],
-    [-25.1, 19],
+    [-24.5, 15.6],
+    [-24.55, 18.7],
     [-24.6, 19.3],
     [-24.6, 20.2],
     [-25.6, 21.4],
@@ -61,20 +62,40 @@ const DECKING: readonly Spot[] = [
     [-28.3, 16.6],
 ];
 
-const LOUNGERS: readonly (readonly [x: number, z: number, colour: 0 | 1])[] = [
-    ...[15.9, 16.4, 16.9, 17.4].flatMap((z) => [
-        [-28, z, 0] as const,
-        [-27.55, z, 0] as const,
-        [-25.3, z, 0] as const,
-    ]),
-    ...[-30.9, -30.5, -30.1].map((x) => [x, 18.6, 1] as const),
-    ...[-29.4, -29.1].flatMap((x) => [
-        [x, 19.4, 0] as const,
-        [x, 19.9, 0] as const,
-        [x, 20.6, 0] as const,
-    ]),
-    ...[-31.7, -31.3, -30.8, -30.3].map((x) => [x, 21.05, 0] as const),
+// The umbrellas round the pools, by their colour, where the aerial photograph has them.
+const PARASOLS: readonly (readonly [colour: string, spots: Flat])[] = [
+    [
+        '#8e2f33',
+        [
+            -25.35, 15.5, -27.4, 16.7, -27.45, 17.0, -27.45, 17.4, -27.7, 17.65, -28, 17.8, -28.3,
+            17.95, -27.5, 17.85, -27.85, 18.1, -28.05, 18.4, -28.35, 18.55, -28.7, 18.6, -26.7,
+            18.25, -26.2, 18.25, -27.6, 19.3, -27.25, 19.35, -26.85, 19.35, -26.65, 19.2, -25.75,
+            19.35, -25.4, 19.3, -25.05, 19.35, -28.15, 19.2, -29.15, 19.35, -28.88, 19.35, -28.88,
+            19.7, -29.15, 19.85, -28.35, 19.75, -28.35, 20.1, -28.88, 20.1, -29.1, 20.3, -29.6,
+            20.45, -29.9, 20.6, -29.6, 20.8, -30.05, 20.9, -30.5, 20.9, -28.9, 20.8, -25.2, 20.6,
+            -31.2, 20.9,
+        ],
+    ],
+    ['#e6cf9c', [-25.2, 16.4, -25.12, 16.75, -25.05, 17.1, -25.25, 17.4, -25.3, 16.05]],
+    [
+        '#2f5fa8',
+        [
+            -30.85, 18.2, -30.6, 18.4, -30.35, 18.55, -31.0, 18.7, -30.65, 18.68, -30.1, 18.3,
+            -30.05, 18.6,
+        ],
+    ],
 ];
+// The covered seats behind the pool, which bend round it towards the Craftsman Bar.
+const TERRACE: readonly Spot[] = [
+    [-25.02, 15.6],
+    [-24.4, 15.4],
+    [-24.2, 16.4],
+    [-24.1, 17.4],
+    [-24.72, 17.5],
+    [-24.72, 16.7],
+    [-24.84, 15.95],
+];
+const BAR = { x: [-25.3, -24.15], z: [17.8, 18.4] } as const;
 
 function addPools(pieces: Pieces): void {
     const put = pieces.group(0, 0);
@@ -82,12 +103,24 @@ function addPools(pieces: Pieces): void {
     for (const outline of POOLS) {
         addBlockHouse(put, { outline, high: 0.03, wall: KERB, roof: WATER, rim: KERB });
     }
-    LOUNGERS.forEach(([x, z, blue]) => addParasol(put, x, z, blue ? '#2f5fa8' : '#8e2f33'));
+    for (const [colour, spots] of PARASOLS) {
+        points(spots).forEach(({ x, y: z }) => addParasol(put, x, z, colour));
+    }
+    addBlockHouse(put, {
+        outline: TERRACE,
+        high: 0.32,
+        wall: STONE,
+        roof: '#b98c64',
+        rim: CAP,
+    });
+    addBox(put, TIMBER, BAR.x, [0, 0.34], BAR.z, WALL.arcade);
+    addBox(put, TIMBER, [-25.37, -24.07], [0.34, 0.37], [17.7, 18.5]);
+    put(wedge(0.8, 0.16, 1.3).rotateY(Math.PI / 2), '#6b6a68', [-24.72, 0.37, 18.1]);
     // The slide winds down round a hollow stump
     put(new CylinderGeometry(0.2, 0.27, 0.6, 9), '#6a4a34', [-26.9, 0.3, 21.55]);
     addPipe(
         put,
-        '#a08a72',
+        '#b4674a',
         [
             [-26.75, 0.55, 21.7],
             [-26.45, 0.42, 21.65],
@@ -289,11 +322,13 @@ export const groundsCovers = (): readonly Flat[] => [
     [-20.1, 14.1, -19.3, 13.95, -19.3, 14.6, -20.1, 14.8],
     boxFootprint([-15.1, -13.05], [4.35, 9]),
     DECKING.flat(),
+    [-25.1, 15.4, -24.35, 15.2, -24, 17.4, -24, 18.6, -25.1, 18.6],
     ...POOL_RAIL.slice(1).map((to, i) => {
         const [x, , z] = POOL_RAIL[i] ?? to;
         return [x, z, to[0], to[2], to[0], to[2] - 0.1, x, z - 0.1];
     }),
     circle(-26.6, 21.4, 0.55),
+    boxFootprint([BAR.x[0] - 0.1, BAR.x[1] + 0.1], [BAR.z[0] - 0.12, BAR.z[1] + 0.12]),
     ...REDWOODS.map(([x, z]) => circle(x, z, 0.44)),
 ];
 
@@ -302,6 +337,8 @@ export const groundsFootprints = (): readonly Flat[] => [
     ...PIERS.map(([x, z]) => circle(x, z, 0.12)),
     ...REDWOODS.map(([x, z]) => circle(x, z, 0.07)),
     circle(-26.9, 21.55, 0.3),
+    boxFootprint(BAR.x, BAR.z),
+    TERRACE.flat(),
     ...LANE_GATES.map(({ x, z, out }) =>
         boxFootprint(x, out > 0 ? [z - 0.06, z + 0.36] : [z - 0.36, z + 0.06]),
     ),
