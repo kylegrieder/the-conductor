@@ -2,6 +2,7 @@ import {
     BoxGeometry,
     CircleGeometry,
     CylinderGeometry,
+    IcosahedronGeometry,
     SphereGeometry,
     TorusGeometry,
     Vector3,
@@ -110,7 +111,7 @@ function jellyRiders(put: Put): void {
     ] as const) {
         put(new BoxGeometry(0.044, 0.056, 0.03), shirt, [x, -0.225, 0.004]);
         put(new BoxGeometry(0.038, 0.016, 0.05), '#3c4a6a', [x, -0.246, 0.032]);
-        put(new SphereGeometry(0.018, 6, 4), skin, [x, -0.176, 0.004]);
+        put(new IcosahedronGeometry(0.0185, 0), skin, [x, -0.176, 0.004]);
     }
 }
 

@@ -66,6 +66,8 @@ export interface Whirls {
     readonly object: Object3D;
     move(seconds: number): void;
     show(looks: readonly RideLook[]): void;
+    // Keeps the rides going, even closed ones, so that someone can ride along.
+    board(someone: boolean): void;
 }
 
 export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whirls {
@@ -81,6 +83,8 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
     });
     const [beat, matrix] = [{ ...RESTING }, new Matrix4()];
     let now = 0;
+    let latest: readonly RideLook[] = [];
+    let boarded = false;
     function set(ride: (typeof rides)[number]): void {
         const { whirl, parts, idle } = ride;
         beat.seconds = idle ? 0 : now + whirl.into;
@@ -98,6 +102,16 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
             mesh.instanceMatrix.needsUpdate = true;
         }
     }
+    function settle(): void {
+        for (const ride of rides) {
+            const look = latest.find(({ id }) => id === ride.id);
+            const idle = !boarded && look !== undefined && IDLE.has(look.kind);
+            if (idle === ride.idle) continue;
+            ride.idle = idle;
+            ride.restedAt = NaN;
+            set(ride);
+        }
+    }
     rides.forEach(set);
     return {
         object: new Group().add(...rides.map(({ object }) => object)),
@@ -106,14 +120,12 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
             for (const ride of rides) if (!ride.idle) set(ride);
         },
         show(looks) {
-            for (const ride of rides) {
-                const look = looks.find(({ id }) => id === ride.id);
-                const idle = look !== undefined && IDLE.has(look.kind);
-                if (idle === ride.idle) continue;
-                ride.idle = idle;
-                ride.restedAt = NaN;
-                set(ride);
-            }
+            latest = looks;
+            settle();
+        },
+        board(someone) {
+            boarded = someone;
+            settle();
         },
     };
 }

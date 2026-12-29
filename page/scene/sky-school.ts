@@ -35,7 +35,7 @@ function addStation(pieces: Pieces): void {
     for (let i = 0; i < 12; i++) {
         const [from, to] = [i, i + 1].map((step) => -0.48 + step * 0.08);
         if (from === undefined || to === undefined) continue;
-        const [high, low] = [0.63, 0.5];
+        const [high, low] = [0.63, 0.53];
         const strip = band(
             [
                 [from, low, 0.92],
@@ -48,7 +48,7 @@ function addStation(pieces: Pieces): void {
         );
         put(strip, i % 2 ? '#4a4c58' : '#f0bc34', [0, 0, 0]);
     }
-    addTimber(put, RED, [-0.49, 0.5, 0.92], [0.49, 0.5, 0.92], 0.025);
+    addTimber(put, RED, [-0.49, 0.53, 0.92], [0.49, 0.53, 0.92], 0.025);
 }
 
 const GATE = { x: -35.03, z: 30.98, turn: 0.1 } as const;
@@ -73,7 +73,7 @@ function addGate(pieces: Pieces): void {
             .map(([x, y]) => [-x, -y] as const),
     ];
     const front = prism(outline, [-0.02, 0.025]).rotateX(Math.PI / 2);
-    put(front, BOARDS, [0, 0, 0], undefined, WALL.planks);
+    put(front, BOARDS, [0, 0, 0], undefined, WALL.ribs);
     for (const side of SIDES) {
         put(new BoxGeometry(0.055, 0.5, 0.055), CREAM, [side * GATE_HALF, 0.25, 0]);
         GAMBREL.slice(1).forEach(([x, y], i) => {
@@ -100,7 +100,7 @@ function addGate(pieces: Pieces): void {
     }
 }
 
-export const WATER_TOWER = { x: -34.93, z: 31.6, turn: 0.45 } as const;
+const WATER_TOWER = { x: -34.93, z: 31.6, turn: 0.45 } as const;
 
 function addTowerFrame(put: Put): void {
     around(4, (angle, i) => {
@@ -121,7 +121,7 @@ function addTowerFrame(put: Put): void {
         BOARDS,
         [0, 0.46, 0],
         undefined,
-        WALL.planks,
+        WALL.ribs,
     );
     put(new BoxGeometry(0.5, 0.03, 0.5), CREAM, [0, 0.655, 0]);
     const corners = [
@@ -177,14 +177,14 @@ function addWaterTower(pieces: Pieces): void {
             wing.map(([across, up]) => [across * by, up * by] as const),
             [-thick, thick],
         ).rotateX(Math.PI / 2);
-    put(sign(1, 0.012), '#f2c832', [0, 0.45, 0.3]);
-    put(sign(0.92, 0.016), '#d3242a', [0, 0.454, 0.3]);
+    put(sign(1, 0.012), '#f2c832', [0, 0.45, 0.21]);
+    put(sign(0.92, 0.016), '#d3242a', [0, 0.454, 0.21]);
     for (const side of SIDES)
-        put(new BoxGeometry(0.1, 0.022, 0.012), '#c9ccd0', [side * 0.055, 0.305, 0.3], (blade) => {
+        put(new BoxGeometry(0.1, 0.022, 0.012), '#c9ccd0', [side * 0.055, 0.305, 0.21], (blade) => {
             blade.rotation.set(side * 0.4, 0, 0.12);
         });
-    put(new SphereGeometry(0.018, 6, 4), RED, [0, 0.305, 0.3]);
-    const board = { x, z, turn, out: 0.3195 };
+    put(new SphereGeometry(0.018, 6, 4), RED, [0, 0.305, 0.21]);
+    const board = { x, z, turn, out: 0.2295 };
     const look = { glow: true, flat: true } as const;
     addWords(pieces, board, 'GOOFYS', { gap: 0.047, base: 0.476, colour: '#9fdcf0', ...look });
     for (const [word, across] of [

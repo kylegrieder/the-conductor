@@ -5,6 +5,7 @@ import {
     CylinderGeometry,
     PlaneGeometry,
     RingGeometry,
+    IcosahedronGeometry,
     SphereGeometry,
     Vector3,
     type Object3D,
@@ -158,7 +159,7 @@ function zephyrRiders(put: Put): void {
                 shirt ?? CHROME,
                 at(x + 0.01, 0.04, side * 0.036),
             );
-            const head = new SphereGeometry(0.017, 6, 4);
+            const head = new IcosahedronGeometry(0.0175, 0);
             put(head, i % 3 ? '#c99a78' : '#5a4032', at(x + 0.012, 0.09, side * 0.036));
         });
     });

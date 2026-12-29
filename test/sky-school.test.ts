@@ -98,4 +98,16 @@ describe("the cars of Goofy's Sky School", () => {
         closed.show([{ id, kind: 'open' }]);
         expect(closed.cars(46)).not.toEqual(waiting);
     });
+
+    it('set off for whoever rides along while the ride is closed', () => {
+        const id = RIDES.find(({ name }) => name === "Goofy's Sky School")?.id ?? '';
+        const closed = boarded();
+        closed.show([{ id, kind: 'closed' }]);
+        const waiting = closed.cars(20);
+        closed.board('sky');
+        const { eye } = ridePath('sky', RESORT).poseAt(20, freshPose());
+        expect(closed.cars(20)[0]?.at.distanceTo(eye)).toBeLessThan(0.24);
+        closed.board(undefined);
+        expect(closed.cars(21)).toEqual(waiting);
+    });
 });

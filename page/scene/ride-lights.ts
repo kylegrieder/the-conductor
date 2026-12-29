@@ -28,7 +28,6 @@ import { PLACE_SLABS } from './pixar-place-hotel';
 import { RACE, roadPoints, SCENIC, type Road } from './racers-road';
 import { POOLS } from './grand-californian-grounds';
 import { hotelPools } from './resort-grounds';
-import { WATER_TOWER as SCHOOL_TOWER } from './sky-school';
 import { COTTAGES, LITTLE_LINE } from './storybook';
 
 type Spot = readonly [x: number, y: number, z: number];
@@ -291,14 +290,13 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         flood(LOOKOUT.x, LOOKOUT.z, 0.9, '#ffb890', 0.6, 1),
         flood(-10.9, 12.6, 1.1, '#ffe8b0', 0.5, 0.7),
         flood(-16.9, 20.6, 1.1, '#ffd890', 0.45, 0.5),
-        // The signs and the water tower of Goofy's Sky School
+        // The signs of Goofy's Sky School
         flood(-38.4, 29.5, 2.4, '#dbe6ff', 0.5, 1),
-        flood(SCHOOL_TOWER.x, SCHOOL_TOWER.z, 1, '#ffe2b0', 0.6, 0.9),
         // Jumpin' Jellyfish, Golden Zephyr and the Silly Symphony Swings
         flood(-34.62, 34.72, 0.75, '#1c34ff', 1, 1),
         flood(-33.62, 34.08, 0.75, '#1c34ff', 1, 1),
         flood(-30.2, 34.8, 1.3, '#ff8a60', 0.38, 1),
-        flood(-33.9, 38.2, 1.4, '#ffd9a0', 0.32, 1),
+        flood(-33.9, 38.2, 1.4, '#ffd9a0', 0.14, 1),
         ...LOUNGE_LIGHTS.map(([x, z, reach]) => flood(x, z, reach, '#ffcf8c', 0.42, 0.9)),
         ...toontownFloods(),
         ...downtownFloods(),

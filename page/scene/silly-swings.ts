@@ -3,6 +3,7 @@ import {
     ConeGeometry,
     CylinderGeometry,
     PlaneGeometry,
+    IcosahedronGeometry,
     SphereGeometry,
     Vector3,
     type Matrix4,
@@ -27,7 +28,7 @@ const ROWS = [
 ] as const;
 const CHAIRS = ROWS.reduce((sum, { count }) => sum + count, 0);
 const SPEED = TURN / 7;
-const [TOP_LOW, TOP_RISE, CHAIN] = [1.26, 0.34, 0.8];
+const [TOP_LOW, TOP_RISE, CHAIN] = [1.26, 0.34, 0.785];
 const PANELS = 12;
 const NOBODY = new Vector3(0, 0, 0);
 const CROWN = { reach: 0.64, low: 0.1, high: 0.28, lean: 0.035 } as const;
@@ -195,7 +196,7 @@ function swingRider(put: Put): void {
     put(new BoxGeometry(0.026, 0.05, 0.036), '#ffffff', [-0.008, -CHAIN + 0.032, 0]);
     put(new BoxGeometry(0.044, 0.016, 0.034), '#3c4a6a', [0.014, -CHAIN + 0.014, 0]);
     put(new BoxGeometry(0.014, 0.04, 0.032), '#3c4a6a', [0.034, -CHAIN - 0.012, 0]);
-    put(new SphereGeometry(0.015, 6, 4), '#c99a78', [-0.004, -CHAIN + 0.072, 0]);
+    put(new IcosahedronGeometry(0.0155, 0), '#c99a78', [-0.004, -CHAIN + 0.072, 0]);
 }
 
 function chairAt(i: number): { readonly angle: number; readonly out: number } {

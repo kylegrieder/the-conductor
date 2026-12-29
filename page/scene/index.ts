@@ -248,6 +248,7 @@ async function buildPark(
             parkedCars.setShare(parked);
         },
         stage: boats.stage,
+        board: tracks.board,
         move(seconds: number) {
             landmarks.move(seconds);
             tracks.move(seconds);
@@ -590,7 +591,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         ) {
             viewer.flyTo(goalFor(options.map, park.feet, state));
         }
-        if (aboard(state) !== aboard(before)) rideAlong.board(aboard(state));
+        if (aboard(state) !== aboard(before)) {
+            park.board(aboard(state));
+            rideAlong.board(aboard(state));
+        }
         showParts(state);
         attention.notice(before, state);
         if (state.route !== before.route) park.route.show(state.route);

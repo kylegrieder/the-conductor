@@ -7,6 +7,7 @@ import { jumpinJellyfish } from '../page/scene/jumpin-jellyfish';
 import { createUniforms } from '../page/scene/materials';
 import { createProps } from '../page/scene/props';
 import { sillySwings } from '../page/scene/silly-swings';
+import { TOWERS } from '../page/scene/swings-deck';
 import { createWaterfront } from '../page/scene/waterfront-lands';
 import { createWhirls, type Whirl } from '../page/scene/whirl';
 import { RESORT } from './map-fixture';
@@ -60,6 +61,25 @@ function struck(whirl: Whirl, parts: readonly InstancedMesh[]): readonly string[
         });
     });
 }
+
+// Where a rider's feet would be inside the roof of a tower at the edge of the swings' deck.
+function inTowers(parts: readonly InstancedMesh[], at: Whirl['at']): number {
+    const corner = new Vector3();
+    return parts.reduce((sum, part) => {
+        const position = part.geometry.getAttribute('position');
+        for (const place of placesOf(part, at))
+            for (let i = 0; i < position.count; i++) {
+                corner.fromBufferAttribute(position, i).applyMatrix4(place);
+                const under = corner.y < 0.945;
+                if (
+                    under &&
+                    TOWERS.some(({ at: [x, , z] }) => Math.hypot(corner.x - x, corner.z - z) < 0.2)
+                )
+                    sum++;
+            }
+        return sum;
+    }, 0);
+}
 const vehicles = (parts: readonly InstancedMesh[]) =>
     parts.filter(({ name }) => !/canopy|frame/.test(name));
 
@@ -109,3 +129,15 @@ describe.each(RIDES_HERE.map((whirl) => [whirl.parts[0]?.name ?? '', whirl] as c
         });
     },
 );
+
+describe('the riders of the Silly Symphony Swings', () => {
+    it('pass over the towers at the edge of the deck', () => {
+        const { rides, parts } = build(sillySwings);
+        let found = 0;
+        for (let at = 0; at < sillySwings.cycle.run; at += 0.2) {
+            rides.move(at);
+            found += inTowers(vehicles(parts), sillySwings.at);
+        }
+        expect(found).toBe(0);
+    });
+});

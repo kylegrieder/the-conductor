@@ -110,7 +110,7 @@ function addStairs(put: Put): void {
 // The roof over the queue bends round the south-west of the deck, between two small towers.
 const QUEUE = { from: -1.32, to: -3.35, inner: 1.1, outer: 1.46, high: 0.79 } as const;
 const QUEUE_POSTS = [1, 2, 3, 4, 5].map((i) => QUEUE.from + ((QUEUE.to - QUEUE.from) * i) / 6);
-const TOWERS = [-1.24, -3.45].map((angle) => ({ angle, at: spot(angle, 1.27, 0) }));
+export const TOWERS = [-1.24, -3.45].map((angle) => ({ angle, at: spot(angle, 1.27, 0) }));
 
 function addQueueRoof(put: Put): void {
     const { from, to, inner, outer, high } = QUEUE;

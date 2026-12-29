@@ -10,6 +10,7 @@ import {
     Vector3,
 } from 'three';
 
+import type { RideAlongKey } from '../ride-alongs';
 import type { Flat, ResortMap } from '../map/types';
 import { evenPace } from './even-pace';
 import { GADGET_RED, GADGET_TRAIN, gadgetCurve, isGadgetLoop } from './gadget-coaster';
@@ -238,7 +239,9 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     return { mesh, move };
 }
 
-export type Tracks = Whirls;
+export interface Tracks extends Omit<Whirls, 'board'> {
+    board(key: RideAlongKey | undefined): void;
+}
 
 export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
     const tracks = layTracks(map);
@@ -298,5 +301,6 @@ export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
             trams.move(seconds);
         },
         show: skySchool.show,
+        board: (key) => skySchool.board(key === 'sky'),
     };
 }
