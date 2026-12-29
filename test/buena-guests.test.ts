@@ -180,7 +180,7 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
         expect(keepsOffRails([-0.2, 11], [0.9, 11])).toBe(true);
     });
 
-    it('find a way through on every path outside the works and the buildings', () => {
+    it('find a way through on every path outside the buildings', () => {
         const blocked = insideAny(buenaFootprints());
         const shut = RESORT.paths.flatMap(segments).flatMap(([from, to]) => {
             const way = to.clone().sub(from);
@@ -194,12 +194,9 @@ describe('guests on Buena Vista Street and the Esplanade', () => {
                 return open ? [] : [[+at.x.toFixed(2), +at.y.toFixed(2)]];
             });
         });
-        // The building site for the new security checks closes the paths that ran across it
-        const works = ([x = 0, z = 0]: readonly number[]) =>
-            x > 4.4 && x < 5.9 && z > -3 && z < 3.1;
         // One path starts in the middle of the kiosk
         const kiosk = ([x = 0, z = 0]: readonly number[]) => Math.hypot(x - 0.24, z - 0.05) < 0.3;
-        expect(shut.filter((at) => !works(at) && !kiosk(at))).toEqual([]);
+        expect(shut.filter((at) => !kiosk(at))).toEqual([]);
     });
 });
 
