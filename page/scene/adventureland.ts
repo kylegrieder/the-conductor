@@ -8,6 +8,7 @@ import type { Uniforms } from './materials';
 import { circle, placed } from './outline';
 import { createPieces, type Pieces } from './pieces';
 import { QUEUE_BRIDGE } from './raised-ways';
+import { addRideHallRoofs } from './ride-hall-roofs';
 import { slopes } from './shapes';
 import { addRow, rowFootprint, type Front, type Row } from './storefronts';
 import { addUmbrella } from './umbrellas';
@@ -168,6 +169,11 @@ export function adventurelandFootprints(): readonly Flat[] {
 }
 
 const UMBRELLAS: readonly (readonly [x: number, z: number, colour: string])[] = [
+    [-13.45, -30.5, '#edeadf'],
+    [-13.15, -30.75, '#edeadf'],
+    [-13.75, -30.2, '#edeadf'],
+    [-13.95, -29.85, '#edeadf'],
+    [-13.5, -30, '#edeadf'],
     [-14.55, -28.75, '#edeadf'],
     [-14.2, -28.95, '#edeadf'],
     [-14.6, -28.4, '#edeadf'],
@@ -229,6 +235,7 @@ export function createAdventureland(uniforms: Uniforms): Mesh {
     addEntrance(pieces);
     addBazaar(pieces);
     addJungleCruise(pieces);
+    addRideHallRoofs(pieces);
     addOutpost(pieces);
     const put = pieces.group(0, 0);
     UMBRELLAS.forEach(([x, z, colour]) => addUmbrella(put, x, z, colour));

@@ -1,5 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 
+import { HUB } from './hub-paving';
+
 type Spot = readonly [x: number, z: number];
 
 const MIDDLE = 0.39;
@@ -12,17 +14,12 @@ const TOWN_LOOP: readonly Spot[] = [
     [1.8, -14.75],
     [0.86, -15.62],
 ];
-const HUB_LOOP: readonly Spot[] = [
-    [-0.7, -31.2],
-    [-1.6, -32.2],
-    [-1.92, -33.3],
-    [-1.3, -34.8],
-    [0.4, -35.42],
-    [1.75, -35.1],
-    [2.68, -33.6],
-    [2.3, -32],
-    [1.05, -30.95],
-];
+const HUB_RADIUS = 2.28;
+// Round the hub from its south side by the west, between the two ends of the street.
+const HUB_LOOP: readonly Spot[] = Array.from({ length: 13 }, (_, i) => {
+    const angle = ((30 + i * 25) / 180) * Math.PI;
+    return [HUB.x - Math.sin(angle) * HUB_RADIUS, HUB.z + Math.cos(angle) * HUB_RADIUS] as const;
+});
 const HOME: readonly Spot[] = [
     [-0.05, -15.62],
     [-0.95, -14.6],

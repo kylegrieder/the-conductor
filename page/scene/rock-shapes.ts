@@ -24,7 +24,7 @@ interface Stack {
     readonly paint: RockPaint;
 }
 
-export const THUNDER: RockPaint = { side: '#c98a68', ledge: '#ddb48e', shade: '#96573f' };
+export const THUNDER: RockPaint = { side: '#c5815c', ledge: '#d09c74', shade: '#8f5039' };
 export const BOULDER: RockPaint = { side: '#a99a86', ledge: '#c2b49e', shade: '#7f7263' };
 
 export const noise = (seed: number, i: number) => {
