@@ -4,30 +4,15 @@ import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../../shared/park-now';
+import { areaOf, placeLabels, type Area } from './label-places';
 import { createLabelWatch } from './label-watch';
 import { pickRide, type Point, type Spot } from './pick';
 
-export interface LabelBox {
-    readonly id: string;
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    // For a name that runs to more lines than the usual two.
-    readonly height?: number;
-    readonly priority: number;
-}
-export interface Area {
-    readonly left: number;
-    readonly top: number;
-    readonly right: number;
-    readonly bottom: number;
-}
+export * from './label-places';
 
-export const LABEL_HEIGHT = 44;
 const LETTER_WIDTH = 7.8;
 const WAIT_LETTER_WIDTH = 12;
 const NARROWEST = 64;
-const EDGE = 4;
 const PHONE = 600;
 const DOWN_PRIORITY = 38;
 const CLOSED_PRIORITY = -10;
@@ -36,51 +21,6 @@ const STAYING_BONUS = 4;
 // A label the keyboard is on must not vanish while the camera sways.
 const FOCUS_BONUS = 1000;
 const COLUMN_RADIUS = 0.62;
-
-export const areaOf = ({ x, y, width, height = LABEL_HEIGHT }: LabelBox): Area => ({
-    left: x - width / 2,
-    top: y - height,
-    right: x + width / 2,
-    bottom: y,
-});
-export const overlaps = (a: Area, b: Area) =>
-    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-
-const fits = (area: Area, screen: { readonly width: number; readonly height: number }) =>
-    area.left >= EDGE &&
-    area.right <= screen.width - EDGE &&
-    area.top >= EDGE &&
-    area.bottom <= screen.height - EDGE;
-
-// The first of some places for a label that is on the screen and clear of what must stay clear.
-export function firstClear<T extends LabelBox>(
-    places: readonly T[],
-    screen: { readonly width: number; readonly height: number },
-    keepClear: readonly Area[],
-): T | undefined {
-    return places.find((place) => {
-        const area = areaOf(place);
-        return fits(area, screen) && !keepClear.some((other) => overlaps(area, other));
-    });
-}
-
-export function placeLabels(
-    boxes: readonly LabelBox[],
-    screen: { readonly width: number; readonly height: number },
-    limit: number,
-    keepClear: readonly Area[] = [],
-): readonly string[] {
-    const taken = [...keepClear];
-    const shown: string[] = [];
-    for (const box of [...boxes].sort((a, b) => b.priority - a.priority)) {
-        if (shown.length >= limit) break;
-        const area = areaOf(box);
-        if (!fits(area, screen) || taken.some((other) => overlaps(area, other))) continue;
-        taken.push(area);
-        shown.push(box.id);
-    }
-    return shown;
-}
 
 const IDLE: ReadonlySet<RideLook['kind']> = new Set(['closed', 'unknown', 'no-forecast']);
 // A park with no more than this share of its rides running is closing or closed.

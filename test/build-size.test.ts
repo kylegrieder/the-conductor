@@ -3,6 +3,8 @@ import { gzipSync } from 'node:zlib';
 
 import { describe, expect, it } from 'vitest';
 
+import { hasTimeMachine } from '../tools/time-machine';
+
 const ASSETS = 'dist/assets';
 const LIMIT = 613_000;
 // What only some visits fetch, by the day or the hour that the park shows.
@@ -22,6 +24,10 @@ const OPENED_LIMIT = 27_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
 const MINI_LIMIT = 30_000;
+// What only the park of 1955 fetches, on top of the code that it shares with today's.
+const THEN = /^(1955|old-scene|street-fleet)[-.]/;
+const THEN_LIMIT = 60_000;
+const WITH_THEN = hasTimeMachine(process.env, process.env.CHECK_BUILD ?? '');
 
 // Needs a fresh build, which the ordinary test run does not make.
 describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
@@ -34,9 +40,8 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
             some.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
         const occasional = code.filter((file) => OCCASIONAL.test(file));
         const opened = code.filter((file) => OPENED.test(file));
-        const always = code.filter(
-            (file) => !OCCASIONAL.test(file) && !OPENED.test(file) && !MINI.test(file),
-        );
+        const elsewhere = [OCCASIONAL, OPENED, MINI, THEN];
+        const always = code.filter((file) => !elsewhere.some((each) => each.test(file)));
         expect(occasional.length).toBeGreaterThan(3);
         expect(opened.length).toBe(8);
         expect(always.length).toBeGreaterThan(1);
@@ -56,6 +61,22 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         expect(fetched.length).toBeGreaterThan(2);
         const size = fetched.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
         expect(size).toBeLessThan(MINI_LIMIT);
+    });
+
+    it.skipIf(WITH_THEN)('holds nothing of the park of 1955 while it is not public', () => {
+        expect(existsSync('dist/1955')).toBe(false);
+        expect(files.filter((file) => /^(1955|old-scene)[-.]/.test(file))).toEqual([]);
+        const pages = readdirSync('dist', { recursive: true, encoding: 'utf8' })
+            .filter((path) => /\.(html|js|css)$/.test(path))
+            .map((path) => readFileSync(`dist/${path}`, 'utf8'));
+        for (const page of pages) expect(page).not.toMatch(/\/1955\/|Time machine|Phantom Boats/);
+    });
+
+    it.runIf(WITH_THEN)('keeps what the park of 1955 adds within its own budget', () => {
+        const added = code.filter((file) => THEN.test(file));
+        const size = added.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
+        expect(added.length).toBeGreaterThan(3);
+        expect(size).toBeLessThan(THEN_LIMIT);
     });
 
     it('leaves no trace of the developer tools', () => {

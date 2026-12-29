@@ -1,0 +1,104 @@
+import { BufferGeometry, Color, Float32BufferAttribute, Points, ShaderMaterial } from 'three';
+
+import type { Uniforms } from '../scene/materials';
+import { segments } from '../scene/outline';
+import { CLOTHES, PERSON_COVER, PERSON_DOT, PERSON_LIGHT } from '../scene/people';
+import { between, createRandom, pick } from '../scene/random';
+import type { OldPark } from './old-park';
+
+// Nobody counted them minute by minute, so this is only a likely number for a holiday Saturday.
+export const MOST_GUESTS = 2600;
+
+const VERTEX = `
+attribute vec4 way;
+attribute vec3 gait;
+attribute vec3 color;
+varying vec3 vColour;
+uniform float time, pointSize, guestCap;
+${PERSON_LIGHT}
+${PERSON_COVER}
+void main() {
+    // There and back along one stretch, with a pause at either end.
+    float turn = abs(fract(time * gait.y + gait.x) * 2. - 1.);
+    vec2 at = mix(way.xy, way.zw, smoothstep(.04, .96, turn));
+    vec3 world = vec3(at.x, .12 + .02 * abs(sin(time * 5. + gait.x * 60.)) * step(.0001, gait.y), at.y);
+    vec4 view = modelViewMatrix * vec4(world, 1.);
+    float wide = 1.;
+    vColour = personLight(covered(color, gait.z, wide), world);
+    gl_Position = projectionMatrix * view;
+    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * wide;
+}`;
+
+interface Stretch {
+    readonly from: readonly [number, number];
+    readonly to: readonly [number, number];
+    readonly width: number;
+    readonly long: number;
+}
+
+// Main Street belongs to its own pavements, which the map only has as one line.
+const EXTRA: readonly Stretch[] = [
+    { from: [-0.16, -16.4], to: [-0.16, -29.6], width: 0.16, long: 26 },
+    { from: [0.88, -16.4], to: [0.88, -29.6], width: 0.14, long: 26 },
+    { from: [-2.6, -15], to: [3.4, -15], width: 1, long: 9 },
+    { from: [-5, -5.8], to: [5.6, -5.8], width: 1.4, long: 14 },
+    { from: [-2.6, -47.6], to: [2.4, -47], width: 1.6, long: 12 },
+    { from: [9.6, -33.3], to: [17, -34.6], width: 1.4, long: 16 },
+    { from: [18.6, -34.4], to: [21.8, -35], width: 1.2, long: 8 },
+];
+
+export function createGuests(park: OldPark, uniforms: Uniforms) {
+    const random = createRandom(97);
+    const mapped = park.ways
+        .filter(({ kind }) => kind === 'paved')
+        .flatMap(({ line, width }) =>
+            segments(line).map(([a, b]): Stretch => ({
+                from: [a.x, a.y],
+                to: [b.x, b.y],
+                width: width * 0.8,
+                long: a.distanceTo(b),
+            })),
+        )
+        .filter(({ long }) => long > 0.25);
+    const stretches = [...mapped, ...EXTRA];
+    const whole = stretches.reduce((sum, { long }) => sum + long, 0);
+    const [way, gait, colour]: [number[], number[], number[]] = [[], [], []];
+    for (let i = 0; i < MOST_GUESTS; i++) {
+        let left = random() * whole;
+        const found = stretches.find(({ long }) => (left -= long) <= 0) ?? stretches[0];
+        if (!found) break;
+        const [side, slant] = [between(random, -0.5, 0.5), between(random, -0.5, 0.5)];
+        const [dx, dz] = [found.to[0] - found.from[0], found.to[1] - found.from[1]];
+        const long = Math.hypot(dx, dz);
+        const place = (share: number, off: number) => [
+            found.from[0] + dx * share + (dz / long) * off * found.width,
+            found.from[1] + dz * share - (dx / long) * off * found.width,
+        ];
+        const start = random();
+        const end = Math.min(1, Math.max(0, start + between(random, -2.6, 2.6) / long));
+        const reach = Math.abs(end - start) * long;
+        const stands = random() < 0.35 || reach < 0.3;
+        way.push(...place(start, side), ...place(end, slant));
+        gait.push(random(), stands ? 0 : 0.06 / reach, random());
+        colour.push(...new Color(pick(random, CLOTHES)).toArray());
+    }
+    const geometry = new BufferGeometry();
+    // Three.js wants a place for every point, though the shader works out its own.
+    geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(gait.length), 3));
+    geometry.setAttribute('way', new Float32BufferAttribute(way, 4));
+    geometry.setAttribute('gait', new Float32BufferAttribute(gait, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(colour, 3));
+    const material = new ShaderMaterial({
+        uniforms: { ...uniforms },
+        vertexShader: VERTEX,
+        fragmentShader: PERSON_DOT,
+    });
+    const object = new Points(geometry, material);
+    object.frustumCulled = false;
+    object.name = 'guests';
+    return {
+        object,
+        setShare: (share: number) =>
+            geometry.setDrawRange(0, Math.round((gait.length / 3) * share)),
+    };
+}

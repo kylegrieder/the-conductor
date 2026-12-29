@@ -242,9 +242,8 @@ function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButto
         store.set(press(store.get(), panel));
         focusOn(buttons, openerOf(buttons, panel));
     };
-    // The filters stay open, so that visitors can look around the map as they change it.
     const pressOutside = ({ target }: PointerEvent) => {
-        if (store.get().menu !== 'main') return;
+        if (!store.get().menu) return;
         if (target instanceof Element && !target.closest(MENUS)) store.set({ menu: undefined });
     };
     for (const { name, opener, tray } of findMenus()) {

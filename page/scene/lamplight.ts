@@ -1,6 +1,7 @@
 import { Color } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
+import { PLAZA_LIGHT } from './brush';
 import { HOTEL_WALKS } from './grand-californian-grounds';
 import { contains, extent, points, segments } from './outline';
 import { hotelPaths, hotelPlazas, onHotelGrounds } from './resort-grounds';
@@ -27,7 +28,6 @@ export interface Lamplight {
     readonly pools: readonly Pool[];
 }
 
-export const PLAZA_LIGHT = '#4a3218';
 type Strokes = LitPath['strokes'];
 const [WARM, FAINT, HOTEL]: readonly [Strokes, Strokes, Strokes] = [
     [

@@ -1,28 +1,26 @@
 import {
-    BufferGeometry,
-    DoubleSide,
-    Float32BufferAttribute,
     Group,
     Mesh,
     Path,
-    ShaderMaterial,
     Shape,
     ShapeGeometry,
-    ShapeUtils,
+    type BufferGeometry,
     type Object3D,
     type Vector2,
 } from 'three';
 
 import type { ResortMap } from '../map/types';
+import { paintLamplight } from './brush';
 import { createGlow } from './glow';
-import { paintGround, paintLamplight, paintShade } from './ground-paint';
+import { paintGround, paintShade } from './ground-paint';
 import { planLamplight } from './lamplight';
-import { LAMP_UV, litMaterial, type Uniforms } from './materials';
+import { litMaterial, type Uniforms } from './materials';
 import { extent, points, segments } from './outline';
 import { between, createRandom, type Random } from './random';
 import { hotelPaths, hotelPlazas } from './resort-grounds';
 import { rideBulbs } from './ride-lights';
 import { CUTTING, RAMPS } from './underpass';
+import { createWater, type WaterBody } from './water';
 import { createZones } from './zones';
 
 const LAMP_GAP = 1.6;
@@ -57,67 +55,11 @@ function tintOf(shore: readonly Vector2[]) {
     return x < -14 && x > -30 && z < -31 && z > -48 ? RIVER : CLEAR;
 }
 
-function waterGeometry(map: ResortMap): BufferGeometry {
-    const positions: number[] = [];
-    const index: number[] = [];
-    const tints: number[] = [];
-    for (const { outline, holes } of map.water) {
-        const shore = points(outline);
-        const islands = holes.map(points);
-        const first = positions.length / 3;
-        // Triangulating can drop a repeated closing point, so the corners are read afterwards.
-        const faces = ShapeUtils.triangulateShape(shore, islands);
-        const { r, g, b } = tintOf(shore);
-        [shore, ...islands].flat().forEach(({ x, y }) => {
-            positions.push(x, 0.035, y);
-            tints.push(r, g, b);
-        });
-        faces.flat().forEach((corner) => index.push(corner + first));
-    }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-    geometry.setAttribute('tint', new Float32BufferAttribute(tints, 3));
-    geometry.setIndex(index);
-    return geometry;
-}
-
-function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
-    const material = new ShaderMaterial({
-        side: DoubleSide,
-        uniforms: { ...uniforms },
-        vertexShader: `
-            attribute vec3 tint;
-            varying vec3 vWorld, vTint;
-            void main() {
-                vWorld = position;
-                vTint = tint;
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-            }`,
-        fragmentShader: `
-            varying vec3 vWorld, vTint;
-            uniform float time, night, lamps;
-            uniform sampler2D lampMap;
-            uniform vec3 zenith, horizon, sunDirection, sunColour, ambient;
-            void main() {
-                vec2 q = vWorld.xz * 2.2;
-                vec3 n = normalize(vec3(
-                    .10 * (sin(q.x * 1.7 + time * .9) + sin(q.x * 3.1 - q.y * 2.3 + time * 1.4) * .6), 1.,
-                    .10 * (cos(q.y * 1.9 - time * .8) + sin(q.x * 2.7 + q.y * 3.3 - time * 1.2) * .6)));
-                vec3 eye = normalize(cameraPosition - vWorld);
-                vec3 bounced = reflect(-eye, n);
-                float mirror = .04 + .96 * pow(1. - max(dot(n, eye), 0.), 4.);
-                vec3 colour = vTint * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
-                colour += mix(horizon, zenith, clamp(bounced.y * 1.3, 0., 1.)) * mirror;
-                colour += sunColour * pow(max(dot(bounced, sunDirection), 0.), 260.) * 3.;
-                vec2 lampUv = ${LAMP_UV} + n.xz * .012;
-                colour += texture2D(lampMap, lampUv).rgb * night * (.1 + .9 * lamps) * (.1 + vTint * 1.1);
-                gl_FragColor = vec4(colour, 1.);
-            }`,
+const bodiesOf = ({ water }: ResortMap): readonly WaterBody[] =>
+    water.map(({ outline, holes }) => {
+        const [shore, islands] = [points(outline), holes.map(points)];
+        return { shore, islands, tint: tintOf(shore) };
     });
-    const water = new Mesh(waterGeometry(map), material);
-    water.name = 'water';
-    return water;
-}
 
 // Level ground as far as the horizon, open where the avenue's ramps sink through it.
 export function landGeometry(): BufferGeometry {
@@ -156,5 +98,5 @@ export function createGround(
     const lamps = createGlow(posts, amber, { size: 0.42, strength: 0.62 }, uniforms);
     const { positions, colours } = rideBulbs(map);
     const bulbs = createGlow(positions, colours, { size: 0.2, strength: 1.1 }, uniforms);
-    return new Group().add(land, createWater(map, uniforms), lamps, bulbs);
+    return new Group().add(land, createWater(bodiesOf(map), uniforms), lamps, bulbs);
 }

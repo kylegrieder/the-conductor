@@ -1,8 +1,18 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 
 import { AREAS, type AreaName, type Tier } from './areas';
-import { areaOf, firstClear, LABEL_HEIGHT, placeLabels, type Area, type LabelBox } from './labels';
+import {
+    areaOf,
+    firstClear,
+    LABEL_HEIGHT,
+    placeLabels,
+    touched,
+    type Area,
+    type LabelBox,
+} from './label-places';
 import type { Point } from './pick';
+
+export { touched };
 
 // Keeps a name that is already up from trading places with its neighbour as the camera sways.
 const STAYING_BONUS = 6;
@@ -15,9 +25,6 @@ const ASIDE = [0, 40, 80, 120, -40, -80].flatMap((right) =>
 type Aside = (typeof ASIDE)[number];
 // How much room there must be before a name goes back, or it would hop as the camera sways.
 const ROOM = 14;
-// A finger needs a bigger target than a line of small text.
-const FINGER = { wide: 10, high: 44 } as const;
-
 // Where a name stands: in its own place if there is room, or else where it was, or anywhere clear.
 export function placeAside(
     box: LabelBox,
@@ -41,23 +48,6 @@ export function placeAside(
         firstClear([moved(undefined)], screen, roomy) ??
         firstClear([before, ...ASIDE].map(moved), screen, taken);
     return clear ? { box: clear, aside: clear.aside } : { box, aside: undefined };
-}
-
-// The one of some areas that a tap is on, or is nearest to if it only just misses.
-export function touched(point: Point, areas: readonly (Area | undefined)[]): number {
-    const away = areas.map((area) => {
-        if (!area) return Infinity;
-        const { left, right, top, bottom } = area;
-        const high = Math.max((bottom - top) / 2, FINGER.high / 2);
-        const [across, up] = [
-            Math.abs(point.x - (left + right) / 2) - (right - left) / 2,
-            Math.abs(point.y - (top + bottom) / 2) - (bottom - top) / 2,
-        ];
-        if (across > FINGER.wide || up > high - (bottom - top) / 2) return Infinity;
-        return Math.max(across, 0) + Math.max(up, 0);
-    });
-    const least = Math.min(...away);
-    return least === Infinity ? -1 : away.indexOf(least);
 }
 
 export interface AreaNames {
