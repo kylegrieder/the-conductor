@@ -20,6 +20,8 @@ export interface SceneOptions {
     readonly moment: number;
     readonly film: boolean;
     onChoose(id: string): void;
+    // Told again and again how far away the camera is.
+    onDistance(distance: number): void;
     // Called once there is a picture of the park to look at.
     onOpen(): void;
     onLost(): void;
@@ -97,7 +99,9 @@ function createView(options: SceneOptions, land: Land) {
             return { ...light, film: { ...FILM, wave } };
         },
         placeNames() {
-            tier = tierAt(viewer.orbit().distance, tier);
+            const { distance } = viewer.orbit();
+            options.onDistance(distance);
+            tier = tierAt(distance, tier);
             names.place(viewer.camera, tier);
         },
     };

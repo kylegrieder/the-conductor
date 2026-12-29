@@ -4,13 +4,15 @@ import { aboard, type RideAlongKey } from './ride-alongs';
 import { DOWNTOWN, stationOf, type AreaName } from './scene/areas';
 import { NO_ROUTE, PHONE_START, seesMickey, type AppState, type Store } from './store';
 import { PHONE } from './view';
+import { listenToVolumes, rememberedVolumes } from './volume';
 
 export type Button =
     | 'dl'
     | 'dca'
     | 'downtown'
     | 'film'
-    | 'sound'
+    | 'music'
+    | 'noise'
     | 'towers'
     | 'labels'
     | 'clips'
@@ -55,8 +57,10 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             };
         case 'film':
             return { film: !state.film };
-        case 'sound':
-            return { sound: !state.sound };
+        case 'music':
+            return { music: !state.music };
+        case 'noise':
+            return { noise: !state.noise };
         case 'towers':
             return { towers: !state.towers };
         case 'labels':
@@ -137,7 +141,7 @@ export const board = (state: AppState, riding: RideAlongKey): Partial<AppState> 
 });
 
 export const keepsMenu = (button: Button): boolean =>
-    ['film', 'sound', 'towers', 'labels', 'clips', 'mickey', 'saver'].includes(button);
+    ['film', 'music', 'noise', 'towers', 'labels', 'clips', 'mickey', 'saver'].includes(button);
 
 export function chooseRide(state: AppState, ride: string): Partial<AppState> {
     if (state.panel === 'ride' && state.ride === ride) return press(state, 'ride');
@@ -188,7 +192,8 @@ const isOn = (state: AppState, button: Button): boolean =>
     button === state.panel ||
     (button === 'downtown' && state.area === DOWNTOWN) ||
     (button === 'film' && state.film) ||
-    (button === 'sound' && state.sound) ||
+    (button === 'music' && state.music) ||
+    (button === 'noise' && state.noise) ||
     (button === 'towers' && state.towers) ||
     (button === 'labels' && state.labels) ||
     (button === 'clips' && state.clips) ||
@@ -308,7 +313,11 @@ export function showControls(
     store.set({
         ...(window.matchMedia(PHONE).matches && PHONE_START),
         ...restoredState(isInvited),
+        volumes: rememberedVolumes(),
     });
+    listenToVolumes((name, volume) => {
+        store.set({ volumes: { ...store.get().volumes, [name]: volume } });
+    }, listeners.signal);
     let lastPanel: AppState['panel'];
 
     function show(state: AppState): void {
@@ -359,7 +368,8 @@ export function showControls(
             store.set({
                 intro: 'none',
                 film: false,
-                sound: false,
+                music: false,
+                noise: false,
                 bare: false,
                 towers: true,
                 labels: true,

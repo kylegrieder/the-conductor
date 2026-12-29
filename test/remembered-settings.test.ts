@@ -22,18 +22,32 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the choices a browser remembers', () => {
-    it.each(['towers', 'labels', 'clips', 'mickey', 'film', 'sound', 'saver', 'slim'] as const)(
-        'include %s, as it was pressed',
-        (name) => {
-            choose(name);
-            expect(rememberedSettings()).toEqual({ [name]: !freshState(0)[name] });
-        },
-    );
+    it('keep the music on for whoever left the old sound button on', () => {
+        localStorage.setItem('conductor:settings', JSON.stringify({ sound: true, film: true }));
+        expect(rememberedSettings()).toEqual({ music: true, film: true });
+        localStorage.setItem('conductor:settings', JSON.stringify({ sound: true, music: false }));
+        expect(rememberedSettings()).toEqual({ music: false });
+    });
+
+    it.each([
+        'towers',
+        'labels',
+        'clips',
+        'mickey',
+        'film',
+        'music',
+        'noise',
+        'saver',
+        'slim',
+    ] as const)('include %s, as it was pressed', (name) => {
+        choose(name);
+        expect(rememberedSettings()).toEqual({ [name]: !freshState(0)[name] });
+    });
 
     it('are kept together in one value', () => {
         choose('towers');
-        choose('sound');
-        expect(rememberedSettings()).toEqual({ towers: false, sound: true });
+        choose('music');
+        expect(rememberedSettings()).toEqual({ towers: false, music: true });
         expect([...kept.keys()]).toEqual([KEY]);
     });
 

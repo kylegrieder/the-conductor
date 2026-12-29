@@ -1,4 +1,5 @@
 import { createPlayer } from '../band';
+import { earshot, listenToVolumes, rememberedVolumes } from '../volume';
 import { crowdAt } from './last-day';
 
 const COLOUR = 'conductor:1955-in-colour';
@@ -26,6 +27,7 @@ export function rememberFilm(film: boolean): void {
 export interface Effects {
     readonly film: () => boolean;
     setMoment(ms: number): void;
+    setDistance(distance: number): void;
     // Closes the menu, and says whether it was open.
     close(): boolean;
     // Turns everything off for good, once there is no park left to look at.
@@ -36,36 +38,48 @@ const press = (node: HTMLElement, pressed: boolean) => {
     node.setAttribute('aria-pressed', String(pressed));
 };
 
-function createSound(button: HTMLElement, moment: number) {
+function createMusic(button: HTMLElement, moment: number) {
     const player = createPlayer(async () => {
         const { createTune, MAIN_STREET_1955 } = await import('../songs');
         return createTune(MAIN_STREET_1955);
     });
-    let [sound, average] = [false, crowdAt(moment) * BUSIEST];
+    let [isOn, average] = [false, crowdAt(moment) * BUSIEST];
+    let volume = rememberedVolumes().music;
+    let reaching = 1;
     async function play(): Promise<void> {
-        press(button, sound);
+        press(button, isOn);
         try {
-            await player.play({ playing: sound && !document.hidden, average, rain: 0 });
+            const mix = [{ place: undefined, loudness: reaching }];
+            await player.play({ playing: isOn && !document.hidden, average, volume, mix });
         } catch (error) {
-            sound = false;
+            isOn = false;
             press(button, false);
             // Lets go of the band too, so that another press starts afresh.
-            await player.play({ playing: false, average, rain: 0 });
-            throw new Error('The sound could not start', { cause: error });
+            await player.play({ playing: false, average });
+            throw new Error('The music could not start', { cause: error });
         }
     }
     return {
         play,
         toggle() {
-            sound = !sound;
+            isOn = !isOn;
             void play();
+        },
+        setVolume(wanted: number) {
+            volume = wanted;
+            void play();
+        },
+        setDistance(distance: number) {
+            if (earshot(distance) === reaching) return;
+            reaching = earshot(distance);
+            if (isOn) void play();
         },
         setMoment(ms: number) {
             average = crowdAt(ms) * BUSIEST;
             void play();
         },
         stop() {
-            sound = false;
+            isOn = false;
             press(button, false);
             player.stop();
         },
@@ -80,8 +94,8 @@ function find(selector: string): HTMLElement {
 
 export function showEffects(moment: number, onFilm: (film: boolean) => void): Effects {
     const [opener, menu] = [find('#filter-button'), find('#filters')];
-    const [filmButton, soundButton] = [find('#film'), find('#sound')];
-    const sound = createSound(soundButton, moment);
+    const [filmButton, musicButton] = [find('#film'), find('#music')];
+    const music = createMusic(musicButton, moment);
     let film = wantsFilm();
     const showFilm = () => {
         press(filmButton, film);
@@ -108,7 +122,8 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
         },
         { signal },
     );
-    soundButton.addEventListener('click', sound.toggle, { signal });
+    listenToVolumes((_, volume) => music.setVolume(volume), signal);
+    musicButton.addEventListener('click', music.toggle, { signal });
     // The map keeps its touches to itself, so these are caught on the way down.
     document.addEventListener(
         'pointerdown',
@@ -118,11 +133,12 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
         },
         { signal, capture: true },
     );
-    document.addEventListener('visibilitychange', () => void sound.play(), { signal });
+    document.addEventListener('visibilitychange', () => void music.play(), { signal });
     showFilm();
     return {
         film: () => film,
-        setMoment: sound.setMoment,
+        setMoment: music.setMoment,
+        setDistance: music.setDistance,
         close() {
             if (!isOpen()) return false;
             if (menu.contains(document.activeElement)) opener.focus({ preventScroll: true });
@@ -131,7 +147,7 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
         },
         stop() {
             listeners.abort();
-            sound.stop();
+            music.stop();
             setOpen(false);
             opener.hidden = true;
             document.body.classList.remove('filmed');
