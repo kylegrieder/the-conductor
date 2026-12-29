@@ -140,6 +140,9 @@ const TRIMMED: readonly Trim[] = [
 ];
 // The palms that line the Esplanade's western walks and the wall beside the gate.
 const PALM_ROWS = [
+    { west: -28.4, east: -25, north: -4.6, south: -3.45 },
+    { west: -25, east: -17.5, north: -3.9, south: -2.95 },
+    { west: -17.5, east: -14, north: -4.6, south: -3.2 },
     { west: -12.1, east: -9, north: -3, south: 0.7 },
     { west: -9, east: -6.5, north: -4.6, south: 0.7 },
     { west: -6.2, east: -4.2, north: -0.5, south: 0 },
