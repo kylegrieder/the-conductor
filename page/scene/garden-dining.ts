@@ -4,7 +4,7 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBox } from './boxes';
 import { METRE } from './levels';
-import { circle } from './outline';
+import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { band, prism, slopes, wedge } from './shapes';
 
@@ -12,10 +12,10 @@ const [CREAM, TRIM, COPPER] = ['#ecdcb8', '#f4ead2', '#93bda4'];
 const [SALMON, ROSE] = ['#e0a888', '#e2c4c4'];
 
 // Boardwalk Pizza & Pasta, turned with the kitchen street behind it.
-const DINER = { x: -40.4, z: 37.15, turn: 0.39 } as const;
+export const DINER = { x: -40.4, z: 37.15, turn: 0.39 } as const;
 
 // Each pavilion by its middle, its height in metres and the colour of its top.
-const PAVILIONS = [
+export const PAVILIONS = [
     [-39.61, 35.56, 8, SALMON],
     [-39.38, 36.13, 8, SALMON],
     [-38.92, 37.34, 8, SALMON],
@@ -24,14 +24,22 @@ const PAVILIONS = [
     [-39.92, 38.46, 13, ROSE],
 ] as const;
 const WIDE = 0.44;
+const HALF = WIDE * 0.43;
 
 function addPavilion(pieces: Pieces, [x, z, metres, top]: (typeof PAVILIONS)[number]): void {
     const put = pieces.group(x, z, 1, { turn: DINER.turn });
     const eaves = (metres - 1.6) * METRE;
-    const body = new BoxGeometry(WIDE * 0.86, eaves, WIDE * 0.86);
+    const body = new BoxGeometry(HALF * 2, eaves, HALF * 2);
     put(body, CREAM, [0, eaves / 2, 0], undefined, WALL.arcade);
     put(slopes(WIDE * 1.04, 0.16, WIDE * 1.04, 0.2), top, [0, eaves + 0.1, 0]);
 }
+
+const KITCHEN = [
+    [-1.3, -1.72],
+    [-0.4, -1.5],
+    [-0.4, 1.55],
+    [-1.12, 0.62],
+] as const;
 
 // Two crossed gables of green copper, over the low flat roofs of the kitchen and the terrace.
 function addDiner(pieces: Pieces): void {
@@ -41,13 +49,7 @@ function addDiner(pieces: Pieces): void {
     put(wedge(1.04, 3.4 * METRE, 3.7), COPPER, [0, eaves, 0.15]);
     addBox(put, CREAM, [-0.62, 1.02], [0, eaves], [-0.5, 0.5], WALL.arcade);
     put(wedge(1.2, 3.6 * METRE, 1.8).rotateY(Math.PI / 2), COPPER, [0.24, eaves, 0]);
-    const kitchen = [
-        [-1.3, -1.72],
-        [-0.4, -1.5],
-        [-0.4, 1.55],
-        [-1.12, 0.62],
-    ] as const;
-    put(prism(kitchen, [0, low]), '#e4e2da', [0, 0, 0]);
+    put(prism(KITCHEN, [0, low]), '#e4e2da', [0, 0, 0]);
     for (const [x, z] of [
         [-0.95, -0.7],
         [-0.85, -0.1],
@@ -140,9 +142,24 @@ export function addGardenDining(pieces: Pieces): void {
     addArcade(pieces.group(0, 0));
 }
 
-// The buildings themselves are solid on the map already.
-export const diningFootprints = (): readonly Flat[] =>
-    columns().map(([x, z]) => circle(x, z, 0.03));
+const box = (x0: number, x1: number, z0: number, z1: number): readonly Spot[] => [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+];
+
+// The walls stand a little off their outlines on the map, so guests need these as well.
+export const diningFootprints = (): readonly Flat[] => [
+    ...[
+        box(-0.44, 0.44, -1.62, 1.92),
+        box(-0.62, 1.02, -0.5, 0.5),
+        box(0.4, 0.78, -1.2, 1.2),
+        KITCHEN,
+    ].map((part) => placed(DINER, part)),
+    ...PAVILIONS.map(([x, z]) => placed({ x, z, turn: DINER.turn }, box(-HALF, HALF, -HALF, HALF))),
+    ...columns().map(([x, z]) => circle(x, z, 0.03)),
+];
 
 export const diningRoofs = (): readonly Flat[] =>
     ARCADE.map(({ west, east }) => [...west, ...east.toReversed()].flat());
