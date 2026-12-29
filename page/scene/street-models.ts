@@ -5,7 +5,7 @@ import type { Put } from './pieces';
 import type { StreetVehicle } from './street-route';
 
 const [BRASS, TYRE, NAVY, SKIN] = ['#c8a24a', '#1b1b1d', '#1f2a44', '#c99a7a'];
-const [GREEN, CREAM, YELLOW, RED] = ['#15514a', '#f0e6b0', '#f2c112', '#c1121f'];
+const [GREEN, CREAM, RED] = ['#15514a', '#f0e6b0', '#c1121f'];
 const [CAR_GREEN, FASCIA, GOLD, WOOD] = ['#1f5a3a', '#b22222', '#e8b72c', '#a8662a'];
 const SHIRTS = ['#4f86c6', '#d9534f', '#f0f0ea', '#58a066', '#e0a13a', '#8a6bb0'] as const;
 
@@ -107,13 +107,14 @@ function addOmnibus(put: Put): void {
         );
 }
 
+// The park has a red one and a yellow one, and the red one came first.
 function addJitney(put: Put): void {
-    addWheels(put, YELLOW, 0.072, 0.05, [0.135, -0.13]);
-    addNose(put, YELLOW, 0.085, 0.085, 0.205);
+    addWheels(put, RED, 0.072, 0.05, [0.135, -0.13]);
+    addNose(put, RED, 0.085, 0.085, 0.205);
     addHeadlamps(put, 0.056, 0.13, 0.2);
-    block(put, YELLOW, [0.15, 0.03, 0.36], [0, 0.07, -0.02]);
-    block(put, YELLOW, [0.15, 0.06, 0.2], [0, 0.11, -0.1]);
-    both((side) => block(put, YELLOW, [0.012, 0.045, 0.21], [side * 0.078, 0.19, -0.1]));
+    block(put, RED, [0.15, 0.03, 0.36], [0, 0.07, -0.02]);
+    block(put, RED, [0.15, 0.06, 0.2], [0, 0.11, -0.1]);
+    both((side) => block(put, RED, [0.012, 0.045, 0.21], [side * 0.078, 0.19, -0.1]));
     both((side) => block(put, TYRE, [0.03, 0.008, 0.2], [side * 0.082, 0.055, 0]));
     for (const z of [0.045, -0.06, -0.16]) {
         block(put, '#1d1a1c', [0.14, 0.035, 0.05], [0, 0.15, z]);
