@@ -11,10 +11,10 @@ import {
 import type { Flat, ResortMap } from '../map/types';
 import { addLetter } from './block-letters';
 import { addLattice, latticeBents, lowBraces, type Lattice } from './coaster-lattice';
+import { addStation, stationFootprints } from './coaster-station';
 import { circle, placed } from './outline';
 import { inLoop, LOOP, pierCoasters } from './pier-coaster';
 import { around, type Pieces, type Put } from './pieces';
-import { slopes } from './shapes';
 import { addFence, addTimber, spaced, type Line } from './timber';
 
 const WHITE = '#eceeea';
@@ -71,9 +71,9 @@ interface Tube {
     readonly above: number;
 }
 export const TUBES: readonly Tube[] = [
-    { name: 'the climb from the launch', from: [-26.9, 48.1], to: [-32, 48.73], above: 0.5 },
-    { name: 'the bend in the south-west', from: [-31.7, 49.1], to: [-33.9, 47.5], above: 1.9 },
-    { name: 'the highest hill', from: [-29.9, 50.45], to: [-25.6, 52.85], above: 2.9 },
+    { name: 'the climb from the launch', from: [-25.5, 47.8], to: [-31.3, 48.6], above: 0.5 },
+    { name: 'the bend in the south-west', from: [-30.4, 49.5], to: [-33.9, 47.55], above: 1.9 },
+    { name: 'the highest hill', from: [-28, 51.3], to: [-23, 54], above: 2.9 },
 ];
 const RADIUS = 0.21;
 const LIFT = 0.09;
@@ -281,28 +281,6 @@ function addLaunchWalk(put: Put): void {
     });
 }
 
-export const STATION = { x: -14.05, z: 50.02, turn: -0.12 } as const;
-const STATION_POSTS = [-0.75, -0.25, 0.25, 0.75].flatMap((z) => [
-    [-0.42, z] as const,
-    [0.42, z] as const,
-]);
-
-// An open steel shed with a bright red roof over the straight where riders board.
-function addStation(pieces: Pieces): void {
-    const put = pieces.group(STATION.x, STATION.z, 1, { turn: STATION.turn });
-    for (const [x, z] of STATION_POSTS) {
-        put(new BoxGeometry(0.035, 0.72, 0.035), '#5a5e66', [x, 0.36, z]);
-    }
-    put(new BoxGeometry(1.02, 0.05, 1.72), '#7a4a34', [0, 0.72, 0]);
-    put(slopes(1.12, 0.2, 1.8, 0.4), '#d0343e', [0, 0.84, 0]);
-    put(new BoxGeometry(0.34, 0.12, 0.7), WHITE, [0, 0.98, 0]);
-    put(slopes(0.42, 0.12, 0.8, 0.2), '#d0343e', [0, 1.1, 0]);
-    // The painted wall behind the platform
-    for (const [i, colour] of ['#2f6fae', '#e8b428', '#c4202e', '#2f6fae'].entries()) {
-        put(new BoxGeometry(0.02, 0.3, 0.36), colour, [0.47, 0.3, -0.54 + i * 0.36]);
-    }
-}
-
 export function addIncredicoaster(pieces: Pieces, map: ResortMap): void {
     const put = pieces.group(0, 0);
     for (const [frame, lattice] of framesOf(map)) addLattice(put, frame, lattice);
@@ -314,10 +292,6 @@ export function addIncredicoaster(pieces: Pieces, map: ResortMap): void {
 }
 
 export function coasterFootprints(map: ResortMap): readonly Flat[] {
-    const [sin, cos] = [Math.sin(STATION.turn), Math.cos(STATION.turn)];
-    const posts = STATION_POSTS.map(([x, z]) =>
-        circle(STATION.x + x * cos + z * sin, STATION.z - x * sin + z * cos, 0.08),
-    );
     const legs = framesOf(map).flatMap(([{ bents }]) =>
         bents.flatMap(({ legs: pair }) =>
             pair.flatMap((leg) => {
@@ -334,5 +308,5 @@ export function coasterFootprints(map: ResortMap): readonly Flat[] {
             return [...near, b.x + out.z, b.z - out.x, a.x + out.z, a.z - out.x];
         });
     const strip = [...launchLine(0.3, 0), ...launchLine(-0.14, 0).toReversed()];
-    return [...posts, ...legs, ...braced, strip.flatMap(([x, , z]) => [x, z])];
+    return [...stationFootprints(), ...legs, ...braced, strip.flatMap(([x, , z]) => [x, z])];
 }

@@ -1,29 +1,19 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, Vector3 } from 'three';
+import { BoxGeometry, CylinderGeometry, OctahedronGeometry, Vector3 } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addWords } from './block-letters';
+import { addFransokyoRoofs, canneryFootprints } from './fransokyo-roofs';
 import { addFransokyoStreet, streetFootprints } from './fransokyo-street';
-import { circle, placed } from './outline';
+import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addDeck, addPiles, deckLine } from './raised-deck';
 import { BOULDER, addBoulder } from './rock-shapes';
-import { band, wedge } from './shapes';
-import {
-    addFence,
-    addPlanks,
-    addTimber,
-    alongLine,
-    mitred,
-    raise,
-    spaced,
-    type Line,
-    type Point,
-} from './timber';
+import { band } from './shapes';
+import { addTimber, alongLine, spaced, type Point } from './timber';
 import { TORII_BRIDGE, WHARF } from './waterfront-ways';
 
 const [VERMILION, STONE] = ['#e0482a', '#9c968c'];
-const [TAN, GREEN, METAL] = ['#d9c68c', '#2f6e5a', '#a9aaa4'];
 
 const [START, END] = [TORII_BRIDGE.line[0], TORII_BRIDGE.line[1]] as const;
 const [RUN_X, RUN_Z] = [(END?.[0] ?? 0) - (START?.[0] ?? 0), (END?.[1] ?? 0) - (START?.[1] ?? 0)];
@@ -181,105 +171,24 @@ function addWharf(pieces: Pieces): void {
     addWords(pieces, board, 'PORT OF SAN FRANSOKYO', look);
 }
 
-export const COCINA = { x: -12.58, z: 39.8, turn: 0.658, w: 2.35, d: 2.6 } as const;
-const EAVES = 0.92;
-
-// Cocina Cucamonga: two metal gables over tan boards and green trim, with thin black stacks.
-function addCocina(pieces: Pieces): void {
-    const { x, z, turn, w, d } = COCINA;
-    const put = pieces.group(x, z, 1, { turn });
-    put(new BoxGeometry(w, EAVES, d), TAN, [0, EAVES / 2, 0], undefined, WALL.planks);
-    for (const y of [0.45, EAVES]) {
-        put(new BoxGeometry(w + 0.05, 0.05, d + 0.05), GREEN, [0, y, 0]);
-    }
-    for (const side of [-1, 1]) {
-        put(wedge(w / 2 + 0.08, 0.32, d + 0.14), METAL, [(side * w) / 4, EAVES, 0]);
-        put(wedge(w / 2 - 0.1, 0.26, d + 0.16), TAN, [(side * w) / 4, EAVES, 0]);
-        put(new BoxGeometry(0.06, EAVES, 0.06), GREEN, [(side * w) / 2, EAVES / 2, -d / 2]);
-        put(new BoxGeometry(0.06, EAVES, 0.06), GREEN, [(side * w) / 2, EAVES / 2, d / 2]);
-        // Windows upstairs, and a wide door below them
-        for (const face of [-1, 1]) {
-            for (const step of [-0.3, 0, 0.3]) {
-                const at = [(side * w) / 4 + step, 0.7, (face * d) / 2] as const;
-                put(new BoxGeometry(0.2, 0.26, 0.03), GREEN, at);
-                put(new BoxGeometry(0.15, 0.2, 0.05), '#6a8088', at);
-            }
-            put(new BoxGeometry(0.4, 0.34, 0.04), face > 0 ? '#a8342a' : GREEN, [
-                (side * w) / 4,
-                0.17,
-                (face * d) / 2,
-            ]);
-        }
-    }
-    for (const [sx, sz, tall] of [
-        [-0.3, -0.7, 0.5],
-        [0.2, 0.3, 0.42],
-        [0.75, -0.3, 0.55],
-    ] as const) {
-        put(new CylinderGeometry(0.03, 0.03, tall, 6), '#232326', [sx, EAVES + tall / 2 + 0.1, sz]);
-        put(new ConeGeometry(0.055, 0.05, 6), '#232326', [sx, EAVES + tall + 0.13, sz]);
-    }
-    addBalcony(put, d);
-}
-
-// The deck on stilts that looks out over the water.
-function addBalcony(put: Put, deep: number): void {
-    const z = -deep / 2 - 0.12;
-    const line: Line = [
-        [-1.05, 0.46, z],
-        [1.05, 0.46, z],
-    ];
-    addPlanks(put, '#8a5a36', line, 0.24, 0.03);
-    addFence(put, mitred(line, 0.11), {
-        colour: '#f1ede2',
-        height: 0.13,
-        gap: 0.26,
-        thick: 0.012,
-        braced: true,
-    });
-    for (const x of [-1, -0.33, 0.33, 1]) {
-        put(new BoxGeometry(0.05, 0.44, 0.05), '#b99a6c', [x, 0.22, z - 0.09]);
-    }
-    addPlanks(put, METAL, raise(line, 0.47), 0.3, 0.02);
-}
-
-const TERRACE = [
-    [-11.75, 37.35],
-    [-11.45, 37.75],
-    [-11.15, 38.15],
-    [-10.85, 38.6],
-] as const;
-
 export function addSanFransokyo(pieces: Pieces): void {
     addToriiBridge(pieces);
-    const put = pieces.group(0, 0);
     addWharf(pieces);
     addFransokyoStreet(pieces);
-    addCocina(pieces);
-    TERRACE.forEach(([x, z], i) => {
-        put(new CylinderGeometry(0.008, 0.008, 0.3, 4, 1, true), '#8a5a36', [x, 0.15, z]);
-        put(new ConeGeometry(0.17, 0.09, 8), i % 2 ? '#d8486a' : '#c93a3a', [x, 0.33, z]);
-    });
+    addFransokyoRoofs(pieces);
 }
 
-const { x: CX, z: CZ, turn: CTURN, w: CW, d: CD } = COCINA;
 // The letters along the terrace's rail hang out over the walk below it.
 const PORT_SIGN: Flat = [-12.6, 36.86, -12.64, 36.79, -14.78, 38.01, -14.7, 38.15];
 
 export const fransokyoFootprints = (): readonly Flat[] => [
     ...streetFootprints(),
-    placed({ x: CX, z: CZ, turn: CTURN }, [
-        [-CW / 2 - 0.04, -CD / 2 - 0.26],
-        [CW / 2 + 0.04, -CD / 2 - 0.26],
-        [CW / 2 + 0.04, CD / 2 + 0.06],
-        [-CW / 2 - 0.04, CD / 2 + 0.06],
-    ]),
+    ...canneryFootprints(),
     ...TOWERS.flatMap((share) => {
         const [x, z] = spot(share);
         return [-1, 1].map((side) =>
             circle(x + Math.cos(TURN) * side * POST, z - Math.sin(TURN) * side * POST, 0.1),
         );
     }),
-    ...TERRACE.map(([x, z]) => circle(x, z, 0.06)),
     PORT_SIGN,
 ];

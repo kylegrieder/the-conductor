@@ -2,9 +2,12 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'thr
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
+import { addBox } from './boxes';
+import { addHall, hallFootprints, type Hall } from './levels';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
-import { slopes } from './shapes';
+import { addSail, sailPosts, sailRoof, type Sail } from './sails';
+import { band, slopes, wedge } from './shapes';
 import { addFence, addPlanks, type Line } from './timber';
 import { PIER_BRIDGE } from './waterfront-ways';
 
@@ -15,11 +18,10 @@ const LAKE_GLASS = '#3e6e8a';
 const ARCH = { x: -16.87, z: 39.95, half: 0.51 } as const;
 // The two towers with great onion domes, one on each side of the way in.
 const TOWERS = [
-    { x: -18.45, z: 41.35, pennant: '#2c6fb0' },
-    { x: -15.82, z: 40.58, pennant: '#e8b830' },
+    { x: -17.8, z: 41.05, pennant: '#2c6fb0' },
+    { x: -15.98, z: 41, pennant: '#e8b830' },
 ] as const;
 const TOWER_REACH = 0.36;
-const TENT = { x: -17.72, z: 44.72 } as const;
 
 // An onion dome, wider than its neck and drawn up to a point.
 function addOnion(put: Put, [x, y, z]: readonly [number, number, number], size: number): void {
@@ -66,77 +68,158 @@ function addArch(pieces: Pieces): void {
     put(new SphereGeometry(0.06, 8, 6), '#e8b428', [0, 1.34, 0]);
 }
 
-export const LAMPLIGHT = { x: -18.2, z: 43.3, w: 1.36, d: 2.05 } as const;
-const GLASS = { x: -19.02, z: 42.5, radius: 0.3 } as const;
-const PAVILION = { x: -19.95, z: 41.92, w: 0.9, d: 0.5 } as const;
+// Lamplight Lounge, whose red roofs step down to the bay.
+const LOUNGE: Hall = {
+    x: 0,
+    z: 0,
+    turn: 0,
+    wall: '#e8dcc0',
+    windows: WALL.victorian,
+    levels: [
+        ['red', -18.86, -18.32, 42.2, 43.72, 7, 10],
+        ['grey', -18.32, -17.82, 42.1, 43.12, 9.7],
+        ['berry', -17.82, -17.44, 42.1, 43.7, 9.6, 8.7],
+        ['red', -18.32, -17.82, 43.12, 43.75, 8.9],
+        ['red', -18.5, -17.6, 43.72, 44.1, 6.2],
+    ],
+};
+const DOCK = { west: -20.75, east: -19.22, north: 41.08, south: 42.14 } as const;
+const VERANDA = { west: -19.32, north: 42.22, south: 43.76 } as const;
+const GLASS = { x: -18.82, z: 41.78, radius: 0.36 } as const;
+// The round bar over the water, and the low roof beside it.
+const BAR = { x: -19.02, z: 44.55, radius: 0.54 } as const;
+const TERRACE = { x: -17.95, z: 44.42, wide: 0.78, deep: 0.62 } as const;
+// The hall that crosses above the bridge, and the great tent beside it.
+const CROSSING = { west: -17.4, ridge: -16.85, east: -16.2, north: 41.52, south: 42.86 } as const;
+const TENT: Sail = {
+    colour: '#cf4f58',
+    rim: [
+        [-17.07, 0.95, 43.7],
+        [-16.3, 0.92, 44.04],
+        [-15.89, 0.8, 44.52],
+        [-16.46, 0.8, 45.07],
+        [-17.11, 0.88, 45.07],
+        [-17.57, 0.88, 44.65],
+        [-17.33, 0.92, 44.04],
+    ],
+    top: [-16.78, 1.16, 44.48],
+    posts: [0, 2, 3, 4, 5],
+};
 
 function addVeranda(put: Put): void {
-    const { x, z, w, d } = LAMPLIGHT;
-    const [west, south, north] = [x - w / 2 - 0.13, z + d / 2, z - d / 2 + 0.55];
-    const [low, high] = [0.07, 0.58];
-    for (const y of [low, high]) {
-        const line: Line = [
-            [west, y, north],
-            [west, y, south],
-        ];
-        addPlanks(put, y === low ? '#a8906c' : '#d8cfbd', line, 0.26, 0.03);
-        const rail: Line = [
-            [west - 0.12, y, north],
-            [west - 0.12, y, south],
-        ];
-        addFence(put, rail, { colour: TRIM, height: 0.12, gap: 0.2, thick: 0.01, braced: true });
-    }
+    const { west, north, south } = VERANDA;
+    const floor: Line = [
+        [west + 0.13, 0.07, north],
+        [west + 0.13, 0.07, south],
+    ];
+    addPlanks(put, '#a8906c', floor, 0.26, 0.03);
+    const rail: Line = [
+        [west + 0.01, 0.07, north],
+        [west + 0.01, 0.07, south],
+    ];
+    addFence(put, rail, { colour: TRIM, height: 0.12, gap: 0.2, thick: 0.01, braced: true });
     for (let i = 0; i < 6; i++) {
         const at = north + 0.03 + (i * (south - north - 0.06)) / 5;
-        put(new BoxGeometry(0.03, 0.98, 0.03), TRIM, [west - 0.11, 0.49, at]);
+        put(new BoxGeometry(0.03, 0.4, 0.03), TRIM, [west + 0.02, 0.2, at]);
     }
-    const awning = new BoxGeometry(0.34, 0.03, south - north + 0.06);
-    put(awning, RED, [west, 1, (north + south) / 2], (roof) => {
-        roof.rotation.z = 0.22;
+    const awning = new BoxGeometry(0.5, 0.03, south - north + 0.06);
+    put(awning, RED, [west + 0.21, 0.44, (north + south) / 2], (roof) => {
+        roof.rotation.z = 0.2;
     });
 }
 
-// Lamplight Lounge: white galleries, red roofs and a glass tower at the corner by the water.
-function addLamplight(pieces: Pieces): void {
-    const { x, z, w, d } = LAMPLIGHT;
-    const put = pieces.group(0, 0);
-    put(new BoxGeometry(w, 1.02, d), '#e8dcc0', [x, 0.51, z], undefined, WALL.victorian);
-    put(new BoxGeometry(w + 0.08, 0.06, d + 0.08), TRIM, [x, 1.03, z]);
-    put(slopes(w + 0.1, 0.26, d + 0.1, 0.62), RED, [x, 1.18, z]);
-    put(new BoxGeometry(w * 0.5, 0.05, d * 0.5), '#8e99a2', [x, 1.32, z]);
-    addVeranda(put);
-    put(new CylinderGeometry(0.13, 0.15, 0.2, 8), TRIM, [x + 0.35, 1.38, z - 0.6]);
-    addOnion(put, [x + 0.35, 1.56, z - 0.6], 0.16);
-
-    const { x: gx, z: gz, radius } = GLASS;
-    put(new CylinderGeometry(radius, radius, 0.5, 8), '#e8dcc0', [gx, 0.25, gz]);
-    put(new CylinderGeometry(radius * 0.96, radius * 0.96, 0.52, 8), LAKE_GLASS, [gx, 0.76, gz]);
-    for (const y of [0.5, 0.76, 1.03]) {
-        put(new CylinderGeometry(radius * 1.03, radius * 1.03, 0.035, 8), TRIM, [gx, y, gz]);
+// The open pavilion on the dock, whose red roof ends in a round prow over the water.
+function addDock(put: Put): void {
+    const { west, east, north, south } = DOCK;
+    const [middle, half] = [(north + south) / 2, (south - north) / 2];
+    addBox(put, '#a8906c', [west, east], [0.02, 0.07], [north, south]);
+    for (const x of [west + 0.05, -19.98, east - 0.05]) {
+        for (const z of [north + 0.05, south - 0.05]) {
+            addBox(put, TRIM, [x - 0.013, x + 0.013], [0.06, 0.36], [z - 0.013, z + 0.013]);
+        }
     }
-    put(new CylinderGeometry(0.07, radius * 1.16, 0.34, 8), '#c9a45a', [gx, 1.21, gz]);
-    addOnion(put, [gx, 1.45, gz], 0.08);
+    const roof = wedge(half * 2 + 0.1, 0.11, east - west).rotateY(Math.PI / 2);
+    put(roof, RED, [(west + east) / 2, 0.35, middle]);
+    const prow = new ConeGeometry(half + 0.05, 0.11, 8, 1, false, Math.PI, Math.PI);
+    put(prow, '#dc6a6c', [west, 0.405, middle]);
+}
 
-    const { x: px, z: pz, w: pw, d: pd } = PAVILION;
-    put(new BoxGeometry(pw, 0.05, pd), '#a8906c', [px, 0.045, pz]);
-    for (const [ax, az] of [
-        [-0.4, -0.2],
-        [-0.4, 0.2],
-        [0, -0.2],
-        [0, 0.2],
-        [0.4, -0.2],
-        [0.4, 0.2],
+// The glass tower at the corner by the water, under a golden roof.
+function addGlassTower(put: Put): void {
+    const { x, z, radius } = GLASS;
+    put(new CylinderGeometry(radius, radius, 0.5, 8), '#e8dcc0', [x, 0.25, z]);
+    put(new CylinderGeometry(radius * 0.96, radius * 0.96, 0.78, 8), LAKE_GLASS, [x, 0.88, z]);
+    for (const y of [0.5, 0.88, 1.26]) {
+        put(new CylinderGeometry(radius * 1.03, radius * 1.03, 0.035, 8), TRIM, [x, y, z]);
+    }
+    put(new CylinderGeometry(0.08, radius * 1.2, 0.36, 8), '#d2ad68', [x, 1.45, z]);
+    addOnion(put, [x, 1.7, z], 0.08);
+}
+
+function addRedRoofs(put: Put): void {
+    const { x, z, radius } = BAR;
+    put(new CylinderGeometry(radius * 0.9, radius * 0.9, 0.06, 8), '#a8906c', [x, 0.05, z]);
+    put(new ConeGeometry(radius, 0.13, 8), RED, [x, 0.33, z]);
+    put(new CylinderGeometry(0.02, 0.02, 0.28, 5), TRIM, [x, 0.18, z]);
+    const { wide, deep } = TERRACE;
+    put(slopes(wide, 0.1, deep, 0.5), RED, [TERRACE.x, 0.35, TERRACE.z]);
+    for (const side of [-1, 1]) {
+        const at = TERRACE.x + side * (wide / 2 - 0.05);
+        put(new BoxGeometry(0.025, 0.3, 0.025), TRIM, [at, 0.15, TERRACE.z + deep / 2 - 0.05]);
+    }
+    // The spire where the roofs meet
+    put(new CylinderGeometry(0.2, 0.24, 0.3, 8), TRIM, [-18.12, 1.17, 43.44]);
+    put(new ConeGeometry(0.3, 0.42, 8), RED, [-18.12, 1.52, 43.44]);
+    addOnion(put, [-18.12, 1.76, 43.44], 0.07);
+}
+
+function addCrossing(put: Put): void {
+    const { west, ridge, east, north, south } = CROSSING;
+    const [floor, eaves, top] = [0.74, 1.06, 1.24];
+    addBox(put, '#cfd6d6', [west, east], [floor, eaves], [north, south], WALL.victorian);
+    for (const [x, colour] of [
+        [west, '#c3cccd'],
+        [east, '#93a4a9'],
     ] as const) {
-        put(new BoxGeometry(0.025, 0.36, 0.025), TRIM, [px + ax, 0.24, pz + az]);
+        const slope = [
+            [
+                [x, eaves, north],
+                [x, eaves, south],
+            ],
+            [
+                [ridge, top, north],
+                [ridge, top, south],
+            ],
+        ] as const;
+        put(x < ridge ? band(slope[0], slope[1]) : band(slope[1], slope[0]), colour, [0, 0, 0]);
     }
-    put(slopes(pw + 0.12, 0.2, pd + 0.14, 0.3), RED, [px, 0.51, pz]);
-    // The striped tent behind it
-    for (let i = 0; i < 12; i++) {
-        const [from, share] = [(i / 12) * Math.PI * 2, Math.PI / 6];
-        const slice = new ConeGeometry(0.33, 0.2, 1, 1, true, from, share);
-        put(slice, i % 2 ? '#d98a96' : '#b8434e', [TENT.x, 0.55, TENT.z]);
+    for (const z of [north, south]) {
+        const gable = [
+            [west, eaves, z],
+            [ridge, eaves, z],
+            [east, eaves, z],
+        ] as const;
+        const peak = [
+            [west, eaves, z],
+            [ridge, top, z],
+            [east, eaves, z],
+        ] as const;
+        put(z === south ? band(gable, peak) : band(peak, gable), '#cfd6d6', [0, 0, 0]);
+        for (const x of [west + 0.03, east - 0.03]) {
+            addBox(put, CREAM, [x - 0.03, x + 0.03], [0, floor], [z - 0.03, z + 0.03]);
+        }
     }
-    put(new CylinderGeometry(0.02, 0.02, 0.5, 5), TRIM, [TENT.x, 0.25, TENT.z]);
+}
+
+function addLamplight(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
+    addHall(pieces, LOUNGE);
+    addVeranda(put);
+    addDock(put);
+    addGlassTower(put);
+    addRedRoofs(put);
+    addCrossing(put);
+    addSail(put, TENT);
 }
 
 export function addPierGateway(pieces: Pieces): void {
@@ -156,12 +239,20 @@ const box = (x: number, z: number, w: number, d: number): Flat =>
 export const gatewayFootprints = (): readonly Flat[] => [
     ...TOWERS.map(({ x, z }) => circle(x, z, TOWER_REACH)),
     ...[-1, 1].map((side) => box(ARCH.x + side * ARCH.half, ARCH.z, 0.17, 0.17)),
-    box(LAMPLIGHT.x - 0.13, LAMPLIGHT.z, LAMPLIGHT.w + 0.28, LAMPLIGHT.d + 0.04),
+    ...hallFootprints(LOUNGE),
+    box((VERANDA.west - 18.86) / 2, 42.99, 0.5, 1.56),
+    box((DOCK.west + DOCK.east) / 2, 41.61, 1.56, 1.1),
+    circle(DOCK.west, 41.61, 0.55),
     circle(GLASS.x, GLASS.z, GLASS.radius + 0.03),
-    box(PAVILION.x, PAVILION.z, PAVILION.w + 0.08, PAVILION.d + 0.08),
-    circle(TENT.x, TENT.z, 0.05),
+    circle(BAR.x, BAR.z, BAR.radius),
+    box(TERRACE.x, TERRACE.z, TERRACE.wide, TERRACE.deep),
+    ...[CROSSING.north, CROSSING.south].flatMap((z) =>
+        [CROSSING.west + 0.03, CROSSING.east - 0.03].map((x) => box(x, z, 0.08, 0.08)),
+    ),
+    ...sailPosts(TENT),
 ];
 export const gatewayRoofs = (): readonly Flat[] => [
-    circle(TENT.x, TENT.z, 0.34),
+    sailRoof(TENT),
+    box((CROSSING.west + CROSSING.east) / 2, 42.19, 1.2, 1.34),
     box(ARCH.x, ARCH.z, PIER_BRIDGE.width + 0.3, 0.3),
 ];

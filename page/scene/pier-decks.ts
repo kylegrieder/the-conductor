@@ -4,6 +4,7 @@ import type { Flat } from '../map/types';
 import { circle, placed } from './outline';
 import { type Pieces, type Put } from './pieces';
 import { addDeck, addPiles, addStrip, deckLine, evenly, pairsAcross } from './raised-deck';
+import { addSail, sailPosts, sailRoof, type Sail } from './sails';
 import { prism, slopes } from './shapes';
 import { addBents, addFence, addPlanks, mitred, raise, spaced, type Line } from './timber';
 import { BOARDWALK, PIER_BRIDGE, STATION_BRIDGE } from './waterfront-ways';
@@ -68,7 +69,7 @@ const PIERS = [0.22, 0.32, 0.42];
 
 function addPierBridge(put: Put): void {
     addDeck(put, PIER_BRIDGE, {
-        deck: '#a79c92',
+        deck: '#978c86',
         side: '#bdb4a4',
         thick: 0.06,
         fence: { colour: '#232326', height: 0.14, bars: 3, gap: 0.2, thick: 0.01 },
@@ -176,27 +177,30 @@ function addLantern(pieces: Pieces, [x, z]: (typeof LANTERNS)[number]): void {
     );
 }
 
-// The platform where guests board the wheel, under yellow sails.
+// The platform where guests board the wheel, under cream sails.
 const WHEEL_PLATFORM = { x: -29.35, z: 44.05, turn: -0.7 } as const;
-const SAIL_POSTS = [
-    [-0.62, 0.42],
-    [0.62, 0.42],
-    [-0.62, 0.78],
-    [0.62, 0.78],
-] as const;
+const WHEEL_SAIL: Sail = {
+    colour: '#ecd9a4',
+    rim: [
+        [-31.38, 0.4, 44.3],
+        [-30.6, 0.46, 44.42],
+        [-30.1, 0.85, 43.95],
+        [-29.75, 0.55, 44.45],
+        [-29.25, 0.44, 44.78],
+        [-29.76, 0.42, 44.75],
+        [-29.58, 0.38, 45.55],
+        [-30.5, 0.38, 45.62],
+        [-30.95, 0.42, 45.1],
+        [-31.28, 0.4, 44.88],
+    ],
+    top: [-30.2, 0.7, 44.62],
+    posts: [0, 6, 7, 9],
+};
 
 function addWheelPlatform(pieces: Pieces): void {
-    const { x: middle, z, turn } = WHEEL_PLATFORM;
-    const put = pieces.group(middle, z, 1, { turn });
-    put(new BoxGeometry(1.5, 0.05, 0.42), '#c4beb2', [0, 0.06, 0]);
-    for (const [x, out] of SAIL_POSTS) {
-        const tall = out < 0.6 ? 0.42 : 0.36;
-        put(new BoxGeometry(0.02, tall, 0.02), '#f2efe6', [x, 0.05 + tall / 2, out]);
-    }
-    const tilted = (sail: { rotation: { x: number } }) => {
-        sail.rotation.x = 0.16;
-    };
-    put(new BoxGeometry(1.34, 0.015, 0.44), '#e8b83a', [0, 0.45, 0.6], tilted);
+    const { x, z, turn } = WHEEL_PLATFORM;
+    pieces.group(x, z, 1, { turn })(new BoxGeometry(1.5, 0.05, 0.42), '#c4beb2', [0, 0.06, 0]);
+    addSail(pieces.group(0, 0), WHEEL_SAIL);
 }
 
 export function addPierDecks(pieces: Pieces): void {
@@ -234,10 +238,9 @@ export const pierDeckFootprints = (): readonly Flat[] => [
         [0.76, 0.22],
         [-0.76, 0.22],
     ]),
-    ...SAIL_POSTS.map(([x, out]) => {
-        const [px = 0, pz = 0] = placed(WHEEL_PLATFORM, [[x, out]]);
-        return circle(px, pz, 0.04);
-    }),
+    ...sailPosts(WHEEL_SAIL),
     ...spaced(WEST_BRIDGE, 0.8).map(([x, , z]) => circle(x, z, 0.14)),
     ...pairsAcross(STATION_BRIDGE, [0.24, 0.76], -0.02).map(([x, z]) => circle(x, z, 0.03)),
 ];
+
+export const pierDeckRoofs = (): readonly Flat[] => [sailRoof(WHEEL_SAIL)];

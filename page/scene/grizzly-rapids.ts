@@ -9,13 +9,13 @@ import { band } from './shapes';
 import { mitred, spaced, type Line, type Point } from './timber';
 
 export const CANYON: RockPaint = {
-    side: '#b98a60',
-    ledge: '#cfa67c',
-    shade: '#8a6242',
-    streaks: ['#b98a60', '#c69a70', '#a87c56', '#b5a690'],
+    side: '#b5a188',
+    ledge: '#cbbda5',
+    shade: '#7d6b5a',
+    streaks: ['#b5a188', '#bfae96', '#a08d76', '#b8b0a2'],
 };
 
-const [RAPIDS, FOAM] = ['#5fa8a8', '#dcece8'];
+const [RAPIDS, FOAM] = ['#6b979a', '#dcece8'];
 
 // The conveyor that lifts the rafts up to the mountain, on timber bents.
 export const LIFT: Line = [

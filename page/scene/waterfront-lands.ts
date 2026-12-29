@@ -3,16 +3,20 @@ import type { Mesh } from 'three';
 import type { Flat, ResortMap } from '../map/types';
 import { addAirfield, airfieldFootprints } from './airfield';
 import { streetRoofs } from './fransokyo-street';
+import { squareRoofs } from './fransokyo-roofs';
+import { stationRoofs } from './coaster-station';
 import { addGrizzlyRiver, riverRideFootprints, riverRideRoofs } from './grizzly-river';
 import { addIncredicoaster, coasterFootprints } from './incredicoaster';
 import type { Uniforms } from './materials';
 import { addParadiseGardens, gardensFootprints, gardensRoofs } from './paradise-gardens';
-import { addPierDecks, pierDeckFootprints } from './pier-decks';
+import { addPierDecks, pierDeckFootprints, pierDeckRoofs } from './pier-decks';
 import { addPierGateway, gatewayFootprints, gatewayRoofs } from './pier-gateway';
 import { addPierMidway, midwayFootprints } from './pier-midway';
 import { createPieces } from './pieces';
 import { addRedwoodCreek, redwoodFootprints, redwoodRoofs } from './redwood-creek';
 import { addSanFransokyo, fransokyoFootprints } from './san-fransokyo';
+import { addParasols, parasolPoles, parasolRoofs } from './waterfront-parasols';
+import { addWinery, wineryRoofs } from './winery';
 import { addWaterside, watersideFootprints, watersideRoofs } from './waterside';
 
 // Pixar Pier, Paradise Gardens, San Fransokyo Square and Grizzly Peak, as one mesh.
@@ -28,6 +32,8 @@ export function createWaterfront(map: ResortMap, uniforms: Uniforms): Mesh {
     addRedwoodCreek(pieces);
     addAirfield(pieces);
     addWaterside(pieces);
+    addParasols(pieces);
+    addWinery(pieces);
     return pieces.build(uniforms);
 }
 
@@ -43,14 +49,20 @@ export const waterfrontFootprints = (map: ResortMap): readonly Flat[] => [
     ...redwoodFootprints(),
     ...airfieldFootprints(),
     ...watersideFootprints(),
+    ...parasolPoles(),
 ];
 
 // Roofs and bridges that guests walk under but nothing grows through.
 export const waterfrontRoofs = (): readonly Flat[] => [
+    ...stationRoofs(),
+    ...pierDeckRoofs(),
     ...gatewayRoofs(),
     ...gardensRoofs(),
     ...streetRoofs(),
+    ...squareRoofs(),
     ...riverRideRoofs(),
     ...redwoodRoofs(),
     ...watersideRoofs(),
+    ...parasolRoofs(),
+    ...wineryRoofs(),
 ];
