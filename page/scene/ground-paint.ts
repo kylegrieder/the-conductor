@@ -21,6 +21,7 @@ import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
 import { paintMainStreet } from './street-paving';
+import { paintLagoon } from './waterfront-paving';
 import { CANAL_BEDS, YELLOW_COURT } from './small-world-grounds';
 import { FOUNTAIN } from './toontown-park';
 import type { Zone, Zones } from './zones';
@@ -41,11 +42,11 @@ const PAVING: Readonly<Record<Zone, string>> = {
     hollywood: '#a59d99',
     avengers: '#8f9193',
     cars: '#9b7d6e',
-    fransokyo: '#a99a90',
-    pier: '#998a84',
-    paradise: '#c0ad95',
-    grizzly: '#a08b72',
-    vineyard: '#c9ad85',
+    fransokyo: '#9d8a88',
+    pier: '#958987',
+    paradise: '#a6988f',
+    grizzly: '#978a7c',
+    vineyard: '#a89286',
     downtown: '#bba99a',
     plain: '#b1aca2',
 };
@@ -66,10 +67,12 @@ const ORNAMENT_VALLEY: Flat = [
 ];
 // The little beach beside Golden Zephyr.
 const BEACH: Flat = BEACH_SHORE.flat();
-// The dry lands' own earth, where the map has scrub or sand.
+// Earth of a land's own, where the map has scrub, sand or the floor of a forest.
 const EARTH: Readonly<Partial<Record<Zone, Partial<Record<GreenKind, readonly string[]>>>>> = {
     cars: { scrub: ['#b99a6c', '#c09f74'] },
     frontier: { scrub: ['#a5805e', '#ad8a66'], sand: ['#b28d69'] },
+    pier: { sand: ['#b9af97'] },
+    grizzly: { grass: ['#46492f', '#3f452b'], wood: ['#393f28', '#40442c'] },
 };
 const ASPHALT = '#44464a';
 
@@ -287,6 +290,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         });
         paintOverLawns(brush);
         paintHubPlaza(brush);
+        paintLagoon(brush);
         fill(brush, BEACH, '#cdb894');
         for (const bed of CANAL_BEDS) {
             fill(brush, bed, '#5f4b42');

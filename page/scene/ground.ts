@@ -13,16 +13,17 @@ import {
     type Vector2,
 } from 'three';
 
-import type { ResortMap } from '../map/types';
+import type { Flat, ResortMap } from '../map/types';
 import { createGlow } from './glow';
 import { paintGround, paintLamplight, paintShade } from './ground-paint';
 import { planLamplight } from './lamplight';
 import { LAMP_UV, litMaterial, type Uniforms } from './materials';
-import { extent, points, segments } from './outline';
+import { contains, extent, points, ring, segments } from './outline';
 import { between, createRandom, type Random } from './random';
 import { hotelPaths, hotelPlazas } from './resort-grounds';
 import { rideBulbs } from './ride-lights';
 import { CUTTING, RAMPS } from './underpass';
+import { PLATFORM } from './world-of-color-water';
 import { createZones } from './zones';
 
 const LAMP_GAP = 1.6;
@@ -41,39 +42,53 @@ export function lampPosts(map: ResortMap, random: Random): readonly number[] {
     });
 }
 
-const [CLEAR, RIVER, CREEK, SHADED] = [
+const [CLEAR, RIVER, CREEK, SHADED, BAY, STAGE] = [
     { r: 0.035, g: 0.13, b: 0.12 },
     { r: 0.016, g: 0.052, b: 0.044 },
     { r: 0.075, g: 0.045, b: 0.022 },
     { r: 0.017, g: 0.045, b: 0.046 },
+    { r: 0.031, g: 0.045, b: 0.046 },
+    // Redder and bluer than green, which the water's shader takes for the show's fountains
+    { r: 0.047, g: 0.041, b: 0.043 },
 ];
 
 // Fantasyland's lagoon and storybook canal lie dark under their trees, as the rivers do.
+const inBay = (x: number, z: number) => x > -36 && x < -8 && z > 32 && z < 48.5;
+
 function tintOf(shore: readonly Vector2[]) {
     const { x0, x1, z0, z1 } = extent(shore);
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
     if (x > -13.5 && x < -9 && z > -43 && z < -40) return CREEK;
+    if (inBay(x, z)) return BAY;
+    // The rapids run in the shade of the pines
+    if (x > -22 && x < -4 && z > 13 && z < 27) return SHADED;
     if (x > 0 && x < 15 && z > -55 && z < -51) return SHADED;
     return x < -14 && x > -30 && z < -31 && z > -48 ? RIVER : CLEAR;
 }
 
-function waterGeometry(map: ResortMap): BufferGeometry {
+export function waterGeometry(map: ResortMap): BufferGeometry {
     const positions: number[] = [];
     const index: number[] = [];
     const tints: number[] = [];
-    for (const { outline, holes } of map.water) {
+    const add = (outline: Flat, holes: readonly Flat[], tint?: typeof STAGE) => {
         const shore = points(outline);
         const islands = holes.map(points);
         const first = positions.length / 3;
         // Triangulating can drop a repeated closing point, so the corners are read afterwards.
         const faces = ShapeUtils.triangulateShape(shore, islands);
-        const { r, g, b } = tintOf(shore);
+        const { r, g, b } = tint ?? tintOf(shore);
         [shore, ...islands].flat().forEach(({ x, y }) => {
             positions.push(x, 0.035, y);
             tints.push(r, g, b);
         });
         faces.flat().forEach((corner) => index.push(corner + first));
+    };
+    const [sx = 0, sz = 0] = PLATFORM;
+    for (const { outline, holes } of map.water) {
+        const stage = contains(ring(outline), sx, sz);
+        add(outline, stage ? [...holes, PLATFORM] : holes);
     }
+    add(PLATFORM, [], STAGE);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('tint', new Float32BufferAttribute(tints, 3));
@@ -106,7 +121,9 @@ function createWater(map: ResortMap, uniforms: Uniforms): Mesh {
                 vec3 eye = normalize(cameraPosition - vWorld);
                 vec3 bounced = reflect(-eye, n);
                 float mirror = .04 + .96 * pow(1. - max(dot(n, eye), 0.), 4.);
-                vec3 colour = vTint * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
+                float jets = step(vTint.g, min(vTint.r, vTint.b))
+                    * step(.88, fract(sin(dot(floor(vWorld.xz * 18.), vec2(12.9, 78.2))) * 4375.5));
+                vec3 colour = (vTint + jets * vec3(.03, .027, .016)) * (ambient + sunColour * max(sunDirection.y, 0.) * .32);
                 colour += mix(horizon, zenith, clamp(bounced.y * 1.3, 0., 1.)) * mirror;
                 colour += sunColour * pow(max(dot(bounced, sunDirection), 0.), 260.) * 3.;
                 vec2 lampUv = ${LAMP_UV} + n.xz * .012;
