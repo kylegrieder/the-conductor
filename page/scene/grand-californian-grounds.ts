@@ -76,13 +76,7 @@ const PARASOLS: readonly (readonly [colour: string, spots: Flat])[] = [
             -31.2, 20.9,
         ],
     ],
-    [
-        '#e6cf9c',
-        [
-            -25.32, 16.25, -25.25, 16.6, -25.1, 16.9, -25.25, 17.25, -24.85, 17.25, -25.05, 16.05,
-            -24.9, 16.55,
-        ],
-    ],
+    ['#e6cf9c', [-25.2, 16.4, -25.12, 16.75, -25.05, 17.1, -25.25, 17.4, -25.3, 16.05]],
     [
         '#2f5fa8',
         [
@@ -90,6 +84,16 @@ const PARASOLS: readonly (readonly [colour: string, spots: Flat])[] = [
             -30.1, 18.3, -30.05, 18.6,
         ],
     ],
+];
+// The covered seats behind the pool, which bend round it towards the Craftsman Bar.
+const TERRACE: readonly Spot[] = [
+    [-25.02, 15.6],
+    [-24.4, 15.4],
+    [-24.2, 16.4],
+    [-24.1, 17.4],
+    [-24.72, 17.5],
+    [-24.72, 16.7],
+    [-24.84, 15.95],
 ];
 const BAR = { x: [-25.3, -24.15], z: [17.8, 18.4] } as const;
 
@@ -102,6 +106,13 @@ function addPools(pieces: Pieces): void {
     for (const [colour, spots] of PARASOLS) {
         points(spots).forEach(({ x, y: z }) => addParasol(put, x, z, colour));
     }
+    addBlockHouse(put, {
+        outline: TERRACE,
+        high: 0.32,
+        wall: STONE,
+        roof: '#b98c64',
+        rim: CAP,
+    });
     addBox(put, TIMBER, BAR.x, [0, 0.34], BAR.z, WALL.arcade);
     addBox(put, TIMBER, [-25.37, -24.07], [0.34, 0.37], [17.7, 18.5]);
     put(wedge(0.8, 0.16, 1.3).rotateY(Math.PI / 2), '#6b6a68', [-24.72, 0.37, 18.1]);
@@ -311,6 +322,7 @@ export const groundsCovers = (): readonly Flat[] => [
     [-20.1, 14.1, -19.3, 13.95, -19.3, 14.6, -20.1, 14.8],
     boxFootprint([-15.1, -13.05], [4.35, 9]),
     DECKING.flat(),
+    [-25.1, 15.4, -24.35, 15.2, -24, 17.4, -24, 18.6, -25.1, 18.6],
     ...POOL_RAIL.slice(1).map((to, i) => {
         const [x, , z] = POOL_RAIL[i] ?? to;
         return [x, z, to[0], to[2], to[0], to[2] - 0.1, x, z - 0.1];
@@ -326,6 +338,7 @@ export const groundsFootprints = (): readonly Flat[] => [
     ...REDWOODS.map(([x, z]) => circle(x, z, 0.07)),
     circle(-26.9, 21.55, 0.3),
     boxFootprint(BAR.x, BAR.z),
+    TERRACE.flat(),
     ...LANE_GATES.map(({ x, z, out }) =>
         boxFootprint(x, out > 0 ? [z - 0.06, z + 0.36] : [z - 0.36, z + 0.06]),
     ),
