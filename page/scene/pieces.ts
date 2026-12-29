@@ -14,7 +14,7 @@ import { LIT_GLASS, WALL } from './architecture';
 import type { Vec3 } from './astronomy';
 import { litMaterial, type Uniforms } from './materials';
 import { shareCorners } from './share-corners';
-import { slimGeometry } from './slim-geometry';
+import { dropGroundFaces, slimGeometry } from './slim-geometry';
 
 // A tower of hotel rooms, by how wide each of them is and how high each floor.
 export interface Rooms {
@@ -110,7 +110,10 @@ export function createPieces({ windowed = false } = {}) {
         build(uniforms: Uniforms): Mesh {
             const surface = windowed ? 'wall' : 'plain';
             const material = litMaterial(uniforms, { surface, vertexColors: true });
-            const mesh = new Mesh(slimGeometry(mergeGeometries(geometries)), material);
+            const mesh = new Mesh(
+                slimGeometry(dropGroundFaces(mergeGeometries(geometries))),
+                material,
+            );
             geometries.forEach((geometry) => geometry.dispose());
             mesh.castShadow = true;
             mesh.receiveShadow = true;

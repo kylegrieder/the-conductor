@@ -33,6 +33,21 @@ function slimColours(geometry: BufferGeometry): void {
     geometry.setAttribute('color', new InterleavedBufferAttribute(padded, 3, 0, true));
 }
 
+// What lies flat on the ground under a shape, which nobody ever sees.
+export function dropGroundFaces(geometry: BufferGeometry): BufferGeometry {
+    const { index } = geometry;
+    if (!index) return geometry;
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const buried = (corner: number) => position.getY(corner) < 0.004 && normal.getY(corner) < -0.99;
+    const kept: number[] = [];
+    for (let i = 0; i < index.count; i += 3) {
+        const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+        if (!face.every(buried)) kept.push(...face);
+    }
+    return geometry.setIndex(kept);
+}
+
 // Halves what each corner's direction and colour take up, because all of it is read every frame.
 export function slimGeometry(geometry: BufferGeometry): BufferGeometry {
     slimNormals(geometry);

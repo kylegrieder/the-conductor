@@ -1,8 +1,8 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { createRandom } from '../page/scene/random';
-import { slimGeometry } from '../page/scene/slim-geometry';
+import { dropGroundFaces, slimGeometry } from '../page/scene/slim-geometry';
 
 const COUNT = 300;
 const BYTES_BEFORE = 24;
@@ -53,5 +53,20 @@ describe('slimGeometry', () => {
     it('halves what a direction and a colour take up', () => {
         const bytes = normal.array.byteLength + colour.array.byteLength;
         expect(bytes / COUNT).toBeLessThanOrEqual(BYTES_BEFORE / 2);
+    });
+});
+
+describe('dropGroundFaces', () => {
+    const facesAt = (y: number) => {
+        const box = dropGroundFaces(new BoxGeometry(1, 1, 1).translate(0, y, 0));
+        return (box.index?.count ?? 0) / 3;
+    };
+
+    it('leaves out what lies flat on the ground', () => {
+        expect(facesAt(0.5)).toBe(10);
+    });
+
+    it('keeps an underside that can be seen', () => {
+        expect(facesAt(0.7)).toBe(12);
     });
 });
