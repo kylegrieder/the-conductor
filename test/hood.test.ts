@@ -109,7 +109,7 @@ describe('the real park as a wireframe', () => {
         const { shadow } = sun;
         const redrawn = (at: number) => {
             shadow.needsUpdate = false;
-            lighting.update(at, 0, 1, false);
+            lighting.update(at, { cloud: 0, rain: 0 }, 1, false);
             return shadow.needsUpdate;
         };
         lighting.setShadows(false);

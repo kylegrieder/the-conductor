@@ -1,34 +1,33 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import map from '../page/map/resort.json';
+import type { ResortMap } from '../page/map/types';
+import { createBursts } from '../page/scene/firework-bursts';
 import { createFireworks } from '../page/scene/fireworks';
 import { createUniforms } from '../page/scene/materials';
 import { createRandom } from '../page/scene/random';
-import { RESORT } from './map-fixture';
 
-const make = () => createFireworks(RESORT, createUniforms(), createRandom(3));
-const pass = (fireworks: ReturnType<typeof make>, seconds: number, showing: boolean) => {
-    for (let i = 0; i < seconds * 20; i++) fireworks.move(0.05, showing);
-};
+const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('the fireworks', () => {
-    it('costs nothing to draw until something goes off', () => {
-        const fireworks = make();
-        pass(fireworks, 5, false);
-        expect(fireworks.object.visible).toBe(false);
+    const start = () => {
+        const load = vi.fn(async () => createBursts);
+        const resort = map as unknown as ResortMap;
+        return { load, show: createFireworks(resort, createUniforms(), createRandom(1), load) };
+    };
+
+    it('are not fetched on a night without any', () => {
+        const { load, show } = start();
+        show.move(0.1, false);
+        expect(load).not.toHaveBeenCalled();
     });
 
-    it('keeps going through a show and fades after it', () => {
-        const fireworks = make();
-        pass(fireworks, 20, true);
-        expect(fireworks.object.visible).toBe(true);
-        pass(fireworks, 4, false);
-        expect(fireworks.object.visible).toBe(false);
-    });
-
-    it('finishes a volley even when the timeline has moved past the show', () => {
-        const fireworks = make();
-        fireworks.launch(8);
-        pass(fireworks, 2, false);
-        expect(fireworks.object.visible).toBe(true);
+    it('still go off when launched before they have arrived', async () => {
+        const { show } = start();
+        show.launch(3);
+        show.move(0.1, false);
+        await settle();
+        show.move(0.1, false);
+        expect(show.object.children[0]?.visible).toBe(true);
     });
 });

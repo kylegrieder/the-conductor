@@ -26,7 +26,7 @@ const percents = (name: string): readonly Choice[] => [
 
 const optional = (value: string) => (value === '' ? undefined : Number(value));
 
-type Numeric = 'pace' | 'cloud' | 'ratio' | 'guests' | 'cars' | 'mickeyPace';
+type Numeric = 'pace' | 'cloud' | 'rain' | 'ratio' | 'guests' | 'cars' | 'mickeyPace';
 
 function numberSelect(
     panel: Panel,
@@ -123,6 +123,7 @@ export function parkSection(panel: Panel, body: HTMLElement): void {
     const { controls, settings, apply } = panel;
     const parent = section(body, 'Weather, crowds and waits');
     numberSelect(panel, parent, 'Cloud cover (dims the sun)', 'cloud', percents('cloud'));
+    numberSelect(panel, parent, 'Rain', 'rain', percents('rain'));
     numberSelect(panel, parent, 'Guests', 'guests', percents('of a full house'));
     numberSelect(panel, parent, 'Cars', 'cars', percents('of rush hour'));
     const seasons: readonly Choice[] = [

@@ -77,8 +77,24 @@ describe('a plan from Mickey', () => {
             until: '15:00',
         });
         expect(made?.stops).toHaveLength(1);
-        expect(filled).toContain('"left_out":[');
+        const { left_out: leftOut } = JSON.parse(filled);
+        expect(leftOut).toEqual([
+            { ride: 'Space Mountain', why: 'not enough time' },
+            { ride: 'Haunted Mansion', why: 'nothing forecasts its waits' },
+        ]);
         expect(made?.left).toContain(haunted);
+    });
+
+    it('says when a ride is left out because it is not running', () => {
+        const snapshot = { ...today, forecast: today.forecast.filter(({ id }) => id === space) };
+        const { filled } = plan({ rides: NAMES }, { snapshot });
+        expect(JSON.parse(filled).left_out).toEqual([
+            { ride: 'Big Thunder Mountain', why: 'down right now' },
+        ]);
+    });
+
+    it('leaves it to Mickey to say that the end is a guess', () => {
+        expect(JSON.parse(plan({ rides: NAMES }).filled).finishes_around).toMatch(/^\d+:\d\d pm/);
     });
 
     it('turns to tomorrow once nothing is left of today', () => {
