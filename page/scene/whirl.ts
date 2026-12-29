@@ -16,6 +16,8 @@ export interface Part {
     readonly draw: (put: Put) => void;
     // One for each copy, over whatever is drawn in white.
     readonly colours?: readonly string[];
+    // Whether it has bulbs, which take a dearer kind of paint.
+    readonly lit?: true;
     // Turns the resting place of a copy, which starts at the middle of the ride, into its pose.
     readonly pose: (out: Matrix4, i: number, beat: Beat) => void;
 }
@@ -45,7 +47,7 @@ export const shift = (out: Matrix4, x: number, y: number, z: number): Matrix4 =>
     out.multiply(step.makeTranslation(x, y, z));
 
 function meshOf(part: Part, reach: number, uniforms: Uniforms): InstancedMesh {
-    const pieces = createPieces();
+    const pieces = createPieces({ windowed: part.lit === true });
     part.draw(pieces.group(0, 0));
     const { geometry, material } = pieces.build(uniforms);
     const mesh = new InstancedMesh(geometry, material, part.count);
@@ -109,6 +111,7 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
                 const idle = look !== undefined && IDLE.has(look.kind);
                 if (idle === ride.idle) continue;
                 ride.idle = idle;
+                ride.restedAt = NaN;
                 set(ride);
             }
         },
