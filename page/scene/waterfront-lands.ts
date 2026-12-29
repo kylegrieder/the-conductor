@@ -4,6 +4,7 @@ import type { Flat, ResortMap } from '../map/types';
 import { addAirfield, airfieldFootprints } from './airfield';
 import { streetRoofs } from './fransokyo-street';
 import { courtRoofs } from './fransokyo-court';
+import { terraceRoofs } from './fransokyo-terrace';
 import { frontRoofs } from './fransokyo-fronts';
 import { stationRoofs } from './coaster-station';
 import { addGrizzlyRiver, riverRideFootprints, riverRideRoofs } from './grizzly-river';
@@ -73,6 +74,7 @@ export const waterfrontRoofs = (): readonly Flat[] => [
     ...gardensRoofs(),
     ...streetRoofs(),
     ...courtRoofs(),
+    ...terraceRoofs(),
     ...frontRoofs(),
     ...riverRideRoofs(),
     ...redwoodRoofs(),

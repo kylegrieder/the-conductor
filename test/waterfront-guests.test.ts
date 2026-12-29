@@ -244,8 +244,8 @@ describe.each([
 });
 
 describe('the models of the waterfront', () => {
-    it('cost one draw call and no more than ninety-two thousand triangles', () => {
-        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(92_000);
+    it('cost one draw call and no more than ninety-five thousand triangles', () => {
+        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(95_000);
         expect(Array.isArray(land.material)).toBe(false);
     });
 

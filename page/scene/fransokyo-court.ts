@@ -320,58 +320,6 @@ function addBrewery(pieces: Pieces): void {
     }
 }
 
-// The timber pergola beside the wharf, with two old boats upturned on its beams.
-const PERGOLA = { west: -0.6, east: 1, north: -2.04, south: -1.66, high: 0.42 } as const;
-const PERGOLA_POSTS = [-0.55, -0.05, 0.4, 0.95].flatMap((x) =>
-    [PERGOLA.north + 0.03, PERGOLA.south - 0.03].map((z) => [x, z] as const),
-);
-function addPergola(pieces: Pieces): void {
-    const { west, east, north, south, high } = PERGOLA;
-    const put = at(pieces, CANNERY_AT);
-    for (const [x, z] of PERGOLA_POSTS) addTimber(put, TIMBER, [x, 0, z], [x, high, z], 0.045);
-    for (const z of [north + 0.03, south - 0.03])
-        addTimber(put, TIMBER, [west, high - 0.02, z], [east, high - 0.02, z], 0.04);
-    for (let i = 0; i < 11; i++) {
-        const x = west + 0.04 + (i * (east - west - 0.08)) / 10;
-        addTimber(
-            put,
-            TIMBER,
-            [x, high + 0.012, north - 0.05],
-            [x, high + 0.012, south + 0.05],
-            0.026,
-        );
-    }
-    const middle = (north + south) / 2;
-    for (const [x, hull] of [
-        [0.61, '#e8b45a'],
-        [-0.09, '#b86458'],
-    ] as const) {
-        const shell = new SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-        put(shell, hull, [x, high + 0.02, middle], (boat) => boat.scale.set(0.12, 0.09, 0.3));
-        addBox(
-            put,
-            '#f2ede0',
-            [x - 0.125, x + 0.125],
-            [high + 0.02, high + 0.034],
-            [middle - 0.2, middle + 0.2],
-        );
-    }
-    // Paper flags along the side towards the beer hall
-    addTimber(put, IRON, [west, high + 0.13, south], [east, high + 0.13, south], 0.005);
-    for (const x of [west, east])
-        addTimber(put, TIMBER, [x, high - 0.02, south], [x, high + 0.14, south], 0.02);
-    for (let i = 0; i < 11; i++) {
-        const x = west + 0.1 + i * 0.133;
-        addBox(
-            put,
-            i % 2 ? '#c8302a' : '#f4f0e6',
-            [x - 0.03, x + 0.03],
-            [high + 0.08, high + 0.13],
-            [south - 0.002, south + 0.002],
-        );
-    }
-}
-
 const LAMPS = [
     [-10.35, 37.5],
     [-8.75, 38.75],
@@ -393,7 +341,6 @@ export function addFransokyoCourt(pieces: Pieces): void {
     addMarket(pieces);
     addBeerHall(pieces);
     addBrewery(pieces);
-    addPergola(pieces);
     for (const lamp of LAMPS) addLamp(pieces, lamp);
 }
 
@@ -410,7 +357,6 @@ export const courtFootprints = (): readonly Flat[] => [
     block(STREETSIDE_AT, [-2.19, -1.5, -1.5, 0.06]),
     block(CANNERY_AT, [0.97, 1.28, 0, 1.36]),
     block(CANNERY_AT, [LOFT.west, LOFT.east, LOFT.north - 0.04, LOFT.south]),
-    ...PERGOLA_POSTS.map(([x, z]) => block(CANNERY_AT, [x - 0.03, x + 0.03, z - 0.03, z + 0.03])),
     ...LAMPS.map(([x, z]) => circle(x, z, 0.03)),
 ];
 // Nothing grows among the tables, which are shaded by umbrellas from wall to wall.
@@ -418,8 +364,4 @@ const COURT: Flat = [
     -12.9, 37.15, -10.2, 36.9, -9.2, 36.7, -8.3, 37.1, -7.6, 38.1, -8.2, 39.6, -9.6, 40.2, -10.6,
     39.9, -11.9, 38.3,
 ];
-export const courtRoofs = (): readonly Flat[] => [
-    COURT,
-    circle(RITA.x, RITA.z, 0.42),
-    block(CANNERY_AT, [PERGOLA.west, PERGOLA.east, PERGOLA.north, PERGOLA.south]),
-];
+export const courtRoofs = (): readonly Flat[] => [COURT, circle(RITA.x, RITA.z, 0.42)];

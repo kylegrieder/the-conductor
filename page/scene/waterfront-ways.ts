@@ -68,7 +68,7 @@ export const LAGOON_WALK: RaisedWay = {
     ramp: 0.4,
 };
 
-// San Fransokyo's red bridge, and the wharf that leads on from it.
+// San Fransokyo's red bridge.
 export const TORII_BRIDGE: RaisedWay = {
     line: [
         [-15.5, 34.92],
@@ -77,16 +77,6 @@ export const TORII_BRIDGE: RaisedWay = {
     width: 0.62,
     rise: 0.16,
     ramp: 0.65,
-};
-export const WHARF: RaisedWay = {
-    line: [
-        [-12.2, 36.98],
-        [-14.72, 38.4],
-        [-14.44, 38.92],
-    ],
-    width: 0.46,
-    rise: 0.1,
-    ramp: 0.3,
 };
 
 // Mountain Road where it crosses Grizzly River Run, and the viewpoint that opens off it.
@@ -235,7 +225,6 @@ export const WATERFRONT_WAYS: readonly RaisedWay[] = [
     STATION_BRIDGE,
     LAGOON_WALK,
     TORII_BRIDGE,
-    WHARF,
     MOUNTAIN_ROAD,
     VIEWPOINT,
     RIVER_EXIT,
@@ -260,7 +249,6 @@ const WALKED = [
     STATION_BRIDGE,
     LAGOON_WALK,
     TORII_BRIDGE,
-    WHARF,
     VIEWPOINT,
     RIVER_EXIT,
     ...ROPE_BRIDGES,
@@ -310,6 +298,15 @@ export const WATERFRONT_WALKS: readonly Walk[] = [
         width: 0.14,
         under: true,
         weight: 4,
+    },
+    // Between the beer hall and the boats beside it
+    {
+        line: [
+            [-11.9, 37.9],
+            [-12.6, 37.72],
+            [-14.03, 38.88],
+        ],
+        width: 0.16,
     },
     // Over the way to the far side of the station
     {

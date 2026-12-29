@@ -1,7 +1,7 @@
 import type { Flat } from '../map/types';
 import { circle } from './outline';
 import type { Pieces } from './pieces';
-import { addShapedUmbrella, addUmbrella, type Canopy } from './umbrellas';
+import { addShapedUmbrella, addUmbrella, UMBRELLA_BROWN, type Canopy } from './umbrellas';
 
 interface Parasols {
     readonly colour: string;
@@ -36,7 +36,7 @@ const PARASOLS: readonly Parasols[] = [
     },
     // The tables between the beer hall and Lucky Fortune, and the workshop's red ones
     {
-        colour: '#7fa892',
+        colour: UMBRELLA_BROWN,
         kind: 'striped',
         size: 0.18,
         spots: [
@@ -44,17 +44,9 @@ const PARASOLS: readonly Parasols[] = [
             -10.68, 39.12, -10.63, 38.28, -10.56, 39.56, -10.37, 39.24, -10.22, 38.2, -10.19, 38.87,
             -10.04, 37.48, -9.96, 39.17, -9.74, 39.46, -9.72, 37.24, -9.63, 37.76, -9.52, 39.76,
             -9.4, 39.44, -9.28, 38.44, -8.93, 39.31, -8.92, 38.16, -8.72, 39, -8.6, 37.32, -8.59,
-            37.91, -8.34, 38.87, -8.28, 37.6, -8.04, 39.2, -7.96, 38.13, -7.74, 38.43,
-        ],
-    },
-    {
-        colour: '#5f8fc4',
-        kind: 'striped',
-        size: 0.18,
-        spots: [
-            -11.4, 38.4, -11, 39.02, -10.68, 38.64, -10.56, 37.64, -10.32, 37.16, -10.15, 39.54,
-            -9.93, 39.83, -9.64, 38.72, -9.41, 38.06, -9.16, 36.84, -8.76, 36.92, -8.6, 39.76, -8,
-            37.8,
+            37.91, -8.34, 38.87, -8.28, 37.6, -8.04, 39.2, -7.96, 38.13, -7.74, 38.43, -11.4, 38.4,
+            -11, 39.02, -10.68, 38.64, -10.56, 37.64, -10.32, 37.16, -10.15, 39.54, -9.93, 39.83,
+            -9.64, 38.72, -9.41, 38.06, -9.16, 36.84, -8.76, 36.92, -8.6, 39.76, -8, 37.8,
         ],
     },
     { colour: '#d8323a', size: 0.17, spots: [-9.9, 40.3, -9.65, 40.55] },
