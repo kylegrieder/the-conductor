@@ -1,16 +1,23 @@
 import type { Note, Tune } from './tune';
 
-const LOUDNESS = 0.9;
+const LOUDNESS = 0.65;
 const LOOK_AHEAD = 0.25;
 const CHECK_MS = 80;
-const RAIN_LOUDNESS = 0.05;
-const RAIN_FADE_SECONDS = 0.6;
+const FADE_SECONDS = 0.3;
+const WHOLE_PARK: readonly Playlist[] = [{ place: undefined, loudness: 1 }];
+
+export interface Playlist {
+    // The land whose songs these are, or none for those of the whole park.
+    readonly place: string | undefined;
+    readonly loudness: number;
+}
 
 export interface Playing {
     readonly playing: boolean;
     // How busy the park is, in the minutes of an average wait.
     readonly average: number;
-    readonly rain: number;
+    // Everything to be heard at once, or only the songs of the whole park.
+    readonly mix?: readonly Playlist[];
 }
 
 export interface Player {
@@ -19,33 +26,19 @@ export interface Player {
     stop(): void;
 }
 
-// Two seconds of hiss, played round and round.
-function hiss(context: AudioContext): AudioBufferSourceNode {
-    const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-    buffer.copyToChannel(
-        Float32Array.from({ length: buffer.length }, () => Math.random() * 2 - 1),
-        0,
-    );
-    return new AudioBufferSourceNode(context, { buffer, loop: true });
-}
-
 function createBand() {
     const context = new AudioContext();
     // Old speakers had no high notes, and the tune is easier on the ears without them.
     const speaker = new BiquadFilterNode(context, { type: 'lowpass', frequency: 3200 });
     speaker.connect(new GainNode(context, { gain: LOUDNESS })).connect(context.destination);
-    const rain = new GainNode(context, { gain: 0 });
-    const patter = new BiquadFilterNode(context, { type: 'bandpass', frequency: 1900, Q: 0.4 });
-    const drops = hiss(context);
-    drops.connect(patter).connect(rain).connect(context.destination);
-    drops.start();
     return {
         context,
-        setRain(hard: number): void {
-            const loudness = RAIN_LOUDNESS * Math.sqrt(hard);
-            rain.gain.setTargetAtTime(loudness, context.currentTime, RAIN_FADE_SECONDS);
+        createStand(): GainNode {
+            const stand = new GainNode(context, { gain: 0 });
+            stand.connect(speaker);
+            return stand;
         },
-        play({ pitch, length, volume, shape, held }: Note, start: number): void {
+        play({ pitch, length, volume, shape, held }: Note, start: number, stand: GainNode): void {
             const voice = new OscillatorNode(context, { type: shape, frequency: pitch });
             const loudness = new GainNode(context, { gain: 0 });
             loudness.gain.setValueAtTime(0, start);
@@ -53,50 +46,93 @@ function createBand() {
             loudness.gain.linearRampToValueAtTime(volume, start + (held ? 0.03 : 0.004));
             if (held) loudness.gain.setValueAtTime(volume, start + length * 0.75);
             loudness.gain.exponentialRampToValueAtTime(0.0001, start + length);
-            voice.connect(loudness).connect(speaker);
+            voice.connect(loudness).connect(stand);
             voice.start(start);
             voice.stop(start + length);
         },
     };
 }
 
-export function createPlayer(load: () => Promise<Tune>): Player {
-    let tune: Tune | undefined;
+interface Group {
+    readonly stand: GainNode;
+    readonly ready: Promise<void>;
+    tune?: Tune;
+    beat: number;
+    next: number;
+    loudness: number;
+}
+
+export function createPlayer(load: (place?: string) => Promise<Tune>): Player {
+    const groups = new Map<string | undefined, Group>();
     let band: ReturnType<typeof createBand> | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
-    let [average, beat, next] = [0, 0, 0];
+    let average = 0;
 
     function playAhead(): void {
-        if (!tune || band?.context.state !== 'running') return;
+        if (band?.context.state !== 'running') return;
         const { currentTime } = band.context;
-        // After a pause the missed beats are dropped, or they would all play at once.
-        next = Math.max(next, currentTime + 0.03);
-        while (next < currentTime + LOOK_AHEAD) {
-            const { notes, seconds } = tune(beat, average);
-            for (const note of notes) band.play(note, next);
-            next += seconds;
-            beat++;
+        for (const group of groups.values()) {
+            if (!group.tune || group.loudness === 0) continue;
+            // After a pause the missed beats are dropped, or they would all play at once.
+            group.next = Math.max(group.next, currentTime + 0.03);
+            while (group.next < currentTime + LOOK_AHEAD) {
+                const { notes, seconds } = group.tune(group.beat, average);
+                for (const note of notes) band.play(note, group.next, group.stand);
+                group.next += seconds;
+                group.beat++;
+            }
         }
     }
 
+    function gather(place: string | undefined, stand: GainNode): Group {
+        const songs = load(place).then(
+            (tune) => {
+                group.tune = tune;
+            },
+            (error: unknown) => {
+                groups.delete(place);
+                throw error;
+            },
+        );
+        const group: Group = { stand, ready: songs, beat: 0, next: 0, loudness: 0 };
+        groups.set(place, group);
+        return group;
+    }
+
+    // Each land's band keeps its place in its song while the visitor is elsewhere.
+    async function blend(mix: readonly Playlist[]): Promise<void> {
+        if (!band) return;
+        const { context, createStand } = band;
+        const wanted = mix.map(({ place, loudness }) => {
+            const group = groups.get(place) ?? gather(place, createStand());
+            return { group, loudness };
+        });
+        for (const group of groups.values()) {
+            const loudness = wanted.find((each) => each.group === group)?.loudness ?? 0;
+            if (loudness === group.loudness) continue;
+            group.loudness = loudness;
+            group.stand.gain.setTargetAtTime(loudness, context.currentTime, FADE_SECONDS);
+        }
+        await Promise.all(wanted.map(({ group }) => group.ready));
+    }
+
     return {
-        async play({ playing, rain, ...wanted }) {
+        async play({ playing, mix = WHOLE_PARK, ...wanted }) {
             average = wanted.average;
-            band?.setRain(rain);
-            if (playing === (timer !== undefined)) return;
-            clearInterval(timer);
-            timer = playing ? setInterval(playAhead, CHECK_MS) : undefined;
-            if (playing) {
+            if (playing !== (timer !== undefined)) {
+                clearInterval(timer);
+                timer = playing ? setInterval(playAhead, CHECK_MS) : undefined;
+                if (!playing) return band?.context.suspend();
                 band ??= createBand();
-                band.setRain(rain);
                 // Phones allow sound only from the press itself, so this comes before the songs.
                 await band.context.resume();
-                tune ??= await load();
-            } else await band?.context.suspend();
+            }
+            if (playing) await blend(mix);
         },
         stop() {
             clearInterval(timer);
             void band?.context.close();
+            groups.clear();
             [timer, band] = [undefined, undefined];
         },
     };

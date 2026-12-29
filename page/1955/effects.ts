@@ -36,28 +36,28 @@ const press = (node: HTMLElement, pressed: boolean) => {
     node.setAttribute('aria-pressed', String(pressed));
 };
 
-function createSound(button: HTMLElement, moment: number) {
+function createMusic(button: HTMLElement, moment: number) {
     const player = createPlayer(async () => {
         const { createTune, MAIN_STREET_1955 } = await import('../songs');
         return createTune(MAIN_STREET_1955);
     });
-    let [sound, average] = [false, crowdAt(moment) * BUSIEST];
+    let [isOn, average] = [false, crowdAt(moment) * BUSIEST];
     async function play(): Promise<void> {
-        press(button, sound);
+        press(button, isOn);
         try {
-            await player.play({ playing: sound && !document.hidden, average, rain: 0 });
+            await player.play({ playing: isOn && !document.hidden, average });
         } catch (error) {
-            sound = false;
+            isOn = false;
             press(button, false);
             // Lets go of the band too, so that another press starts afresh.
-            await player.play({ playing: false, average, rain: 0 });
-            throw new Error('The sound could not start', { cause: error });
+            await player.play({ playing: false, average });
+            throw new Error('The music could not start', { cause: error });
         }
     }
     return {
         play,
         toggle() {
-            sound = !sound;
+            isOn = !isOn;
             void play();
         },
         setMoment(ms: number) {
@@ -65,7 +65,7 @@ function createSound(button: HTMLElement, moment: number) {
             void play();
         },
         stop() {
-            sound = false;
+            isOn = false;
             press(button, false);
             player.stop();
         },
@@ -80,8 +80,8 @@ function find(selector: string): HTMLElement {
 
 export function showEffects(moment: number, onFilm: (film: boolean) => void): Effects {
     const [opener, menu] = [find('#filter-button'), find('#filters')];
-    const [filmButton, soundButton] = [find('#film'), find('#sound')];
-    const sound = createSound(soundButton, moment);
+    const [filmButton, musicButton] = [find('#film'), find('#music')];
+    const music = createMusic(musicButton, moment);
     let film = wantsFilm();
     const showFilm = () => {
         press(filmButton, film);
@@ -108,7 +108,7 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
         },
         { signal },
     );
-    soundButton.addEventListener('click', sound.toggle, { signal });
+    musicButton.addEventListener('click', music.toggle, { signal });
     // The map keeps its touches to itself, so these are caught on the way down.
     document.addEventListener(
         'pointerdown',
@@ -118,11 +118,11 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
         },
         { signal, capture: true },
     );
-    document.addEventListener('visibilitychange', () => void sound.play(), { signal });
+    document.addEventListener('visibilitychange', () => void music.play(), { signal });
     showFilm();
     return {
         film: () => film,
-        setMoment: sound.setMoment,
+        setMoment: music.setMoment,
         close() {
             if (!isOpen()) return false;
             if (menu.contains(document.activeElement)) opener.focus({ preventScroll: true });
@@ -131,7 +131,7 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
         },
         stop() {
             listeners.abort();
-            sound.stop();
+            music.stop();
             setOpen(false);
             opener.hidden = true;
             document.body.classList.remove('filmed');

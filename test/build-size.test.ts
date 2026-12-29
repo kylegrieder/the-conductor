@@ -19,7 +19,9 @@ const SEASONS = [
 const OCCASIONAL_LIMIT = 43_000;
 // What is fetched once a visitor opens or boards a ride, opens the calendar, the record book or Under the hood, asks Mickey for a fact or turns on the sound.
 const OPENED =
-    /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path|hood-rows|songs)[-.]/;
+    /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path|hood-rows|songs|hearing)[-.]/;
+// Each recording is fetched only once something that makes it is near.
+const RECORDING_LIMIT = 130_000;
 const OPENED_LIMIT = 29_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
@@ -43,7 +45,7 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         const elsewhere = [OCCASIONAL, OPENED, MINI, THEN];
         const always = code.filter((file) => !elsewhere.some((each) => each.test(file)));
         expect(occasional.length).toBeGreaterThan(3);
-        expect(opened.length).toBe(9);
+        expect(opened.length).toBe(10);
         expect(always.length).toBeGreaterThan(1);
         expect(sizeOf(always)).toBeLessThan(LIMIT);
         for (const season of SEASONS) {
@@ -53,6 +55,12 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
             expect(sizeOf(fetched)).toBeLessThan(OCCASIONAL_LIMIT);
         }
         expect(sizeOf(opened)).toBeLessThan(OPENED_LIMIT);
+    });
+
+    it('keeps every recording short', () => {
+        const recordings = files.filter((file) => file.endsWith('.mp3'));
+        expect(recordings).toHaveLength(8);
+        for (const file of recordings) expect(read(file).length).toBeLessThan(RECORDING_LIMIT);
     });
 
     it('keeps the tiny park tiny', () => {

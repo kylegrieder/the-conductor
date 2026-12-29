@@ -20,10 +20,15 @@ describe('the buttons', () => {
         expect(press(flown, 'dl')).toMatchObject({ park: undefined });
     });
 
-    it('switch the 1928 look and the sound separately', () => {
+    it('switch the 1928 look, the music and the park noise separately', () => {
         const filmed = { ...state, ...press(state, 'film') };
-        expect(filmed).toMatchObject({ film: true, sound: false });
-        expect({ ...filmed, ...press(filmed, 'sound') }).toMatchObject({ film: true, sound: true });
+        expect(filmed).toMatchObject({ film: true, music: false, noise: false });
+        const playing = { ...filmed, ...press(filmed, 'music') };
+        expect(playing).toMatchObject({ film: true, music: true, noise: false });
+        expect({ ...playing, ...press(playing, 'noise') }).toMatchObject({
+            music: true,
+            noise: true,
+        });
         expect(press(filmed, 'film')).toEqual({ film: false });
     });
 
@@ -74,12 +79,12 @@ describe('the buttons', () => {
     });
 
     it('replay the intro over the whole resort, ending in colour', () => {
-        const busy = { ...state, park: 'dca', film: true, sound: true } as const;
+        const busy = { ...state, park: 'dca', film: true, music: true } as const;
         expect({ ...busy, ...press(busy, 'intro') }).toMatchObject({
             intro: 'card',
             park: undefined,
             film: false,
-            sound: true,
+            music: true,
         });
         expect(press({ ...state, intro: 'opening' }, 'skip')).toEqual({ intro: 'none' });
     });
@@ -179,7 +184,7 @@ describe('the menu', () => {
     });
 
     it('stays open only for the switches a visitor may want to press together', () => {
-        expect((['film', 'sound'] as const).every(keepsMenu)).toBe(true);
+        expect((['film', 'music', 'noise'] as const).every(keepsMenu)).toBe(true);
         expect((['dl', 'dca', 'intro', 'ask', 'hood', 'credits'] as const).some(keepsMenu)).toBe(
             false,
         );

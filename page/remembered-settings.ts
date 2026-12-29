@@ -3,7 +3,17 @@ import type { AppState } from './store';
 const KEY = 'conductor:settings';
 // Where the battery saver used to be kept by itself.
 const OLD_SAVER = 'conductor:battery-saver';
-const NAMES = ['towers', 'labels', 'clips', 'mickey', 'film', 'sound', 'saver', 'slim'] as const;
+const NAMES = [
+    'towers',
+    'labels',
+    'clips',
+    'mickey',
+    'film',
+    'music',
+    'noise',
+    'saver',
+    'slim',
+] as const;
 
 export type Settings = Partial<Pick<AppState, (typeof NAMES)[number]>>;
 
@@ -17,6 +27,8 @@ function parsed(text: string | null): Settings {
     }
     if (typeof found !== 'object' || found === null) return {};
     const record = found as Record<string, unknown>;
+    // One button used to turn on everything that could be heard.
+    if (typeof record.sound === 'boolean') record.music ??= record.sound;
     return Object.fromEntries(
         NAMES.flatMap((name) =>
             typeof record[name] === 'boolean' ? [[name, record[name]] as const] : [],

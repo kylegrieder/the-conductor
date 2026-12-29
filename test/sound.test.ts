@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MAIN_STREET, MAIN_STREET_1955 } from '../page/songs';
-import { startSound } from '../page/sound';
+import { startSound, type Sound } from '../page/sound';
 import { createStore, freshState } from '../page/store';
 import { createTune, readScore, type Song } from '../page/tune';
 
 const player = vi.hoisted(() => ({
-    play: vi.fn(async (_wanted: { playing: boolean }) => {}),
+    play: vi.fn(
+        async (_wanted: { playing: boolean; mix?: readonly { place: string | undefined }[] }) => {},
+    ),
     stop: vi.fn(),
 }));
 vi.mock('../page/band', () => ({ createPlayer: () => player }));
+const noise = vi.hoisted(() => ({ set: vi.fn() }));
+vi.mock('../page/park-noise', () => ({ createParkNoise: () => noise }));
 
 const SONGS: readonly Song[] = [...new Set([...MAIN_STREET.songs, ...MAIN_STREET_1955.songs])];
 
@@ -112,11 +116,15 @@ describe('sound left on from another visit', () => {
             removeEventListener: () => {},
         });
     });
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => {
+        started?.stop();
+        vi.unstubAllGlobals();
+    });
 
+    let started: Sound | undefined;
     const start = () => {
-        const store = createStore({ ...freshState(0), sound: true });
-        startSound(store);
+        const store = createStore({ ...freshState(0), music: true });
+        started = startSound(store);
         store.set({ now: 1 });
         return store;
     };
@@ -128,12 +136,71 @@ describe('sound left on from another visit', () => {
         activation.hasBeenActive = true;
         gesture('pointerup');
         expect(asked()).toEqual([false, true]);
-        expect(store.get().sound).toBe(true);
+        expect(store.get().music).toBe(true);
     });
 
     it('plays at once where the visitor has already pressed something', () => {
         activation.hasBeenActive = true;
         start();
         expect(asked()).toEqual([true]);
+    });
+
+    describe('while the camera moves', () => {
+        const states: string[] = [];
+        beforeEach(() => {
+            vi.useFakeTimers();
+            noise.set.mockClear();
+            states.length = 0;
+            activation.hasBeenActive = true;
+            vi.stubGlobal(
+                'AudioContext',
+                class {
+                    state = 'suspended';
+                    resume = async () => void states.push((this.state = 'running'));
+                    suspend = async () => void states.push((this.state = 'suspended'));
+                    close = async () => void states.push('closed');
+                },
+            );
+        });
+        afterEach(() => vi.useRealTimers());
+
+        const at = (x: number, z: number) => ({ x, z, distance: 15, turn: 0 });
+        const places = () => player.play.mock.lastCall?.[0].mix?.map(({ place }) => place);
+        // The hearing is a download of its own, so real time has to pass.
+        const settle = () => vi.waitFor(() => expect(places()).toBeDefined());
+
+        it('plays the music of the land below, without anything else changing', async () => {
+            const ear = { ...at(0, -51) };
+            const store = createStore({ ...freshState(0), music: true });
+            const sound = startSound(store);
+            sound.follow(() => ear, []);
+            store.set({ now: 1 });
+            await settle();
+            expect(places()).toEqual(['Fantasyland']);
+            Object.assign(ear, at(1, 41));
+            vi.advanceTimersByTime(200);
+            expect(places()).toEqual(['Cars Land']);
+            expect(noise.set).not.toHaveBeenCalled();
+            sound.stop();
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it('starts and stops the noise by itself', async () => {
+            const store = createStore({ ...freshState(0) });
+            const sound = startSound(store);
+            sound.follow(() => at(0, -51), []);
+            store.set({ noise: true });
+            expect(states).toEqual(['running']);
+            await settle();
+            vi.advanceTimersByTime(200);
+            expect(noise.set).toHaveBeenCalled();
+            expect(asked()).not.toContain(true);
+            store.set({ noise: false });
+            expect(states).toEqual(['running', 'suspended']);
+            noise.set.mockClear();
+            vi.advanceTimersByTime(1000);
+            expect(noise.set).not.toHaveBeenCalled();
+            sound.stop();
+        });
     });
 });
