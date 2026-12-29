@@ -3,6 +3,7 @@ import { createPlayer } from './band';
 import type { Ear, RideSpot } from './listening';
 import type { ParkNoise } from './park-noise';
 import type { AppState, Store } from './store';
+import { earshot } from './volume';
 
 // A touch counts only as it lifts, and some assistive technology sends nothing but a click.
 const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
@@ -88,7 +89,12 @@ export function startSound(store: Store<AppState>): Sound {
         };
         void attempt('music', () => player.play(music));
         if (playing.noise && heard && listener)
-            noises.set(heard, heard.noisesAt(heard.ear, park, listener.rides), rain, volumes.noise);
+            noises.set(
+                heard,
+                heard.noisesAt(heard.ear, park, listener.rides),
+                rain * earshot(heard.ear.distance),
+                volumes.noise,
+            );
     }
 
     async function fetchHearing(): Promise<void> {

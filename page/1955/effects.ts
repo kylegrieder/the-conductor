@@ -1,5 +1,5 @@
 import { createPlayer } from '../band';
-import { listenToVolumes, rememberedVolumes } from '../volume';
+import { earshot, listenToVolumes, rememberedVolumes } from '../volume';
 import { crowdAt } from './last-day';
 
 const COLOUR = 'conductor:1955-in-colour';
@@ -27,6 +27,7 @@ export function rememberFilm(film: boolean): void {
 export interface Effects {
     readonly film: () => boolean;
     setMoment(ms: number): void;
+    setDistance(distance: number): void;
     // Closes the menu, and says whether it was open.
     close(): boolean;
     // Turns everything off for good, once there is no park left to look at.
@@ -44,10 +45,12 @@ function createMusic(button: HTMLElement, moment: number) {
     });
     let [isOn, average] = [false, crowdAt(moment) * BUSIEST];
     let volume = rememberedVolumes().music;
+    let reaching = 1;
     async function play(): Promise<void> {
         press(button, isOn);
         try {
-            await player.play({ playing: isOn && !document.hidden, average, volume });
+            const mix = [{ place: undefined, loudness: reaching }];
+            await player.play({ playing: isOn && !document.hidden, average, volume, mix });
         } catch (error) {
             isOn = false;
             press(button, false);
@@ -65,6 +68,11 @@ function createMusic(button: HTMLElement, moment: number) {
         setVolume(wanted: number) {
             volume = wanted;
             void play();
+        },
+        setDistance(distance: number) {
+            if (earshot(distance) === reaching) return;
+            reaching = earshot(distance);
+            if (isOn) void play();
         },
         setMoment(ms: number) {
             average = crowdAt(ms) * BUSIEST;
@@ -130,6 +138,7 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
     return {
         film: () => film,
         setMoment: music.setMoment,
+        setDistance: music.setDistance,
         close() {
             if (!isOpen()) return false;
             if (menu.contains(document.activeElement)) opener.focus({ preventScroll: true });

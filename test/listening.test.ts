@@ -31,6 +31,14 @@ describe('the music around the camera', () => {
             expect([...mixAt(at)]).toEqual([[undefined, 1]]);
     });
 
+    it('fades to nothing as the camera leaves for the farthest view', () => {
+        const loudnessAt = (distance: number) => mixAt(ear(0, -51, distance)).get(undefined) ?? 0;
+        expect(loudnessAt(158)).toBeLessThan(loudnessAt(110));
+        expect(loudnessAt(200)).toBeLessThan(loudnessAt(158));
+        expect(musicAt(ear(0, -51, 240))).toEqual([]);
+        expect(heard(ear(0, -51, 240))).toEqual([]);
+    });
+
     it('is that of the whole park on Main Street, which must never play against itself', () => {
         expect([...mixAt(ear(-0.5, -17))]).toEqual([[undefined, 1]]);
         expect([...mixAt(ear(-0.5, -17, 55))]).toEqual([[undefined, 1]]);
@@ -56,7 +64,7 @@ describe('the music around the camera', () => {
         const ways = [
             (t: number) => ear(-40 + t * 70, -30, 15),
             (t: number) => ear(-5, -75 + t * 130, 15),
-            (t: number) => ear(0, -51, 20 + t * 100),
+            (t: number) => ear(0, -51, 20 + t * 85),
         ];
         for (const way of ways) {
             let before = mixAt(way(0));

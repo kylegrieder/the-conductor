@@ -3,6 +3,7 @@ import type { ParkNow } from '../shared/park-now';
 import type { Playlist } from './band';
 import { NOISES, type Noise, type Recording } from './noises';
 import { AREAS, DOWNTOWN } from './scene/areas';
+import { earshot } from './volume';
 
 // What the camera looks at, from how far away and from which side.
 export interface Ear {
@@ -86,7 +87,9 @@ export function musicAt(ear: Ear): readonly Playlist[] {
         .filter(({ share }) => share > 0);
     const rest = 1 - lands.reduce((sum, { share }) => sum + share, 0);
     const all = rest > 1e-6 ? [...lands, { place: undefined, share: rest }] : lands;
-    return all.map(({ place, share }) => ({ place, loudness: Math.sqrt(share) }));
+    const reaching = earshot(ear.distance);
+    if (reaching === 0) return [];
+    return all.map(({ place, share }) => ({ place, loudness: Math.sqrt(share) * reaching }));
 }
 
 const closeness = (distance: number): number => portion(distance, FARTHEST, NEAREST) ** 1.5;

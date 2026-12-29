@@ -1,11 +1,17 @@
 const KEY = 'conductor:volumes';
-export const DEFAULT_VOLUME = 0.65;
+export const DEFAULT_VOLUME = 0.5;
+// The view that visitors arrive to lies between these, so pressing Music there is answered.
+const [FADING_FROM, SILENT_FROM] = [110, 220];
 
 export type Volumes = Readonly<Record<'music' | 'noise', number>>;
 export const USUAL_VOLUMES: Volumes = { music: DEFAULT_VOLUME, noise: DEFAULT_VOLUME };
 
 // Ears hear in steps of proportion, so a straight line would do most of its work near the bottom.
 export const loudnessOf = (volume: number): number => volume ** 2;
+
+// How much still reaches a camera this far away, from 0 to 1.
+export const earshot = (distance: number): number =>
+    Math.min(Math.max((SILENT_FROM - distance) / (SILENT_FROM - FADING_FROM), 0), 1);
 
 const isVolume = (value: unknown): value is number =>
     typeof value === 'number' && value >= 0 && value <= 1;
