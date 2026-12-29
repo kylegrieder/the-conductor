@@ -8,6 +8,12 @@
     --line: #2e3a68;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
 * {
     box-sizing: border-box;
 }

@@ -5,7 +5,7 @@ import { buildingMesh } from './building-mesh';
 import { instanced, type Instance } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { createPieces } from './pieces';
-import { lumpy, palmGeometry } from './planting';
+import { lumpy, palmGeometry } from './plant-shapes';
 import { between, createRandom, pick } from './random';
 import { wedge } from './shapes';
 import { createTramBridge } from './tram-bridge';

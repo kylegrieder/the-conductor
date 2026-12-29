@@ -5,12 +5,18 @@ import { defineConfig, type Plugin } from 'vite';
 import { sharePages } from './tools/share-pages';
 
 // Only the shaders still hold line breaks once the code is minified, and they need no indents.
-const withoutIndents = (): Plugin => ({
-    name: 'without-indents',
+const slimShaders = (code: string): string =>
+    code
+        .replace(/\n\s+/g, '\n')
+        .replace(/\n\/\/[^\n`]*(?=\n)/g, '')
+        .replace(/\n[^\n`'"$#]*;(?=\n)/g, (line) => line.replace(/ ?([=*/,<>()]) ?/g, '$1'));
+
+const withSlimShaders = (): Plugin => ({
+    name: 'with-slim-shaders',
     apply: 'build',
     generateBundle(_, bundle) {
         for (const file of Object.values(bundle))
-            if (file.type === 'chunk') file.code = file.code.replace(/\n\s+/g, '\n');
+            if (file.type === 'chunk') file.code = slimShaders(file.code);
     },
 });
 
@@ -30,18 +36,70 @@ const withSharedWorker = (): Plugin => ({
     },
 });
 
+const TODAY = '/page/main.ts';
+const THEN = '/page/1955/main.ts';
+const TINY = '/page/mini/main.ts';
+const SCENE = '/page/scene/index.ts';
+const WORKER_FILE = '/crowd-worker.ts';
+const FLEET = /street-(models|fleet)\.ts/;
+
+// Moves what both parks draw into one chunk, or today's first download would grow with the split.
+function sharedByBothParks() {
+    const shared = new Set<string>();
+    const [models, scene] = [new Set<string>(), new Set<string>()];
+    const plugin: Plugin = {
+        name: 'shared-by-both-parks',
+        apply: 'build',
+        buildEnd() {
+            const reach = (entry: string, later: boolean) => {
+                const start = [...this.getModuleIds()].filter((id) =>
+                    id.replaceAll('\\', '/').endsWith(entry),
+                );
+                const found = new Set(start);
+                for (const id of found) {
+                    const info = this.getModuleInfo(id);
+                    info?.importedIds.forEach((next) => found.add(next));
+                    if (later) info?.dynamicallyImportedIds.forEach((next) => found.add(next));
+                }
+                return found;
+            };
+            const today = reach(TODAY, true);
+            const apart = [reach(TODAY, false), reach(TINY, true)];
+            const worker = reach(WORKER_FILE, false);
+            const free = (id: string) => !apart.some((other) => other.has(id)) && !FLEET.test(id);
+            for (const id of reach(THEN, true)) if (today.has(id) && free(id)) shared.add(id);
+            // Grouping anything stops the bundler from folding small shared files back into this.
+            for (const id of reach(SCENE, false))
+                if (!shared.has(id) && free(id)) (worker.has(id) ? models : scene).add(id);
+        },
+    };
+    const groups = [
+        { name: 'shared', test: (id: string) => shared.has(id), priority: 5 },
+        { name: 'models', test: (id: string) => models.has(id), priority: 4 },
+        { name: 'scene', test: (id: string) => scene.has(id), priority: 4 },
+        { name: 'street-fleet', test: FLEET, priority: 6 },
+    ];
+    return { plugin, codeSplitting: { includeDependenciesRecursively: false, groups } };
+}
+
 export default defineConfig(({ mode }) => {
     // A mode, because setting a variable inside an npm script works differently on Windows.
     if (mode === 'dev-tools') process.env.VITE_DEV_TOOLS = '1';
+    const { plugin, codeSplitting } = sharedByBothParks();
     return {
         root: 'page',
-        plugins: [withoutIndents(), withSharedWorker(), sharePages()],
+        plugins: [withSlimShaders(), withSharedWorker(), sharePages(), plugin],
         build: {
             outDir: '../dist',
             emptyOutDir: true,
             assetsInlineLimit: 0,
             rolldownOptions: {
-                input: { index: 'page/index.html', mini: 'page/mini/index.html' },
+                input: {
+                    index: 'page/index.html',
+                    mini: 'page/mini/index.html',
+                    1955: 'page/1955/index.html',
+                },
+                output: { codeSplitting },
             },
         },
     };

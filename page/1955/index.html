@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="dark" />
+        <meta
+            name="description"
+            content="Disneyland as it stood on December 31, 1955, as a 3D park you can explore."
+        />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <title>Disneyland, 1955 - The Conductor</title>
+        <script type="module" src="./main.ts"></script>
+    </head>
+    <body>
+        <div id="loading">
+            <div id="loading-mark" aria-hidden="true">
+                <span></span>
+                <b><i></i><i></i><i></i></b>
+            </div>
+            <p role="status">Going back to 1955</p>
+        </div>
+        <canvas
+            id="park"
+            role="img"
+            tabindex="0"
+            aria-label="3D map of Disneyland in 1955. Drag or use the arrow keys to turn, hold Shift to move across the park, press plus or minus to zoom, and Home to see all of it."
+            hidden
+        ></canvas>
+        <div id="places" role="group" aria-label="Places in view" hidden></div>
+        <header>
+            <div id="top">
+                <h1>Disneyland, 1955</h1>
+                <a id="back" href="/">Back to today</a>
+            </div>
+            <p id="about">
+                Positions come from historical maps and photographs, and some are approximate. The
+                number of guests is illustrative.
+            </p>
+        </header>
+        <main>
+            <p id="note" role="status" hidden></p>
+            <section id="ride" aria-label="About this place" hidden>
+                <div class="panel-top">
+                    <h2 tabindex="-1">1955</h2>
+                    <button type="button" id="close-card">Close</button>
+                </div>
+                <div></div>
+            </section>
+            <div id="list"></div>
+            <noscript><p>The map of the park needs JavaScript.</p></noscript>
+        </main>
+        <footer>
+            <div id="timeline" hidden>
+                <p id="moment-now">
+                    <strong id="clock">2:40 PM</strong>
+                    <span>December 31, 1955</span>
+                </p>
+                <div id="day">
+                    <input
+                        type="range"
+                        id="time"
+                        min="0"
+                        max="1435"
+                        step="5"
+                        value="880"
+                        aria-label="Time of day in Anaheim"
+                    />
+                </div>
+            </div>
+            <p id="credit">
+                Unofficial. Map data from
+                <a href="https://www.openhistoricalmap.org">OpenHistoricalMap</a> and ©
+                <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+            </p>
+        </footer>
+    </body>
+</html>

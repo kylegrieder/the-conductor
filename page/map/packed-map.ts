@@ -68,7 +68,7 @@ function mapValues(value: Json, change: (value: Json) => Json | undefined): Json
 const isText = (value: Json): value is string =>
     typeof value === 'string' && (value.startsWith(WHOLE) || value.startsWith(THOUSANDTHS));
 
-export const packMap = (map: ResortMap): string =>
+export const packMap = (map: object): string =>
     JSON.stringify(
         mapValues(JSON.parse(JSON.stringify(map)) as Json, (value) => {
             if (isText(value)) throw new Error(`The map cannot hold a name like "${value}"`);
@@ -76,7 +76,7 @@ export const packMap = (map: ResortMap): string =>
         }),
     );
 
-export const unpackMap = (packed: unknown): ResortMap =>
+export const unpackMap = <T = ResortMap>(packed: unknown): T =>
     mapValues(packed as Json, (value) =>
         isText(value) ? fromText(value) : undefined,
-    ) as unknown as ResortMap;
+    ) as unknown as T;

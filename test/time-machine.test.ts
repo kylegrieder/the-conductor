@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+import hosting from '../firebase.json';
+import { dateText, FACTS } from '../page/1955/facts';
+import { clockAt, DAY_MINUTES, momentAt, OPENING_MINUTE } from '../page/1955/last-day';
+import type { OldPark } from '../page/1955/old-park';
+import packed from '../page/map/1955.json';
+import { packMap, unpackMap } from '../page/map/packed-map';
+import { skyAt } from '../page/scene/astronomy';
+import { contains, points } from '../page/scene/outline';
+import extract from '../tools/ohm-1955.json';
+import { park1955 } from '../tools/park-1955';
+
+const park = unpackMap<OldPark>(packed);
+const read = (path: string) => readFileSync(path, 'utf8');
+
+describe('the map of 1955', () => {
+    it('matches its sources, or needs `npm run 1955`', () => {
+        expect(JSON.stringify(packed)).toBe(packMap(park1955(extract)));
+    });
+
+    it('says that its raw extract is in the public domain', () => {
+        expect(extract.licence).toContain('CC0');
+        expect(read('page/map/LICENSE.md')).toContain('1955.json');
+    });
+
+    it('has a river with one island, and a railroad that goes all the way round', () => {
+        const river = park.water.find(({ kind }) => kind === 'river');
+        expect(river?.holes).toHaveLength(1);
+        const loop = points(park.railroad);
+        for (const id of ['castle', 'moonliner', 'mark-twain', 'dumbo', 'jungle-cruise']) {
+            const [x = 0, z = 0] = park.spots[id] ?? [];
+            expect(contains(loop, x, z), id).toBe(true);
+        }
+        for (const id of ['hotel', 'parking-lot']) {
+            const [x = 0, z = 0] = park.spots[id] ?? [];
+            expect(contains(loop, x, z), id).toBe(false);
+        }
+    });
+});
+
+describe('the cards of 1955', () => {
+    it('are complete, and each has a place on the map', () => {
+        for (const { id, name, was, now } of FACTS) {
+            for (const text of [name, was, now]) expect(text.length, id).toBeGreaterThan(3);
+            expect(park.spots[id], id).toHaveLength(2);
+        }
+        expect(new Set(FACTS.map(({ id }) => id)).size).toBe(FACTS.length);
+    });
+
+    it('hold nothing that had not opened by 31 December 1955', () => {
+        for (const { id, opened, closed } of FACTS) {
+            expect(opened, id).toMatch(/^1955(-\d\d-\d\d)?$/);
+            expect(opened <= '1955-12-31', id).toBe(true);
+            if (closed !== 'still here') expect(closed >= '1955', id).toBe(true);
+        }
+        const names = FACTS.map(({ name }) => name).join();
+        expect(names).not.toMatch(
+            /Matterhorn|Monorail|Submarine|Skyway|Tom Sawyer|Storybook|Haunted|Pirates|Thunder|Small World|Space Mountain|Tiki|Holidayland/i,
+        );
+    });
+
+    it('write a day in full and leave a bare year alone', () => {
+        expect(dateText('1955-07-17')).toBe('July 17, 1955');
+        expect(dateText('1966')).toBe('1966');
+        expect(dateText('still here')).toBe('Still here');
+    });
+});
+
+describe('the last day of 1955', () => {
+    const altitude = (minute: number) => skyAt(momentAt(minute)).sun.altitude;
+
+    it('runs on Pacific Standard Time', () => {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Los_Angeles',
+            dateStyle: 'short',
+            timeStyle: 'short',
+        });
+        expect(parts.format(momentAt(0)).replace(/\s/g, ' ')).toBe('12/31/55, 12:00 AM');
+        expect(clockAt(0)).toBe('12:00 AM');
+        expect(clockAt(12 * 60 + 5)).toBe('12:05 PM');
+        expect(clockAt(DAY_MINUTES)).toBe('11:59 PM');
+    });
+
+    it('has the sun rise just before seven and set just before five', () => {
+        const horizon = -0.83;
+        expect(altitude(6 * 60 + 50)).toBeLessThan(horizon);
+        expect(altitude(7 * 60 + 5)).toBeGreaterThan(horizon);
+        expect(altitude(16 * 60 + 45)).toBeGreaterThan(horizon);
+        expect(altitude(17 * 60 + 2)).toBeLessThan(horizon);
+        // The highest it gets in midwinter, a few minutes before noon.
+        expect(altitude(11 * 60 + 55)).toBeCloseTo(33, 0);
+        expect(altitude(OPENING_MINUTE)).toBeGreaterThan(12);
+    });
+});
+
+describe('the way there and back', () => {
+    it('is a link on each page, with a fade between them unless motion is reduced', () => {
+        expect(read('page/index.html')).toMatch(/<a href="\/1955\/">Time machine: 1955<\/a>/);
+        expect(read('page/1955/index.html')).toMatch(/<a [^>]*href="\/"[^>]*>Back to today<\/a>/);
+        // Both pages load this sheet.
+        expect(read('page/style.css')).toMatch(
+            /prefers-reduced-motion: no-preference\) \{\s*@view-transition \{\s*navigation: auto;/,
+        );
+        expect(read('page/1955/main.ts')).toContain("'../style.css'");
+    });
+
+    it('gives the page the same strict policy as the main one', () => {
+        const rules = hosting.hosting.headers;
+        const policies = rules.filter(({ headers }) =>
+            headers.some(({ key }) => key === 'Content-Security-Policy'),
+        );
+        expect(policies.map(({ source }) => source)).toEqual(['!/mini/**', '/mini/**']);
+        expect(rules.find(({ source }) => source === '/1955/**')?.headers).toEqual([
+            { key: 'Cache-Control', value: 'no-cache' },
+        ]);
+    });
+
+    it('needs no script or style that the policy would refuse', () => {
+        const page = read('page/1955/index.html');
+        expect(page).not.toMatch(/<style|style="|\son\w+="|https?:\/\/(?!www\.open)/);
+        for (const [tag] of page.matchAll(/<script[^>]*>/g)) expect(tag).toContain('src=');
+    });
+});
