@@ -174,7 +174,7 @@ function addEntrance(pieces: Pieces): void {
 export function addPixarPlaceHotel(pieces: Pieces): void {
     PLACE_SLABS.forEach((slab) => addSlab(pieces, slab));
     const link = pieces.group(0, 0);
-    addBox(link, WALL, [-52.35, -50.6], [0, PLACE_TOWER.height + 0.3], [31.5, 32.75]);
+    addBox(link, WALL, [-52.38, -50.6], [0, PLACE_TOWER.height + 0.3], [31.5, 32.75]);
     addPodium(pieces);
     addPixelPool(pieces, DECK + 0.02, SPLASH - 0.02);
     addGarage(pieces);

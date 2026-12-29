@@ -55,13 +55,13 @@ function addSkySchoolBarn(pieces: Pieces): void {
     const put = pieces.group(BARN.x, BARN.z);
     const red = '#b0302e';
     for (const [x, z] of BARN_POSTS) put(new BoxGeometry(0.04, 0.6, 0.04), red, [x, 0.3, z]);
-    put(new BoxGeometry(0.96, 0.05, 1.36), '#7a4a42', [0, 0.62, 0]);
+    put(new BoxGeometry(0.97, 0.05, 1.35), '#7a4a42', [0, 0.62, 0]);
     for (const x of [-0.32, 0, 0.32])
         put(new BoxGeometry(0.27, 0.04, 1.32), '#ece7da', [x, 0.66, 0.02]);
-    put(new BoxGeometry(0.76, 0.22, 0.06), '#d8904a', [0.12, 0.51, 0.7], undefined, WALL.planks);
-    put(wedge(0.82, 0.36, 0.08), '#d8904a', [0.12, 0.62, 0.7]);
+    put(new BoxGeometry(0.77, 0.2, 0.06), '#d8904a', [0.12, 0.49, 0.705], undefined, WALL.planks);
+    put(wedge(0.82, 0.36, 0.09), '#d8904a', [0.12, 0.59, 0.71]);
     for (const side of [-1, 1]) {
-        addTimber(put, red, [0.12 + side * 0.42, 0.6, 0.73], [0.12, 0.99, 0.73], 0.05);
+        addTimber(put, red, [0.12 + side * 0.42, 0.58, 0.74], [0.12, 0.96, 0.74], 0.05);
     }
 }
 

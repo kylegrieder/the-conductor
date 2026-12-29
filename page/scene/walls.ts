@@ -3,6 +3,7 @@ import { Color, Vector2 } from 'three';
 import { WALL, type Kit } from './architecture';
 import { contains, type Ring } from './outline';
 import { between, pick, type Random } from './random';
+import type { Exposed } from './repeated-walls';
 import { addRoof, shade } from './roofs';
 import type { TriangleList, WallPoint } from './triangle-list';
 
@@ -12,6 +13,8 @@ export interface Walls {
     readonly colour: Color;
     readonly seed: number;
     readonly pattern: number;
+    // Which stretches of a wall no other building already draws.
+    readonly exposed?: Exposed;
 }
 
 // Too short to hold a window without cutting it in half.
@@ -37,7 +40,8 @@ function forEachEdge(corners: Ring, draw: (a: Vector2, b: Vector2) => void): voi
 export function addWalls(list: TriangleList, corners: Ring, walls: Walls): void {
     let along = 0;
     forEachEdge(corners, (a, b) => {
-        addWall(list, a, b, along, walls);
+        for (const [from, to] of walls.exposed?.(a, b) ?? [[a, b]])
+            addWall(list, from, to, along + a.distanceTo(from), walls);
         along += a.distanceTo(b);
     });
 }
@@ -98,8 +102,10 @@ export function addFronts(
             const colour = alone ? walls.colour : shade(random, pick(random, kit.walls));
             const height = walls.height + (alone ? 0.03 : between(random, 0.02, parapet));
             const seed = alone ? walls.seed : Math.floor(random() * 50);
-            addWall(list, from, to, along, { ...walls, height, colour, seed });
-            if (length > SHORTEST_PATTERNED) addCornice(list, from, to, height, trim);
+            for (const [c, d] of walls.exposed?.(from, to) ?? [[from, to]]) {
+                addWall(list, c, d, along + from.distanceTo(c), { ...walls, height, colour, seed });
+                if (length > SHORTEST_PATTERNED) addCornice(list, c, d, height, trim);
+            }
             if (roofed) addFrontRoof(list, corners, [from, to], { ...walls, colour }, kit, random);
             along += length / count;
         }
