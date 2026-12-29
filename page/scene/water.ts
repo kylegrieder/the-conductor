@@ -20,13 +20,11 @@ function waterGeometry(bodies: readonly WaterBody[]): BufferGeometry {
     const positions: number[] = [];
     const index: number[] = [];
     const tints: number[] = [];
-    for (const { shore, islands, tint } of bodies) {
+    for (const { tint, ...body } of bodies) {
         const first = positions.length / 3;
+        const [shore, islands] = [[...body.shore], body.islands.map((island) => [...island])];
         // Triangulating can drop a repeated closing point, so the corners are read afterwards.
-        const faces = ShapeUtils.triangulateShape(
-            [...shore],
-            islands.map((island) => [...island]),
-        );
+        const faces = ShapeUtils.triangulateShape(shore, islands);
         [shore, ...islands].flat().forEach(({ x, y }) => {
             positions.push(x, 0.035, y);
             tints.push(tint.r, tint.g, tint.b);
