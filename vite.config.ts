@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 import { sharePages } from './tools/share-pages';
+import { hasTimeMachine, hideTimeMachine } from './tools/time-machine';
 
 // Only the shaders still hold line breaks once the code is minified, and they need no indents.
 const slimShaders = (code: string): string =>
@@ -85,10 +86,16 @@ function sharedByBothParks() {
 export default defineConfig(({ mode }) => {
     // A mode, because setting a variable inside an npm script works differently on Windows.
     if (mode === 'dev-tools') process.env.VITE_DEV_TOOLS = '1';
+    const isBoth = hasTimeMachine(process.env, mode);
     const { plugin, codeSplitting } = sharedByBothParks();
     return {
         root: 'page',
-        plugins: [withSlimShaders(), withSharedWorker(), sharePages(), plugin],
+        plugins: [
+            withSlimShaders(),
+            withSharedWorker(),
+            sharePages(),
+            isBoth ? plugin : hideTimeMachine(),
+        ],
         build: {
             outDir: '../dist',
             emptyOutDir: true,
@@ -97,9 +104,9 @@ export default defineConfig(({ mode }) => {
                 input: {
                     index: 'page/index.html',
                     mini: 'page/mini/index.html',
-                    1955: 'page/1955/index.html',
+                    ...(isBoth ? { 1955: 'page/1955/index.html' } : {}),
                 },
-                output: { codeSplitting },
+                output: isBoth ? { codeSplitting } : {},
             },
         },
     };
