@@ -2,45 +2,21 @@ import {
     BoxGeometry,
     BufferGeometry,
     Matrix4,
-    type Curve,
     Float32BufferAttribute,
     SphereGeometry,
-    Vector3,
 } from 'three';
 
-import { evenPace } from './even-pace';
+import { alongAt, circuitOf, placeOn, type Circuit } from './circuit';
 import { FOOT } from './matterhorn-rock';
-import { MATTERHORN_SIDES, matterhornCurve, type MatterhornSide } from './matterhorn-track';
+import { MATTERHORN_SIDES, matterhornCurve } from './matterhorn-track';
 import type { Put } from './pieces';
-import { roll, shift, spin, type Beat, type Whirl } from './whirl';
+import type { Beat, Whirl } from './whirl';
 
 // How long and high a sled is, how far apart the two of a train are, and how many trains a track has.
 export const SLED = { long: 0.31, high: 0.15, apart: 0.35, trains: 8 } as const;
 
-const STEP = 0.1;
 // In map units a second: past the platform, up the lift, and down the mountain.
 const PACE = { station: 0.55, lift: 0.75, slow: 1.1, fast: 1.75 } as const;
-
-interface Circuit {
-    readonly long: number;
-    readonly lap: number;
-    // How far along a sled is after each of many equal shares of a lap.
-    readonly places: Float32Array;
-    // Where the rail runs and which way it heads, six numbers for each of many equal steps along it.
-    readonly rail: Float32Array;
-}
-
-const RAIL_STEP = 0.05;
-function railOf(curve: Curve<Vector3>): Float32Array {
-    const count = Math.ceil(curve.getLength() / RAIL_STEP);
-    const [at, ahead] = [new Vector3(), new Vector3()];
-    const rail = new Float32Array((count + 1) * 6);
-    for (let i = 0; i <= count; i++) {
-        curve.getPointAt((i % count) / count, at).toArray(rail, i * 6);
-        curve.getTangentAt((i % count) / count, ahead).toArray(rail, i * 6 + 3);
-    }
-    return rail;
-}
 
 function paceOf(climb: number, along: number, long: number): number {
     if (along < 5.5 || along > long - 1.2) return PACE.station;
@@ -48,57 +24,12 @@ function paceOf(climb: number, along: number, long: number): number {
     return along < long * 0.25 ? PACE.slow : PACE.fast;
 }
 
-function circuitOf(side: MatterhornSide): Circuit {
-    const curve = evenPace(matterhornCurve(side));
-    const long = curve.getLength();
-    const count = Math.ceil(long / STEP);
-    const wanted = Array.from({ length: count }, (_, i) =>
-        paceOf(curve.getTangentAt(i / count).y, (i / count) * long, long),
-    );
-    // Evened out along the way, so that nothing changes speed at once
-    const paces = wanted.map((_, i) => {
-        const around = Array.from({ length: 17 }, (__, k) => wanted.at((i + k - 8) % count) ?? 1);
-        return around.reduce((sum, pace) => sum + pace, 0) / around.length;
-    });
-    const times = [0];
-    paces.forEach((pace, i) => times.push((times[i] ?? 0) + long / count / pace));
-    const lap = times.at(-1) ?? 1;
-    let next = 1;
-    const places = Float32Array.from({ length: 2049 }, (_, i) => {
-        const time = (i / 2048) * lap;
-        while (next < count && (times[next] ?? lap) < time) next++;
-        const [from, to] = [times[next - 1] ?? 0, times[next] ?? lap];
-        return ((next - 1 + (time - from) / (to - from || 1)) / count) * long;
-    });
-    return { long, lap, places, rail: railOf(curve) };
-}
-
 let circuits: readonly Circuit[] | undefined;
-
-function alongAt({ places, lap, long }: Circuit, seconds: number): number {
-    const share = seconds / lap;
-    const laps = Math.floor(share);
-    const at = (share - laps) * 2048;
-    const [from, to] = [places[Math.floor(at)] ?? 0, places[Math.floor(at) + 1] ?? long];
-    return laps * long + from + (to - from) * (at % 1);
-}
 
 const { trains, apart } = SLED;
 // Closed, the trains of a track wait nose to tail behind this place at the end of its platform.
 const PARKED = { tomorrow: 5.2, fantasy: 4.7 } as const;
 const PARKED_GAP = apart * 2 + 0.03;
-
-function placeAt({ rail, long }: Circuit, along: number, out: Matrix4): void {
-    const at = ((((along / long) % 1) + 1) % 1) * (rail.length / 6 - 1);
-    const [i, share] = [Math.floor(at) * 6, at % 1];
-    const read = (k: number) => {
-        const from = rail[i + k] ?? 0;
-        return from + ((rail[i + k + 6] ?? from) - from) * share;
-    };
-    const [dx, dy, dz] = [read(3), read(4), read(5)];
-    shift(out.identity(), read(0) - FOOT[0], read(1), read(2) - FOOT[1]);
-    roll(spin(out, Math.atan2(-dz, dx)), Math.atan2(dy, Math.hypot(dx, dz)));
-}
 
 const isClosed = ({ power, seconds }: Beat) => power === 0 && seconds === 0;
 const sledCount = MATTERHORN_SIDES.length * trains * 2;
@@ -109,7 +40,7 @@ function placeAll(beat: Beat): void {
     const moment = isClosed(beat) ? -1 : beat.turned;
     if (moment === placedFor) return;
     placedFor = moment;
-    circuits ??= MATTERHORN_SIDES.map(circuitOf);
+    circuits ??= MATTERHORN_SIDES.map((side) => circuitOf(matterhornCurve(side), paceOf));
     MATTERHORN_SIDES.forEach((side, k) => {
         const circuit = circuits?.[k];
         if (!circuit) return;
@@ -119,7 +50,7 @@ function placeAll(beat: Beat): void {
                 : alongAt(circuit, beat.turned + ((trains - train) / trains) * circuit.lap);
             for (const second of [0, 1]) {
                 const matrix = placed[(k * trains + train) * 2 + second];
-                if (matrix) placeAt(circuit, front - second * apart, matrix);
+                if (matrix) placeOn(circuit, front - second * apart, FOOT, matrix);
             }
         }
     });

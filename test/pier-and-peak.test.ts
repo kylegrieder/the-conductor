@@ -38,6 +38,12 @@ describe('the roofs of the waterfront', () => {
         ["the bakery's halls", -8.54, 34.08, 9.7],
         ["the cannery's hall", -12.66, 40.02, 4.8],
         ["the Trattoria's ridge", -9.3, 28.6, 9.2],
+        ["the pizza hall's crossed ridges", -40.4, 37.15, 10.3],
+        ['its salmon pavilions', -39.45, 36.15, 8],
+        ['its tall pavilions', -39.92, 38.46, 13.2],
+        ['the green arcade', -36.75, 33.55, 4.4],
+        ['the green arcade further south', -37.9, 37.2, 4.4],
+        ["the blue shade round Jessie's carousel", -19.18, 50.6, 3.7],
     ])('stand as high as surveyed over %s', (_, x, z, metres) => {
         expect(Math.abs(roofAt(x, z) - metres)).toBeLessThan(0.6);
     });
@@ -80,13 +86,28 @@ describe('the trees of the west', () => {
         trees.filter(({ x, z }) => x > west && x < east && z > north && z < south);
 
     it('cover Grizzly Peak and Redwood Creek like a forest', () => {
-        expect(within(-21.6, -5, 13.4, 27).length).toBeGreaterThan(180);
-        expect(within(-27.4, -21.6, 20.4, 28).length).toBeGreaterThan(25);
+        expect(within(-21.6, -5, 13.4, 27).length).toBeGreaterThan(210);
+        expect(within(-27.4, -21.6, 20.4, 28).length).toBeGreaterThan(33);
     });
 
     it('are hardly ever palms behind Paradise Gardens', () => {
         const palms = within(-45, -26, 24.4, 40).filter(({ kind }) => kind === 'palm');
         expect(palms.length).toBeLessThan(8);
+    });
+
+    it('are hardly ever palms round Grizzly Peak', () => {
+        const palms = within(-26, -9, 13, 27).filter(({ kind }) => kind === 'palm');
+        expect(palms.length).toBeLessThan(4);
+    });
+});
+
+describe('the trees of the mall', () => {
+    it("stand in a grove east of the boat ride's canal", () => {
+        const grove = plants(RESORT, createRandom(7)).filter(
+            ({ kind, x, z, size }) =>
+                kind === 'round' && size > 0.4 && x > 13.5 && x < 18 && z > -61.5 && z < -58.4,
+        );
+        expect(grove.length).toBeGreaterThan(15);
     });
 });
 

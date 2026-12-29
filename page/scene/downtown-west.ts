@@ -334,7 +334,7 @@ function addHallCorner(pieces: Pieces, x: number, z: number, turn: number): void
 }
 
 // The trading post in its stepped temple of tan stone, half lost in creepers.
-export const TEMPLE = { x: [-55.35, -52.6], z: [-6.7, -1.5] } as const;
+export const TEMPLE = { x: [-55.65, -52.95], z: [-6.7, -1.5] } as const;
 const TOWER = { x: [-55.93, -55.23], z: [-2.95, -2.25] } as const;
 
 function addTemple(pieces: Pieces): void {
@@ -342,7 +342,7 @@ function addTemple(pieces: Pieces): void {
     const [STONE, VINE] = ['#a98d69', '#50693a'];
     for (const [x, z, low, high] of [
         [TEMPLE.x, TEMPLE.z, 0, 0.6],
-        [[-55.05, -52.8], [-6.5, -2.9], 0.58, 0.86],
+        [[-55.2, -52.95], [-6.5, -2.9], 0.58, 0.86],
         [[-54.9, -53.1], [-4.98, -3.1], 0.84, 1.06],
         [[-54.35, -53.6], [-4.7, -3.75], 1.04, 1.3],
         [TOWER.x, TOWER.z, 0, 1.45],
@@ -375,18 +375,18 @@ function addTemple(pieces: Pieces): void {
     addBox(put, '#6a665a', [-54, -53.96], [1.28, 1.42], [-4.16, -4.12]);
     // Two rows of dark beams over the terrace on its roof, half hidden by creepers
     for (const z of [-2.72, -2.1, -1.4]) {
-        addBox(put, '#4a3a2c', [-55.25, -52.65], [0.78, 0.82], [z - 0.025, z + 0.025]);
-        for (const x of [-55.2, -53.95, -52.7]) {
+        addBox(put, '#4a3a2c', [-55.55, -53], [0.78, 0.82], [z - 0.025, z + 0.025]);
+        for (const x of [-55.5, -54.27, -53.05]) {
             addBox(put, '#4a3a2c', [x - 0.025, x + 0.025], [0.58, 0.8], [z - 0.02, z + 0.02]);
         }
     }
     for (let i = 0; i < 17; i++) {
-        const x = -55.2 + i * 0.156;
+        const x = -55.5 + i * 0.153;
         const slat: Span = [x - 0.022, x + 0.022];
         addBox(put, i % 5 ? '#5b4836' : VINE, slat, [0.81, 0.845], [-2.8, i % 2 ? -1.3 : -1.36]);
     }
     addFront(pieces, {
-        ...{ from: [-55.35, -1.5], to: [-52.6, -1.5], posts: '#4f3d2c', shade: '#6a5a45' },
+        ...{ from: [-55.65, -1.5], to: [-52.95, -1.5], posts: '#4f3d2c', shade: '#6a5a45' },
     });
 }
 

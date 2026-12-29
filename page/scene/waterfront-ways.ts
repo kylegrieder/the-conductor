@@ -247,7 +247,7 @@ export const WATERFRONT_WAYS: readonly RaisedWay[] = [
 ];
 
 // Where these lands lie.
-export const WATERFRONT = { west: -39, east: -4.5, north: 5.5, south: 58 } as const;
+export const WATERFRONT = { west: -42.8, east: -4.5, north: 5.5, south: 58 } as const;
 export const onWaterfront = (x: number, z: number): boolean =>
     x > WATERFRONT.west && x < WATERFRONT.east && z > WATERFRONT.north && z < WATERFRONT.south;
 

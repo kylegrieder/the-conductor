@@ -3,9 +3,10 @@ import { Color, type Vector2 } from 'three';
 import type { ResortMap } from '../map/types';
 import { kitFor, KITS, WALL, type Kit, type Palette } from './architecture';
 import { mesaTriangles, type Hill } from './mesa-mesh';
-import { edgeDistance, ring, ringArea, ringCentre, triangles, type Ring } from './outline';
+import { edgeDistance, extent, ring, ringArea, ringCentre, triangles, type Ring } from './outline';
 import { between, createRandom, pick, type Random } from './random';
 import { isRedrawn } from './redrawn';
+import { exposedWalls, type Exposed } from './repeated-walls';
 import { addLid, addRoof, addSlope, hasSlopedRoof, shade } from './roofs';
 import { SHOP_DEPTH } from './storefronts';
 import { createTriangleList, type Mesh3, type TriangleList } from './triangle-list';
@@ -100,9 +101,7 @@ function diceFor({ outline: [x = 0, z = 0] }: Building): Random {
     return dice;
 }
 
-function addCanopy(list: TriangleList, building: Building, kit: Kit, random: Random): void {
-    const corners = ring(building.outline);
-    const height = building.height * HEIGHT_SCALE;
+function addCanopy(list: TriangleList, { corners, height, kit }: Standing, random: Random): void {
     const from = height * OPEN_BELOW;
     const colour = shade(random, kit.trim);
     addPosts(list, corners, from, new Color(CANOPY_POST));
@@ -118,16 +117,18 @@ function addStar(list: TriangleList, { outline, height }: Building): void {
     addLid(list, ring(outline), height * HEIGHT_SCALE * 0.82, new Color('#4f9bd0'));
 }
 
-function addBuilding(list: TriangleList, building: Building, land: Kit, random: Random): void {
-    const corners = ring(building.outline);
+function addBuilding(
+    list: TriangleList,
+    { building, corners, height, kit: land, exposed }: Standing & { readonly exposed: Exposed },
+    random: Random,
+): void {
     const size = ringArea(corners);
     // A block behind shopfronts is meant to be plain, so its own colours stand.
     const kit = size > land.largest && land.largest > 0 ? KITS.plain : land;
-    const height = heightOf(building, land);
     const colour = shade(random, pick(random, kit.walls));
     const roof = shade(random, pick(random, kit.roofs));
     const pattern = size > SMALLEST_WITH_WINDOWS ? kit.pattern : WALL.bare;
-    const walls = { height, colour, seed: Math.floor(random() * 50), pattern };
+    const walls = { height, colour, seed: Math.floor(random() * 50), pattern, exposed };
     const rambling = !hasSlopedRoof(corners);
     const roofed = rambling && kit.roof !== 'flat';
     if (kit.fronts && size > SMALLEST_WITH_WINDOWS) {
@@ -143,19 +144,64 @@ function addBuilding(list: TriangleList, building: Building, land: Kit, random: 
     addRoof(list, corners, plan, random);
 }
 
+interface Standing {
+    readonly building: Building;
+    readonly corners: Ring;
+    readonly height: number;
+    readonly kit: Kit;
+}
+
+const THIN = 0.006;
+
+// Lowers each roof a little for every other at the same height that it may cross, or both would flicker.
+function stacked(all: readonly Standing[]): readonly Standing[] {
+    const boxes = all.map(({ corners }) => extent(corners));
+    return all.map((each, i) => {
+        const { x0 = 0, x1 = 0, z0 = 0, z1 = 0 } = boxes[i] ?? {};
+        const level = all.slice(0, i).filter(({ height }, j) => {
+            const box = boxes[j];
+            return (
+                height === each.height &&
+                box !== undefined &&
+                box.x0 < x1 &&
+                box.x1 > x0 &&
+                box.z0 < z1 &&
+                box.z1 > z0
+            );
+        });
+        return level.length ? { ...each, height: each.height - level.length * THIN } : each;
+    });
+}
+
+// The buildings that no model stands in for.
+function standing(map: ResortMap, zoneAt: ReturnType<typeof createZones>['zoneAt']): Standing[] {
+    return map.buildings.flatMap((building) => {
+        const { outline, style } = building;
+        if (style === 'drawn' || isRedrawn(outline)) return [];
+        const corners = ring(outline);
+        const centre = ringCentre(corners);
+        if (insideLandmark(map, centre) && style !== 'spaceport') return [];
+        const kit = kitFor(style, zoneAt(centre.x, centre.y));
+        const height = isOpenBelow(style)
+            ? building.height * HEIGHT_SCALE
+            : heightOf(building, kit);
+        return [{ building, corners, height, kit }];
+    });
+}
+
 export function buildingMesh(map: ResortMap, random: Random): Mesh3 {
     const list = createTriangleList();
     const { zoneAt } = createZones(map);
-    for (const building of map.buildings) {
-        if (isRedrawn(building.outline)) continue;
-        if (building.style === 'drawn') continue;
-        const centre = ringCentre(ring(building.outline));
-        if (insideLandmark(map, centre) && building.style !== 'spaceport') continue;
-        const kit = kitFor(building.style, zoneAt(centre.x, centre.y));
+    const all = stacked(standing(map, zoneAt));
+    const exposed = exposedWalls(
+        all.filter(({ building: { style } }) => style !== 'star' && !isOpenBelow(style)),
+    );
+    for (const each of all) {
+        const { building } = each;
         const dice = diceFor(building);
         if (building.style === 'star') addStar(list, building);
-        else if (isOpenBelow(building.style)) addCanopy(list, building, kit, dice);
-        else addBuilding(list, building, kit, dice);
+        else if (isOpenBelow(building.style)) addCanopy(list, each, dice);
+        else addBuilding(list, { ...each, exposed: exposed(each) }, dice);
     }
     const hills: Hill[] = [...map.mesas];
     for (const outline of map.rocks) {
@@ -179,7 +225,7 @@ export interface Box {
 }
 
 // Halls whose roofs are drawn as the aerial photograph shows them.
-const SURVEYED: ReadonlySet<string> = new Set(['sagehall', 'whitehall', 'greenhall']);
+const SURVEYED: ReadonlySet<string> = new Set(['sagehall', 'whitehall', 'greenhall', 'tealhall']);
 
 // Air conditioners and vents, so the big show buildings do not look like blank slabs.
 export function roofUnits(map: ResortMap, random: Random): readonly Box[] {

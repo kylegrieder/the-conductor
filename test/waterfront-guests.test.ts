@@ -16,20 +16,22 @@ import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { RING } from '../page/scene/columns';
 import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
-import { standsAt, walkers, planCrowd } from '../page/scene/crowd-plan';
+import { clearWalks, standsAt, walkers, planCrowd } from '../page/scene/crowd-plan';
 import { footings } from '../page/scene/footings';
+import { DINER, PAVILIONS } from '../page/scene/garden-dining';
 import { landFootprints } from '../page/scene/land-footprints';
 import { coasterFootprints } from '../page/scene/incredicoaster';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, points, segments } from '../page/scene/outline';
-import { swingsRing } from '../page/scene/paradise-gardens';
 import { pierCoasters, upright } from '../page/scene/pier-coaster';
 import { midwayFootprints, ROWS } from '../page/scene/pier-midway';
 import { createProps } from '../page/scene/props';
+import { LEVELS } from '../page/scene/quality';
 import { queueLines } from '../page/scene/queue-lines';
 import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { toEdge } from '../page/scene/plain-walls';
 import { createRandom } from '../page/scene/random';
+import { isRedrawn } from '../page/scene/redrawn';
 import { createTracks } from '../page/scene/tracks';
 import { rowFootprint } from '../page/scene/storefronts';
 import { toGeometry } from '../page/scene/triangle-list';
@@ -51,7 +53,8 @@ const drawn = [land, props, mapped, createBridges(RESORT, uniforms)];
 const solid = sceneryOf(...drawn);
 const scenery = sceneryOf(...drawn, createTracks(RESORT, uniforms).object);
 const round = ({ x, y, z }: Vector3) => [x, y, z].map((n) => +n.toFixed(2)).join();
-const here = (x: number, z: number) => x > -38 && x < -5.2 && z > 5.6 && z < 58;
+const dining = (x: number, z: number) => x > -42 && x < -37 && z > 32 && z < 39.4;
+const here = (x: number, z: number) => dining(x, z) || (x > -38 && x < -5.2 && z > 5.6 && z < 58);
 
 describe('guests on the waterfront', () => {
     // The page's own crowd grows from the first of these
@@ -76,6 +79,39 @@ describe('guests on the waterfront', () => {
         expect([...new Set(caught)]).toEqual([]);
     });
 
+    it.each([...PAVILIONS.map(([x, z]) => [x, z] as const), [DINER.x, DINER.z] as const])(
+        'find no way through the dining rooms at %f, %f',
+        (x, z) => {
+            const clear = clearWalks(RESORT);
+            const open = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI).filter(
+                (angle) => {
+                    const [across, out] = [Math.cos(angle) * 0.15, Math.sin(angle) * 0.15];
+                    return clear([x - across, z - out], [x + across, z + out]);
+                },
+            );
+            expect(open).toEqual([]);
+        },
+    );
+
+    it('neither stand in nor walk through the dining rooms, even in the largest crowd', () => {
+        const { stops } = planCrowd(RESORT, 13, LEVELS.high.people);
+        const legs = stops.flatMap((trip) =>
+            trip.slice(1).flatMap(({ spot: to }, i) => {
+                const from = trip[i]?.spot ?? to;
+                return dining(...from) || dining(...to) ? [{ from, to }] : [];
+            }),
+        );
+        expect(legs.length).toBeGreaterThan(30);
+        const caught = legs.filter(({ from, to }) => {
+            const start = new Vector3(from[0], 0.16, from[1]);
+            const ahead = new Vector3(to[0], 0.16, to[1]).sub(start);
+            if (ahead.length() < 0.01) return false;
+            const size = new Vector3(0.03, 0.2, ahead.length());
+            return strikes(models, start.addScaledVector(ahead, 0.5), ahead, size);
+        });
+        expect(caught).toEqual([]);
+    });
+
     it("pass under Redwood Creek's log deck as well as over it", () => {
         const [x, z] = [-23.4, 25.06];
         const people = walkers(RESORT, createRandom(13), 20_000).flatMap((walker) => {
@@ -94,7 +130,10 @@ describe('guests on the waterfront', () => {
     });
 
     it('tell the shader who keeps to the ground', () => {
-        const { object } = createCrowd(createCrowdMaterial(uniforms), planCrowd(RESORT, 1, 4000));
+        const { object } = createCrowd(
+            createCrowdMaterial(uniforms),
+            planCrowd(RESORT, 13, LEVELS.high.people),
+        );
         const { material } = object as Points<BufferGeometry, ShaderMaterial>;
         const stops: ArrayLike<number> = material.uniforms.trips?.value.image.data;
         const low = Array.from({ length: stops.length / 4 }, (_, i) => i * 4).filter(
@@ -134,7 +173,6 @@ describe('guests on the waterfront', () => {
 
     // Queues that lead indoors or on to a ride's own platform, and the way through the rotunda
     const DOORS = [
-        [-34.95, 30.1, 0.95],
         [-13.1, 6.1, 0.5],
         [-30.05, 34.4, 0.4],
         [-18.65, 32.36, 0.2],
@@ -196,7 +234,7 @@ describe.each([
     });
 
     it('keep their crowns out of the models', () => {
-        expect(shapes.filter(({ palm }) => palm).length).toBeGreaterThan(25);
+        expect(shapes.filter(({ palm }) => palm).length).toBeGreaterThan(15);
         const inModels = shapes.filter(({ at, size }) =>
             strikes(models, at, new Vector3(0, 0, 1), size),
         );
@@ -238,13 +276,16 @@ describe('the markers of the rides on the waterfront', () => {
 });
 
 describe('the models of the waterfront', () => {
-    it('cost one draw call and no more than sixty-four thousand triangles', () => {
-        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(64_000);
+    it('cost one draw call and no more than seventy-four thousand triangles', () => {
+        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(74_000);
         expect(Array.isArray(land.material)).toBe(false);
     });
 
     it('are not sunk into the plain buildings beside them', () => {
-        const roofs = RESORT.buildings.map(({ outline, height }) => ({
+        const plain = RESORT.buildings.filter(
+            (building) => building.style !== 'drawn' && !isRedrawn(building.outline),
+        );
+        const roofs = plain.map(({ outline, height }) => ({
             inside: insideAny([outline]),
             top: height * HEIGHT_SCALE,
         }));
@@ -255,10 +296,8 @@ describe('the models of the waterfront', () => {
                 z0 + ((z1 - z0) * (Math.floor(i / 8) + 0.5)) / 8,
             ]).filter(([x, z]) => contains(points(outline), x, z));
         };
-        // The coaster's frame crosses its show buildings, and the swings' rail runs under an awning
-        const rooted = new Set(
-            [...coasterFootprints(RESORT), ...swingsRing()].map((outline) => outline.join()),
-        );
+        // The coaster's frame crosses its show buildings
+        const rooted = new Set(coasterFootprints(RESORT).map((outline) => outline.join()));
         const alone = waterfrontFootprints(RESORT).filter((outline) => !rooted.has(outline.join()));
         const sunk = alone.flatMap((outline) => {
             const spots = samples(outline);

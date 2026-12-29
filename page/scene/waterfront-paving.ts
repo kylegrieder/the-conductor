@@ -54,9 +54,6 @@ export const lagoonBeds = (): readonly Flat[] => [
         }),
     ),
 ];
-// The painted sunburst under Golden Zephyr, inside a ring of grey.
-const SUNBURST = { x: -30.2, z: 34.8, reach: 1 } as const;
-const RAYS = ['#b98a62', '#8e4e48', '#c7a57c', '#5f7c86'] as const;
 
 function line(brush: Brush, flat: Flat, width: number, colour: string): void {
     brush.beginPath();
@@ -71,21 +68,6 @@ function disc(brush: Brush, { x, z }: { x: number; z: number }, radius: number, 
     brush.arc(x, z, radius, 0, Math.PI * 2);
     brush.fillStyle = colour;
     brush.fill();
-}
-
-function paintSunburst(brush: Brush): void {
-    const { x, z, reach } = SUNBURST;
-    disc(brush, SUNBURST, reach + 0.2, '#83868a');
-    disc(brush, SUNBURST, reach + 0.04, '#55585e');
-    const share = (Math.PI * 2) / 24;
-    for (let i = 0; i < 24; i++) {
-        brush.beginPath();
-        brush.moveTo(x, z);
-        brush.arc(x, z, reach, i * share, (i + 1) * share);
-        brush.closePath();
-        brush.fillStyle = RAYS[i % RAYS.length] ?? RAYS[0];
-        brush.fill();
-    }
 }
 
 // Goes over the lawns, because the map draws the beds here as plain grass.
@@ -104,5 +86,5 @@ export function paintLagoon(brush: Brush): void {
         line(brush, bed, 0.22, SOIL);
     }
     for (const [radius, colour] of COURT_RINGS) disc(brush, COURT, radius, colour);
-    paintSunburst(brush);
+    disc(brush, { x: -30.2, z: 34.8 }, 1.2, '#83868a');
 }

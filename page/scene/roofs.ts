@@ -82,10 +82,17 @@ interface RoofPlan {
     readonly wall: Color;
 }
 
+const GABLE_INSET = 0.008;
+
 function addGable(list: TriangleList, corners: Ring, plan: RoofPlan): boolean {
-    const [a, b, c, d] = corners;
-    if (corners.length !== 4 || !a || !b || !c || !d) return false;
-    if (a.distanceTo(b) < b.distanceTo(c)) return addGable(list, [b, c, d, a], plan);
+    const [west, east, c0, d0] = corners;
+    if (corners.length !== 4 || !west || !east || !c0 || !d0) return false;
+    if (west.distanceTo(east) < east.distanceTo(c0))
+        return addGable(list, [east, c0, d0, west], plan);
+    // Its ends stand just inside the walls, which may be drawn again by a taller neighbour
+    const inset = GABLE_INSET / west.distanceTo(east);
+    const [a, b] = [west.clone().lerp(east, inset), east.clone().lerp(west, inset)];
+    const [c, d] = [c0.clone().lerp(d0, inset), d0.clone().lerp(c0, inset)];
     const { from, pitch, colour, wall } = plan;
     const rise = from + b.distanceTo(c) * 0.32 * pitch;
     const at = ({ x, y }: Vector2, height = from) => [x, height, y] as const;

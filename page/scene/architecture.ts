@@ -181,7 +181,7 @@ export const KITS: Readonly<Record<Zone, Kit>> = {
     // A cream seaside pier with sea-blue roofs.
     pier: kit(
         ['#eadfc0', '#f4efe2', '#dfe6e0'],
-        ['#4aa8c0', '#3e9ab8', '#4a9cb4'],
+        ['#5a9cae', '#4f90a4', '#5894a6'],
         '#f4efe2',
         WALL.victorian,
         'hip',
@@ -338,6 +338,7 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     // The halls behind Pixar Pier
     showhall: hall('#cfd2cc', '#eceeea'),
     greenhall: hall('#8b9c85', '#9cae95'),
+    tealhall: hall('#c6c4b4', '#5a8c96'),
     // North African mud brick around the Adventureland Bazaar.
     adobe: {
         ...KITS.vineyard,

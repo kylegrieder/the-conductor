@@ -149,39 +149,3 @@ export function rotunda(put: Put): void {
     put(new CylinderGeometry(0.09, 0.1, 0.14, 8), stone, [0, 1.7, 0]);
     put(new ConeGeometry(0.04, 0.28, 6), '#d9a93f', [0, 1.9, 0]);
 }
-
-// Golden Zephyr's red tower of open steel, which its rockets fly round.
-export function zephyr(put: Put): void {
-    const [red, drum] = ['#a8262e', '#bfb29a'];
-    put(new CylinderGeometry(0.72, 0.8, 0.3, 16), drum, [0, 0.15, 0]);
-    put(new CylinderGeometry(0.74, 0.74, 0.05, 16), red, [0, 0.32, 0]);
-    const reach = (y: number) => 0.2 - 0.035 * y;
-    const levels = [0.35, 0.85, 1.35, 1.85, 2.35, 2.8];
-    for (const [sx, sz] of [
-        [1, 1],
-        [1, -1],
-        [-1, -1],
-        [-1, 1],
-    ] as const) {
-        levels.forEach((y, i) => {
-            const below = levels[i - 1];
-            if (below === undefined) return;
-            const [a, b] = [reach(below), reach(y)];
-            addTimber(put, red, [sx * a, below, sz * a], [sx * b, y, sz * b], 0.04);
-            // Each corner's brace leans to the next one round
-            const [nx, nz] = [sx === sz ? sx : -sx, sx === sz ? -sz : sz];
-            addTimber(put, red, [sx * a, below, sz * a], [nx * b, y, nz * b], 0.022);
-        });
-    }
-    for (const y of [1.1, 1.6, 2.1]) {
-        put(new CylinderGeometry(0.1, 0.1, 0.38, 10).rotateX(Math.PI / 2), '#e8d38a', [0, y, 0]);
-    }
-    put(new CylinderGeometry(0.1, 0.5, 0.2, 12), '#e8a03a', [0, 0.72, 0]);
-}
-
-// The trunk of the Silly Symphony Swings, painted with sky and hills.
-export function swings(put: Put): void {
-    put(new CylinderGeometry(0.42, 0.5, 0.16, 14), '#cdbfa4', [0, 0.08, 0]);
-    put(new CylinderGeometry(0.29, 0.33, 0.45, 14), '#5c9a4a', [0, 0.38, 0]);
-    put(new CylinderGeometry(0.28, 0.29, 0.7, 14), '#4a86c0', [0, 0.95, 0]);
-}
