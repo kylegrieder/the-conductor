@@ -4,12 +4,11 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addBox, type Span } from './boxes';
 import { addHall, hallFootprints, METRE, type Hall } from './levels';
-import { addNeon } from './neon';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addSail, sailPosts, sailRoof, type Sail } from './sails';
 import { band, slopes, wedge } from './shapes';
-import { addFence, addPlanks, type Line } from './timber';
+import { addFence, addPlanks, mitred, type Line } from './timber';
 import { PIER_BRIDGE } from './waterfront-ways';
 
 const [CREAM, TRIM, BLUE] = ['#ede6d6', '#f4f1ea', '#2c86b8'];
@@ -216,7 +215,7 @@ const BULB = '#ffe0a8';
 const ringAt = (x: number, y: number, z: number, radius: number): Line =>
     Array.from({ length: 9 }, (_, i): Line[number] => {
         const angle = (i / 8) * Math.PI * 2;
-        return [x + Math.sin(angle) * radius, y, z + Math.cos(angle) * radius];
+        return [x - Math.sin(angle) * radius, y, z + Math.cos(angle) * radius];
     });
 const squareAt = (y: number, [w, e]: Span, [n, s]: Span): Line => [
     [w, y, n],
@@ -226,20 +225,20 @@ const squareAt = (y: number, [w, e]: Span, [n, s]: Span): Line => [
     [w, y, n],
 ];
 
-// The strings of bulbs along the eaves, which draw the lounge's outline over the bay at night.
-export const EAVES: readonly Line[] = [
+// The strings of bulbs along the eaves run clockwise, because they show only their outer side.
+const EAVES: readonly Line[] = [
     ...LOUNGE.levels.map(([, west, east, north, south, high, highEast = high]): Line => {
         const [low, top] = [high * METRE + 0.012, highEast * METRE + 0.012];
         return [
-            [east, top, north],
-            [west, low, north],
-            [west, low, south],
             [east, top, south],
+            [west, low, south],
+            [west, low, north],
+            [east, top, north],
         ];
     }),
     [
-        [VERANDA.west - 0.04, 0.395, VERANDA.north - 0.03],
         [VERANDA.west - 0.04, 0.395, VERANDA.south + 0.03],
+        [VERANDA.west - 0.04, 0.395, VERANDA.north - 0.03],
     ],
     squareAt(0.35, [DOCK.west, DOCK.east], [DOCK.north - 0.05, DOCK.south + 0.05]),
     squareAt(
@@ -250,11 +249,16 @@ export const EAVES: readonly Line[] = [
     ringAt(BAR.x, 0.265, BAR.z, BAR.radius),
     ringAt(GLASS.x, 1.27, GLASS.z, GLASS.radius * 1.2),
     ringAt(-18.12, 1.31, 43.44, 0.3),
-    ...[CROSSING.north - 0.01, CROSSING.south + 0.01].map((z): Line => [
-        [CROSSING.west, 1.07, z],
-        [CROSSING.ridge, 1.25, z],
-        [CROSSING.east, 1.07, z],
-    ]),
+    [
+        [CROSSING.west, 1.07, CROSSING.north],
+        [CROSSING.ridge, 1.25, CROSSING.north],
+        [CROSSING.east, 1.07, CROSSING.north],
+    ],
+    [
+        [CROSSING.east, 1.07, CROSSING.south],
+        [CROSSING.ridge, 1.25, CROSSING.south],
+        [CROSSING.west, 1.07, CROSSING.south],
+    ],
     [...TENT.rim, ...TENT.rim.slice(0, 1)],
     ...TOWERS.map(({ x, z }) => ringAt(x, 0.93, z, 0.37)),
 ];
@@ -271,6 +275,12 @@ export const LOUNGE_LIGHTS: readonly (readonly [x: number, z: number, reach: num
     ...TOWERS.map(({ x, z }) => [x, z, 0.8] as const),
 ];
 
+function addBulbs(put: Put, line: Line): void {
+    const outer = mitred(line, 0.024).map(([x, y, z]) => [x, y - 0.014, z] as const);
+    const inner = line.map(([x, y, z]) => [x, y + 0.014, z] as const);
+    put(band(outer, inner), BULB, [0, 0, 0], undefined, WALL.neon);
+}
+
 function addLamplight(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addHall(pieces, LOUNGE);
@@ -280,7 +290,7 @@ function addLamplight(pieces: Pieces): void {
     addRedRoofs(put);
     addCrossing(put);
     addSail(put, TENT);
-    EAVES.forEach((line) => addNeon(put, BULB, line, 0.022));
+    EAVES.forEach((line) => addBulbs(put, line));
 }
 
 export function addPierGateway(pieces: Pieces): void {
