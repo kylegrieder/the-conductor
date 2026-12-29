@@ -64,7 +64,7 @@ void main() {
     float wide = 1.;
     vColour = personLight(covered(color, gait.x + gait.z, wide), world);
     gl_Position = size > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * size * wide;
+    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * size * wide * figureSize(view.z);
 }`;
 
 const EVERY_RIDE_COUNTS: ReadonlySet<Place> = new Set(['dl', 'dca', 'island']);

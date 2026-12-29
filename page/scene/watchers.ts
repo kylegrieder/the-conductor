@@ -20,7 +20,7 @@ void main() {
     float wide = 1.;
     vColour = personLight(covered(color, place.x + place.y, wide), world);
     gl_Position = here > .01 ? projectionMatrix * view : vec4(0., 0., -2., 1.);
-    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * here * wide;
+    gl_PointSize = clamp(.13 * pointSize / -view.z, 1.3, guestCap) * here * wide * figureSize(view.z);
 }`;
 
 export interface Watcher {
