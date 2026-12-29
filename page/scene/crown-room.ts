@@ -14,6 +14,7 @@ import { filedBoxes } from './filed-boxes';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
 import { onHollywood } from './hollywood-ground';
 import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
+import { MALL_BEDS } from './mall-gardens';
 import { trackSpots } from './matterhorn-track';
 import { monorailCurve } from './monorail-line';
 import { northFootprints, northRoofs } from './north-lands';
@@ -32,6 +33,8 @@ import { WATERFRONT } from './waterfront-ways';
 const SPREAD: Readonly<Partial<Record<Plant['kind'], number>>> = { round: 0.62, conifer: 0.32 };
 const NORTH = { west: -43, east: 18, north: -90, south: -50.5 } as const;
 const AUTOPIA = { west: 13.5, east: 31, north: -57, south: -38 } as const;
+// The station of the bobsleds, which the first of these stops short of.
+const CHALET = { west: 8.5, east: 13.9, north: -51, south: -46.5 } as const;
 const [TRAIN, CAR] = [0.17, 0.08];
 // Trains above this height pass over the trees.
 const TREETOPS = 1.7;
@@ -76,10 +79,12 @@ function solidsOf(map: ResortMap) {
         ...hollywoodFootprints(),
         ...hollywoodRoofs(),
         ...decks,
-    ].map((outline) => {
-        const corners = points(outline);
-        return { corners, box: extent(corners) };
-    });
+    ]
+        .filter((outline) => !MALL_BEDS.includes(outline))
+        .map((outline) => {
+            const corners = points(outline);
+            return { corners, box: extent(corners) };
+        });
 }
 
 interface Train {
@@ -200,7 +205,8 @@ export function crownRoom(map: ResortMap): (plant: Plant) => Plant | null {
         const spread = SPREAD[kind];
         if (!spread) return plant;
         const reach = spread * size;
-        const crowded = onModelled(x, z) || [NORTH, AUTOPIA].some((land) => within(land, x, z));
+        const crowded =
+            onModelled(x, z) || [NORTH, AUTOPIA, CHALET].some((land) => within(land, x, z));
         const r = reach + EAVES;
         const around = [x - r, x + r, z - r, z + r] as const;
         const toModels = (crowded ? solidsNear(...around) : [])

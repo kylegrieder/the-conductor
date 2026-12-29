@@ -14,6 +14,7 @@ import {
     spaced,
     type Line,
     type Point,
+    strip,
 } from './timber';
 
 const [KERB, SEAT, LEAF, CLIPPED] = ['#efece2', '#d8cfc0', '#3f7a3c', '#558f45'];
@@ -201,6 +202,7 @@ export function smallWorldFootprints(): readonly Flat[] {
     });
     return [
         ...seats,
+        strip(GARDEN_WALL, 0.03),
         ...[SHOP, KIOSK].map(({ x, z, radius }) => circle(x, z, radius)),
         ...SHRUBS.map(([x, z]) => circle(x, z, 0.14)),
     ];

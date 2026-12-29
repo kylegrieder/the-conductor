@@ -422,6 +422,17 @@ export const aliceFootprints = (): readonly Flat[] => {
     return [
         bounds.flatMap(([bx, , bz]) => [ALICE[0] + bx, ALICE[1] + bz]),
         circle(ALICE[0] + x, ALICE[1] + z, 0.14),
+        // The rocks and the leaf at the corner, which stick out past the building
+        ...(
+            [
+                [-0.05, 0.05, 0.14],
+                [-0.04, 0.24, 0.11],
+                [-0.01, 0.5, 0.13],
+            ] as const
+        ).map(([along, out, reach]) => {
+            const [cx, , cz] = yard(along, out);
+            return circle(ALICE[0] + cx, ALICE[1] + cz, reach);
+        }),
     ];
 };
 

@@ -5,8 +5,8 @@ import { landFootprints } from '../page/scene/land-footprints';
 import { addMallGardens, mallFootprints, mallRoofs } from '../page/scene/mall-gardens';
 import { trackSpots } from '../page/scene/matterhorn-track';
 import { monorailCurve } from '../page/scene/monorail-line';
-import { contains, points, segments } from '../page/scene/outline';
-import { plants } from '../page/scene/plants';
+import { contains, edgeDistance, points, segments } from '../page/scene/outline';
+import { MALL_TREES, plants } from '../page/scene/plants';
 import { createRandom } from '../page/scene/random';
 import { RESORT } from './map-fixture';
 import { flickering, floating, partsOf } from './parts';
@@ -72,6 +72,27 @@ describe('the gardens between the canal boat ride and the Matterhorn', () => {
         expect(mallFootprints().every((outline) => outline.length > 6)).toBe(true);
     });
 
+    it('lets no guest walk through its walls, posts and platforms, or over the low track', () => {
+        const solid = insideAny(landFootprints(RESORT));
+        const places = [
+            [13.5, -47.13],
+            [13.69, -47.05],
+            [13.4, -47.38],
+            [9.64, -47.95],
+            [10.38, -48.24],
+            [11.16, -49.69],
+            [10.35, -58.68],
+            [10.62, -58.73],
+            [6.81, -44.95],
+            [6.87, -45.2],
+            [7.95, -46.18],
+            [8.03, -45.96],
+        ] as const;
+        const near = ([x, z]: readonly [number, number]) =>
+            [-0.03, 0, 0.03].some((dx) => [-0.03, 0, 0.03].some((dz) => solid(x + dx, z + dz)));
+        expect(places.filter((place) => !near(place))).toEqual([]);
+    });
+
     it('stands clear of the bobsleds and the monorail', () => {
         const curve = monorailCurve(RESORT);
         const steps = Math.ceil(curve.getLength() / 0.1);
@@ -90,11 +111,28 @@ describe('the gardens between the canal boat ride and the Matterhorn', () => {
         expect(struck.map(({ at }) => at.toArray())).toEqual([]);
     });
 
-    it('lets no tree grow through its roofs', () => {
+    const growing = plants(RESORT, createRandom(1));
+
+    it('lets no crown of a tree grow through its roofs', () => {
         const roofs = mallRoofs().map(points);
-        const grown = plants(RESORT, createRandom(1)).filter(
-            ({ kind, x, z }) => kind !== 'shrub' && roofs.some((roof) => contains(roof, x, z)),
+        const reach = { round: 0.6, conifer: 0.3, palm: 0.04, shrub: 0 } as const;
+        const grown = growing.filter(
+            ({ kind, x, z, size }) =>
+                kind !== 'shrub' &&
+                roofs.some(
+                    (roof) => contains(roof, x, z) || edgeDistance(roof, x, z) < reach[kind] * size,
+                ),
         );
         expect(grown).toEqual([]);
+    });
+
+    it('has every tree that was placed by hand, even where only some plants are drawn', () => {
+        const drawn = growing.slice(0, Math.floor(growing.length * 0.7));
+        const among = (list: typeof growing) =>
+            MALL_TREES.filter(([x, z]) =>
+                list.some((plant) => Math.hypot(plant.x - x, plant.z - z) < 0.01),
+            );
+        expect(MALL_TREES.filter((tree) => !among(growing).includes(tree))).toEqual([]);
+        expect(among(drawn).length).toBeGreaterThan(MALL_TREES.length * 0.6);
     });
 });

@@ -1,5 +1,6 @@
 import type { Flat, ResortMap } from '../map/types';
 import { adventurelandFootprints } from './adventureland';
+import { aliceFootprints } from './alice';
 import { AUTOPIA_PAD, autopiaFootprints } from './autopia';
 import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
@@ -7,6 +8,8 @@ import { decorFootprints } from './decor/places';
 import { mansionFootprint } from './haunted-mansion';
 import { onHollywood } from './hollywood-ground';
 import { hollywoodFootprints, hollywoodRoofs } from './hollywood-land';
+import { trackPosts } from './matterhorn-details';
+import { trackFootprints } from './matterhorn-track';
 import { amongGuests, monorailPosts } from './monorail-line';
 import { newOrleansFootprints } from './new-orleans';
 import { northFootprints, northRoofs } from './north-lands';
@@ -42,6 +45,9 @@ export function landFootprints(map: ResortMap): readonly Flat[] {
         ...hollywoodFootprints(),
         ...resortWestFootprints(),
         ...beamFootprints(map),
+        ...aliceFootprints(),
+        ...trackFootprints(),
+        ...trackPosts().map(({ at }) => circle(at.x, at.z, 0.03)),
         ...map.props.filter(({ kind }) => kind === 'mansion').map(mansionFootprint),
     ];
 }

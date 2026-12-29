@@ -1,7 +1,7 @@
-import { Vector3 } from 'three';
+import { CylinderGeometry, Vector3 } from 'three';
 
 import { CAVES, FALLS, lining, mouthOf, outward } from './matterhorn';
-import { rockAt } from './matterhorn-rock';
+import { rockAt, spotsNear } from './matterhorn-rock';
 import { trackSpots, type TrackSpot } from './matterhorn-track';
 import type { Put } from './pieces';
 import { band } from './shapes';
@@ -105,10 +105,33 @@ function addFalls(put: Put): void {
     }
 }
 
+const [POST_GAP, POST_ROOM] = [0.4, 0.09];
+// Where posts hold up the track that runs above the ground, clear of any track lower down.
+export function trackPosts(): readonly TrackSpot[] {
+    const open = trackSpots().map((spots) => spots.filter(({ outside }) => outside));
+    return open.flatMap((spots) => {
+        let last = -Infinity;
+        return spots.filter(({ at, along }) => {
+            const high = at.y - Math.max(0, rockAt(at.x, at.z));
+            if (high < 0.12 || along - last < POST_GAP) return false;
+            const blocked = spotsNear(at.x, at.z, POST_ROOM)
+                .flat()
+                .some(({ spot }) => spot.at.y < at.y - 0.05);
+            if (!blocked) last = along;
+            return !blocked;
+        });
+    });
+}
+
 // Everything in the rock besides the rock, in the park's own places.
 export function addMatterhornDetails(put: Put): void {
     for (const spots of trackSpots())
         for (const rings of portals(spots)) put(lining(rings), 'painted', [0, 0, 0]);
     for (const cave of CAVES) put(lining(caveRings(cave)), 'painted', [0, 0, 0]);
+    for (const { at } of trackPosts()) {
+        const [foot, top] = [Math.max(0, rockAt(at.x, at.z)) - 0.02, at.y - 0.02];
+        const post = new CylinderGeometry(0.012, 0.014, top - foot, 5);
+        put(post, '#565a5e', [at.x, (foot + top) / 2, at.z]);
+    }
     addFalls(put);
 }

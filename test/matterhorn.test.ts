@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { RIDES } from '../shared/rides';
 import { evenPace } from '../page/scene/even-pace';
 import { createUniforms } from '../page/scene/materials';
-import { CAVES, FALLS, matterhornGeometry, mouthOf } from '../page/scene/matterhorn';
-import { addMatterhornDetails } from '../page/scene/matterhorn-details';
+import { CAVES, matterhornGeometry, mouthOf } from '../page/scene/matterhorn';
+import { addMatterhornDetails, trackPosts } from '../page/scene/matterhorn-details';
 import { FOOT, rockAt } from '../page/scene/matterhorn-rock';
 import { MATTERHORN_SLEDS, SLED } from '../page/scene/matterhorn-sleds';
 import {
@@ -32,6 +32,7 @@ const spots = (side: (typeof MATTERHORN_SIDES)[number], gap = 0.1) => {
     }));
 };
 const height = metresUp;
+const flatly = (a: Vector3, b: Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Published as 2,037 and 2,134 feet, here in map units.
 const REAL_LENGTH = { tomorrow: 62.1, fantasy: 65 } as const;
@@ -195,9 +196,28 @@ describe('the rock of the Matterhorn', () => {
         expect(bare.map(({ along }) => along)).toEqual([]);
     });
 
+    it('holds up all of the track that runs above the ground', () => {
+        const posts = trackPosts();
+        for (const side of MATTERHORN_SIDES) {
+            const loose = spots(side, 0.05).filter(
+                ({ at, along }) =>
+                    isOutside(side, along) &&
+                    toMouth(side, along) > 0.1 &&
+                    at.y - Math.max(0, rockAt(at.x, at.z)) > 0.14 &&
+                    !posts.some((post) => post.at.distanceTo(at) < 0.4),
+            );
+            expect(loose.map(({ along }) => along)).toEqual([]);
+        }
+        const all = MATTERHORN_SIDES.flatMap((side) => spots(side, 0.05));
+        const struck = posts.filter(({ at }) =>
+            all.some((spot) => spot.at.y < at.y - 0.06 && flatly(spot.at, at) < 0.07),
+        );
+        expect(struck).toEqual([]);
+    });
+
     it('keeps the dark walls of the tunnels inside the rock', () => {
         const dark = partsOf((pieces) => addMatterhornDetails(pieces.group(0, 0)))
-            .slice(0, -FALLS.length * 2)
+            .filter(({ colour }) => colour === 'painted')
             .flatMap((part) => part.faces.flatMap(({ a, b, c }) => [a, b, c]));
         const proud = dark.filter(({ x, y, z }) => y - rockAt(x, z) > 0.1);
         expect(proud).toEqual([]);

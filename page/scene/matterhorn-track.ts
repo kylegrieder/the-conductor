@@ -1,10 +1,11 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 
 import survey from '../map/matterhorn.json';
+import type { Flat } from '../map/types';
 import { evenPace } from './even-pace';
 import type { Put } from './pieces';
 import { band } from './shapes';
-import { beside, raise, type Line, type Point } from './timber';
+import { beside, raise, strip, type Line, type Point } from './timber';
 
 // The side of Tomorrowland, and the side of Fantasyland.
 export const MATTERHORN_SIDES = ['tomorrow', 'fantasy'] as const;
@@ -125,6 +126,22 @@ function addRun(put: Put, line: Line): void {
         const under = raise(edge, -0.04);
         put(side > 0 ? band(under, edge) : band(edge, under), SIDES, [0, 0, 0]);
     }
+}
+
+// Anybody walking would hit a track that is lower than this.
+const OVERHEAD = 0.35;
+// Where nobody can walk because of the tracks, in short lengths so that few are ever near a place.
+export function trackFootprints(): readonly Flat[] {
+    return trackSpots().flatMap((spots) =>
+        Array.from({ length: Math.ceil(spots.length / 12) }, (_, i) =>
+            spots
+                .slice(i * 12, i * 12 + 13)
+                .filter(({ at, outside }) => outside && at.y < OVERHEAD)
+                .map(({ at }): Point => [at.x, 0, at.z]),
+        )
+            .filter((line) => line.length > 1)
+            .map((line) => strip(line, 0.07)),
+    );
 }
 
 export function addMatterhornTrack(put: Put): void {

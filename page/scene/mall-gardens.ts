@@ -4,7 +4,7 @@ import type { Flat } from '../map/types';
 import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
 import { slopes } from './storefronts';
-import { addPlanks, addTimber, beside, spaced, type Line, type Point } from './timber';
+import { addPlanks, addTimber, beside, spaced, strip, type Line, type Point } from './timber';
 
 const [WHITE, CREAM, SKY, MINT, MOSS] = ['#f3f1ea', '#e6dcc6', '#a9c9e6', '#86bd9b', '#5f9a7a'];
 const [BROWN, DARK_TIMBER, BRICK, LEAF] = ['#7a5238', '#5a3d2b', '#b48c72', '#4d8640'];
@@ -139,18 +139,22 @@ function addShelter(put: Put, { line, wide, high, colour }: Shelter): void {
 }
 const raised = (line: Line, up: number): Line => line.map(([x, y, z]) => [x, y + up, z]);
 
+// Where the posts of a wing stand, from its middle.
+function wingPosts({ long, deep }: (typeof WINGS)[number]): readonly (readonly [number, number])[] {
+    const posts = Math.max(2, Math.round(long / 0.32));
+    return Array.from({ length: posts }, (_, i) => (i / (posts - 1) - 0.5) * (long - 0.1)).flatMap(
+        (x) => [-1, 1].map((side) => [x, side * (deep / 2 - 0.05)] as const),
+    );
+}
+
 function addStation(pieces: Pieces): void {
-    for (const { at, long, deep, turn, high } of WINGS) {
+    for (const wing of WINGS) {
+        const { at, long, deep, turn, high } = wing;
         const put = pieces.group(at[0], at[1], 1, { turn });
         put(slopes(long, 0.17, deep, 0.42), MINT, [0, high + 0.085, 0]);
         put(new BoxGeometry(long * 0.99, 0.02, deep * 0.99), MOSS, [0, high, 0]);
-        const posts = Math.max(2, Math.round(long / 0.32));
-        for (let i = 0; i < posts; i++)
-            for (const side of [-1, 1]) {
-                const x = (i / (posts - 1) - 0.5) * (long - 0.1);
-                const post = new CylinderGeometry(0.014, 0.014, high, 5);
-                put(post, DARK_TIMBER, [x, high / 2, side * (deep / 2 - 0.05)]);
-            }
+        for (const [x, z] of wingPosts(wing))
+            put(new CylinderGeometry(0.014, 0.014, high, 5), DARK_TIMBER, [x, high / 2, z]);
     }
     const [x, z] = WINGS[2].at;
     const put = pieces.group(x, z);
@@ -203,11 +207,23 @@ function box([x, z]: readonly [number, number], wide: number, deep: number, turn
     });
 }
 
+// Low enough for the trees in them, and those beside them, to spread over.
+export const MALL_BEDS: readonly Flat[] = BEDS.map(([x, z, wide, deep]) =>
+    box([x, z], wide, deep, 0),
+);
+
 // What nobody can walk through.
 export const mallFootprints = (): readonly Flat[] => [
     ...HUTS.map(({ at, size, turn }) => box(at, size[0] * 0.82, size[1] * 0.82, turn)),
-    ...BEDS.map(([x, z, wide, deep]) => box([x, z], wide, deep, 0)),
+    ...MALL_BEDS,
     ...UMBRELLAS.map(([x, z]) => circle(x, z, 0.04)),
+    ...PLATFORMS.map((line) => strip(line, 0.07)),
+    ...WINGS.flatMap((wing) => {
+        const [cos, sin] = [Math.cos(wing.turn), Math.sin(wing.turn)];
+        return wingPosts(wing).map(([x, z]) =>
+            circle(wing.at[0] + x * cos + z * sin, wing.at[1] - x * sin + z * cos, 0.03),
+        );
+    }),
 ];
 
 // The roofs that guests walk under but nothing grows through.
@@ -216,8 +232,6 @@ export const mallRoofs = (): readonly Flat[] => [
     ...HUTS.map(({ at, size, turn }) => box(at, size[0], size[1], turn)),
     ...SHELTERS.map(({ line, wide }) => {
         const flat = line.map(([x, z]): Point => [x, 0, z]);
-        return [...beside(flat, wide / 2), ...beside(flat, -wide / 2).toReversed()].flatMap(
-            ([x, , z]) => [x, z],
-        );
+        return strip(flat, wide / 2);
     }),
 ];

@@ -5,6 +5,7 @@ import { crownRoom } from './crown-room';
 import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
+import { MALL_BEDS } from './mall-gardens';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
 import { between, createRandom, type Random } from './random';
@@ -263,10 +264,10 @@ const PINES = [
 // Drawn shorter than they grow, so that the land behind them stays in view.
 const PINE_SIZE = 0.036;
 // The trees of the mall and its gardens as the aerial photograph shows them, by size.
-const MALL_TREES = [
+export const MALL_TREES = [
     // In the planters
     [11.4, -56.5, 0.5],
-    [10.5, -55.8, 0.55],
+    [10.42, -55.7, 0.55],
     [10.5, -55.28, 0.45],
     [10.85, -53.92, 0.55],
     [11.35, -52.85, 0.4],
@@ -283,12 +284,12 @@ const MALL_TREES = [
     [7.2, -51.4, 0.6],
     [7.65, -50.8, 0.6],
     // Between the mall and the bobsleds
-    [9.6, -50.4, 0.65],
-    [10.2, -50.2, 0.55],
+    [9.45, -50.3, 0.65],
+    [10.45, -50, 0.55],
     [11.7, -50.9, 0.65],
     [12.4, -50.35, 0.7],
     [13.3, -48.75, 0.6],
-    [8.7, -48.35, 0.5],
+    [8.6, -48.4, 0.5],
     // Round the canal
     [9, -58.4, 0.45],
     [12.5, -59.08, 0.4],
@@ -302,6 +303,15 @@ function shuffled<T>(list: readonly T[], random: Random): readonly T[] {
         .map((item) => ({ item, order: random() }))
         .sort((a, b) => a.order - b.order)
         .map(({ item }) => item);
+}
+
+// Mixes a few in evenly, because slow devices draw only the first part of the list.
+function spread<T>(list: readonly T[], few: readonly T[]): readonly T[] {
+    const gap = Math.ceil(list.length / (few.length || 1));
+    return list.flatMap((item, i) => {
+        const extra = i % gap === 0 ? few[i / gap] : undefined;
+        return extra === undefined ? [item] : [extra, item];
+    });
 }
 
 const trimOf = (x: number, z: number) =>
@@ -378,14 +388,17 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         size: metres * PINE_SIZE,
     }));
     const hand = MALL_TREES.flatMap(([x, z, size]): readonly Plant[] => {
-        const fits = inside(x, z) ? undefined : fitted({ kind: 'round', x, z, size });
+        const planter = MALL_BEDS.some((bed) => contains(points(bed), x, z));
+        const fits = inside(x, z) && !planter ? undefined : fitted({ kind: 'round', x, z, size });
         const passed = fits && besideParade(fits);
         return passed ? [passed] : [];
     });
-    return [
-        ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
-        ...growing(surveyed),
-        ...growing(pines),
-        ...hand,
-    ];
+    return spread(
+        [
+            ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
+            ...growing(surveyed),
+            ...growing(pines),
+        ],
+        hand,
+    );
 }
