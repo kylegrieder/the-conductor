@@ -6,7 +6,7 @@ import { HOUSE as BOATHOUSE } from '../jungle-cruise';
 import { HOUSES } from '../new-orleans';
 import { around } from '../pieces';
 import { addTimber, type Point } from '../timber';
-import { MICKEYS, MINNIES } from '../toontown-houses';
+import { MICKEYS } from '../toontown-houses';
 import {
     createDecor,
     FIR,
@@ -19,7 +19,7 @@ import {
     type Frame,
     type Site,
 } from './kit';
-import { MICKEYS_TREE } from './places';
+import { MICKEYS_TREE, MINNIES_TREE } from './places';
 
 type Spot = readonly [x: number, z: number];
 
@@ -145,9 +145,9 @@ function addToontown(decor: Decor): void {
     }
     const { x, z, radius } = MICKEYS_TREE;
     decor.tree([x, 0, z], { tall: 0.42, wide: radius, balls: TOYS });
-    const minnies = placeIn(MINNIES);
     const pinks = ['#ef6fa8', '#f6a8c8', '#e0408a'];
-    decor.tree(minnies([0.62, 0, 0.42]), { tall: 0.56, wide: 0.15, balls: pinks, bulbs: pinks });
+    const { x: mx, z: mz, radius: wide } = MINNIES_TREE;
+    decor.tree([mx, 0, mz], { tall: 0.56, wide, balls: pinks, bulbs: pinks });
 }
 
 // Garlands of whitewalled tyres, and a great ring of them round the window of the fire station.
