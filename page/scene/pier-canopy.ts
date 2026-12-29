@@ -9,6 +9,8 @@ import { band, prism } from './shapes';
 import { addFence, addTimber, type Line, type Point } from './timber';
 
 const [STEEL, GLAZING] = ['#eef0ee', '#27425c'];
+const STRIPES = ['#6f93bd', '#eef2f4'] as const;
+const STRIPE_COUNT = 19;
 
 // The open steel canopy over the way in, between Lamplight Lounge and Knick's Knacks.
 const CANOPY = { west: -17.4, ridge: -16.85, east: -16.2, north: 41.52, south: 42.86 } as const;
@@ -22,14 +24,25 @@ const roofAt = (x: number): number => {
     return EAVES + (TOP - EAVES) * share;
 };
 
-function addGlazing(put: Put): void {
+function addRoof(put: Put): void {
     const { west, ridge, east, north, south } = CANOPY;
     const edge = (x: number, lift: number): Line => [
         [x, roofAt(x) + lift, north - 0.05],
         [x, roofAt(x) + lift, south + 0.05],
     ];
-    put(band(edge(west, 0.018), edge(ridge, 0.018)), '#c3cccd', [0, 0, 0]);
-    put(band(edge(ridge, 0.018), edge(east, 0.018)), '#a3b1b5', [0, 0, 0]);
+    const wide = (south - north + 0.1) / STRIPE_COUNT;
+    for (let i = 0; i < STRIPE_COUNT; i++) {
+        const from = north - 0.05 + i * wide;
+        const across = (x: number): Line => [
+            [x, roofAt(x) + 0.018, from],
+            [x, roofAt(x) + 0.018, from + wide],
+        ];
+        for (const [low, high] of [
+            [west, ridge],
+            [ridge, east],
+        ] as const)
+            put(band(across(low), across(high)), STRIPES[i % 2 ? 1 : 0], [0, 0, 0]);
+    }
     // The dark underside, which is what guests see from below
     put(band(edge(ridge, 0), edge(west, 0)), GLAZING, [0, 0, 0]);
     put(band(edge(east, 0), edge(ridge, 0)), GLAZING, [0, 0, 0]);
@@ -58,9 +71,9 @@ function addFrame(put: Put, z: number, ends: boolean): void {
         addTimber(put, STEEL, at(ridge + (x - ridge) * 0.45, EAVES), at(x, roofAt(x)), 0.012);
 }
 
-// The great tent of red and pink cloth over the tables beside it.
+// The great tent of red cloth over the tables beside it.
 const TENT: Sail = {
-    colour: '#cf4f58',
+    colour: '#c8303c',
     rim: [
         [-17.07, surveyed(7.9), 43.7],
         [-16.3, surveyed(7.6), 44.04],
@@ -137,7 +150,7 @@ function addTent(put: Put): void {
         ];
         for (const end of [corner, middle]) {
             const [x, y, z] = TENT.top;
-            addTimber(put, '#e9a3a3', [x, y + 0.003, z], [end[0], end[1] + 0.003, end[2]], 0.014);
+            addTimber(put, '#8e2230', [x, y + 0.003, z], [end[0], end[1] + 0.003, end[2]], 0.014);
         }
     });
     const [x, y, z] = TENT.top;
@@ -147,7 +160,7 @@ function addTent(put: Put): void {
 
 export function addPierCanopy(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    addGlazing(put);
+    addRoof(put);
     FRAMES.forEach((z, i) => addFrame(put, z, i === 0 || i === 3));
     const { west, ridge, east, north, south } = CANOPY;
     for (const z of [north - 0.02, south + 0.02])

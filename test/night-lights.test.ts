@@ -185,7 +185,7 @@ function windowsOf(draw: (pieces: Pieces) => void) {
 
 describe('the Lamplight Lounge', () => {
     const roofs: readonly (readonly [name: string, x: number, z: number])[] = [
-        ['lounge', -18.3, 42.9],
+        ['lounge', -18.13, 42.93],
         ['dock', -20, 41.6],
         ['bar', -19, 44.55],
         ['tent', -16.75, 44.4],

@@ -1,11 +1,10 @@
 import { ConeGeometry, CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
-import { WALL } from './architecture';
 import { addOnion, addPennant } from './bell-dome';
 import { addBox } from './boxes';
-import { addBulbRib, addBulbs, ringAt, squareAt } from './bulb-strings';
-import { addHall, hallFootprints, METRE, type Hall } from './levels';
+import { addBulbs, ringAt, squareAt } from './bulb-strings';
+import { addLoungeHall, addUpperDeck, LOUNGE_EAVES, loungeHallFootprints } from './lounge-hall';
 import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
 import { DECK, surveyed } from './pier-level';
@@ -16,28 +15,11 @@ import { addUmbrella } from './umbrellas';
 const [CREAM, TRIM, RED, FLOOR] = ['#e8dcc0', '#f4f1ea', '#c8303c', '#a8906c'];
 const LAKE_GLASS = '#3e6e8a';
 
-// The halls between the plaza and the bay, whose heights run from the foot of the pier.
-const LOUNGE: Hall = {
-    x: 0,
-    z: 0,
-    turn: 0,
-    wall: CREAM,
-    windows: WALL.victorian,
-    levels: [
-        ['red', -18.86, -18.32, 42.2, 43.1, 5, 8],
-        ['grey', -18.32, -17.82, 42.1, 43.1, 7.6],
-        ['berry', -17.82, -17.44, 42.1, 43.1, 7.6, 6.7],
-    ],
-};
-
-// The upper deck over the bay, under a wide eight-sided roof with a lantern on top.
-const PAVILION = { x: -18.12, z: 43.56, radius: 0.7 } as const;
-const PAVILION_ROOF = { eaves: surveyed(7), top: surveyed(11), lantern: 0.17 } as const;
 // The dining rooms at the level of the water: a pier with a round end, a veranda and a round bar.
 const DOCK = { west: -20.75, east: -19.22, north: 41.08, south: 42.14 } as const;
 const VERANDA = { west: -19.32, north: 42.22, south: 43.76 } as const;
 const BAR = { x: -19.02, z: 44.55, radius: 0.54 } as const;
-const TERRACE = { x: -17.95, z: 44.5, wide: 0.78, deep: 0.62 } as const;
+const TERRACE = { x: -17.92, z: 44.7, wide: 0.78, deep: 0.5 } as const;
 const [LOW_FLOOR, LOW_EAVES] = [0.06, 0.235];
 // The glass stair tower at the corner by the water, under a golden roof.
 const GLASS = { x: -18.82, z: 41.78, radius: 0.34 } as const;
@@ -57,52 +39,6 @@ const corners = (x: number, y: number, z: number, radius: number): readonly Poin
 const TURN = Math.PI / 8;
 const eightSided = (top: number, foot: number, high: number, open = false) =>
     new CylinderGeometry(top, foot, high, 8, 1, open).rotateY(TURN);
-
-function addPavilion(put: Put): void {
-    const { x, z, radius } = PAVILION;
-    const { eaves, top, lantern } = PAVILION_ROOF;
-    put(eightSided(radius - 0.04, radius - 0.04, 0.035), FLOOR, [x, DECK - 0.016, z]);
-    put(eightSided(0.34, 0.34, eaves - DECK), CREAM, [x, (DECK + eaves) / 2, z], undefined, 1);
-    put(eightSided(0.36, 0.36, DECK), CREAM, [x, DECK / 2, z], undefined, WALL.arcade);
-    const [rim, crown] = [corners(x, eaves, z, radius), corners(x, top, z, lantern)];
-    put(eightSided(lantern, radius, top - eaves, true), RED, [x, (eaves + top) / 2, z]);
-    put(eightSided(radius, radius - 0.03, 0.03), TRIM, [x, eaves - 0.012, z]);
-    rim.forEach((corner, i) => {
-        const peak = crown[i];
-        if (peak) addBulbRib(put, [corner, peak]);
-    });
-    for (const [px, , pz] of corners(x, 0, z, radius - 0.07)) {
-        addTimber(put, TRIM, [px, 0, pz], [px, eaves, pz], 0.028);
-    }
-    const rail = corners(x, DECK, z, radius - 0.06);
-    addFence(put, [...rail, ...rail.slice(0, 1)], {
-        colour: TRIM,
-        height: 0.12,
-        bars: 2,
-        gap: 0.14,
-        thick: 0.009,
-    });
-    addLantern(put, [x, top, z]);
-}
-
-// The lattice dome over the middle of the pavilion, and the tall finial on it.
-function addLantern(put: Put, [x, y, z]: Point): void {
-    const { lantern } = PAVILION_ROOF;
-    put(eightSided(lantern, lantern + 0.02, 0.07), TRIM, [x, y + 0.035, z], undefined, WALL.lace);
-    put(eightSided(0.1, lantern + 0.03, 0.12, true), RED, [x, y + 0.13, z]);
-    put(eightSided(0.05, 0.1, 0.07), RED, [x, y + 0.225, z]);
-    const [foot, crown] = [corners(x, y + 0.075, z, 0.2), corners(x, y + 0.195, z, 0.105)];
-    foot.forEach((from, i) => {
-        const to = crown[(i + 1) % crown.length];
-        const other = crown[i];
-        if (to && other) {
-            addTimber(put, TRIM, from, other, 0.01);
-            addTimber(put, TRIM, from, to, 0.007);
-        }
-    });
-    addOnion(put, [x, y + 0.27, z], 0.8);
-    addPennant(put, [x, y + 0.46, z], RED);
-}
 
 function addVeranda(put: Put): void {
     const { west, north, south } = VERANDA;
@@ -148,7 +84,7 @@ function addDock(put: Put): void {
     const roof = wedge(half * 2 + 0.1, 0.11, east - west).rotateY(Math.PI / 2);
     put(roof, RED, [(west + east) / 2, LOW_EAVES, middle]);
     const prow = new ConeGeometry(half + 0.05, 0.11, 8, 1, false, Math.PI, Math.PI);
-    put(prow, '#d9585c', [west, LOW_EAVES + 0.055, middle]);
+    put(prow, RED, [west, LOW_EAVES + 0.055, middle]);
 }
 
 function addLowRoofs(put: Put): void {
@@ -193,19 +129,8 @@ function addGlassTower(put: Put): void {
     addPennant(put, [x, top + 0.2, z], '#b5344f');
 }
 
-const HALL_EAVES: readonly Line[] = LOUNGE.levels.map(
-    ([, west, east, north, south, high, highEast = high]): Line => {
-        const [low, top] = [high * METRE + 0.012, highEast * METRE + 0.012];
-        return [
-            [east, top, south],
-            [west, low, south],
-            [west, low, north],
-            [east, top, north],
-        ];
-    },
-);
 const EAVES: readonly Line[] = [
-    ...HALL_EAVES,
+    LOUNGE_EAVES,
     [
         [VERANDA.west - 0.04, LOW_EAVES + 0.045, VERANDA.south + 0.03],
         [VERANDA.west - 0.04, LOW_EAVES + 0.045, VERANDA.north - 0.03],
@@ -218,12 +143,11 @@ const EAVES: readonly Line[] = [
     ),
     ringAt(BAR.x, LOW_EAVES, BAR.z, BAR.radius, TURN),
     ringAt(GLASS.x, GLASS_ROOF.eaves + 0.01, GLASS.z, GLASS.radius * 1.23, TURN),
-    ringAt(PAVILION.x, PAVILION_ROOF.eaves, PAVILION.z, PAVILION.radius, TURN),
 ];
 
 // Where the roofs, the tent and the towers are lit from below, and how far each light reaches.
 export const LOUNGE_LIGHTS: readonly (readonly [x: number, z: number, reach: number])[] = [
-    [-18.3, 42.95, 1.5],
+    [-18.13, 43, 1.5],
     [DOCK.west + 0.75, 41.61, 1.2],
     [GLASS.x, GLASS.z, 0.8],
     [BAR.x, BAR.z, 1],
@@ -240,8 +164,8 @@ export const LOUNGE_LIGHTS: readonly (readonly [x: number, z: number, reach: num
 
 export function addLamplightLounge(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    addHall(pieces, LOUNGE);
-    addPavilion(put);
+    addLoungeHall(put);
+    addUpperDeck(pieces, put);
     addVeranda(put);
     addDock(put);
     addLowRoofs(put);
@@ -252,12 +176,11 @@ export function addLamplightLounge(pieces: Pieces): void {
 }
 
 export const loungeFootprints = (): readonly Flat[] => [
-    ...hallFootprints(LOUNGE),
-    circle(PAVILION.x, PAVILION.z, PAVILION.radius + 0.02),
+    ...loungeHallFootprints(),
     [-19.34, 42.2, -18.84, 42.2, -18.84, 43.78, -19.34, 43.78],
     [-20.77, 41.06, -19.2, 41.06, -19.2, 42.16, -20.77, 42.16],
     circle(DOCK.west, 41.61, 0.58),
     circle(GLASS.x, GLASS.z, GLASS.radius + 0.03),
     circle(BAR.x, BAR.z, BAR.radius),
-    [-18.36, 44.17, -17.54, 44.17, -17.54, 44.83, -18.36, 44.83],
+    [-18.33, 44.43, -17.51, 44.43, -17.51, 44.97, -18.33, 44.97],
 ];
