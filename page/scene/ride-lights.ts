@@ -22,6 +22,7 @@ import { TURRET } from './toontown-downtown';
 import { FOUNTAIN } from './toontown-park';
 import { MARKET, THEATER as CAPITOON } from './toontown-theater';
 import { contains, extent, points, ring, ringCentre } from './outline';
+import { LOUNGE_LIGHTS } from './pier-gateway';
 import { isPierCoaster, pierCoasterCurve } from './pier-coaster';
 import { PLACE_SLABS } from './pixar-place-hotel';
 import { RACE, roadPoints, SCENIC, type Road } from './racers-road';
@@ -289,6 +290,7 @@ function landmarkFloods({ landmarks, props }: ResortMap): readonly Pool[] {
         flood(LOOKOUT.x, LOOKOUT.z, 0.9, '#ffb890', 0.6, 1),
         flood(-10.9, 12.6, 1.1, '#ffe8b0', 0.5, 0.7),
         flood(-16.9, 20.6, 1.1, '#ffd890', 0.45, 0.5),
+        ...LOUNGE_LIGHTS.map(([x, z, reach]) => flood(x, z, reach, '#ffcf8c', 0.42, 0.9)),
         ...toontownFloods(),
         ...downtownFloods(),
         // Tiana's hill

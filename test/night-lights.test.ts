@@ -11,6 +11,7 @@ import { createUniforms, LAMPED } from '../page/scene/materials';
 import { contains, extent, points, ring, segments } from '../page/scene/outline';
 import { createPieces, type Pieces } from '../page/scene/pieces';
 import { HOTEL_WALKS, POOLS } from '../page/scene/grand-californian-grounds';
+import { addPierGateway } from '../page/scene/pier-gateway';
 import { addPixarPlaceHotel, PLACE_TOWER } from '../page/scene/pixar-place-hotel';
 import { RACE, roadPoints, SCENIC } from '../page/scene/racers-road';
 import { hotelPaths, hotelPools, litLate, onHotelGrounds } from '../page/scene/resort-grounds';
@@ -154,6 +155,32 @@ function windowsOf(draw: (pieces: Pieces) => void) {
         z: position.getZ(i),
     }));
 }
+
+describe('the Lamplight Lounge', () => {
+    const roofs: readonly (readonly [name: string, x: number, z: number])[] = [
+        ['lounge', -18.3, 42.9],
+        ['dock', -20, 41.6],
+        ['bar', -19, 44.55],
+        ['tent', -16.75, 44.4],
+        ['western tower', -17.8, 41.05],
+        ['eastern tower', -15.98, 41],
+    ];
+
+    it.each(roofs)('is floodlit over its %s', (_, x, z) => {
+        const lit = plan.pools.filter(
+            (pool) => (pool.high ?? 0) > 0.7 && Math.hypot(pool.x - x, pool.z - z) < pool.reach / 2,
+        );
+        expect(lit).not.toEqual([]);
+    });
+
+    it.each(roofs)('has a string of bulbs round its %s', (_, x, z) => {
+        const bulbs = windowsOf(addPierGateway).filter(
+            (at) => at.pattern === WALL.neon && Math.hypot(at.x - x, at.z - z) < 1,
+        );
+        const sides = new Set(bulbs.map((at) => `${at.x > x},${at.z > z}`));
+        expect(sides.size).toBe(4);
+    });
+});
 
 describe('hotel rooms', () => {
     it('have windows on every floor of the Pixar Place Hotel', () => {
