@@ -43,7 +43,7 @@ const TINY = '/page/mini/main.ts';
 const SCENE = '/page/scene/index.ts';
 const WORKER_FILE = '/crowd-worker.ts';
 const FLEET = /street-(models|fleet)\.ts/;
-const SONGS = /[\\/]page[\\/](songs|tune)\.ts$/;
+const SONGS = /[\\/]page[\\/](songs|land-songs|tune)\.ts$/;
 
 // Moves what both parks draw into one chunk, or today's first download would grow with the split.
 function sharedByBothParks() {

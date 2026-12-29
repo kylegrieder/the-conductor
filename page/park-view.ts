@@ -1,3 +1,5 @@
+import type { PerspectiveCamera } from 'three';
+
 import { createClipCard } from './clip-card';
 import { showRideHud } from './ride-hud';
 import { showControls } from './controls';
@@ -13,6 +15,7 @@ import { CROWD_CALENDAR, MICKEYS_FACTS, RECORD_BOOK, RIDE_DETAILS, showLater } f
 import { momentFrom } from './moment';
 import { openMoment, showShare } from './share';
 import { startSound } from './sound';
+import { aboard } from './ride-alongs';
 import type { AppState, Store } from './store';
 import { chooseView } from './view';
 
@@ -97,7 +100,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
     const controls = showControls(store, calm, moment !== undefined);
     const flyMenu = showFlyMenu(store);
     const rideHud = showRideHud(store);
-    const stopSound = startSound(store);
+    const sound = startSound(store);
     const hood = showHood(store, calm);
     const clips = createClipCard(calm);
     const opened = performance.now();
@@ -126,7 +129,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
         controls.stop();
         flyMenu.stop();
         rideHud.stop();
-        stopSound();
+        sound.stop();
         timeline?.stop();
         guide?.stop();
         ride?.stop();
@@ -176,8 +179,14 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
                 },
                 onFigures: hood.show,
             });
-            const { orbit, flyTo } = stage.viewer;
+            const { orbit, flyTo, camera } = stage.viewer;
             if (!gone) {
+                sound.follow(() => {
+                    const { x, z } = camera.position;
+                    // Aboard a ride the camera has left the spot that the viewer looks at.
+                    if (aboard(store.get())) return { x, z, distance: 0, turn: turnOf(camera) };
+                    return orbit();
+                }, map.rides);
                 share = showShare(store, orbit);
                 if (moment) visit = openMoment(store, moment, flyTo, showOwnNote);
             }
@@ -191,6 +200,10 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
         fallBack: giveUp,
     });
 }
+
+// Which way is right goes by the first column of where the camera stands.
+const turnOf = ({ matrixWorld: { elements } }: PerspectiveCamera): number =>
+    Math.atan2(-(elements[2] ?? 0), elements[0] ?? 1);
 
 export function showView(store: Store<AppState>): void {
     const { search } = window.location;

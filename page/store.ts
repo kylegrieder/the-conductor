@@ -1,5 +1,6 @@
 import type { Park, ParkSnapshot, Show } from '../shared/contract';
 import type { RideAlongKey } from './ride-alongs';
+import { USUAL_VOLUMES, type Volumes } from './volume';
 
 export type Intro = 'none' | 'card' | 'opening';
 
@@ -10,7 +11,9 @@ export interface AppState {
     // The park the camera has flown to, or neither for the whole resort.
     readonly park: Park | undefined;
     readonly film: boolean;
-    readonly sound: boolean;
+    readonly music: boolean;
+    readonly noise: boolean;
+    readonly volumes: Volumes;
     // Whether the columns of the waits stand over the park, and the names of the rides.
     readonly towers: boolean;
     readonly labels: boolean;
@@ -66,7 +69,9 @@ export const freshState = (now: number, status = ''): AppState => ({
     park: undefined,
     area: undefined,
     film: false,
-    sound: false,
+    music: false,
+    noise: false,
+    volumes: USUAL_VOLUMES,
     towers: true,
     labels: true,
     clips: true,

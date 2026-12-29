@@ -96,6 +96,7 @@ async function openPark(): Promise<void> {
         calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         moment: momentAt(slider.valueAsNumber),
         film: film(),
+        onDistance: menu.setDistance,
         onOpen: () => loading.classList.add('done'),
         onLost: () => showListOnly(STOPPED),
     });

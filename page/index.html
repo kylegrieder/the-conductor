@@ -100,7 +100,26 @@
                 <div role="group" aria-labelledby="effects">
                     <span id="effects">Effects</span>
                     <button type="button" data-press="film" aria-pressed="false">1928</button>
-                    <button type="button" data-press="sound" aria-pressed="false">Sound</button>
+                    <button type="button" data-press="music" aria-pressed="false">Music</button
+                    ><input
+                        type="range"
+                        class="volume"
+                        data-volume="music"
+                        min="0"
+                        max="100"
+                        value="50"
+                        aria-label="Music volume"
+                    />
+                    <button type="button" data-press="noise" aria-pressed="false">Park noise</button
+                    ><input
+                        type="range"
+                        class="volume"
+                        data-volume="noise"
+                        min="0"
+                        max="100"
+                        value="50"
+                        aria-label="Park noise volume"
+                    />
                     <button type="button" data-press="saver" aria-pressed="false">
                         Battery saver
                     </button>
@@ -465,9 +484,15 @@
                     >.
                 </p>
                 <p class="credit">
-                    The music is our own arrangement of songs from 1894 to 1904 that Main Street
-                    plays. Maple Leaf Rag is from
+                    The music is our own arrangement of public domain songs from 1834 to 1929,
+                    except in Cars Land, where we made up our own. Maple Leaf Rag is from
                     <a href="https://www.mutopiaproject.org/">Mutopia's public domain score</a>.
+                </p>
+                <p class="credit">
+                    The park noise is made of public domain (CC0) recordings from
+                    <a href="https://freesound.org/">Freesound</a> by kyles, martian, craigsmith,
+                    BonnyOrbit, zachrau, rthijs, Garuda1982 and gadzooks. None was made at
+                    Disneyland.
                 </p>
                 <p class="credit">Unofficial. Not affiliated with Disney.</p>
             </section>
