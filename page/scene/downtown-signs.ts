@@ -63,7 +63,7 @@ const SIGNS: readonly Sign[] = [
         },
     },
     {
-        ...{ words: 'TRADING POST', from: [-55.35, -1.5], to: [-52.6, -1.5], out: 0.09 },
+        ...{ words: 'TRADING POST', from: [-55.65, -1.5], to: [-52.95, -1.5], out: 0.09 },
         ...{ base: 0.45, gap: 0.12, height: 0.1, colour: IVORY, board: '#46583e' },
     },
 ];

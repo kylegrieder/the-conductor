@@ -171,7 +171,7 @@ function addTradingPostYard(pieces: Pieces): void {
         addBox(put, TIMBER, [x - 0.015, x + 0.015], [0, 0.42], [z - 0.015, z + 0.015]);
     }
     addBox(put, MAROON, [-55.8, -55.2], [0.42, 0.45], [-1.04, -0.5]);
-    const wall = alongWall(pieces, [-55.35, -1.5], [-52.6, -1.5]);
+    const wall = alongWall(pieces, [-55.65, -1.5], [-52.95, -1.5]);
     for (const at of [-0.62, 0.62]) {
         addBox(wall.put, '#8a4a34', [at - 0.36, at + 0.36], [0, 0.31], [0, 0.07]);
         addBox(wall.put, '#96b2ba', [at - 0.09, at + 0.09], [0, 0.29], [0.02, 0.085]);
@@ -236,8 +236,8 @@ export const downtownYardFootprints = (): readonly Flat[] => [
     TERRACE.flat(),
     ...TRELLISES.filter(({ base }) => !base).flatMap(trellisPosts),
     ...[POND, LEAF_BED].map(ovalFootprint),
-    boxAround(-54.6, -1.45, 0.78, 0.2),
-    boxAround(-53.36, -1.45, 0.78, 0.2),
+    boxAround(-54.9, -1.45, 0.78, 0.2),
+    boxAround(-53.68, -1.45, 0.78, 0.2),
 ];
 
 const trellisPosts = (trellis: Trellis): readonly Flat[] =>
