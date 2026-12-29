@@ -225,7 +225,7 @@ const squareAt = (y: number, [w, e]: Span, [n, s]: Span): Line => [
     [w, y, n],
 ];
 
-// The strings of bulbs along the eaves run clockwise, because they show only their outer side.
+// The strings of bulbs along the eaves run clockwise, so that each ribbon leans outwards.
 const EAVES: readonly Line[] = [
     ...LOUNGE.levels.map(([, west, east, north, south, high, highEast = high]): Line => {
         const [low, top] = [high * METRE + 0.012, highEast * METRE + 0.012];
