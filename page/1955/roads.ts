@@ -55,7 +55,8 @@ const flat = (half: number, up: number) =>
         [-half, up],
     ] as const;
 const [CONCRETE, GRASS, ASPHALT] = ['#a5a29a', '#857f52', '#66676a'];
-const [HIGH, OPENING] = [0.52, 1.5];
+// A road meets the bank at half a right angle, so its opening is longer than the bank is wide.
+const [HIGH, OPENING] = [0.52, 3.6];
 
 // The new Santa Ana Freeway on its bank, carried over each road that it crosses.
 function addFreeway(pieces: Pieces): void {
@@ -80,7 +81,11 @@ function addFreeway(pieces: Pieces): void {
             [-1.62, HIGH - 0.02],
             [-2.7, 0],
         ] as const;
-        put(loft([at(from), at(ends[i] ?? long)], bank), GRASS, [0, 0, 0]);
+        const to = ends[i] ?? long;
+        const [first, last] = [at(from), at(to)];
+        const line = [first, at(from + 0.3), at(to - 0.3), last];
+        const rise = (spot: Vector3) => Number(spot !== first && spot !== last);
+        put(loft(line, bank, rise), GRASS, [0, 0, 0]);
     });
     const whole = [at(0), at(long)];
     put(loft(whole, flat(1.5, HIGH)), CONCRETE, [0, 0, 0]);

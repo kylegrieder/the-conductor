@@ -16,7 +16,7 @@ import { addHorse, addHorseLeg, HIP_HEIGHT, HORSE_HIPS } from '../scene/street-m
 import { addFence, addTimber } from '../scene/timber';
 import { recoloured } from './colours';
 import type { OldPark } from './old-park';
-import { BANDSTAND } from './plots';
+import { BANDSTAND, CORRAL } from './plots';
 import type { Hang, Signs } from './signs';
 import { looksAt, sidesOf, slab } from './solids';
 import { addBazaar, addBridges, addFrontierStreet, addJungleGate } from './west-side';
@@ -220,17 +220,18 @@ function addWagon(put: Put, colour: string): void {
     addTeam(put, COATS[0], 2, 0.48, 1);
 }
 
+export const SAND_BANKS = [
+    [-18.4, -52, 0.7],
+    [-12.6, -53.6, 0.85],
+    [-10, -51.2, 0.5],
+    [-19.6, -49.2, 0.45],
+    [-12.2, -42.6, 0.42],
+    [-20.6, -44.4, 0.4],
+] as const;
 // Bare banks of pale sand, and the tall cactuses that Walt Disney had brought in.
 function addDesert(pieces: Pieces): void {
     const random = createRandom(41);
-    for (const [x, z, size] of [
-        [-18.4, -52, 0.7],
-        [-12.6, -53.6, 0.85],
-        [-10, -51.2, 0.5],
-        [-17.6, -47.6, 0.45],
-        [-12.2, -42.6, 0.42],
-        [-20.6, -44.4, 0.4],
-    ] as const) {
+    for (const [x, z, size] of SAND_BANKS) {
         const put = pieces.group(x, z, size, { turn: x });
         for (const [dx, dz, wide, tall] of [
             [0, 0, 1.1, 0.7],
@@ -278,7 +279,7 @@ function addTrails(pieces: Pieces): void {
         );
         put(new SphereGeometry(0.024, 6, 5), '#d9a37c', [0, 0.41, 0]);
     }
-    const corral = pieces.group(-10.4, -38.6);
+    const corral = pieces.group(...CORRAL);
     corral(new BoxGeometry(1.4, 0.4, 0.6), LOG, [0, 0.2, 0], undefined, WALL.logs);
     corral(wedge(0.8, 0.26, 1.6).rotateY(Math.PI / 2), SHAKE, [0, 0.4, 0]);
     addFence(

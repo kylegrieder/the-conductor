@@ -109,6 +109,14 @@ function addPlazaPavilion(put: Put): void {
 // The film shows them over nearly every table and bench round the hub.
 const SHADES = ['#e0b13e', '#6f9c97', '#3f4f7a', '#8a939a', '#c9774a'];
 
+export const HUB_TABLES = [
+    { at: [0.1, -33.3], count: 12, spread: 1.75 },
+    { at: [-2.7, -31.4], count: 5, spread: 0.45 },
+    { at: [3.4, -31.2], count: 5, spread: 0.45 },
+    { at: [-2.8, -35.2], count: 5, spread: 0.45 },
+    { at: [2.9, -35.2], count: 5, spread: 0.45 },
+] as const;
+
 // Long green benches along the edges of the lawns.
 function addBenches(pieces: Pieces): void {
     for (const bed of [...SQUARE_BEDS, ...HUB_BEDS])
@@ -134,14 +142,7 @@ export function createOldStreet(uniforms: Uniforms, signs: Signs): Mesh {
     addPlazaPavilion(pieces.group(...PAVILION, 1, { turn: 0.55 }));
     addTables(pieces, [-2.9, -29.6], 9, SHADES);
     addTables(pieces, [3.5, -29.4], 10, SHADES);
-    addTables(pieces, [0.1, -33.3], 12, SHADES, 1.75);
-    for (const [x, z] of [
-        [-2.7, -31.4],
-        [2.9, -31.5],
-        [-2.8, -35.2],
-        [2.9, -35.2],
-    ] as const)
-        addTables(pieces, [x, z], 5, SHADES, 0.45);
+    for (const { at, count, spread } of HUB_TABLES) addTables(pieces, at, count, SHADES, spread);
     addBenches(pieces);
     return pieces.build(uniforms);
 }

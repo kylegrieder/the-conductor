@@ -42,7 +42,10 @@ const EXTRA: readonly Stretch[] = [
     { from: [-0.16, -16.4], to: [-0.16, -29.6], width: 0.16, long: 26 },
     { from: [0.88, -16.4], to: [0.88, -29.6], width: 0.14, long: 26 },
     { from: [-2.6, -15], to: [3.4, -15], width: 1, long: 9 },
-    { from: [-5, -5.8], to: [5.6, -5.8], width: 1.4, long: 14 },
+    { from: [-5, -3.45], to: [5.6, -3.45], width: 0.5, long: 9 },
+    // Up to the turnstiles between the booths, and on to the tunnels.
+    { from: [-2.8, -4], to: [-2.7, -7.2], width: 0.5, long: 4 },
+    { from: [3.6, -4], to: [3.5, -7.2], width: 0.5, long: 4 },
     { from: [-2.6, -47.6], to: [2.4, -47], width: 1.6, long: 12 },
     { from: [9.6, -33.3], to: [16.2, -34.4], width: 1.4, long: 14 },
     { from: [19.4, -34.6], to: [21.8, -35], width: 1.2, long: 8 },

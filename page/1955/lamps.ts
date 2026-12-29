@@ -74,6 +74,7 @@ export function poolsOf(park: OldPark): readonly Pool[] {
         pool('clock', 2, '#ffe0b0', 0.5),
         pool('mark-twain', 2.6, '#ffc890', 0.5),
         pool('golden-horseshoe', 2.4, '#ffc070', 0.5),
+        { x: 0.4, z: -5, reach: 4.6, colour: '#ffd9a0', strength: 0.5, high: 0.5 },
         pool('station', 3.4, '#ffc890', 0.55),
         pool('rocket-to-the-moon', 3, '#ffb0a0', 0.4),
         ...[-28.5, -25.5, -22.5, -19.5, -16.5, -13.5].map((z) => ({
