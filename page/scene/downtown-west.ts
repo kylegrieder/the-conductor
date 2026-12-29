@@ -396,7 +396,7 @@ const STATION = { west: -52.4, east: -50.8, north: -6.95, south: -0.5 } as const
 function addStationRoof(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     const { west, east, north, south } = STATION;
-    const [LEAF, RIB, MAST] = ['#2e4a63', '#5f93cc', '#dfe4e8'];
+    const [LEAF, RIB, MAST] = ['#4c5f69', '#6f93b0', '#dfe4e8'];
     const wide = (south - north) / 7;
     const bow = (z: number, lift: number, reach: number) =>
         Array.from({ length: 7 }, (_, i) => {

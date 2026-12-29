@@ -10,7 +10,7 @@ import { placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { slopes, wedge } from './shapes';
 
-const [CREAM, SHINGLE, ROOF, FASCIA] = ['#d9c7a3', '#955a45', '#7f8d79', '#5d8067'];
+const [CREAM, SHINGLE, ROOF, FASCIA] = ['#d9c7a3', '#955a45', '#657063', '#8fae9f'];
 const [TIMBER, STONE, RAIL] = ['#5e3529', '#9a8b78', '#43302a'];
 
 // An opening through a wing, along its length and up.
@@ -108,10 +108,21 @@ export const WINGS: readonly Wing[] = [
         front: [[-2.5, 2.5]],
     },
 ];
-// The great hall of the lobby, whose tall gable looks out over the pools.
+// The great hall of the lobby, whose tall gable looks out over the pools between two wings.
 export const LOBBY: Wing = {
-    ...{ x: -31.85, z: 14.7, turn: 0, long: 4.3, deep: 3.9, high: 1.42, rise: 0.78 },
+    ...{ x: -32.45, z: 14.35, turn: 0, long: 5.1, deep: 1.3, high: 1.62, rise: 0.4 },
 };
+const BESIDE_LOBBY: readonly Wing[] = [
+    {
+        ...{ x: -31.65, z: 12.85, turn: 0, long: 4, deep: 1.7, high: 2.12 },
+        back: [[-1.7, 1.2]],
+    },
+    {
+        ...{ x: -31.65, z: 15.87, turn: 0, long: 4, deep: 1.75, high: 2.12 },
+        front: [[-1.5, 1.9]],
+    },
+];
+const HALL_WINGS = [LOBBY, ...BESIDE_LOBBY];
 
 const BASE = 0.84;
 const EAVES = 0.13;
@@ -204,14 +215,14 @@ function addWing(pieces: Pieces, wing: Wing): void {
 
 // A tall window wall under the hall's gable, and its stone chimneys.
 function addLobby(pieces: Pieces): void {
-    addWing(pieces, LOBBY);
+    HALL_WINGS.forEach((wing) => addWing(pieces, wing));
     const put = pieces.group(LOBBY.x, LOBBY.z);
     const end = LOBBY.long / 2;
-    addBox(put, TIMBER, [end - 0.05, end + 0.06], [0.1, 1.36], [-1.1, 1.1]);
-    addBox(put, CREAM, [end - 0.04, end + 0.075], [0.16, 1.3], [-1.02, 1.02], WALL.arcade);
-    for (const z of [-1.35, 1.35]) {
-        addBox(put, STONE, [end - 0.3, end + 0.12], [0, 2.5], [z - 0.17, z + 0.17]);
-        addBox(put, '#6f6457', [end - 0.34, end + 0.16], [2.5, 2.56], [z - 0.21, z + 0.21]);
+    addBox(put, TIMBER, [end - 0.05, end + 0.06], [0.1, 1.56], [-0.58, 0.58]);
+    addBox(put, CREAM, [end - 0.04, end + 0.075], [0.16, 1.5], [-0.52, 0.52], WALL.arcade);
+    for (const z of [-0.92, 0.92]) {
+        addBox(put, STONE, [2.7, 2.98], [0, 2.62], [z - 0.17, z + 0.17]);
+        addBox(put, '#6f6457', [2.66, 3.02], [2.62, 2.68], [z - 0.21, z + 0.21]);
     }
 }
 
@@ -236,7 +247,9 @@ const OFFICES: readonly Block[] = [
         outline: [
             [-42.4, 4.1],
             [-41, 3.72],
-            [-36.3, 3.72],
+            [-34.7, 3.72],
+            [-34.7, 5.9],
+            [-36.3, 5.9],
             [-36.3, 9.4],
             [-41.9, 9.5],
             [-41.9, 7.7],
@@ -244,7 +257,7 @@ const OFFICES: readonly Block[] = [
             [-41.7, 5.4],
             [-42.4, 5.4],
         ],
-        ...{ high: 1.5, wall: CREAM, roof: ROOF, windows: WALL.arcade, rim: FASCIA },
+        ...{ high: 0.74, wall: CREAM, roof: ROOF, windows: WALL.arcade, rim: FASCIA },
     },
     {
         outline: [
@@ -273,10 +286,16 @@ const OFFICES: readonly Block[] = [
 function addOffices(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     OFFICES.forEach((block) => addBlockHouse(put, block));
-    put(wedge(3.1, 0.07, 5.52), ROOF, [-39, 1.49, 6.6]);
+    // The hall in its middle rises above the rest, under a low gable
+    addBox(put, CREAM, [-40.65, -37.4], [0.74, 1.2], [3.85, 8.45], WALL.arcade);
+    addBox(put, FASCIA, [-40.75, -37.3], [1.2, 1.25], [3.78, 8.52]);
+    put(wedge(3.4, 0.24, 4.7), ROOF, [-39.02, 1.25, 6.15]);
+    addBox(put, CREAM, [-41.8, -40.7], [0.74, 1.24], [8.05, 9.4]);
+    addBox(put, FASCIA, [-41.87, -40.66], [1.24, 1.29], [7.98, 9.46]);
+    put(wedge(1.15, 0.1, 1.4), ROOF, [-41.27, 1.29, 8.72]);
     for (let i = 0; i < 6; i++) {
         const z = 4.4 + i * 0.9;
-        const [west, tall] = [z > 5.4 && z < 7.7 ? -41.65 : -41.98, 1.42];
+        const [west, tall] = [z > 5.4 && z < 7.7 ? -41.65 : -41.98, 0.72];
         put(new BoxGeometry(0.2, tall, 0.12), TIMBER, [west, tall / 2, z]);
     }
 }
@@ -303,7 +322,7 @@ function wingFootprints(wing: Wing): readonly Flat[] {
 
 // The ground below its eaves, archways and porches, where nothing should grow.
 export const grandCalifornianCovers = (): readonly Flat[] => [
-    ...[...WINGS, LOBBY].map((wing) => {
+    ...[...WINGS, ...HALL_WINGS].map((wing) => {
         const [half, side] = [wing.long / 2 + EAVES + 0.05, wing.deep / 2 + 0.36];
         return placed(wing, [
             [-half, -side],
@@ -319,7 +338,7 @@ export const grandCalifornianCovers = (): readonly Flat[] => [
 ];
 
 export const grandCalifornianFootprints = (): readonly Flat[] => [
-    ...[...WINGS, LOBBY].flatMap(wingFootprints),
+    ...[...WINGS, ...HALL_WINGS].flatMap(wingFootprints),
     ...OFFICES.map(({ outline }) => flatOf(outline)),
     [-27.8, 13.3, -25.7, 13.3, -25.9, 13.75, -26.75, 13.92, -27.6, 13.75],
     ...groundsFootprints(),
