@@ -9,6 +9,7 @@ import {
 
 import type { Pieces, Put } from '../scene/pieces';
 import type { OldPark } from './old-park';
+import type { Hang, Signs } from './signs';
 import { addPennant, addStripedCone, looksAt, sidesOf, slab, type Side } from './solids';
 
 const [STONE, PARAPET, ROOF, SLATE] = ['#a9a7a2', '#bdbab3', '#d6d3ca', '#4e5a66'];
@@ -23,13 +24,34 @@ interface Entrance {
     readonly wall: Pair;
     readonly tent: Pair;
     readonly ribbon: string;
+    readonly words: string;
 }
 // How each way in was dressed, from photographs of the courtyard's first year.
 const ENTRANCES: Readonly<Record<string, Entrance>> = {
-    'peter-pan': { wall: ['#f1efe6', '#4a7ab0'], tent: ['#f1efe6', '#4a7ab0'], ribbon: GOLD },
-    'mr-toad': { wall: [RED, GOLD], tent: [OLIVE, '#e6d58c'], ribbon: '#e29aa8' },
-    'snow-white': { wall: ['#e08a4a', '#eab4b4'], tent: [OLIVE, '#e6d58c'], ribbon: RED },
-    'club-theater': { wall: [CREAM, RED], tent: [CREAM, RED], ribbon: '#2f5fa0' },
+    'peter-pan': {
+        wall: ['#f1efe6', '#4a7ab0'],
+        tent: ['#f1efe6', '#4a7ab0'],
+        ribbon: GOLD,
+        words: 'Peter Pan',
+    },
+    'mr-toad': {
+        wall: [RED, GOLD],
+        tent: [OLIVE, '#e6d58c'],
+        ribbon: '#e29aa8',
+        words: "Mr. Toad's Wild Ride",
+    },
+    'snow-white': {
+        wall: ['#e08a4a', '#eab4b4'],
+        tent: [OLIVE, '#e6d58c'],
+        ribbon: '#d98a98',
+        words: 'Snow White and her Adventures',
+    },
+    'club-theater': {
+        wall: [CREAM, RED],
+        tent: [CREAM, RED],
+        ribbon: '#2f5fa0',
+        words: 'Mickey Mouse Club Theater',
+    },
 };
 
 function addBattlements(put: Put, length: number): void {
@@ -107,11 +129,12 @@ function addChequers(put: Put, [width, high]: readonly [number, number], colours
 }
 
 // A square chequered porch under a pointed tent, between two scaled turrets.
-function addEntrance(put: Put, { wall, tent, ribbon }: Entrance): void {
+function addEntrance(put: Put, hang: Hang, { wall, tent, ribbon, words }: Entrance): void {
     addChequers(put, [0.72, 1.02], wall);
     put(new BoxGeometry(0.36, 0.42, 0.02), '#2f2a2c', [0, 0.21, 0.35]);
     put(new BoxGeometry(0.66, 0.13, 0.04), ribbon, [0, 0.56, 0.36]);
-    put(new BoxGeometry(0.42, 0.05, 0.05), CREAM, [0, 0.56, 0.36]);
+    put(new BoxGeometry(0.72, 0.1, 0.03), CREAM, [0, 0.56, 0.4]);
+    hang(words, { board: CREAM, ink: '#3a2c30' }, [0.7, 0.085], [0, 0.56, 0.418]);
     addStripedCone(put, tent, [0.52, 1, 0.12, 0.44], [0, 0.17], 12);
     addStripedCone(put, tent, [0.44, 1.12, 0.62], [0, 0.17], 12);
     addPennant(put, ribbon, 0, 1.72, 0.17);
@@ -160,6 +183,20 @@ function addTurret(put: Put): void {
     put(new ConeGeometry(0.2, 0.4, 10), SLATE, [0, 1.36, 0]);
 }
 
+// The rides' own doors, and buttresses that break up the long stone walls behind.
+function addServiceDoors(put: Put, length: number): void {
+    const bays = Math.floor(length / 0.8);
+    for (let i = 0; i < bays; i++) {
+        const x = ((i + 0.5) / bays - 0.5) * length;
+        put(new BoxGeometry(0.1, 0.8, 0.07), PARAPET, [x - length / bays / 2, 0.4, 0]);
+        if (i % 2) put(new BoxGeometry(0.13, 0.16, 0.02), '#8a8c8a', [x, 0.68, 0.01]);
+        else {
+            put(new BoxGeometry(0.24, 0.28, 0.02), '#6a5a4a', [x, 0.14, 0.01]);
+            put(new BoxGeometry(0.3, 0.03, 0.08), PARAPET, [x, 0.3, 0.03]);
+        }
+    }
+}
+
 // Turns a place on the map into how far along a side it lies, and how far off.
 function alongSide(side: Side, [x, z]: readonly [number, number]) {
     const [dx, dz] = [x - side.x, z - side.z];
@@ -171,7 +208,7 @@ function alongSide(side: Side, [x, z]: readonly [number, number]) {
 }
 
 // The two halls of rides: plain stone outside, and a tournament's tents towards the courtyard.
-export function addTournament(pieces: Pieces, park: OldPark): void {
+export function addTournament(pieces: Pieces, signs: Signs, park: OldPark): void {
     const court: Side[] = [];
     park.halls.fantasy.forEach((outline, i) => {
         const put = pieces.group(0, 0);
@@ -186,8 +223,11 @@ export function addTournament(pieces: Pieces, park: OldPark): void {
             if (looksAt(side, COURT)) {
                 if (side.length > 0.55) addCanopy(edge, side.length - 0.12, i * 3 + j);
                 if (side.length > 1.2) court.push(side);
-            } else if (side.length > 1.2 && next && next.length > 1.2)
-                addTurret(pieces.group(outline[j * 2 + 2] ?? 0, outline[j * 2 + 3] ?? 0));
+            } else {
+                addServiceDoors(edge, side.length);
+                if (side.length > 1.2 && next && next.length > 1.2)
+                    addTurret(pieces.group(outline[j * 2 + 2] ?? 0, outline[j * 2 + 3] ?? 0));
+            }
         });
     });
     for (const [id, dress] of Object.entries(ENTRANCES)) {
@@ -195,9 +235,11 @@ export function addTournament(pieces: Pieces, park: OldPark): void {
         const [nearest] = court.toSorted((a, b) => alongSide(a, spot).off - alongSide(b, spot).off);
         if (!nearest) continue;
         const place = pieces.group(nearest.x, nearest.z, 1, { turn: nearest.turn });
+        const wall = signs.group(nearest.x, nearest.z, { turn: nearest.turn });
         const { along } = alongSide(nearest, spot);
         addEntrance(
             (shape, colour, [x, y, z], ...rest) => place(shape, colour, [x + along, y, z], ...rest),
+            (words, look, size, [x, y, z]) => wall(words, look, size, [x + along, y, z]),
             dress,
         );
     }

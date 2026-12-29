@@ -134,17 +134,21 @@ const WEST: readonly Row[] = [
         [-0.34, -22.5],
         [-0.34, -26.06],
         [
-            front('Sunny-View Farms', [4, 2], ['#e3b63e', '#f4e6b0'], {
-                crown: 'pediment',
-                awning: ['#c99a48', CREAM],
+            front('Sunny-View Farms', [4, 2.4], ['#86463a', '#f2ead2'], {
+                pattern: brick,
+                awning: [WHITE, '#b8403a'],
             }),
-            front('Puffin Bakery', [4, 2.1], ['#c9c2b4', WHITE], { roof: gable('#7d7a72') }),
+            front('Puffin Bake Shop', [4, 2], ['#dfbb5c', '#f4e6b0'], {
+                pattern: brick,
+                crown: 'arch',
+                awning: [WHITE, '#6f8894'],
+            }),
             front('Penny Arcade', [7, 1.9], ['#8c3434', '#e8d9b4'], { roof: gable('#7a4a44') }),
             front('Candy Palace', [7, 1.9], ['#d9a79a', WHITE], {
                 crown: 'arch',
                 awning: RED_STRIPE,
             }),
-            front('Grey front', [3, 1.8], ['#a9b4b4', CREAM], { crown: 'pediment' }),
+            front('Candy Palace, north', [3, 1.8], ['#a9b4b4', CREAM], { crown: 'pediment' }),
             front('Coca-Cola Refreshment Corner', [7, 2], ['#a9483e', '#efe0c0'], {
                 pattern: brick,
                 roof: mansard(SLATE),
@@ -196,15 +200,23 @@ const EAST: readonly Row[] = [
         [1.15, -16.28],
         [1.15, -20.1],
         [
-            front('Wonderland Music', [8, 2.8], TOWN, { awning: ['#4f6f5e', WHITE] }),
-            front('Magic Shop', [6, 1.8], ['#c98a62', CREAM], { crown: 'arch' }),
+            front('Wonderland Music', [8, 2.8], ['#b9bdb6', WHITE], {
+                awning: ['#4f6f5e', WHITE],
+            }),
+            front('Tobacconist', [5, 1.9], ['#ded2b4', WHITE], { crown: 'arch' }),
             front('Main Street Cinema', [9, 2], ['#a8604e', '#ecdcb8'], {
                 pattern: brick,
                 crown: 'arch',
             }),
-            front('Fine tobacco', [5, 1.7], ['#7c9a8c', CREAM], { roof: gable('#5a5c58') }),
-            front('Yale & Towne Lock Shop', [5, 2.4], ['#8f8a80', WHITE], { crown: 'pediment' }),
-            front('Swift Market House', [11, 2], MARKET, {
+            front('Jewelry shop', [4, 1.7], ['#7c9a8c', CREAM], { roof: gable('#5a5c58') }),
+            front('Yale & Towne', [5, 2.1], ['#9c5a3c', CREAM], {
+                pattern: brick,
+                crown: 'pediment',
+            }),
+            front('Butcher shop', [4, 1.9], ['#f0ebdc', WHITE], {
+                awning: ['#3c5a48', '#3c5a48'],
+            }),
+            front('Swift Market House', [7, 2], MARKET, {
                 ...MARKET_ROOF,
                 awning: ['#3c5a48', '#3c5a48'],
             }),
@@ -234,24 +246,27 @@ const EAST: readonly Row[] = [
         [1.06, -21.1],
         [1.06, -25.85],
         [
-            front('Gibson greeting cards', [8, 2], ['#ded3bd', WHITE], {
+            front('Gibson greeting cards', [7, 1.9], ['#d8c39c', WHITE], {
                 turret: { at: 'start', top: 'cone', colour: '#6f6a62' },
             }),
-            front('Eastman Kodak', [9, 2.1], ['#54685c', '#d9cba0'], {
+            front("Ellen's Gift Shop", [4, 2.1], ['#8a4438', WHITE], { pattern: brick }),
+            front('Blue Bird Shoes', [4, 1.9], ['#e6dcc4', WHITE], { crown: 'pediment' }),
+            front('Eastman Kodak', [8, 2.2], ['#9a4a3a', '#efe3cc'], {
+                pattern: brick,
+                crown: 'stepped',
                 balcony: true,
-                awning: ['#d2a83e', '#8c3434'],
+                awning: ['#ece6d4', '#ece6d4'],
             }),
-            front('Pink front', [6, 2.3], ['#cf9f94', WHITE], { crown: 'stepped' }),
-            front('Intimate Apparel', [8, 1.8], ['#a9a0b4', WHITE], {
-                roof: gable('#6b6470'),
+            front('Timex', [4, 1.8], ['#e6d3a0', WHITE], { roof: gable('#7a5a4a') }),
+            front("Grandma's Baby Shop", [6, 2.5], ['#d9c7a8', '#4a3a34']),
+            front('Intimate Apparel', [5, 1.8], ['#efe4c4', WHITE], {
+                roof: gable('#8a7a62'),
                 balcony: true,
             }),
-            front('Blue Bird Shoes', [6, 2.1], ['#c98f7e', CREAM], { crown: 'pediment' }),
-            front('Ruggles China', [7, 1.9], ['#dfd2b8', WHITE], {
-                roof: mansard('#7a6a5c'),
-                awning: ['#6f8894', WHITE],
+            front('Ruggles China', [7, 2.1], ['#d6c8ac', '#e8dcc2'], { crown: 'pediment' }),
+            front('Plaza Apartments', [11, 1.9], ['#ecd49a', '#f4e6c0'], {
+                awning: ['#8a5a42', '#8a5a42'],
             }),
-            front('Yellow corner', [8, 2], ['#e8d28c', WHITE], { crown: 'arch' }),
         ],
     ),
     onRight([1.2, -26.08], [3.3, -25.44], [front('On the hub', [1, 1.8], ['#d8c9a8', WHITE])]),
@@ -293,18 +308,14 @@ export const BACKS: readonly Block[] = [
     [-3.95, -13.4, 0.9, 3, 0.62],
     [2.45, -18, 1.9, 3.8, 0.8],
     [2.1, -23.4, 1.5, 3.7, 0.78],
-    [4.8, -13, 1, 4.6, 0.72],
-    [5.5, -12.9, 1.6, 2.6, 0.9],
+    // The Opera House, which was the park's own sawmill and the largest hall in it.
+    [6.25, -12.95, 4.1, 4.7, 1.12],
+    // The stores and workshops in the yard.
+    [-4.3, -22.6, 0.7, 2.4, 0.5],
+    [9.6, -16.9, 1.8, 1.3, 0.55],
+    [12.6, -18.4, 1.2, 2.2, 0.5],
+    [8.2, -20.4, 2.1, 1, 0.48],
+    [14.8, -20.8, 2.4, 1.1, 0.5],
+    [11.2, -22.4, 1.4, 0.9, 0.45],
+    [10.6, -13.6, 1.3, 1.1, 0.46],
 ];
-
-// The signs that hung over the pavement: which side, how far up the street, and their colours.
-export const SIGNS: readonly (readonly [side: -1 | 1, z: number, board: string, words: string])[] =
-    [
-        [-1, -19.5, '#24483a', WHITE],
-        [-1, -22.3, '#f6f0e4', '#c23a34'],
-        [-1, -22.6, '#7f9a3e', '#f2ecc8'],
-        [-1, -24.1, '#8c3434', '#e6c35a'],
-        [1, -19.2, '#c23a34', '#f6f0e4'],
-        [1, -22.3, '#7a3426', '#e6b93c'],
-        [1, -18, '#2f4f6f', '#f2ecc8'],
-    ];

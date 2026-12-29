@@ -17,40 +17,16 @@ import { addRow } from '../scene/storefronts';
 import { addStreetRails } from '../scene/street-rails';
 import { sweep } from '../scene/sweep';
 import { INN, PAVILION } from './plots';
-import { BACKS, SHOPS, SIGNS } from './shops';
+import { addBackstage } from './backstage';
+import { addShopSigns } from './shop-signs';
+import { SHOPS } from './shops';
+import type { Signs } from './signs';
 import { slab } from './solids';
 import { addTables } from './tables';
 
 const [WHITE, ROOF, POST] = ['#f4f1e6', '#8b8880', '#3d5a4a'];
 const [FIR, RED] = ['#3f6b3a', '#c22f30'];
 const STREET_X = 0.4;
-
-// Tar and gravel, with the vents and boxes that aerial photographs show behind the fronts.
-function addBacks(pieces: Pieces): void {
-    BACKS.forEach(([x, z, width, depth, height], i) => {
-        const put = pieces.group(x, z);
-        put(new BoxGeometry(width, height, depth), '#c9c2b2', [0, height / 2, 0]);
-        put(new BoxGeometry(width - 0.1, 0.02, depth - 0.1), ROOF, [0, height + 0.01, 0]);
-        for (let j = 0; j < 5; j++) {
-            const at = [((j * 0.37 + i * 0.2) % 0.7) - 0.35, (j + 0.5) / 5 - 0.5] as const;
-            const size = 0.12 + ((i + j) % 3) * 0.05;
-            put(new BoxGeometry(size, 0.1, size), j % 2 ? '#b9b6ae' : '#a19d94', [
-                at[0] * width,
-                height + 0.06,
-                at[1] * depth * 0.9,
-            ]);
-        }
-    });
-}
-
-function addSigns(pieces: Pieces): void {
-    for (const [side, z, board, words] of SIGNS) {
-        const put = pieces.group(side < 0 ? -0.22 : 0.98, z);
-        put(new BoxGeometry(0.2, 0.44, 0.03), board, [0, 0.62, 0]);
-        put(new BoxGeometry(0.08, 0.36, 0.036), words, [0, 0.62, 0]);
-        put(new CylinderGeometry(0.1, 0.1, 0.03, 12).rotateX(Math.PI / 2), board, [0, 0.84, 0]);
-    }
-}
 
 // Fir garlands with a bell in the middle hung over the street that Christmas, and on its lamps.
 function addGarlands(pieces: Pieces): void {
@@ -83,7 +59,6 @@ function addLampPosts(pieces: Pieces): void {
 function addMarquee(put: Put): void {
     put(new BoxGeometry(0.62, 0.12, 0.26), '#efe0b0', [0, 0.46, 0.13]);
     put(new BoxGeometry(0.64, 0.03, 0.28), RED, [0, 0.4, 0.13]);
-    put(new BoxGeometry(0.5, 0.16, 0.03), '#2f3f5a', [0, 0.62, 0.05]);
 }
 
 function addTownSquare(pieces: Pieces): void {
@@ -129,14 +104,14 @@ function addPlazaPavilion(put: Put): void {
 
 const SHADES = ['#3f6fa8', '#e2bd45', '#4f8f63', '#d8d3c4', '#c8503e'];
 
-export function createOldStreet(uniforms: Uniforms): Mesh {
+export function createOldStreet(uniforms: Uniforms, signs: Signs): Mesh {
     const pieces = createPieces({ windowed: true });
     SHOPS.forEach((shops) => addRow(pieces, shops));
-    addBacks(pieces);
-    addSigns(pieces);
+    addBackstage(pieces);
+    addShopSigns(pieces, signs);
     addGarlands(pieces);
     addLampPosts(pieces);
-    addMarquee(pieces.group(1.13, -18.25, 1, { turn: -Math.PI / 2 }));
+    addMarquee(pieces.group(1.13, -17.86, 1, { turn: -Math.PI / 2 }));
     addTownSquare(pieces);
     addStreetRails(pieces.group(0, 0));
     addInn(pieces);

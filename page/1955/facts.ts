@@ -211,6 +211,15 @@ export const ATTRACTIONS: readonly Fact[] = [
         now: 'Alien Pizza Planet, in the building that followed it.',
     },
     {
+        id: 'flight-circle',
+        name: 'Flight Circle',
+        kind: 'attraction',
+        was: 'A fenced ring where hobbyists flew model planes on wires, raced model cars and sailed model boats.',
+        opened: '1955',
+        closed: '1965 or 1966',
+        now: 'Open ground in the middle of Tomorrowland.',
+    },
+    {
         id: 'circarama',
         name: 'Circarama, U.S.A.',
         kind: 'attraction',

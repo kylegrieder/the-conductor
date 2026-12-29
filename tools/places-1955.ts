@@ -65,6 +65,15 @@ export const WAYS: readonly Way[] = [
     // Through both tunnels under the railroad.
     ['paved', 0.8, [-2.6, -7, -2.6, -10.6, -1.6, -11.8]],
     ['paved', 0.8, [3.4, -7, 3.4, -10.6, 2.6, -11.8]],
+    // The service road from the yard, round behind Tomorrowland's halls.
+    [
+        'drive',
+        0.55,
+        [
+            4.2, -16.6, 4.4, -21.6, 6.4, -23.8, 9.6, -25.2, 14, -26.1, 18, -27.2, 21.4, -28.6, 24,
+            -30.4,
+        ],
+    ],
     ['drive', 0.8, [-46.7, -16.4, -48.4, -16.4]],
     ['drive', 0.8, [19.5, -8.8, 24, -11.5, 32, -11.5, 34, -11.5]],
     ['drive', 0.9, [18.8, 11.4, 34, 11.4]],
@@ -117,10 +126,23 @@ export const AREAS: readonly Area[] = [
     ['gravel', [-34.6, -10.2, -20.4, -10.8, -18.6, -9.6, -10.4, -4.8, -10.6, -8.8, -34, -10.4]],
     ['gravel', [20.5, -29, 31.2, -29, 31.2, -17, 26, -12.4, 20.4, -11.4, 14.6, -16.4, 17.6, -22]],
     ['lawn', [-5.4, -31, -7.2, -29.8, -6.6, -27.4, -4.6, -28.4]],
+    // The dusty yard behind Main Street, with its workshops and stores.
+    [
+        'gravel',
+        [
+            3.2, -25, 3.3, -15.8, 8.6, -15.6, 8.8, -10.9, 11.6, -11.8, 14.6, -13.6, 17, -16, 18.4,
+            -19, 18, -23.4, 14, -25, 9.4, -24.4, 6.6, -23.2,
+        ],
+    ],
     // What the parking lot was laid on, and the earth not yet paved around it.
     ['gravel', [-46.4, 10.4, -19.8, 10.4, -19.6, 23.4, -46.4, 23.6]],
     ['gravel', [18.6, -10.4, 32.4, -10.4, 32.4, 23.4, 18.6, 23.4]],
     ['lawn', [-66.4, -15.6, -51.4, -15.6, -51.4, 19.6, -66.4, 19.6]],
+    // The apron on which cars waited to pay for parking.
+    [
+        'asphalt',
+        [23, 11, 24.4, 10, 26.8, 10, 28.4, 11, 28.4, 11.8, 26.8, 13.5, 24.4, 13.5, 23, 11.8],
+    ],
 ];
 
 // Lots that OpenHistoricalMap leaves out.
@@ -152,6 +174,7 @@ export const SPOTS = {
     clock: [7.6, -33.3],
     moonliner: [19.7, -32.9],
     'rocket-to-the-moon': [21, -30.9],
+    'flight-circle': [17.95, -35],
     circarama: [8.9, -35.2],
     autopia: [23.6, -37.1],
     'phantom-boats': [20.8, -43.6],

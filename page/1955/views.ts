@@ -34,6 +34,7 @@ const LOOKS: Readonly<Record<string, Partial<Orbit>>> = {
     carrousel: { turn: 2.7, tilt: 0.6, distance: 20 },
     'tea-party': { turn: 0.9, tilt: 0.6 },
     clock: { turn: -0.6, distance: 17, tilt: 0.4 },
+    'flight-circle': { turn: -0.7, distance: 19, tilt: 0.55 },
     circarama: { turn: -0.6 },
     'pirate-ship': { turn: 0.5, distance: 20, tilt: 0.42 },
     'mark-twain': { turn: 0.9 },

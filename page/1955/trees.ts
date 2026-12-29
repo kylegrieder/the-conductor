@@ -119,7 +119,7 @@ const BEDS: readonly {
     },
     {
         kinds: ['round', 'shrub'],
-        count: 170,
+        count: 60,
         size: [0.35, 0.7],
         outline: [4.6, -25, 6, -10.4, 12, -10, 14, -16, 9, -24],
     },

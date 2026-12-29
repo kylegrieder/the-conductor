@@ -9,6 +9,7 @@ import { createWhirls, type Whirl, type Whirls } from '../scene/whirl';
 import { recoloured, repaint } from './colours';
 import type { OldPark } from './old-park';
 import { addPirateShip } from './pirate-ship';
+import type { Hang, Signs } from './signs';
 import { addPennant, addStripedCone } from './solids';
 import { addTables } from './tables';
 import { addCarrouselTent, addTournament } from './tournament';
@@ -16,7 +17,7 @@ import { addCarrouselTent, addTournament } from './tournament';
 const CREAM = '#f3ead2';
 const [RED, BLUE, YELLOW, GREEN] = ['#c23a34', '#3a6fb0', '#e6b93c', '#3f8f63'];
 // The big top of the Mickey Mouse Club Circus, with its ring of side walls and two poles.
-function addBigTop(put: Put): void {
+function addBigTop(put: Put, hang: Hang): void {
     const stripes = ['#cf4a4a', '#f6efe2'];
     addStripedCone(put, stripes, [1.9, 0, 0.6, 1.9], [0, 0], 36);
     addStripedCone(put, stripes, [2, 0.6, 0.62, 0.7], [0, 0], 36);
@@ -41,6 +42,10 @@ function addBigTop(put: Put): void {
         [-1, 0.65, 1.75],
         (tent) => (tent.rotation.y = 0.3),
     );
+    const look = { board: '#f6efe2', ink: RED, face: 'slab' } as const;
+    hang('MAIN ENTRANCE', look, [0.7, 0.11], [-1.17, 0.43, 2.064], (sign) => {
+        sign.rotation.y = -0.5;
+    });
     [RED, BLUE, YELLOW, GREEN].forEach((colour, i) => {
         const at = [2.6, 0.17, -1.2 + i * 0.62] as const;
         put(new BoxGeometry(0.5, 0.2, 0.26), colour, at);
@@ -113,11 +118,11 @@ function addBanners(pieces: Pieces): void {
     }
 }
 
-export function createFantasyland(park: OldPark, uniforms: Uniforms): OldFantasyland {
+export function createFantasyland(park: OldPark, uniforms: Uniforms, signs: Signs): OldFantasyland {
     const at = (id: string) => park.spots[id] ?? ([0, 0] as const);
     const [ring, cups, elephants, tent] = ['carrousel', 'tea-party', 'dumbo', 'circus'].map(at);
     const pieces = createPieces();
-    addTournament(pieces, park);
+    addTournament(pieces, signs, park);
     addPirateShip(pieces.group(...at('pirate-ship'), 1, { turn: -1.2, base: 0.02 }));
     addTables(pieces, [3.1, -48.5], 12, ['#f1ede0', '#e8d9b0', '#f1ede0'], 0.8);
     addBanners(pieces);
@@ -134,7 +139,7 @@ export function createFantasyland(park: OldPark, uniforms: Uniforms): OldFantasy
         }),
         { colour: YELLOW, height: 0.12 },
     );
-    addBigTop(stand(tent));
+    addBigTop(stand(tent), signs.group(tent?.[0] ?? 0, tent?.[1] ?? 0));
     const [horses, dumbos, tea] = FANTASYLAND_WHIRLS;
     const whirls = createWhirls(
         [

@@ -22,6 +22,7 @@ import { createRandom, pick } from '../scene/random';
 import { wedge } from '../scene/shapes';
 import { FARMS, ROADS } from './groves';
 import type { OldPark } from './old-park';
+import type { Signs } from './signs';
 import { patch, sidesOf, slab } from './solids';
 
 const FAR = 320;
@@ -153,7 +154,7 @@ const HOTEL_TREES = Array.from({ length: 60 }, (_, i) => {
 });
 
 // The first motel-like blocks of the Disneyland Hotel, two storeys high under flat roofs.
-function addHotel(pieces: ReturnType<typeof createPieces>, park: OldPark): void {
+function addHotel(pieces: ReturnType<typeof createPieces>, signs: Signs, park: OldPark): void {
     const put = pieces.group(0, 0);
     park.hotel.forEach((outline, i) => {
         const tall = i ? 0.72 : 0.5;
@@ -179,6 +180,14 @@ function addHotel(pieces: ReturnType<typeof createPieces>, park: OldPark): void 
     const sign = pieces.group(-49.6, -4.6);
     sign(new BoxGeometry(0.08, 1.5, 0.12), '#a83a30', [0, 0.75, 0]);
     sign(new BoxGeometry(0.07, 0.32, 1), '#f3efe4', [0, 1.25, 0.3]);
+    const look = { board: '#f3efe4', ink: '#a83a30', face: 'plain' } as const;
+    for (const way of [-1, 1])
+        signs.group(-49.6, -4.3, { turn: (way * Math.PI) / 2 })(
+            'DISNEYLAND\nHOTEL',
+            look,
+            [0.94, 0.28],
+            [0, 1.25, 0.037],
+        );
 }
 
 function addFarmhouse(put: Put, i: number): void {
@@ -227,22 +236,27 @@ function addGates(pieces: ReturnType<typeof createPieces>): void {
             put(new BoxGeometry(0.05, 0.4, 0.3), '#e9e2d0', [at, 0.2, 0]);
     }
     for (let i = 0; i < 5; i++) {
-        const booth = pieces.group(24.6 + i * 0.75, 11.4);
+        const booth = pieces.group(25.6, 10.2 + i * 0.75, 1, { turn: Math.PI / 2 });
         booth(new BoxGeometry(0.2, 0.36, 0.3), '#f0e8d4', [0, 0.18, 0]);
         booth(new BoxGeometry(0.75, 0.04, 0.5), '#5f86a8', [0, 0.4, 0]);
     }
 }
 
-// The sign on Harbor Boulevard, the first thing that anyone driving in would see.
-function addSign(put: Put): void {
-    for (const side of [-1, 1])
-        put(new BoxGeometry(0.08, 1.5, 0.08), '#e9e2d0', [side * 1.2, 0.75, 0]);
-    const letters = ['#c8453c', '#3f6da8', '#e0a83c', '#4f8f5a', '#c8453c'];
-    for (let i = 0; i < 10; i++) {
-        const x = -1.17 + i * 0.26;
-        put(new BoxGeometry(0.22, 0.36, 0.08), letters[i % 5] ?? '#c8453c', [x, 1.42, 0]);
-    }
-    put(new BoxGeometry(2, 0.26, 0.06), '#f3efe4', [0, 1.05, 0]);
+// The park's name in spaced letters over the toll booths, years before its sign on the boulevard.
+function addName(pieces: ReturnType<typeof createPieces>, signs: Signs): void {
+    const at = [25.6, 11.7, { turn: Math.PI / 2 }] as const;
+    const [put, hang] = [pieces.group(at[0], at[1], 1, at[2]), signs.group(...at)];
+    [...'DISNEYLAND'].forEach((letter, i) => {
+        const x = (i - 4.5) * 0.37;
+        put(new BoxGeometry(0.26, 0.3, 0.03), '#c8453c', [x, 0.6, 0]);
+        put(new BoxGeometry(0.02, 0.1, 0.02), '#e9e2d0', [x, 0.44, 0]);
+        hang(
+            letter,
+            { board: '#c8453c', ink: '#f6f0e2', face: 'plain' },
+            [0.23, 0.27],
+            [x, 0.6, 0.017],
+        );
+    });
 }
 
 export interface Outside {
@@ -250,13 +264,13 @@ export interface Outside {
     setShare(share: number): void;
 }
 
-export function createOutside(park: OldPark, uniforms: Uniforms): Outside {
+export function createOutside(park: OldPark, uniforms: Uniforms, signs: Signs): Outside {
     const pieces = createPieces({ windowed: true });
-    addHotel(pieces, park);
+    addHotel(pieces, signs, park);
     FARMS.forEach(([x, z, turn], i) => addFarmhouse(pieces.group(x, z, 1, { turn }), i));
     addGates(pieces);
     addSheds(pieces);
-    addSign(pieces.group(32.4, 12.9, 1, { turn: Math.PI / 2 }));
+    addName(pieces, signs);
     const cars = createCars(park, uniforms);
     const most = cars.count;
     return {

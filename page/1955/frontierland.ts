@@ -16,15 +16,16 @@ import { addHorse, addHorseLeg, HIP_HEIGHT, HORSE_HIPS } from '../scene/street-m
 import { addFence, addTimber } from '../scene/timber';
 import { recoloured } from './colours';
 import type { OldPark } from './old-park';
+import type { Hang, Signs } from './signs';
 import { looksAt, sidesOf, slab } from './solids';
 import { addBazaar, addBridges, addFrontierStreet, addJungleGate } from './west-side';
 
 const [LOG, DARK, PLANK, SHAKE] = ['#7d5a3c', '#54402f', '#8f7354', '#6e5a48'];
-const [WHITE, GOLD, THATCH] = ['#f3eee0', '#d2a83e', '#9c8557'];
+const [WHITE, THATCH] = ['#f3eee0', '#9c8557'];
 const STREET = [-9.6, -34.6] as const;
 
 // The sharpened logs on both sides of the gate, and the two square blockhouses over it.
-function addStockade(pieces: Pieces): void {
+function addStockade(pieces: Pieces, signs: Signs): void {
     const wall = (x0: number, z0: number, x1: number, z1: number) => {
         const count = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.1);
         const put = pieces.group(0, 0);
@@ -50,7 +51,15 @@ function addStockade(pieces: Pieces): void {
     }
     const gate = pieces.group(-7, -33.35);
     gate(new BoxGeometry(0.12, 0.1, 1.3), DARK, [0, 0.92, 0]);
-    gate(new BoxGeometry(0.05, 0.2, 0.9), PLANK, [0.06, 1.08, 0]);
+    gate(new BoxGeometry(0.05, 0.2, 1.02), PLANK, [0.06, 0.78, 0]);
+    const look = { board: PLANK, ink: '#f3e6c4', face: 'slab' } as const;
+    for (const way of [-1, 1])
+        signs.group(-7, -33.35, { turn: (way * Math.PI) / 2 })(
+            'FRONTIERLAND',
+            look,
+            [0.98, 0.17],
+            [0, 0.78, way * 0.06 + 0.028],
+        );
 }
 
 function addShops(pieces: Pieces, park: OldPark): void {
@@ -82,8 +91,8 @@ function addShops(pieces: Pieces, park: OldPark): void {
 }
 
 // White, with a balcony all the way round and a golden horseshoe over the door.
-function addHorseshoe(put: Put): void {
-    put(new BoxGeometry(1.6, 0.95, 1.5), WHITE, [0, 0.47, 0], undefined, WALL.victorian);
+function addHorseshoe(put: Put, hang: Hang): void {
+    put(new BoxGeometry(1.6, 0.95, 1.5), '#ead9a4', [0, 0.47, 0], undefined, WALL.victorian);
     put(new BoxGeometry(1.75, 0.07, 1.65), WHITE, [0, 0.97, 0]);
     put(slopes(1.6, 0.28, 1.5, 0.6), SHAKE, [0, 1.12, 0]);
     put(new BoxGeometry(2.06, 0.04, 1.96), WHITE, [0, 0.47, 0]);
@@ -104,8 +113,17 @@ function addHorseshoe(put: Put): void {
         ],
         { colour: WHITE, height: 0.13 },
     );
-    put(new BoxGeometry(0.6, 0.22, 0.03), '#a83a30', [0, 1.06, 0.84]);
-    put(new BoxGeometry(0.2, 0.16, 0.03), GOLD, [0, 1.25, 0.84]);
+    put(new BoxGeometry(1.7, 0.1, 0.05), '#ead9a4', [0, 1.04, 0.82]);
+    put(new BoxGeometry(0.86, 0.26, 0.05), WHITE, [0, 1.13, 0.83]);
+    const [top, cloth] = [
+        { board: WHITE, ink: '#2c2a2a', face: 'slab' },
+        { board: '#e6c04a', ink: '#a83a30', face: 'slab' },
+    ] as const;
+    hang("SLUE-FOOT SUE'S\nGOLDEN HORSESHOE", top, [0.82, 0.21], [0, 1.13, 0.86]);
+    for (const x of [-0.76, -0.54, 0.54, 0.76])
+        put(new SphereGeometry(0.03, 7, 5), WHITE, [x, 1.13, 0.82]);
+    put(new BoxGeometry(1.1, 0.1, 0.01), '#e6c04a', [0, 0.56, 0.99]);
+    hang('GOLDEN HORSESHOE REVUE', cloth, [1.08, 0.09], [0, 0.56, 1]);
 }
 
 const LODGE = '#e6d6b2';
@@ -266,7 +284,7 @@ function addTrails(pieces: Pieces): void {
 }
 
 // The Mark Twain's landing on the east bank, and the keel boats' small one across the water.
-function addLandings(pieces: Pieces): void {
+function addLandings(pieces: Pieces, signs: Signs): void {
     const dock = pieces.group(-14.8, -35);
     dock(new BoxGeometry(0.8, 0.07, 2.8), '#8a6c4c', [0, 0.05, 0]);
     dock(new BoxGeometry(0.6, 0.04, 1.8), WHITE, [0.05, 0.56, 0]);
@@ -277,6 +295,14 @@ function addLandings(pieces: Pieces): void {
     keel(new BoxGeometry(1.1, 0.06, 0.4), '#8a6c4c', [0, 0.05, 0.2]);
     keel(new BoxGeometry(0.6, 0.36, 0.42), PLANK, [0, 0.18, -0.35], undefined, WALL.planks);
     keel(wedge(0.8, 0.2, 0.6), SHAKE, [0, 0.36, -0.35]);
+    keel(new BoxGeometry(0.62, 0.13, 0.012), '#f0e6cc', [0, 0.5, 0.0]);
+    const look = { board: '#f0e6cc', ink: '#8a2f24', face: 'slab' } as const;
+    signs.group(-27, -32.4, { turn: 0.75 })(
+        "Mike Fink's\nKEEL BOAT RIDE",
+        look,
+        [0.6, 0.12],
+        [0, 0.5, 0.01],
+    );
 }
 
 // Thatched huts over the jungle's river, where the boats took on their passengers.
@@ -310,12 +336,14 @@ export function addLaunch(put: Put, stripe: string): void {
     put(new CylinderGeometry(0.025, 0.025, 0.12, 6), '#2a2624', [0, 0.42, -0.2]);
 }
 
-export function createFrontierland(park: OldPark, uniforms: Uniforms): Object3D {
+export function createFrontierland(park: OldPark, uniforms: Uniforms, signs: Signs): Object3D {
     const at = (id: string) => park.spots[id] ?? ([0, 0] as const);
     const pieces = createPieces({ windowed: true });
-    addStockade(pieces);
+    addStockade(pieces, signs);
     addShops(pieces, park);
-    addHorseshoe(pieces.group(...at('golden-horseshoe'), 1, { turn: Math.PI }));
+    const [hx, hz] = at('golden-horseshoe');
+    const south = { turn: Math.PI };
+    addHorseshoe(pieces.group(hx, hz, 0.94, south), signs.group(hx, hz, { ...south, scale: 0.94 }));
     const [vx, vz] = at('indian-village');
     [
         [0, 0],
@@ -328,11 +356,12 @@ export function createFrontierland(park: OldPark, uniforms: Uniforms): Object3D 
     );
     addDesert(pieces);
     addTrails(pieces);
-    addLandings(pieces);
+    addLandings(pieces, signs);
     addJungleDock(pieces);
     addBridges(pieces);
-    addFrontierStreet(pieces);
-    addJungleGate(pieces.group(-5.8, -30.8, 1, { turn: 1.75 }));
+    addFrontierStreet(pieces, signs);
+    const gate = { turn: 1.75 };
+    addJungleGate(pieces.group(-5.8, -30.8, 1, gate), signs.group(-5.8, -30.8, gate));
     addBazaar(pieces.group(-9.6, -27.75, 1, { turn: 0.16 }));
     return new Group().add(pieces.build(uniforms));
 }

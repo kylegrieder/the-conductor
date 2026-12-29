@@ -7,6 +7,7 @@ import { createPieces, type Put } from '../scene/pieces';
 import { addHorse, addHorseLeg, BODIES, HIP_HEIGHT, HORSE_HIPS } from '../scene/street-models';
 import { placeOn, shareAt, STREET_VEHICLES, type StreetVehicle } from '../scene/street-route';
 import { createOldStreet } from './old-street';
+import type { Signs } from './signs';
 import type { Moving } from './trains';
 
 // The motor vehicles of today arrived from 1956 on, so only the horse-drawn streetcars run.
@@ -52,12 +53,15 @@ function createStreetcar(vehicle: StreetVehicle, uniforms: Uniforms): Moving {
     };
 }
 
-export function createOldMainStreet(uniforms: Uniforms): Moving {
+export function createOldMainStreet(uniforms: Uniforms, signs: Signs): Moving {
     const cars = streetcars().map((vehicle) => createStreetcar(vehicle, uniforms));
     const move = (seconds: number) => cars.forEach((car) => car.move(seconds));
     move(0);
     return {
-        object: new Group().add(createOldStreet(uniforms), ...cars.map(({ object }) => object)),
+        object: new Group().add(
+            createOldStreet(uniforms, signs),
+            ...cars.map(({ object }) => object),
+        ),
         move,
     };
 }
