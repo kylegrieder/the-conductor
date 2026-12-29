@@ -106,6 +106,28 @@ describe('the cars in the lots', () => {
         expect(parked.length).toBeGreaterThan(40);
     });
 
+    it('stand in rows that run and lean as the marks of each lot do', () => {
+        const turnsIn = (x: number, z: number) => {
+            const lot = RESORT.surroundings.parking
+                .map(points)
+                .find((ring) => contains(ring, x, z));
+            const parked = bays.filter(({ at: [a, , b] }) => lot && contains(lot, a, b));
+            return new Set(parked.map(({ turn }) => ((turn + 2 * Math.PI) % Math.PI).toFixed(2)));
+        };
+        expect(turnsIn(-57, -20)).toEqual(new Set(['1.57']));
+        expect(turnsIn(-52, -83)).toEqual(new Set(['2.69']));
+        // The largest lot's rows lean both ways by turns
+        expect(turnsIn(-70, 45)).toEqual(new Set(['1.05', '2.09']));
+    });
+
+    it('leave the lot where the shuttle buses wait empty', () => {
+        const lot = RESORT.surroundings.parking
+            .map(points)
+            .find((ring) => contains(ring, -68.5, -18));
+        expect(lot).toBeDefined();
+        expect(bays.filter(({ at: [x, , z] }) => lot && contains(lot, x, z))).toEqual([]);
+    });
+
     it('keep off the paths and trees of the resort', () => {
         const paths = RESORT.paths.flatMap(segments);
         const trees = points(RESORT.trees);
@@ -125,12 +147,15 @@ describe('the cars in the lots', () => {
         const near = Map.groupBy(bays, ({ at: [x, , z] }) => cell(x, z));
         const touching = bays.filter((bay) => {
             const [x, , z] = bay.at;
+            const [sin, cos] = [Math.sin(bay.turn), Math.cos(bay.turn)];
             return [-1, 0, 1].some((dx) =>
                 [-1, 0, 1].some((dz) =>
                     near.get(cell(x + dx, z + dz))?.some((other) => {
                         const [a, , b] = other.at;
                         if (other === bay) return false;
-                        return Math.abs(a - x) < BAY.wide * 0.78 && Math.abs(b - z) < 0.46;
+                        const across = (a - x) * cos - (b - z) * sin;
+                        const along = (a - x) * sin + (b - z) * cos;
+                        return Math.abs(across) < BAY.wide * 0.78 && Math.abs(along) < 0.46;
                     }),
                 ),
             );
