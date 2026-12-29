@@ -21,6 +21,7 @@ interface Stop {
     readonly side: Vector3;
 }
 type Clear = (from: Vector3, to: Vector3) => boolean;
+type Open = (at: Vector3) => boolean;
 
 const CELL = 0.5;
 const cell = (x: number, z: number) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
@@ -88,7 +89,7 @@ export function guestGround(
     };
 }
 
-function clearance(map: ResortMap, curve: CatmullRomCurve3): Clear {
+function clearance(map: ResortMap, curve: CatmullRomCurve3, open: Open): Clear {
     const roomy = trainRoom(curve);
     const guests = guestGround(map, curve.points);
     const offWalks = ({ x, y, z }: Vector3) => {
@@ -98,7 +99,7 @@ function clearance(map: ResortMap, curve: CatmullRomCurve3): Clear {
     return (from, to) => {
         const count = Math.ceil(from.distanceTo(to) / 0.07);
         return Array.from({ length: count + 1 }, (_, i) => from.clone().lerp(to, i / count)).every(
-            (at) => roomy(at) && (at.y > HIGHEST_WALK + HEADROOM || offWalks(at)),
+            (at) => roomy(at) && open(at) && (at.y > HIGHEST_WALK + HEADROOM || offWalks(at)),
         );
     };
 }
@@ -182,8 +183,9 @@ export function latticeBents(
     curve: CatmullRomCurve3,
     lattice: Lattice,
     wanted: (at: Vector3, ahead: Vector3) => boolean,
+    open: Open = () => true,
 ): { readonly bents: readonly Bent[]; readonly clear: Clear } {
-    const clear = clearance(map, curve);
+    const clear = clearance(map, curve, open);
     const length = curve.getLength();
     const count = Math.floor(length / lattice.gap);
     const bents = Array.from({ length: count }, (_, i) => (i / count) * length)

@@ -48,7 +48,13 @@ function framesOf(map: ResortMap) {
     const steady = ({ y }: Vector3, ahead: Vector3) => y > 0.17 && Math.abs(ahead.y) < 0.9;
     const made = [
         [
-            latticeBents(map, pier, PIER_FRAME, (at, ahead) => steady(at, ahead) && !inLoop(at)),
+            latticeBents(
+                map,
+                pier,
+                PIER_FRAME,
+                (at, ahead) => steady(at, ahead) && !inLoop(at),
+                outsideTubes(pier),
+            ),
             PIER_FRAME,
         ],
         [latticeBents(map, sky, SKY_FRAME, steady), SKY_FRAME],
@@ -91,6 +97,19 @@ export function tubeSpan(curve: CatmullRomCurve3, { from, to, above }: Tube): [n
         ).along;
     const [start, end] = [nearest(from), nearest(to)];
     return start < end ? [start, end] : [end, start];
+}
+
+// Leaves the frames that carry a tube, whose tops end just inside its shell.
+const HOLLOW = 0.17;
+export function outsideTubes(curve: CatmullRomCurve3): (at: Vector3) => boolean {
+    const length = curve.getLength();
+    const middles = TUBES.flatMap((tube) => {
+        const [start, end] = tubeSpan(curve, tube);
+        return Array.from({ length: Math.ceil((end - start) / 0.1) }, (_, i) =>
+            curve.getPointAt((start + i * 0.1) / length).add(new Vector3(0, LIFT, 0)),
+        );
+    });
+    return (at) => middles.every((middle) => middle.distanceTo(at) > HOLLOW);
 }
 
 // A round shell along a curve, seen from outside, or from within when it is turned inside out.

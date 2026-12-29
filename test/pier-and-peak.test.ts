@@ -1,14 +1,29 @@
-import { Vector3 } from 'three';
+import { DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { buildingMesh } from '../page/scene/building-mesh';
+import { addStation, stationFootprints, stationRoofs } from '../page/scene/coaster-station';
+import { dryLand } from '../page/scene/dry-land';
 import { waterGeometry } from '../page/scene/ground';
+import { contains, points, ringCentre } from '../page/scene/outline';
 import { METRE } from '../page/scene/levels';
 import { createUniforms } from '../page/scene/materials';
 import { plants } from '../page/scene/plants';
+import { TUBES, tubeSpan } from '../page/scene/incredicoaster';
+import { pierCoasters, upright } from '../page/scene/pier-coaster';
+import { addPierDecks } from '../page/scene/pier-decks';
+import { addPierGateway } from '../page/scene/pier-gateway';
+import { addPierMidway } from '../page/scene/pier-midway';
+import { createPieces } from '../page/scene/pieces';
 import { createRandom } from '../page/scene/random';
+import { toGeometry } from '../page/scene/triangle-list';
 import { createWaterfront } from '../page/scene/waterfront-lands';
+import { lagoonBeds } from '../page/scene/waterfront-paving';
+import { parasolPoles, parasolRoofs } from '../page/scene/waterfront-parasols';
+import { audience } from '../page/scene/world-of-color-show';
+import { bigCrowd } from './big-crowd';
 import { RESORT } from './map-fixture';
-import { firstHit, sceneryOf } from './sweep';
+import { firstHit, insideAny, sceneryOf, strikes } from './sweep';
 
 const land = sceneryOf(createWaterfront(RESORT, createUniforms()));
 const roofAt = (x: number, z: number) =>
@@ -71,5 +86,95 @@ describe('the trees of the west', () => {
     it('are hardly ever palms behind Paradise Gardens', () => {
         const palms = within(-45, -26, 24.4, 40).filter(({ kind }) => kind === 'palm');
         expect(palms.length).toBeLessThan(8);
+    });
+});
+
+describe("the Incredicoaster's station", () => {
+    it('stands every post under its roof, and lets it reach the roof', () => {
+        const pieces = createPieces();
+        addStation(pieces);
+        const station = sceneryOf(pieces.build(createUniforms()));
+        const roofs = insideAny(stationRoofs());
+        const gaps = stationFootprints().map((post) => {
+            const { x, y: z } = ringCentre(points(post));
+            const roof = firstHit(station, new Vector3(x, 5, z), new Vector3(0, -1, 0), 5)?.y ?? 0;
+            const top = firstHit(station, new Vector3(x, 0.2, z), new Vector3(0, 1, 0), 5)?.y ?? 0;
+            return { x, z, roofed: roofs(x, z), gap: roof - top };
+        });
+        expect(gaps.filter(({ roofed, gap }) => !roofed || gap > 0.03)).toEqual([]);
+    });
+
+    it('puts no post through a parasol', () => {
+        const shaded = insideAny(parasolRoofs());
+        const posts = stationFootprints().map((post) => ringCentre(points(post)));
+        expect(posts.filter(({ x, y }) => shaded(x, y))).toEqual([]);
+    });
+});
+
+describe('the tubes of the Incredicoaster', () => {
+    const { pier } = pierCoasters(RESORT);
+    const length = pier.getLength();
+
+    it.each(TUBES.map((tube) => [tube.name, tube] as const))(
+        'have no leg of a frame standing in them: %s',
+        (_, tube) => {
+            const [start, end] = tubeSpan(pier, tube);
+            const body = new Vector3(0.28, 0.12, 0.05);
+            const struck = Array.from({ length: Math.floor((end - start) / 0.03) }, (__, i) => {
+                const share = (start + i * 0.03) / length;
+                const [at, ahead] = [pier.getPointAt(share), pier.getTangentAt(share)];
+                return { at: at.addScaledVector(upright(at, ahead), 0.12), ahead };
+            }).filter(({ at, ahead }) => strikes(land, at, ahead, body));
+            expect(struck.map(({ at }) => at.toArray())).toEqual([]);
+        },
+    );
+});
+
+describe('the parasols of the waterfront', () => {
+    const poles = parasolPoles();
+
+    it('stand on dry land', () => {
+        const dry = dryLand(RESORT);
+        const wet = poles.filter((pole) => points(pole).some(({ x, y }) => !dry(x, y)));
+        expect(wet.map((pole) => ringCentre(points(pole)))).toEqual([]);
+    });
+
+    it('stand clear of the shops', () => {
+        const pieces = createPieces();
+        for (const add of [addPierMidway, addPierDecks, addPierGateway, addStation]) add(pieces);
+        const mapped = new Mesh(
+            toGeometry(buildingMesh(RESORT, createRandom(3))),
+            new MeshBasicMaterial({ side: DoubleSide }),
+        );
+        const shops = sceneryOf(pieces.build(createUniforms()), mapped);
+        const body = new Vector3(0.14, 0.3, 0.14);
+        const caught = poles
+            .map((pole) => ringCentre(points(pole)))
+            .filter(({ x, y: z }) =>
+                strikes(shops, new Vector3(x, 0.25, z), new Vector3(0, 0, 1), body),
+            );
+        expect(caught).toEqual([]);
+    });
+});
+
+describe("the lagoon's hedges and fountain", () => {
+    const beds = lagoonBeds().map(points);
+    const onBed = (x: number, z: number) => beds.some((bed) => contains(bed, x, z));
+
+    it('have nobody watching the show from them', () => {
+        expect(audience(RESORT).filter(({ x, z }) => onBed(x, z))).toEqual([]);
+    });
+
+    it('have nobody walking across them', () => {
+        const near = bigCrowd.filter(
+            ({ from: [x, z] }) => x > -29 && x < -18 && z > 33.5 && z < 38,
+        );
+        expect(near.length).toBeGreaterThan(200);
+        const crossing = near.filter(({ from, to }) =>
+            Array.from({ length: 41 }, (_, i) => i / 40).some((share) =>
+                onBed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share),
+            ),
+        );
+        expect(crossing).toEqual([]);
     });
 });

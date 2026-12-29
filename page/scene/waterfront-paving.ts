@@ -1,4 +1,5 @@
 import type { Flat } from '../map/types';
+import { circle, segments } from './outline';
 
 type Brush = CanvasRenderingContext2D;
 
@@ -14,28 +15,45 @@ const LANES: readonly Flat[] = [
     [-24.95, 34.25, -24.5, 34.8, -24.9, 35.9, -25.25, 36.85],
     [-22.3, 34.6, -22.3, 35.7],
 ];
+const HEDGED = 0.38;
 // The clipped beds between them, each by its middle line.
 const BEDS: readonly Flat[] = [
     [-27.2, 34.78, -26.2, 35.02, -25.25, 35.4],
     [-26.9, 35.76, -26, 36.02, -25.5, 36.28],
-    [-25.9, 34.05, -25.2, 34.32],
+    [-25.8, 34.32, -25.05, 34.53],
     [-24.5, 35.62, -23.7, 35.76, -23.05, 35.78],
     [-24.75, 36.44, -23.9, 36.66, -23, 36.86],
     [-24.2, 34.82, -23, 34.96],
     [-21.6, 35.76, -20.9, 35.74, -20.25, 36, -19.7, 36.42],
     [-21.55, 36.85, -21.1, 36.66, -20.6, 36.7],
-    [-21.8, 34.85, -20.6, 34.95, -19.6, 35.2, -18.9, 35.8],
+    [-21.8, 34.89, -20.6, 34.95, -19.65, 35.2, -18.96, 35.8],
 ];
 // The round fountain court, from its rim to its middle.
 const COURT = { x: -22.3, z: 36.32 } as const;
 const COURT_RINGS = [
     [0.72, SANDSTONE],
     [0.52, '#8b867d'],
-    [0.47, '#b9b3a5'],
+    [0.45, '#b9b3a5'],
     [0.27, '#8b867d'],
     [0.23, '#c8c2b2'],
     [0.08, '#77736c'],
 ] as const;
+
+// The beds and the fountain, which are only painted but which nobody walks on.
+export const lagoonBeds = (): readonly Flat[] => [
+    circle(COURT.x, COURT.z, COURT_RINGS[2][0]),
+    ...BEDS.flatMap((bed) =>
+        segments(bed).map(([from, to]) => {
+            const side = to
+                .clone()
+                .sub(from)
+                .setLength(HEDGED / 2);
+            const corners = [from, to].map(({ x, y }) => [x - side.y, y + side.x]);
+            const others = [to, from].map(({ x, y }) => [x + side.y, y - side.x]);
+            return [...corners, ...others].flat();
+        }),
+    ),
+];
 // The painted sunburst under Golden Zephyr, inside a ring of grey.
 const SUNBURST = { x: -30.2, z: 34.8, reach: 1 } as const;
 const RAYS = ['#b98a62', '#8e4e48', '#c7a57c', '#5f7c86'] as const;
@@ -82,7 +100,7 @@ export function paintLagoon(brush: Brush): void {
     line(brush, [-21, 37.55, -19.6, 37.25, -18.6, 36.9], 0.3, WALK);
     for (const lane of LANES) line(brush, lane, 0.42, SANDSTONE);
     for (const bed of BEDS) {
-        line(brush, bed, 0.38, HEDGE);
+        line(brush, bed, HEDGED, HEDGE);
         line(brush, bed, 0.22, SOIL);
     }
     for (const [radius, colour] of COURT_RINGS) disc(brush, COURT, radius, colour);
