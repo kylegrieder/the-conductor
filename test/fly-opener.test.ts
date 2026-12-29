@@ -33,6 +33,14 @@ describe('opening the Fly to lists', () => {
         expect(opener.current()).toBe('dl');
     });
 
+    it('opens the Downtown Disney list like a park’s', () => {
+        const opener = setUp();
+        opener.enter('dca');
+        opener.enter('downtown');
+        vi.advanceTimersByTime(200);
+        expect(opener.current()).toBe('downtown');
+    });
+
     it('changes lists for a mouse that stays on the other button', () => {
         const opener = setUp();
         opener.enter('dl');

@@ -1,13 +1,15 @@
 import type { Park } from '../shared/contract';
 import { RIDES, type Ride } from '../shared/rides';
-import { chooseRide } from './controls';
-import { createOpener, type Opener } from './fly-opener';
+import { chooseArea, chooseRide } from './controls';
+import { createOpener, type Door, type Opener } from './fly-opener';
+import { AREAS, DOWNTOWN } from './scene/areas';
 import type { AppState, Store } from './store';
 
-interface Land {
+interface Land<Entry = Ride> {
     readonly land: string;
-    readonly rides: readonly Ride[];
+    readonly rides: readonly Entry[];
 }
+type Entry = Pick<Ride, 'id' | 'name'>;
 
 export function attractionsIn(park: Park): readonly Land[] {
     const here = RIDES.filter((ride) => ride.park === park);
@@ -27,7 +29,26 @@ export const flyToRide = (state: AppState, ride: string): Partial<AppState> => (
     menu: undefined,
 });
 
-const PARKS = ['dl', 'dca'] as const;
+const entry = (name: string): Entry => ({ id: name, name });
+
+// Places that are not attractions go by their names on the map.
+export const DOWNTOWN_PLACES: readonly Land<Entry>[] = [
+    { land: DOWNTOWN, rides: ['Lawn Pavilion & LIVE! Stage', 'World of Disney'].map(entry) },
+    {
+        land: 'Hotels',
+        rides: AREAS.filter(({ hasCard, ride }) => hasCard && !ride).map(({ name }) => entry(name)),
+    },
+];
+
+// Pressing a hotel's name again closes its card, but asking to fly there should always go.
+export function flyToPlace(state: AppState, name: string): Partial<AppState> {
+    const area = AREAS.find((each) => each.name === name);
+    if (!area) return {};
+    return {
+        ...(state.panel === 'ride' && { panel: undefined }),
+        ...chooseArea({ ...state, panel: undefined }, area),
+    };
+}
 
 function find(selector: string): HTMLElement {
     const node = document.querySelector<HTMLElement>(selector);
@@ -35,8 +56,8 @@ function find(selector: string): HTMLElement {
     return node;
 }
 
-function fill(list: HTMLElement, park: Park, choose: (ride: string) => void): void {
-    const lands = attractionsIn(park).map(({ land, rides }) => {
+function fill(list: HTMLElement, groups: readonly Land<Entry>[], choose: (id: string) => void) {
+    const lands = groups.map(({ land, rides }) => {
         const section = document.createElement('section');
         const heading = document.createElement('h3');
         heading.textContent = land;
@@ -54,16 +75,16 @@ function fill(list: HTMLElement, park: Park, choose: (ride: string) => void): vo
 }
 
 interface Menu {
-    readonly park: Park;
+    readonly door: Door;
     readonly button: HTMLElement;
     readonly arrow: HTMLElement;
     readonly list: HTMLElement;
 }
 
-function listenTo({ park, button, arrow, list }: Menu, opener: Opener, signal: AbortSignal): void {
+function listenTo({ door, button, arrow, list }: Menu, opener: Opener, signal: AbortSignal): void {
     for (const node of [button, arrow, list]) {
         const enter = ({ pointerType }: PointerEvent) => {
-            if (pointerType === 'mouse') opener.enter(park);
+            if (pointerType === 'mouse') opener.enter(door);
         };
         const leave = ({ pointerType }: PointerEvent) => {
             if (pointerType === 'mouse') opener.leave();
@@ -76,7 +97,7 @@ function listenTo({ park, button, arrow, list }: Menu, opener: Opener, signal: A
     let mouse = false;
     const press = ({ pointerType }: PointerEvent) => void (mouse = pointerType === 'mouse');
     const toggle = () => {
-        opener.press(park, mouse);
+        opener.press(door, mouse);
         mouse = false;
     };
     arrow.addEventListener('pointerdown', press, { signal });
@@ -102,7 +123,7 @@ function listenOutside(
     };
     // Heard before the page's own Escape, which would close something else as well.
     const escape = (event: KeyboardEvent) => {
-        const opened = menus.find(({ park }) => park === opener.current());
+        const opened = menus.find(({ door }) => door === opener.current());
         if (event.key !== 'Escape' || !opened) return;
         event.stopPropagation();
         const inside = opened.list.contains(document.activeElement);
@@ -114,33 +135,40 @@ function listenOutside(
     find('#flights').addEventListener('focusout', tabOutside, { signal });
 }
 
-// Lists each park's attractions under its button, on hover or from the arrow beside it.
+function findMenu(door: Door): Menu {
+    return {
+        door,
+        button: find(`[data-press=${door}]`),
+        arrow: find(`[aria-controls=${door}-rides]`),
+        list: find(`#${door}-rides`),
+    };
+}
+
+// Lists what there is to fly to under each button, on hover or from the arrow beside it.
 export function showFlyMenu(store: Store<AppState>): { stop(): void } {
     const listeners = new AbortController();
     const { signal } = listeners;
-    const menus: readonly Menu[] = PARKS.map((park) => ({
-        park,
-        button: find(`[data-press=${park}]`),
-        arrow: find(`[aria-controls=${park}-rides]`),
-        list: find(`#${park}-rides`),
-    }));
+    const menus = (['dl', 'dca', 'downtown'] as const).map(findMenu);
     const isFolded = () => menus.some(({ list }) => getComputedStyle(list).position === 'static');
     const opener = createOpener({
         show(wanted) {
-            for (const { park, arrow, list } of menus) {
-                list.hidden = park !== wanted;
-                arrow.ariaExpanded = String(park === wanted);
+            for (const { door, arrow, list } of menus) {
+                list.hidden = door !== wanted;
+                arrow.ariaExpanded = String(door === wanted);
             }
         },
         isFolded,
         isHeld: () => menus.some(({ list }) => list.contains(document.activeElement)),
     });
-    const choose = (ride: string) => {
-        opener.set(undefined);
-        store.set(flyToRide(store.get(), ride));
-    };
     for (const menu of menus) {
-        fill(menu.list, menu.park, choose);
+        const { door, list } = menu;
+        const isPark = door !== 'downtown';
+        fill(list, isPark ? attractionsIn(door) : DOWNTOWN_PLACES, (id) => {
+            // Hiding the list would drop the keyboard's place where no card opens to take it.
+            if (list.contains(document.activeElement)) menu.arrow.focus({ preventScroll: true });
+            opener.set(undefined);
+            store.set((isPark ? flyToRide : flyToPlace)(store.get(), id));
+        });
         listenTo(menu, opener, signal);
     }
     listenOutside(menus, opener, isFolded, signal);

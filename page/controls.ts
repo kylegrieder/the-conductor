@@ -1,13 +1,14 @@
 import { isCurrent } from '../shared/ride-rows';
 import { rememberChoice, restoredState } from './remembered-settings';
 import { aboard, type RideAlongKey } from './ride-alongs';
-import { stationOf, type AreaName } from './scene/areas';
+import { DOWNTOWN, stationOf, type AreaName } from './scene/areas';
 import { NO_ROUTE, PHONE_START, seesMickey, type AppState, type Store } from './store';
 import { PHONE } from './view';
 
 export type Button =
     | 'dl'
     | 'dca'
+    | 'downtown'
     | 'film'
     | 'sound'
     | 'towers'
@@ -43,6 +44,13 @@ export function press(state: AppState, button: Button): Partial<AppState> {
             return {
                 ...UNFLOWN,
                 park: state.park === button ? undefined : button,
+                ...(state.panel === 'ride' && { panel: undefined }),
+            };
+        case 'downtown':
+            return {
+                ...UNFLOWN,
+                park: undefined,
+                area: state.area === DOWNTOWN ? undefined : DOWNTOWN,
                 ...(state.panel === 'ride' && { panel: undefined }),
             };
         case 'film':
@@ -178,6 +186,7 @@ function seenBefore(): boolean {
 const isOn = (state: AppState, button: Button): boolean =>
     button === state.park ||
     button === state.panel ||
+    (button === 'downtown' && state.area === DOWNTOWN) ||
     (button === 'film' && state.film) ||
     (button === 'sound' && state.sound) ||
     (button === 'towers' && state.towers) ||
