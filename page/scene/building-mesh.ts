@@ -179,7 +179,7 @@ export interface Box {
 }
 
 // Halls whose roofs are drawn as the aerial photograph shows them.
-const SURVEYED: ReadonlySet<string> = new Set(['sagehall', 'whitehall', 'greenhall']);
+const SURVEYED: ReadonlySet<string> = new Set(['sagehall', 'whitehall', 'greenhall', 'tealhall']);
 
 // Air conditioners and vents, so the big show buildings do not look like blank slabs.
 export function roofUnits(map: ResortMap, random: Random): readonly Box[] {

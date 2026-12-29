@@ -71,6 +71,12 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [146447324, 'whitehall'],
     [592205496, 'greenhall'],
     [199305706, 'greenhall'],
+    // The teal and pale grey sheds by the railroad
+    [427068318, 'tealhall'],
+    [427068321, 'tealhall'],
+    [589774321, 'tealhall'],
+    [197570344, 'whitehall'],
+    [427068319, 'whitehall'],
     // Those of Tiana's Bayou Adventure, Winnie the Pooh and Big Thunder Mountain, with its train shed
     [361504826, 'backstage'],
     [178238509, 'backstage'],
@@ -103,7 +109,7 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [298051792, 'backstage'],
     [339007185, 'backstage'],
     [600554493, 'backstage'],
-    [123418104, 'backstage'],
+    [123418104, 'tealhall'],
     [123418108, 'backstage'],
     // The Little Mermaid's palace and San Fransokyo's halls, whose many roofs are drawn one by one
     [337426362, 'drawn'],

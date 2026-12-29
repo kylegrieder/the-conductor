@@ -338,6 +338,7 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     // The halls behind Pixar Pier
     showhall: hall('#cfd2cc', '#eceeea'),
     greenhall: hall('#8b9c85', '#9cae95'),
+    tealhall: hall('#c6c4b4', '#5a8c96'),
     // North African mud brick around the Adventureland Bazaar.
     adobe: {
         ...KITS.vineyard,
