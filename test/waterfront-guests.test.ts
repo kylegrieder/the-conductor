@@ -23,7 +23,6 @@ import { landFootprints } from '../page/scene/land-footprints';
 import { coasterFootprints } from '../page/scene/incredicoaster';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, points, segments } from '../page/scene/outline';
-import { swingsRing } from '../page/scene/paradise-gardens';
 import { pierCoasters, upright } from '../page/scene/pier-coaster';
 import { midwayFootprints, ROWS } from '../page/scene/pier-midway';
 import { createProps } from '../page/scene/props';
@@ -32,6 +31,7 @@ import { queueLines } from '../page/scene/queue-lines';
 import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { toEdge } from '../page/scene/plain-walls';
 import { createRandom } from '../page/scene/random';
+import { isRedrawn } from '../page/scene/redrawn';
 import { createTracks } from '../page/scene/tracks';
 import { rowFootprint } from '../page/scene/storefronts';
 import { toGeometry } from '../page/scene/triangle-list';
@@ -276,13 +276,15 @@ describe('the markers of the rides on the waterfront', () => {
 });
 
 describe('the models of the waterfront', () => {
-    it('cost one draw call and no more than seventy-two thousand triangles', () => {
-        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(72_000);
+    it('cost one draw call and no more than seventy-four thousand triangles', () => {
+        expect((land.geometry.index?.count ?? Infinity) / 3).toBeLessThan(74_000);
         expect(Array.isArray(land.material)).toBe(false);
     });
 
     it('are not sunk into the plain buildings beside them', () => {
-        const plain = RESORT.buildings.filter(({ style }) => style !== 'drawn');
+        const plain = RESORT.buildings.filter(
+            (building) => building.style !== 'drawn' && !isRedrawn(building.outline),
+        );
         const roofs = plain.map(({ outline, height }) => ({
             inside: insideAny([outline]),
             top: height * HEIGHT_SCALE,
@@ -294,10 +296,8 @@ describe('the models of the waterfront', () => {
                 z0 + ((z1 - z0) * (Math.floor(i / 8) + 0.5)) / 8,
             ]).filter(([x, z]) => contains(points(outline), x, z));
         };
-        // The coaster's frame crosses its show buildings, and the swings' rail runs under an awning
-        const rooted = new Set(
-            [...coasterFootprints(RESORT), ...swingsRing()].map((outline) => outline.join()),
-        );
+        // The coaster's frame crosses its show buildings
+        const rooted = new Set(coasterFootprints(RESORT).map((outline) => outline.join()));
         const alone = waterfrontFootprints(RESORT).filter((outline) => !rooted.has(outline.join()));
         const sunk = alone.flatMap((outline) => {
             const spots = samples(outline);

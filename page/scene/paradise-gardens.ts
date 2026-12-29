@@ -1,42 +1,16 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, ConeGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { addGardenDining, diningFootprints, diningRoofs } from './garden-dining';
+import { addJellyfish, jellyFootprints, jellyRoofs } from './jumpin-jellyfish';
 import { addMermaidPalace, palaceFootprints, palaceRoofs } from './mermaid-palace';
 import { circle, placed } from './outline';
-import { around, type Pieces, type Put } from './pieces';
-import { JELLY_TOWERS } from './pier-rides';
+import { type Pieces, type Put } from './pieces';
 import { addDeck, addPiles } from './raised-deck';
 import { addSkySchool, skySchoolFootprints, skySchoolRoofs } from './sky-school';
-import { addFence, addTimber } from './timber';
+import { addSwingsDeck, swingsFootprints, swingsRoofs } from './swings-deck';
+import { addTimber } from './timber';
 import { LAGOON_WALK } from './waterfront-ways';
-
-// Two towers wrapped in kelp, which lift riders under their jellyfish.
-function addJellyfish(pieces: Pieces): void {
-    JELLY_TOWERS.forEach(([x, z]) => {
-        const put = pieces.group(x, z);
-        put(new CylinderGeometry(0.32, 0.36, 0.1, 12), '#cdbfa4', [0, 0.05, 0]);
-        put(new CylinderGeometry(0.06, 0.1, 2.1, 8), '#2e7a8c', [0, 1.1, 0]);
-        around(11, (_, i) => {
-            const [from, to] = [i * 1.15, (i + 1) * 1.15].map((angle, k) => {
-                const y = 0.15 + (i + k) * 0.17;
-                return [Math.sin(angle) * 0.1, y, Math.cos(angle) * 0.1] as const;
-            });
-            if (from && to) addTimber(put, '#4e8a4a', from, to, 0.04);
-        });
-        // The crown, which looks like a blue wheel with a bronze rim from above
-        put(new CylinderGeometry(0.33, 0.12, 0.12, 14), '#54708e', [0, 2.2, 0]);
-        put(
-            new SphereGeometry(0.09, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2),
-            '#3f9fd8',
-            [0, 2.26, 0],
-        );
-        around(12, (angle) => {
-            const at = [Math.sin(angle) * 0.35, 2.27, Math.cos(angle) * 0.35] as const;
-            put(new ConeGeometry(0.05, 0.2, 4, 1, true), '#b08a4a', at);
-        });
-    });
-}
 
 // The white and teal tower beside Corn Dog Castle.
 const CASTLE_TOWER = { x: -31.95, z: 30.1 } as const;
@@ -82,36 +56,6 @@ function addLagoonWalk(put: Put): void {
     }
 }
 
-// Stone posts and a rail round the water's side of the Silly Symphony Swings.
-const SWINGS = { x: -33.95, z: 38.2, radius: 1.42 } as const;
-
-// Its posts, or places a little inside or outside them.
-const swingsPosts = (out = 0) =>
-    Array.from({ length: 10 }, (_, i) => {
-        const angle = -0.55 + (i / 9) * 2.5;
-        const { x, z, radius } = SWINGS;
-        const far = radius + out;
-        return [x + Math.sin(angle) * far, 0, z + Math.cos(angle) * far] as const;
-    });
-
-function addSwingsRing(put: Put): void {
-    for (const [x, , z] of swingsPosts()) {
-        put(new CylinderGeometry(0.05, 0.06, 0.2, 6), '#cdbfa4', [x, 0.1, z]);
-        put(new SphereGeometry(0.05, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2), '#cdbfa4', [
-            x,
-            0.21,
-            z,
-        ]);
-    }
-    addFence(put, swingsPosts(), {
-        colour: '#26292a',
-        height: 0.13,
-        bars: 2,
-        gap: 0.5,
-        thick: 0.009,
-    });
-}
-
 export function addParadiseGardens(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addMermaidPalace(pieces);
@@ -120,7 +64,7 @@ export function addParadiseGardens(pieces: Pieces): void {
     addSkySchool(pieces);
     addCastleTower(pieces);
     addLagoonWalk(put);
-    addSwingsRing(put);
+    addSwingsDeck(pieces);
 }
 
 const square = ({ x, z }: { x: number; z: number }, wide: number, deep: number): Flat =>
@@ -131,27 +75,25 @@ const square = ({ x, z }: { x: number; z: number }, wide: number, deep: number):
         [-wide / 2, deep / 2],
     ]);
 
-export const swingsRing = (): readonly Flat[] => [
-    [...swingsPosts(0.06), ...swingsPosts(-0.06).toReversed()].flatMap(([x, , z]) => [x, z]),
-    ...swingsPosts().map(([x, , z]) => circle(x, z, 0.07)),
-];
-
 export const gardensFootprints = (): readonly Flat[] => [
-    // The rotunda, Golden Zephyr and the Silly Symphony Swings, which are props
+    // The rotunda and Golden Zephyr, which are props
     circle(-19.1, 31.9, 0.76),
     circle(-30.2, 34.8, 0.84),
-    circle(-33.9, 38.2, 0.54),
-    ...swingsRing(),
+    ...swingsFootprints(),
     ...palaceFootprints(),
-    ...JELLY_TOWERS.map(([x, z]) => circle(x, z, 0.42)),
+    ...jellyFootprints(),
     ...diningFootprints(),
     ...skySchoolFootprints(),
     ...VIEWPOINTS.map(([x, z]) => square({ x, z }, 0.42, 0.42)),
 ];
-// What stands over a walk: the palace's arcade, the green one, the school's station and the castle's tower.
+// What stands over a walk: the palace's arcade, the green one, the school's station, the
+// swings' deck, the castle's tower and the rockets of Golden Zephyr.
 export const gardensRoofs = (): readonly Flat[] => [
     ...palaceRoofs(),
     ...diningRoofs(),
     ...skySchoolRoofs(),
+    ...swingsRoofs(),
+    ...jellyRoofs(),
     square(CASTLE_TOWER, 0.44, 0.44),
+    circle(-30.2, 34.8, 1.6),
 ];
