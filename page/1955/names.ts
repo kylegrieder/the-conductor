@@ -1,8 +1,9 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 
-import { placeLabels, touched, type Area } from '../scene/label-places';
+import { touched, type Area } from '../scene/label-places';
 import type { Point } from '../scene/pick';
 import { FACTS } from './facts';
+import { findRoom, fitting } from './find-room';
 import type { OldPark } from './old-park';
 import { tierOf, topOf, type Tier } from './views';
 
@@ -73,11 +74,15 @@ export function createNames(
                 const priority = bonus - stand.distanceTo(camera.position);
                 return [{ id, x, y, width, height, priority }];
             });
-            const chosen = new Set(placeLabels(boxes, screen, boxes.length, keepClear));
-            const places = new Map(boxes.map((box) => [box.id, box]));
+            // Only the few names of the lands move aside, because the many attractions would jostle.
+            const shown =
+                tier === 'lands'
+                    ? findRoom(boxes, screen, keepClear)
+                    : fitting(boxes, screen, keepClear);
+            const places = new Map(shown.map((box) => [box.id, box]));
             for (const name of names) {
                 const box = places.get(name.id);
-                name.shown = box !== undefined && chosen.has(name.id);
+                name.shown = box !== undefined;
                 if (!name.shown && document.activeElement === name.node) onHidden();
                 name.node.classList.toggle('shown', name.shown);
                 if (name.shown && box)

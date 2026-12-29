@@ -23,7 +23,7 @@ const OPENED_LIMIT = 27_000;
 const MINI = /^mini[-.]/;
 const MINI_LIMIT = 30_000;
 // What only the park of 1955 fetches, on top of the code that it shares with today's.
-const THEN = /^(1955|old-scene)[-.]/;
+const THEN = /^(1955|old-scene|street-fleet)[-.]/;
 const THEN_LIMIT = 60_000;
 
 // Needs a fresh build, which the ordinary test run does not make.

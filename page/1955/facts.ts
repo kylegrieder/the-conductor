@@ -148,6 +148,15 @@ export const ATTRACTIONS: readonly Fact[] = [
         now: 'Dumbo still flies, on a newer machine a little further east.',
     },
     {
+        id: 'pirate-ship',
+        name: 'Chicken of the Sea Pirate Ship',
+        kind: 'attraction',
+        was: 'A restaurant in a galleon with striped sails, afloat in a plain round pond.',
+        opened: '1955-08-29',
+        closed: '1982',
+        now: 'Dumbo the Flying Elephant, which moved to this corner in 1983.',
+    },
+    {
         id: 'casey-jr',
         name: 'Casey Jr. Circus Train',
         kind: 'attraction',

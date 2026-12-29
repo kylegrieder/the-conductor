@@ -11,6 +11,7 @@ import {
     LAGOON,
     LAGOON_ISLAND,
     LOTS,
+    POND,
     SPOTS,
     WAYS,
 } from './places-1955';
@@ -110,6 +111,7 @@ function water({ ring, rings }: ReturnType<typeof readerOf>): OldPark['water'] {
             holes: [curved(grown(CANAL, -CANAL_WIDTH / 2))],
         },
         { kind: 'lagoon', outline: curved(LAGOON), holes: [LAGOON_ISLAND] },
+        { kind: 'pond', outline: curved(POND), holes: [] },
     ];
 }
 

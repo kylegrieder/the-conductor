@@ -1,11 +1,12 @@
 import { Group, Vector3, type Object3D } from 'three';
 
 import { face } from '../scene/facing';
-import { createMainStreet } from '../scene/main-street';
+
 import type { Uniforms } from '../scene/materials';
 import { createPieces, type Put } from '../scene/pieces';
 import { addHorse, addHorseLeg, BODIES, HIP_HEIGHT, HORSE_HIPS } from '../scene/street-models';
 import { placeOn, shareAt, STREET_VEHICLES, type StreetVehicle } from '../scene/street-route';
+import { createOldStreet } from './old-street';
 import type { Moving } from './trains';
 
 // The motor vehicles of today arrived from 1956 on, so only the horse-drawn streetcars run.
@@ -56,7 +57,7 @@ export function createOldMainStreet(uniforms: Uniforms): Moving {
     const move = (seconds: number) => cars.forEach((car) => car.move(seconds));
     move(0);
     return {
-        object: new Group().add(createMainStreet(uniforms), ...cars.map(({ object }) => object)),
+        object: new Group().add(createOldStreet(uniforms), ...cars.map(({ object }) => object)),
         move,
     };
 }

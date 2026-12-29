@@ -1,6 +1,6 @@
 import type { Flat } from '../map/types';
 
-export type OldWaterKind = 'river' | 'jungle' | 'moat' | 'canal' | 'lagoon';
+export type OldWaterKind = 'river' | 'jungle' | 'moat' | 'canal' | 'lagoon' | 'pond';
 export type OldWayKind = 'paved' | 'dirt' | 'drive';
 export type OldAreaKind =
     'paved' | 'dirt' | 'lawn' | 'scrub' | 'jungle' | 'asphalt' | 'gravel' | 'soil';

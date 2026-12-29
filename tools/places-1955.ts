@@ -18,6 +18,8 @@ export const LAGOON: Flat = [
     -39.9, 18.5, -39.8, 16, -42,
 ];
 export const LAGOON_ISLAND: Flat = [18.6, -42.4, 19.6, -42.6, 19.8, -41.8, 18.9, -41.6];
+// The pond that the pirate ship stood in, on its own until rocks were built round it in 1960.
+export const POND: Flat = [0.5, -50.6, 1, -51.3, 2.4, -51.2, 3, -50.4, 2.4, -49.6, 1.1, -49.7];
 export const AUTOPIA: Flat = [
     23.2, -37.4, 22, -38.6, 22.3, -40.3, 23.8, -41.2, 25.2, -41.4, 26.5, -43.2, 27, -45.2, 26.7,
     -47.2, 26, -48.7, 26.4, -50.1, 27.8, -50.7, 28.9, -49.5, 28.5, -47.2, 28.9, -44.6, 28.3, -42.3,
@@ -89,6 +91,9 @@ export const AREAS: readonly Area[] = [
     // Fantasyland's courtyard, and the terrace round Dumbo.
     ['paved', [-1.6, -43, 1.6, -43, 2.9, -46.4, 3.4, -49.6, -4.9, -51, -5.2, -48.3, -2.6, -47.2]],
     ['paved', [6.4, -38.8, 8.6, -39, 9.6, -43, 8.4, -46.4, 5.6, -47.6, 6.6, -44.2, 5.9, -41.6]],
+    // The terraces of the Plaza Pavilion and the Red Wagon Inn.
+    ['paved', [-1.6, -27.4, -4.6, -28.6, -4.4, -30.2, -3, -31.2, -1.6, -30.6]],
+    ['paved', [2.2, -27, 4.2, -27.8, 5, -30.4, 4, -31.2, 2.4, -30.4]],
     // The plaza at the way into Tomorrowland, and the ground between its halls.
     [
         'paved',
@@ -135,6 +140,7 @@ export const SPOTS = {
     carrousel: [0.2, -44.9],
     'tea-party': [0.35, -48],
     dumbo: [-3.5, -49.6],
+    'pirate-ship': [1.7, -50.45],
     'peter-pan': [2.2, -43.6],
     'mr-toad': [4, -46.4],
     'snow-white': [-1.8, -43.4],
@@ -146,7 +152,7 @@ export const SPOTS = {
     clock: [7.6, -33.3],
     moonliner: [19.7, -32.9],
     'rocket-to-the-moon': [21, -30.9],
-    circarama: [13.4, -29.4],
+    circarama: [8.9, -35.2],
     autopia: [23.6, -37.1],
     'phantom-boats': [20.8, -43.6],
     frontierland: [-17, -37.4],

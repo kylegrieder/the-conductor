@@ -53,17 +53,17 @@ const BEDS: readonly {
             -29.6, -38.6, -21, -26.8, -17, -26, -12, -13, -10.4, -10.8,
         ],
     },
-    // Both sides of the castle, and round the hub.
+    // Both sides of the castle, whose banks were still nearly bare, and round the hub.
     {
         kinds: ['round', 'conifer', 'round', 'shrub'],
-        count: 330,
-        size: [0.45, 0.95],
+        count: 130,
+        size: [0.35, 0.8],
         outline: [-6.4, -41, -6.2, -31.8, -2.6, -35.4, -2.4, -39.6, -2.8, -41.8],
     },
     {
         kinds: ['round', 'conifer', 'round', 'shrub'],
-        count: 260,
-        size: [0.45, 0.9],
+        count: 95,
+        size: [0.35, 0.75],
         outline: [2.6, -41.6, 1.8, -36, 5.4, -34.6, 6, -38.6, 5.8, -41.6],
     },
     {

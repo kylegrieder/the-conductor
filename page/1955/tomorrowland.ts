@@ -14,43 +14,20 @@ import {
     type Object3D,
 } from 'three';
 
-import { WALL } from '../scene/architecture';
 import type { Vec3 } from '../scene/astronomy';
 import { evenPace } from '../scene/even-pace';
 import { face } from '../scene/facing';
 import { instanced } from '../scene/instances';
 import { litMaterial, type Uniforms } from '../scene/materials';
 import { around, createPieces, type Pieces, type Put } from '../scene/pieces';
-import { wedge } from '../scene/shapes';
 import { addTimber } from '../scene/timber';
 import type { OldPark } from './old-park';
-import { looksAt, loopOf, sidesOf, slab } from './solids';
+import { addStripedCone, loopOf } from './solids';
+import { addTomorrowHalls } from './tomorrow-halls';
 import type { Moving } from './trains';
 
 const [WHITE, PALE, GLASS, STEEL] = ['#f1f1ec', '#dcdedb', '#33505c', '#c3cacd'];
 const [RED, TURQUOISE, GOLD, NAVY] = ['#c8282c', '#3f9fae', '#d2a83e', '#2a2f3a'];
-const PLAZA = [12, -33.3] as const;
-const HALL = 0.62;
-
-function addHalls(pieces: Pieces, park: OldPark): void {
-    for (const outline of park.halls.tomorrow) {
-        const put = pieces.group(0, 0);
-        put(slab(outline, HALL), WHITE, [0, 0, 0]);
-        sidesOf(outline).forEach((side, i) => {
-            const edge = pieces.group(side.x, side.z, 1, { turn: side.turn });
-            edge(new BoxGeometry(side.length + 0.1, 0.06, 0.24), WHITE, [0, HALL + 0.02, 0.06]);
-            const panels = Math.floor(side.length / 0.3);
-            for (let j = 0; j < panels; j++) {
-                const x = ((j + 0.5) / panels - 0.5) * side.length;
-                edge(new BoxGeometry(0.02, HALL, 0.03), STEEL, [x + 0.15, HALL / 2, 0.01]);
-            }
-            if (!looksAt(side, PLAZA) || side.length < 0.5) return;
-            edge(new BoxGeometry(side.length * 0.86, 0.34, 0.02), GLASS, [0, 0.21, 0.012]);
-            const stripe = [TURQUOISE, RED, GOLD][i % 3] ?? TURQUOISE;
-            edge(new BoxGeometry(side.length * 0.86, 0.05, 0.03), stripe, [0, 0.43, 0.014]);
-        });
-    }
-}
 
 function addLegs(put: Put): void {
     around(3, (angle) => {
@@ -121,6 +98,7 @@ function addMoonliner(put: Put): void {
     put(new CylinderGeometry(0.85, 0.9, 0.05, 28), '#cfccc4', [0, 0.025, 0]);
 }
 
+// Two domed theatres on round drums, and a fan of pointed white canopies over the way in.
 function addRocketHouse(put: Put): void {
     for (const [x, z] of [
         [-0.55, -0.55],
@@ -129,20 +107,33 @@ function addRocketHouse(put: Put): void {
         put(new CylinderGeometry(1.02, 1.06, 0.55, 28), WHITE, [x, 0.27, z]);
         const dome = new SphereGeometry(1.06, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
         put(dome.scale(1, 0.62, 1), PALE, [x, 0.55, z]);
-        put(new CylinderGeometry(1.09, 1.09, 0.05, 28), TURQUOISE, [x, 0.55, z]);
+        put(new CylinderGeometry(1.09, 1.09, 0.06, 28), WHITE, [x, 0.55, z]);
+        put(new CylinderGeometry(1.03, 1.05, 0.1, 28), STEEL, [x, 0.42, z]);
         put(new CylinderGeometry(0.03, 0.05, 0.3, 6), STEEL, [x, 1.32, z]);
     }
-    put(new BoxGeometry(1.1, 0.5, 1.5), WHITE, [-1.15, 0.25, 0.7], undefined, WALL.bare);
-    put(new BoxGeometry(1.3, 0.05, 1.7), RED, [-1.15, 0.52, 0.7]);
-    put(new BoxGeometry(0.04, 0.24, 1.3), RED, [-1.74, 0.72, 0.7]);
-    put(new BoxGeometry(0.04, 0.32, 1), GLASS, [-1.71, 0.2, 0.7]);
+    put(new BoxGeometry(1.5, 0.5, 0.9), WHITE, [0.2, 0.25, 0.05], (hall) => {
+        hall.rotation.y = -0.65;
+    });
+    for (let i = 0; i < 7; i++) {
+        const angle = Math.PI + 0.25 + i * 0.2;
+        const canopy = new ConeGeometry(0.34, 1.05, 4).scale(1, 1, 0.16).rotateX(Math.PI / 2);
+        const at: Vec3 = [
+            -0.55 + Math.sin(angle) * 1.45,
+            0.6 + (i % 2) * 0.03,
+            -0.55 + Math.cos(angle) * 1.45,
+        ];
+        put(canopy, i % 2 ? PALE : WHITE, at, (shade) => {
+            shade.rotation.set(-0.16, angle, 0, 'YXZ');
+        });
+        put(new CylinderGeometry(0.012, 0.012, 0.55, 5), RED, [at[0], 0.28, at[2]]);
+    }
 }
 
 // An hourglass of blue tiles and silver, with the world's hours round its waist.
 function addClock(put: Put): void {
     put(new CylinderGeometry(0.75, 0.78, 0.06, 6), '#cfc9ba', [0, 0.03, 0]);
-    put(new CylinderGeometry(0.68, 0.7, 0.08, 6), '#6d9445', [0, 0.05, 0]);
-    put(new CylinderGeometry(0.16, 0.42, 0.46, 20), TURQUOISE, [0, 0.3, 0]);
+    put(new CylinderGeometry(0.68, 0.7, 0.08, 6), '#e6c33c', [0, 0.05, 0]);
+    put(new CylinderGeometry(0.16, 0.42, 0.46, 20), '#3f78b8', [0, 0.3, 0]);
     put(new CylinderGeometry(0.4, 0.16, 0.5, 20), STEEL, [0, 0.77, 0]);
     around(9, (angle, i) => {
         const at: Vec3 = [Math.sin(angle) * 0.31, 0.78 + (i % 3) * 0.05, Math.cos(angle) * 0.31];
@@ -169,38 +160,99 @@ function addClock(put: Put): void {
     });
 }
 
-// Tall silver poles down both sides of the way in, flying the flags of the states.
-function addFlags(pieces: Pieces): void {
-    const colours = [RED, '#2f4f9a', '#f2ead2', '#3f7f4f', '#e0b23c', TURQUOISE];
-    for (let i = 0; i < 9; i++)
-        for (const side of [-1, 1]) {
-            const bow = Math.sin((i / 8) * Math.PI) * 0.55;
-            const put = pieces.group(8.6 + i * 0.86, -33.35 + side * (0.75 + bow * 0.6));
-            put(new CylinderGeometry(0.01, 0.014, 1.15, 5), STEEL, [0, 0.57, 0]);
-            const colour = colours[(i * 2 + side + 1) % colours.length] ?? RED;
-            put(new BoxGeometry(0.26, 0.16, 0.008), colour, [0.14, 1.05, 0]);
-        }
+const FLAGS = [RED, '#2f4f9a', '#f2ead2', '#3f7f4f', '#e0b23c', TURQUOISE];
+
+function addFlag(put: Put, i: number): void {
+    put(new CylinderGeometry(0.01, 0.014, 1.25, 5), STEEL, [0, 0.62, 0]);
+    put(new BoxGeometry(0.26, 0.16, 0.008), FLAGS[i % FLAGS.length] ?? RED, [0.14, 1.14, 0]);
+    put(new SphereGeometry(0.016, 6, 5), GOLD, [0, 1.26, 0]);
 }
 
-// Where drivers got in, the snack bar with its folded roof, and the boats' little landing.
-function addSheds(pieces: Pieces): void {
-    const autopia = pieces.group(23.6, -36.95, 1, { turn: 0.16 });
-    autopia(new BoxGeometry(2.6, 0.05, 0.9), '#b9b4a8', [0, 0.03, 0]);
-    autopia(new BoxGeometry(2.7, 0.05, 1), WHITE, [0, 0.58, 0]);
-    autopia(new BoxGeometry(2.72, 0.05, 0.03), RED, [0, 0.64, 0.5]);
-    for (const x of [-1.2, -0.4, 0.4, 1.2])
-        for (const z of [-0.4, 0.4])
-            autopia(new CylinderGeometry(0.02, 0.02, 0.56, 5), STEEL, [x, 0.3, z]);
-    const snacks = pieces.group(24.9, -34, 1, { turn: 0.9 });
-    snacks(new BoxGeometry(2.6, 0.45, 0.8), PALE, [0, 0.22, 0]);
-    snacks(new BoxGeometry(2.3, 0.22, 0.02), GLASS, [0, 0.27, 0.41]);
-    for (let i = 0; i < 6; i++)
-        snacks(wedge(0.45, 0.2, 1.1), i % 2 ? TURQUOISE : WHITE, [-1.12 + i * 0.45, 0.46, 0]);
-    const landing = pieces.group(17.2, -41.7, 1, { turn: 0.75 });
-    landing(new BoxGeometry(1.6, 0.06, 0.4), '#c9c3b4', [0, 0.05, 0.1]);
-    landing(new BoxGeometry(1.3, 0.04, 0.5), TURQUOISE, [0, 0.5, 0.2]);
+// The flags of the states, down both sides of the way in from the hub and in a ring by the rocket.
+function addFlags(pieces: Pieces): void {
+    for (let i = 0; i < 8; i++)
+        for (const side of [-1, 1])
+            addFlag(pieces.group(3.9 + i * 0.4, -33.3 + side * 0.82), i * 2 + (side + 1) / 2);
+    around(14, (angle, i) => {
+        const reach = i % 2 ? 0.95 : 0.5;
+        addFlag(
+            pieces.group(18 + Math.cos(angle) * reach, -35.3 + Math.sin(angle) * reach),
+            i * 5 + 1,
+        );
+    });
+}
+
+// Where drivers got in: a long low shelter, shades of every colour, and a striped tent.
+function addAutopiaStation(put: Put): void {
+    put(new BoxGeometry(3, 0.05, 1), '#b9b4a8', [0, 0.03, 0]);
+    put(new BoxGeometry(2, 0.06, 0.8), WHITE, [-0.5, 0.56, 0]);
+    put(new BoxGeometry(1.7, 0.42, 0.3), PALE, [-0.5, 0.26, -0.2]);
+    put(new BoxGeometry(1.5, 0.14, 0.02), GLASS, [-0.5, 0.36, -0.04]);
+    put(new BoxGeometry(1.2, 0.14, 0.03), RED, [-0.5, 0.68, 0.4]);
+    for (const x of [-1.4, -0.8, -0.2, 0.4])
+        put(new CylinderGeometry(0.018, 0.018, 0.54, 5), STEEL, [x, 0.29, 0.36]);
+    addStripedCone(put, [RED, WHITE], [0.52, 0.5, 0.34], [1.05, 0], 16);
+    for (const [x, z] of [
+        [0.7, 0.3],
+        [1.4, 0.3],
+        [0.7, -0.3],
+        [1.4, -0.3],
+    ] as const)
+        put(new CylinderGeometry(0.014, 0.014, 0.52, 5), WHITE, [x, 0.27, z]);
+    for (let i = 0; i < 7; i++)
+        put(
+            new BoxGeometry(0.34, 0.02, 0.42),
+            [TURQUOISE, GOLD, RED, '#e59aa4'][i % 4] ?? RED,
+            [-1.3 + i * 0.42, 0.42, 0.78],
+            (shade) => (shade.rotation.x = 0.2),
+        );
+    put(new BoxGeometry(3, 0.02, 0.02), WHITE, [0, 0.14, 0.98]);
+}
+
+// The Space Bar, whose pink and turquoise shades stood round it in a half circle.
+function addSpaceBar(put: Put): void {
+    put(new BoxGeometry(2.4, 0.45, 0.7), WHITE, [0, 0.22, -0.2]);
+    put(new BoxGeometry(2.1, 0.2, 0.02), GLASS, [0, 0.27, 0.16]);
+    put(new BoxGeometry(2.6, 0.05, 0.95), PALE, [0, 0.47, -0.12]);
+    for (let i = 0; i < 9; i++) {
+        const angle = (i / 8 - 0.5) * 2.6;
+        const at: Vec3 = [Math.sin(angle) * 1.25, 0.38, 0.1 + Math.cos(angle) * 0.85];
+        put(new BoxGeometry(0.4, 0.02, 0.5), i % 2 ? '#e59aa4' : TURQUOISE, at, (shade) =>
+            shade.rotation.set(0.18, angle, 0, 'YXZ'),
+        );
+        put(new CylinderGeometry(0.01, 0.01, 0.38, 4), WHITE, [at[0], 0.19, at[2]]);
+    }
+}
+
+function addLanding(put: Put): void {
+    put(new BoxGeometry(1.6, 0.06, 0.4), '#c9c3b4', [0, 0.05, 0.1]);
+    put(new BoxGeometry(1.3, 0.04, 0.5), TURQUOISE, [0, 0.5, 0.2]);
     for (const x of [-0.6, 0.6])
-        landing(new CylinderGeometry(0.018, 0.018, 0.46, 5), STEEL, [x, 0.27, 0.2]);
+        put(new CylinderGeometry(0.018, 0.018, 0.46, 5), STEEL, [x, 0.27, 0.2]);
+}
+
+// White discs on slanting legs, in clusters, and the oval bed between the halls and the rocket.
+function addPlaza(pieces: Pieces): void {
+    for (const [x, z] of [
+        [10.4, -33.5],
+        [13.6, -33.1],
+        [16.6, -33.5],
+        [22, -34.6],
+    ] as const)
+        for (let i = 0; i < 5; i++) {
+            const put = pieces.group(x + Math.cos(i * 2.4) * 0.42, z + Math.sin(i * 2.4) * 0.34);
+            const high = 0.3 + (i % 3) * 0.05;
+            put(new CylinderGeometry(0.17, 0.17, 0.014, 16), i % 2 ? '#efe3bd' : WHITE, [
+                0,
+                high,
+                0,
+            ]);
+            for (const side of [-1, 1])
+                addTimber(put, STEEL, [side * 0.1, 0, 0], [0, high, 0], 0.008);
+        }
+    const bed = pieces.group(17.4, -32.6, 1, { turn: 0.5 });
+    bed(new CylinderGeometry(0.6, 0.62, 0.05, 20).scale(1.3, 1, 0.6), '#cfc9ba', [0, 0.025, 0]);
+    bed(new CylinderGeometry(0.55, 0.55, 0.07, 20).scale(1.3, 1, 0.55), '#6d9445', [0, 0.04, 0]);
 }
 
 function phantomBoat(put: Put): void {
@@ -254,12 +306,15 @@ function createAutopiaCars(park: OldPark, uniforms: Uniforms): Moving {
 export function createTomorrowland(park: OldPark, uniforms: Uniforms): Moving {
     const at = (id: string) => park.spots[id] ?? ([0, 0] as const);
     const pieces = createPieces({ windowed: true });
-    addHalls(pieces, park);
+    addTomorrowHalls(pieces, park);
     addMoonliner(pieces.group(...at('moonliner'), 1.12));
     addRocketHouse(pieces.group(...at('rocket-to-the-moon')));
     addClock(pieces.group(...at('clock')));
     addFlags(pieces);
-    addSheds(pieces);
+    addPlaza(pieces);
+    addAutopiaStation(pieces.group(23.6, -36.75, 1, { turn: 0.16 }));
+    addSpaceBar(pieces.group(24.9, -34, 1, { turn: -1.1 }));
+    addLanding(pieces.group(17.2, -41.7, 1, { turn: 0.75 }));
     for (const [x, z, turn] of [
         [18.4, -43.6, 0.6],
         [21.6, -44.4, 1.9],

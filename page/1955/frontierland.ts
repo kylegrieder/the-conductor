@@ -17,9 +17,10 @@ import { addFence, addTimber } from '../scene/timber';
 import { recoloured } from './colours';
 import type { OldPark } from './old-park';
 import { looksAt, sidesOf, slab } from './solids';
+import { addBazaar, addBridges, addFrontierStreet, addJungleGate } from './west-side';
 
-const [LOG, DARK, PLANK, SHAKE] = ['#7d5a3c', '#54402f', '#a07a52', '#6e5a48'];
-const [WHITE, GOLD, THATCH] = ['#f3eee0', '#d2a83e', '#b59a5e'];
+const [LOG, DARK, PLANK, SHAKE] = ['#7d5a3c', '#54402f', '#8f7354', '#6e5a48'];
+const [WHITE, GOLD, THATCH] = ['#f3eee0', '#d2a83e', '#9c8557'];
 const STREET = [-9.6, -34.6] as const;
 
 // The sharpened logs on both sides of the gate, and the two square blockhouses over it.
@@ -55,6 +56,8 @@ function addStockade(pieces: Pieces): void {
 function addShops(pieces: Pieces, park: OldPark): void {
     for (const outline of park.halls.frontier) {
         pieces.group(0, 0)(slab(outline, 0.6), PLANK, [0, 0, 0], undefined, WALL.planks);
+        // Tarred roofs, which only the park's own aerial photographers ever saw.
+        pieces.group(0, 0)(slab(outline, 0.012), '#8b857a', [0, 0.6, 0]);
         for (const side of sidesOf(outline)) {
             if (side.length < 0.55) continue;
             const put = pieces.group(side.x, side.z, 1, { turn: side.turn });
@@ -327,5 +330,9 @@ export function createFrontierland(park: OldPark, uniforms: Uniforms): Object3D 
     addTrails(pieces);
     addLandings(pieces);
     addJungleDock(pieces);
+    addBridges(pieces);
+    addFrontierStreet(pieces);
+    addJungleGate(pieces.group(-5.8, -30.8, 1, { turn: 1.75 }));
+    addBazaar(pieces.group(-9.6, -27.75, 1, { turn: 0.16 }));
     return new Group().add(pieces.build(uniforms));
 }

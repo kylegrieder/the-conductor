@@ -34,7 +34,8 @@ const LOOKS: Readonly<Record<string, Partial<Orbit>>> = {
     carrousel: { turn: 2.7, tilt: 0.6, distance: 20 },
     'tea-party': { turn: 0.9, tilt: 0.6 },
     clock: { turn: -0.6, distance: 17, tilt: 0.4 },
-    circarama: { turn: 2.8 },
+    circarama: { turn: -0.6 },
+    'pirate-ship': { turn: 0.5, distance: 20, tilt: 0.42 },
     'mark-twain': { turn: 0.9 },
     'frontierland-station': { turn: 1.2 },
     'snow-white': { turn: 1, tilt: 0.7 },
@@ -59,7 +60,8 @@ export function viewOf(id: string, park: OldPark, lifted: boolean): Orbit {
 
 // How high above the ground each name floats, over whatever stands there.
 const TOPS: Readonly<Record<string, number>> = {
-    ...{ castle: 3, moonliner: 4.3, clock: 1.8, circus: 2.2, station: 1.9, carrousel: 1.5 },
+    ...{ castle: 3, moonliner: 4.3, clock: 1.8, circus: 2.2, station: 1.9, carrousel: 2.4 },
+    'pirate-ship': 2.4,
     ...{ 'rocket-to-the-moon': 1.8, 'golden-horseshoe': 1.6, 'mark-twain': 1.6 },
 };
 export const topOf = (id: string): number => TOPS[id] ?? (tierOf(id) === 'lands' ? 2 : 1.2);

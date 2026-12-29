@@ -33,6 +33,7 @@ const BANKS = {
     moat: '#5f8a3a',
     canal: '#8a6845',
     lagoon: '#b5b0a4',
+    pond: '#c2b7a2',
 };
 
 const closed = (outline: Flat): Flat => [...outline, ...outline.slice(0, 2)];
