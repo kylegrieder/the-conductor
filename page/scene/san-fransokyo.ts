@@ -95,14 +95,14 @@ function addCables(put: Put): void {
     }
 }
 
-function addToriiBridge(pieces: Pieces): void {
-    const put = pieces.group(0, 0);
+// The bridge over the inlet, which was there before its gates.
+export function addInletBridge(put: Put, deck: string, rail: string): void {
     addDeck(put, TORII_BRIDGE, {
-        deck: '#a8553e',
-        side: VERMILION,
+        deck,
+        side: rail,
         thick: 0.06,
         fence: {
-            colour: VERMILION,
+            colour: rail,
             height: 0.16,
             bars: 2,
             gap: 0.26,
@@ -111,6 +111,11 @@ function addToriiBridge(pieces: Pieces): void {
         },
         open: [[-12.35, 36.75, 0.3]],
     });
+}
+
+function addToriiBridge(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
+    addInletBridge(put, '#a8553e', VERMILION);
     TOWERS.forEach((share) => addGateway(pieces, share));
     addCables(put);
     for (const [x, z, size] of [
@@ -125,8 +130,8 @@ function addToriiBridge(pieces: Pieces): void {
     }
 }
 
-function addWharf(pieces: Pieces): void {
-    const put = pieces.group(0, 0);
+// The planked terrace over the water, without the name that it was given in 2023.
+export function addWharfDeck(put: Put): void {
     addDeck(put, WHARF, {
         deck: '#9a7f60',
         side: '#6a4a34',
@@ -145,7 +150,12 @@ function addWharf(pieces: Pieces): void {
         stands: (x, z) =>
             Math.hypot(x + 14.62, z - 38.55) > 0.4 && Math.hypot(x + 12.45, z - 36.7) > 0.36,
     });
-    // The name faces the water from outside the rail
+}
+
+// The name faces the water from outside the rail
+function addWharf(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
+    addWharfDeck(put);
     const [from, to] = deckLine(WHARF).slice(1, 3);
     if (!from || !to) return;
     const [dx, dz] = [to[0] - from[0], to[2] - from[2]];

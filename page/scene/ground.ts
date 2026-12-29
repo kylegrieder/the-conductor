@@ -12,7 +12,7 @@ import {
 import type { ResortMap } from '../map/types';
 import { paintLamplight } from './brush';
 import { createGlow } from './glow';
-import { paintGround, paintShade } from './ground-paint';
+import { paintGround, paintShade, type Layers } from './ground-paint';
 import { planLamplight } from './lamplight';
 import { litMaterial, type Uniforms } from './materials';
 import { contains, extent, points, ring, segments } from './outline';
@@ -64,15 +64,15 @@ function tintOf(shore: readonly Vector2[]) {
     return x < -14 && x > -30 && z < -31 && z > -48 ? RIVER : CLEAR;
 }
 
-export function bodiesOf({ water }: ResortMap): readonly WaterBody[] {
+export function bodiesOf({ water }: ResortMap, hasStage = true): readonly WaterBody[] {
     const [sx = 0, sz = 0] = PLATFORM;
     const platform = points(PLATFORM);
     const bodies = water.map(({ outline, holes }) => {
         const [shore, islands] = [points(outline), holes.map(points)];
-        const stage = contains(ring(outline), sx, sz);
+        const stage = hasStage && contains(ring(outline), sx, sz);
         return { shore, islands: stage ? [...islands, platform] : islands, tint: tintOf(shore) };
     });
-    return [...bodies, { shore: platform, islands: [], tint: STAGE }];
+    return hasStage ? [...bodies, { shore: platform, islands: [], tint: STAGE }] : bodies;
 }
 
 // Level ground as far as the horizon, open where the avenue's ramps sink through it.
@@ -98,9 +98,10 @@ export function createGround(
     uniforms: Uniforms,
     random: Random,
     small: boolean,
+    layers?: Layers,
 ): Object3D {
     const zones = createZones(map);
-    uniforms.groundMap.value = paintGround(map, zones, random, small);
+    uniforms.groundMap.value = paintGround(map, zones, random, small, layers);
     uniforms.shadeMap.value = paintShade(map);
     uniforms.lampMap.value = paintLamplight(planLamplight(map, zones));
     const land = new Mesh(landGeometry(), litMaterial(uniforms, { surface: 'ground' }));
@@ -112,5 +113,10 @@ export function createGround(
     const lamps = createGlow(posts, amber, { size: 0.42, strength: 0.62 }, uniforms);
     const { positions, colours } = rideBulbs(map);
     const bulbs = createGlow(positions, colours, { size: 0.2, strength: 1.1 }, uniforms);
-    return new Group().add(land, createWater(bodiesOf(map), uniforms), lamps, bulbs);
+    return new Group().add(
+        land,
+        createWater(bodiesOf(map, layers?.hasStage), uniforms),
+        lamps,
+        bulbs,
+    );
 }

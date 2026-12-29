@@ -32,7 +32,7 @@ function oval(put: Put, colour: string, layer: number, { at, size, from, turn }:
 }
 
 // Flat golden rays of two lengths round an open hub, as on both sides of the real wheel.
-function addSunburst(put: Put, side: Side): void {
+export function addSunburst(put: Put, side: Side): void {
     const depth = outward(side) * SUN_OUT;
     around(RAYS, (angle, i) => {
         const long = i % 2 ? 0.55 : 1;
