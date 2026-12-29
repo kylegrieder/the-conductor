@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createRandom } from '../page/scene/random';
+import { MAIN_STREET, MAIN_STREET_1955 } from '../page/songs';
 import { startSound } from '../page/sound';
 import { createStore, freshState } from '../page/store';
-import { beatLength, notesFor } from '../page/tune';
+import { createTune, readScore, type Song } from '../page/tune';
 
 const player = vi.hoisted(() => ({
     play: vi.fn(async (_wanted: { playing: boolean }) => {}),
@@ -11,30 +11,87 @@ const player = vi.hoisted(() => ({
 }));
 vi.mock('../page/band', () => ({ createPlayer: () => player }));
 
-const bars = (average: number) => {
-    const random = createRandom(5);
-    return Array.from({ length: 256 }, (_, beat) => notesFor(beat, average, random)).flat();
-};
+const SONGS: readonly Song[] = [...new Set([...MAIN_STREET.songs, ...MAIN_STREET_1955.songs])];
+
+const lengthOf = (song: Song) => readScore(song).steps;
+
+function played(average: number, book = MAIN_STREET) {
+    const tune = createTune(book);
+    const steps = book.songs.reduce((sum, song) => sum + lengthOf(song), 0);
+    return Array.from({ length: steps }, (_, step) => tune(step, average));
+}
+
+const seconds = (average: number) => played(average).reduce((sum, beat) => sum + beat.seconds, 0);
+
+describe('the songs of Main Street', () => {
+    it.each(SONGS)('gives $name whole bars, with a chord for each', (song) => {
+        const { chords, steps } = readScore(song);
+        const written = [...song.melody.matchAll(/\.(\d+)/g)];
+        expect(written.reduce((sum, [, length]) => sum + Number(length), 0)).toBe(steps);
+        expect(chords.length * song.pulse * song.pulses).toBe(steps - song.pickup);
+        expect(song.pickup).toBeLessThan(song.pulse * song.pulses);
+    });
+
+    it.each(SONGS)('sets $name to chords that fit its tune', (song) => {
+        const { melody, chords } = readScore(song);
+        const span = song.pulse * song.pulses;
+        const heard = melody.flatMap(({ at, pitch, steps }) => {
+            const chord = chords[Math.floor((at - song.pickup) / span)];
+            return chord?.length
+                ? [{ steps, fits: chord.some((note) => (note - pitch) % 12 === 0) }]
+                : [];
+        });
+        const total = (notes: typeof heard) => notes.reduce((sum, { steps }) => sum + steps, 0);
+        expect(total(heard.filter(({ fits }) => fits)) / total(heard)).toBeGreaterThan(0.65);
+    });
+
+    it('are all old enough to belong to everyone', () => {
+        for (const { year } of SONGS) expect(year).toBeLessThan(1930);
+    });
+
+    it('opens "In the Good Old Summer Time" with its own tune', () => {
+        const [summer] = MAIN_STREET_1955.songs;
+        const opening = summer && readScore(summer).melody.slice(0, 7);
+        expect(opening?.map(({ pitch }) => pitch)).toEqual([65, 67, 65, 62, 65, 70, 74]);
+    });
+
+    it('has a mistake in a score pointed out', () => {
+        const [song] = MAIN_STREET.songs;
+        if (!song) throw new Error('No songs');
+        expect(() => readScore({ ...song, melody: 'H4.2' })).toThrow('H4.2');
+        expect(() => readScore({ ...song, chords: 'Gsus' })).toThrow('Gsus');
+    });
+});
 
 describe('the tune', () => {
-    it('gets faster and busier with the parks', () => {
-        expect(beatLength(40)).toBeLessThan(beatLength(5));
-        expect(beatLength(500)).toBe(beatLength(40));
-        expect(bars(40).length).toBeGreaterThan(bars(0).length);
+    it('gets faster and fuller with the parks', () => {
+        expect(seconds(40)).toBeLessThan(seconds(5));
+        expect(seconds(500)).toBe(seconds(40));
+        const notes = (average: number) => played(average).flatMap((beat) => beat.notes).length;
+        expect(notes(40)).toBeGreaterThan(notes(0));
     });
 
     it('stays quiet and within hearing', () => {
-        for (const { pitch, volume, length } of bars(30)) {
-            expect(pitch).toBeGreaterThan(50);
-            expect(pitch).toBeLessThan(1600);
-            expect(volume).toBeLessThanOrEqual(0.16);
-            expect(length).toBeGreaterThan(0);
-        }
+        for (const book of [MAIN_STREET, MAIN_STREET_1955])
+            for (const { pitch, volume, length } of played(30, book).flatMap(
+                ({ notes }) => notes,
+            )) {
+                expect(pitch).toBeGreaterThan(50);
+                expect(pitch).toBeLessThan(1800);
+                expect(volume).toBeLessThanOrEqual(0.16);
+                expect(length).toBeGreaterThan(0);
+            }
     });
 
-    it('keeps a bass note on every fourth beat', () => {
-        expect(notesFor(8, 0, () => 0.99).map(({ shape }) => shape)).toEqual(['triangle']);
-        expect(notesFor(9, 0, () => 0.99)).toEqual([]);
+    it('is in tune', () => {
+        const [lead] = createTune(MAIN_STREET_1955)(0, 0).notes;
+        expect(lead?.pitch).toBeCloseTo(349.23, 1);
+    });
+
+    it('goes back to the first song after the last', () => {
+        const steps = MAIN_STREET.songs.reduce((sum, song) => sum + lengthOf(song), 0);
+        const tune = createTune(MAIN_STREET);
+        expect(tune(steps + 9, 10)).toEqual(tune(9, 10));
     });
 });
 

@@ -17,10 +17,10 @@ const SEASONS = [
     /^(magic-happens|mulan)[-.]/,
 ];
 const OCCASIONAL_LIMIT = 43_000;
-// What is fetched once a visitor opens or boards a ride, opens the calendar, the record book or Under the hood, or asks Mickey for a fact.
+// What is fetched once a visitor opens or boards a ride, opens the calendar, the record book or Under the hood, asks Mickey for a fact or turns on the sound.
 const OPENED =
-    /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path|hood-rows)[-.]/;
-const OPENED_LIMIT = 27_000;
+    /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path|hood-rows|songs)[-.]/;
+const OPENED_LIMIT = 29_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
 const MINI_LIMIT = 30_000;
@@ -43,7 +43,7 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         const elsewhere = [OCCASIONAL, OPENED, MINI, THEN];
         const always = code.filter((file) => !elsewhere.some((each) => each.test(file)));
         expect(occasional.length).toBeGreaterThan(3);
-        expect(opened.length).toBe(8);
+        expect(opened.length).toBe(9);
         expect(always.length).toBeGreaterThan(1);
         expect(sizeOf(always)).toBeLessThan(LIMIT);
         for (const season of SEASONS) {

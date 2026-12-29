@@ -6,7 +6,10 @@ import type { AppState, Store } from './store';
 const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
 
 export function startSound(store: Store<AppState>): () => void {
-    const player = createPlayer();
+    const player = createPlayer(async () => {
+        const { createTune, MAIN_STREET } = await import('./songs');
+        return createTune(MAIN_STREET);
+    });
     const gestures = new AbortController();
     // Browsers refuse audio before a press or a key, so sound left on waits for one.
     let woken = navigator.userActivation?.hasBeenActive === true;

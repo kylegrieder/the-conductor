@@ -37,7 +37,10 @@ const press = (node: HTMLElement, pressed: boolean) => {
 };
 
 function createSound(button: HTMLElement, moment: number) {
-    const player = createPlayer();
+    const player = createPlayer(async () => {
+        const { createTune, MAIN_STREET_1955 } = await import('../songs');
+        return createTune(MAIN_STREET_1955);
+    });
     let [sound, average] = [false, crowdAt(moment) * BUSIEST];
     async function play(): Promise<void> {
         press(button, sound);
