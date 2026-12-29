@@ -75,8 +75,8 @@ export const BUILDING_STYLES = new Map<number, BuildingStyle>([
     [427068318, 'tealhall'],
     [427068321, 'tealhall'],
     [589774321, 'tealhall'],
-    [197570344, 'sagehall'],
-    [427068319, 'sagehall'],
+    [197570344, 'whitehall'],
+    [427068319, 'whitehall'],
     // Those of Tiana's Bayou Adventure, Winnie the Pooh and Big Thunder Mountain, with its train shed
     [361504826, 'backstage'],
     [178238509, 'backstage'],
