@@ -227,6 +227,10 @@ const VIEWS = [
     [-22.42, 34, 1],
     [-21.4, 49.6, 0.7],
     [-7.9, 23.9, 1],
+    // The rockets of Golden Zephyr, King Arthur's horses and the bobsleds' last turn
+    [-31.4, 33.6, 0.1],
+    [0.4, -47.5, 1],
+    [13, -42.88, 0.1],
     // The arch of Cars Land, the way in to the racers' queue, the truss and Fillmore's dome
     [-6, 41.6, 1.1],
     [-5.4, 42.4, 0.8],
@@ -372,9 +376,11 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             return [{ kind: 'shrub', x, z, size: between(random, 0.16, 0.42) }];
         });
     });
-    const solids = [...map.mesas.map(({ outline }) => outline), ...coveredGround(map)].map(
-        (outline) => ({ corners: points(outline), box: extent(points(outline)) }),
-    );
+    const canopies = map.buildings.filter(({ style }) => style === 'canopy');
+    const solids = [
+        ...[...map.mesas, ...canopies].map(({ outline }) => outline),
+        ...coveredGround(map),
+    ].map((outline) => ({ corners: points(outline), box: extent(points(outline)) }));
     const nearby = filedBoxes(solids);
     const inside = (x: number, z: number) =>
         nearby(x, x, z, z).some(
