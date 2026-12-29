@@ -86,13 +86,28 @@ describe('the trees of the west', () => {
         trees.filter(({ x, z }) => x > west && x < east && z > north && z < south);
 
     it('cover Grizzly Peak and Redwood Creek like a forest', () => {
-        expect(within(-21.6, -5, 13.4, 27).length).toBeGreaterThan(180);
-        expect(within(-27.4, -21.6, 20.4, 28).length).toBeGreaterThan(25);
+        expect(within(-21.6, -5, 13.4, 27).length).toBeGreaterThan(210);
+        expect(within(-27.4, -21.6, 20.4, 28).length).toBeGreaterThan(33);
     });
 
     it('are hardly ever palms behind Paradise Gardens', () => {
         const palms = within(-45, -26, 24.4, 40).filter(({ kind }) => kind === 'palm');
         expect(palms.length).toBeLessThan(8);
+    });
+
+    it('are hardly ever palms round Grizzly Peak', () => {
+        const palms = within(-26, -9, 13, 27).filter(({ kind }) => kind === 'palm');
+        expect(palms.length).toBeLessThan(4);
+    });
+});
+
+describe('the trees of the mall', () => {
+    it("stand in a grove east of the boat ride's canal", () => {
+        const grove = plants(RESORT, createRandom(7)).filter(
+            ({ kind, x, z, size }) =>
+                kind === 'round' && size > 0.4 && x > 13.5 && x < 18 && z > -61.5 && z < -58.4,
+        );
+        expect(grove.length).toBeGreaterThan(15);
     });
 });
 

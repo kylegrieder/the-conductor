@@ -71,8 +71,9 @@ const TRIMMED: readonly Trim[] = [
     // The gardens beside the mall, and the chalet of the bobsleds
     { west: 9.4, east: 13.5, north: -57.2, south: -50.9, share: 0.5, woods: 0.5, round: true },
     { west: 8.9, east: 13.9, north: -50.9, south: -47.2, share: 0.55, woods: 0.55 },
-    // The canal and the mall in front of the boat ride, and the bank beside its wall
-    { west: 7.2, east: 16.4, north: -62.4, south: -57.2, share: 0.34, woods: 0.4, round: true },
+    // The canal and the mall in front of the boat ride, then the grove east of it
+    { west: 7.2, east: 13.5, north: -62.4, south: -57.2, share: 0.34, woods: 0.4, round: true },
+    { west: 13.5, east: 19, north: -62.4, south: -57.2, share: 0.75, woods: 0.75, round: true },
     // Autopia, whose roads run between the trees
     { west: 13.5, east: 31.5, north: -57, south: -38.6, share: 0.7, woods: 0.85 },
     // The court in front of Pirates of the Caribbean, and the rest of New Orleans Square
@@ -126,9 +127,9 @@ const TRIMMED: readonly Trim[] = [
     // The two ends of San Fransokyo's bridge, and the wharf
     { west: -17.6, east: -10.6, north: 32.6, south: 42, share: 0.45, woods: 0.5, palms: true },
     // Grizzly River Run and its bridges, the Redwood Creek Challenge Trail, and the airfield
-    { west: -21.6, east: -9.6, north: 13.4, south: 27, share: 0.8, woods: 0.8, palms: true },
-    { west: -27.4, east: -21.6, north: 20.4, south: 28, share: 0.7, woods: 0.7, palms: true },
-    { west: -13.8, east: -5, north: 8.6, south: 13.4, share: 0.55, woods: 0.6, palms: true },
+    { west: -21.6, east: -9.6, north: 13.4, south: 27, share: 0.95, woods: 0.95, palms: true },
+    { west: -27.4, east: -21.6, north: 20.4, south: 28, share: 0.9, woods: 0.9, palms: true },
+    { west: -13.8, east: -5, north: 8.6, south: 13.4, share: 0.7, woods: 0.7, palms: true },
     // Radiator Springs, and the desert round its racers' roads, which has no palms
     { west: -6.2, east: 9.8, north: 27, south: 42.4, share: 0.6, woods: 0.6, round: true },
     { west: -8.6, east: 11.6, north: 42.4, south: 58, share: 0.45, woods: 0.5, round: true },
@@ -154,8 +155,10 @@ const inPalmRow = (x: number, z: number) =>
     PALM_ROWS.some(
         ({ west, east, north, south }) => x > west && x < east && z > north && z < south,
     );
-// The leafy western side of Paradise Gardens, where the aerial photograph shows hardly a palm.
-const inGroves = (x: number, z: number) => x > -45 && x < -26 && z > 24.4 && z < 40;
+// The leafy western side of Paradise Gardens and the forest of Grizzly Peak, where the aerial
+// photograph shows hardly a palm.
+const inGroves = (x: number, z: number) =>
+    x > -45 && z < 40 && (x < -26 ? z > 24.4 : x < -5 && z > 8 && z < 28);
 // The north and the middle of Tom Sawyer Island and the jungle, which are unbroken canopies.
 const THICK = [
     { west: -13.1, east: -3.9, north: -31, south: -17, times: 1.4 },
@@ -205,7 +208,7 @@ const VIEWS = [
     // The clock tower and its canal, seen from the mall
     [12.4, -59.6, 1.3],
     [9.2, -58.7, 0.8],
-    [14, -58.6, 0.7],
+    [13.6, -58.9, 0.4],
     // The footbridge in Goofy's yard
     [2.95, -65.8, 0.95],
     // The mouths of the railroad's hill, seen from the street, and the shuttle from the village
@@ -301,6 +304,13 @@ export const MALL_TREES = [
     [7.7, -53.35, 0.75],
     [7.2, -51.4, 0.6],
     [7.65, -50.8, 0.6],
+    [6.9, -55, 0.7],
+    [8.5, -57, 0.6],
+    [8.9, -54.3, 0.7],
+    [8.95, -53, 0.7],
+    [8.3, -51.5, 0.75],
+    [9, -51.8, 0.6],
+    [8.7, -50.4, 0.6],
     // Between the mall and the bobsleds
     [9.6, -50.25, 0.65],
     [10.45, -50, 0.55],
@@ -312,6 +322,8 @@ export const MALL_TREES = [
     [12.5, -59.08, 0.4],
     [13.05, -59.33, 0.35],
     [13.45, -59.8, 0.35],
+    [14.2, -59.1, 0.55],
+    [15.2, -60.3, 0.75],
 ] as const;
 const MATTERHORN = 'faaa8be9-cc1e-4535-ac20-04a535654bd0';
 
@@ -354,7 +366,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         if (palm && (!trim || trim.palms)) {
             const size = between(dice, 0.9, 1.25);
             return inGroves(x, z)
-                ? { kind: 'round', x, z, size: size * 0.6 }
+                ? { kind: 'round', x, z, size: size * (x < -26 ? 0.6 : 0.75) }
                 : { kind: 'palm', x, z, size };
         }
         return tree(x, z, between(dice, 0.6, 1.15) * (trim?.share ?? 1), dice);

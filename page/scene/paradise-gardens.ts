@@ -39,8 +39,16 @@ function addJellyfish(pieces: Pieces): void {
     });
 }
 
-const BARN = { x: -35.4, z: 29.62 } as const;
-const BARN_POSTS = [-0.44, 0.44].flatMap((x) => [-0.62, 0, 0.7].map((z) => [x, z] as const));
+const BARN = { x: -35.38, z: 29.44 } as const;
+// Its front posts stand closer together, because the coaster dips past the western one.
+const BARN_POSTS = [
+    [-0.44, -0.62],
+    [0.44, -0.62],
+    [-0.44, 0],
+    [0.44, 0],
+    [-0.24, 0.7],
+    [0.44, 0.7],
+] as const;
 
 // The barn where guests board Goofy's Sky School, under long pale panels with gaps between them.
 function addSkySchoolBarn(pieces: Pieces): void {
@@ -50,10 +58,10 @@ function addSkySchoolBarn(pieces: Pieces): void {
     put(new BoxGeometry(0.96, 0.05, 1.36), '#7a4a42', [0, 0.62, 0]);
     for (const x of [-0.32, 0, 0.32])
         put(new BoxGeometry(0.27, 0.04, 1.32), '#ece7da', [x, 0.66, 0.02]);
-    put(new BoxGeometry(0.98, 0.22, 0.06), '#d8904a', [0, 0.51, 0.7], undefined, WALL.planks);
-    put(wedge(1.06, 0.4, 0.08), '#d8904a', [0, 0.62, 0.7]);
+    put(new BoxGeometry(0.76, 0.22, 0.06), '#d8904a', [0.12, 0.51, 0.7], undefined, WALL.planks);
+    put(wedge(0.82, 0.36, 0.08), '#d8904a', [0.12, 0.62, 0.7]);
     for (const side of [-1, 1]) {
-        addTimber(put, red, [side * 0.55, 0.6, 0.73], [0, 1.03, 0.73], 0.05);
+        addTimber(put, red, [0.12 + side * 0.42, 0.6, 0.73], [0.12, 0.99, 0.73], 0.05);
     }
 }
 
