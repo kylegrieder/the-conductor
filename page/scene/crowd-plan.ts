@@ -23,7 +23,7 @@ import { createZones, type Zones } from './zones';
 
 type Spot = readonly [x: number, z: number];
 
-const PLACES = ['dl', 'dca', 'gates', 'downtown', 'island'] as const;
+const PLACES = ['dl', 'dca', 'gates', 'downtown', 'island', 'redwood'] as const;
 export type Place = (typeof PLACES)[number];
 export type Amounts = Readonly<Record<Place, number>>;
 
@@ -58,15 +58,28 @@ export const inDowntown = (x: number, z: number): boolean =>
 const inWestShops = inBox(-62, -46, -9, 12.5);
 const [WEST_SHARE, GARDEN_SHARE] = [1.5, 0.45];
 const inEsplanade = inBox(-14, 8, -6, 5);
-// Guests reach Tom Sawyer Island only by its raft, so it empties while the island is closed.
-const ISLAND_RIDE = '07952343-3498-404b-8337-734de9a185c1';
+// Tom Sawyer Island and the Redwood Creek Challenge Trail are walked through, so they empty while they are closed.
+const WALKED_RIDES = {
+    island: '07952343-3498-404b-8337-734de9a185c1',
+    redwood: 'c9803366-6f37-4406-82af-7692357e3ca9',
+} as const;
 const ON_ISLAND = [-20.45, -32.62] as const;
 const SHUT: ReadonlySet<RideLook['kind']> = new Set(['closed', 'no-forecast']);
 
-export function islandShare(rides: readonly RideLook[], park: number): number {
-    const island = rides.find(({ id }) => id === ISLAND_RIDE);
-    return island && SHUT.has(island.kind) ? 0 : park;
+export function openShare(
+    place: keyof typeof WALKED_RIDES,
+    rides: readonly RideLook[],
+    park: number,
+): number {
+    const ride = rides.find(({ id }) => id === WALKED_RIDES[place]);
+    return ride && SHUT.has(ride.kind) ? 0 : park;
 }
+
+// Drawn between the trail's own paths and the way past it to Grizzly River Run.
+const TRAIL = ring([
+    ...[-27.5, 20.2, -22.1, 20.2, -22.1, 24.3, -21.5, 25, -20.7, 26.1],
+    ...[-19.4, 27.1, -19.4, 28.1, -27.5, 28.1],
+]);
 
 export function islandOutline({ water }: Pick<ResortMap, 'water'>): Flat {
     const shores = water.flatMap(({ holes }) => holes);
@@ -75,6 +88,7 @@ export function islandOutline({ water }: Pick<ResortMap, 'water'>): Flat {
 
 function placeAt(island: Ring, x: number, z: number): Place {
     if (contains(island, x, z)) return 'island';
+    if (contains(TRAIL, x, z)) return 'redwood';
     if (inDowntown(x, z)) return 'downtown';
     if (inEsplanade(x, z)) return 'gates';
     return z < 0 ? 'dl' : 'dca';

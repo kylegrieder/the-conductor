@@ -21,7 +21,7 @@ export function showHood(store: Store<AppState>, calm: boolean): HoodPanel {
     const panel = document.querySelector<HTMLElement>('#hood');
     const list = document.querySelector<HTMLElement>('#hood-figures');
     const asking = document.querySelector<HTMLElement>('#hood-ask');
-    if (!panel || !list) throw new Error('Missing the panel for under the hood');
+    if (!panel || !list) throw new Error('Missing the panel of site engineering specs');
     let figures: Figures | undefined;
     let guide: Awaited<ReturnType<typeof loadStatus>> = { open: false };
     let wasOpen = false;

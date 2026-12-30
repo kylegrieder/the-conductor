@@ -88,6 +88,12 @@ describe('the buttons', () => {
         });
         expect(press({ ...state, intro: 'opening' }, 'skip')).toEqual({ intro: 'none' });
     });
+
+    it('open the park from the card with a flight, or without one when motion is reduced', () => {
+        const reading = { ...state, intro: 'card' } as const;
+        expect(press(reading, 'open')).toEqual({ intro: 'opening' });
+        expect(press(reading, 'open', true)).toEqual({ intro: 'none' });
+    });
 });
 
 describe('the Downtown Disney button', () => {
@@ -125,7 +131,7 @@ describe('the Ask Mickey button', () => {
     });
 });
 
-describe('the Under the hood button', () => {
+describe('the Site engineering specs button', () => {
     it('shows the whole resort, letting go of any park, ride or route', () => {
         const flown = { ...state, park: 'dl', ride: 'a', route: ['a', 'b'], panel: 'ask' } as const;
         const open = { ...flown, ...press(flown, 'hood') };
@@ -199,7 +205,7 @@ describe('the menu', () => {
 });
 
 describe('startsWithIntro', () => {
-    it('plays once per browser, and never with reduced motion', () => {
+    it('greets each browser once, unless it came for a shared view', () => {
         expect(startsWithIntro(false, false)).toBe(true);
         expect(startsWithIntro(true, false)).toBe(false);
         expect(startsWithIntro(false, true)).toBe(false);

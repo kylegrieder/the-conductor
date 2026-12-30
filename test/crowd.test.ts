@@ -3,19 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { Flat } from '../page/map/types';
 import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
-import {
-    inDowntown,
-    islandOutline,
-    islandShare,
-    walkers,
-    planCrowd,
-} from '../page/scene/crowd-plan';
+import { inDowntown, islandOutline, openShare, walkers, planCrowd } from '../page/scene/crowd-plan';
 import { createUniforms } from '../page/scene/materials';
 import { contains, extent, ring, segments } from '../page/scene/outline';
 import { hotelPaths, hotelPlazas, onHotelGrounds } from '../page/scene/resort-grounds';
 import { EXTRA_WALKS, raisedAt, raisedFootprints } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { HOTEL_PATH, PATH_WIDTH } from '../page/scene/walkways';
+import { ROPE_BRIDGES } from '../page/scene/waterfront-ways';
 import { createZones } from '../page/scene/zones';
 import { bigCrowd } from './big-crowd';
 import { RESORT } from './map-fixture';
@@ -120,7 +115,7 @@ describe('walkers', () => {
 describe('createCrowd', () => {
     // About 80 of these are on the island, the emptiest place, and chance moves that by 9 or so
     const crowd = createCrowd(createCrowdMaterial(createUniforms()), planCrowd(RESORT, 3, 5000));
-    const empty = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0 };
+    const empty = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0, redwood: 0 };
 
     it('starts empty', () => {
         expect(crowd.showing()).toEqual(empty);
@@ -145,17 +140,69 @@ describe('createCrowd', () => {
                 (contains(shore, ...from) && contains(shore, ...to)) !== (place === 'island'),
         );
         expect(astray.length).toBeLessThan(there.length * 0.1);
-        crowd.setAmount({ ...empty, dl: 1, island: islandShare([{ id, kind: 'closed' }], 1) });
+        crowd.setAmount({
+            ...empty,
+            dl: 1,
+            island: openShare('island', [{ id, kind: 'closed' }], 1),
+        });
         expect(crowd.showing().island).toBe(0);
         expect(crowd.showing().dl).toBeGreaterThan(0);
-        crowd.setAmount({ ...empty, dl: 1, island: islandShare([{ id, kind: 'open' }], 1) });
+        crowd.setAmount({
+            ...empty,
+            dl: 1,
+            island: openShare('island', [{ id, kind: 'open' }], 1),
+        });
         expect(crowd.showing().island).toBeGreaterThan(5);
     });
 
+    it('empties the Redwood Creek Challenge Trail while it is closed, and fills it again', () => {
+        const id = 'c9803366-6f37-4406-82af-7692357e3ca9';
+        const withTrail = (kind: 'open' | 'closed') =>
+            crowd.setAmount({ ...empty, dca: 1, redwood: openShare('redwood', [{ id, kind }], 1) });
+        withTrail('closed');
+        expect(crowd.showing().redwood).toBe(0);
+        expect(crowd.showing().dca).toBeGreaterThan(0);
+        withTrail('open');
+        expect(crowd.showing().redwood).toBeGreaterThan(5);
+    });
+
+    it('counts the rope bridges as the trail, and the way past it as the park', () => {
+        const middles = planCrowd(RESORT, 3, 5000).stops.flatMap((trip) =>
+            trip.slice(1).flatMap(({ spot: to }, i) => {
+                const start = trip[i];
+                if (!start) return [];
+                const { spot: from, place } = start;
+                return [{ x: (from[0] + to[0]) / 2, z: (from[1] + to[1]) / 2, place }];
+            }),
+        );
+        const near = (x: number, z: number, reach: number) =>
+            middles.filter((at) => Math.hypot(at.x - x, at.z - z) < reach);
+        const onBridges = ROPE_BRIDGES.flatMap(({ line: [from, to] }) =>
+            from && to ? near((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, 0.5) : [],
+        );
+        expect(onBridges.length).toBeGreaterThan(0);
+        expect(onBridges.every(({ place }) => place === 'redwood')).toBe(true);
+        const passing = [near(-21.65, 23, 0.6), near(-20.2, 25.6, 0.6)].flat();
+        expect(passing.length).toBeGreaterThan(0);
+        expect(passing.every(({ place }) => place === 'dca')).toBe(true);
+    });
+
+    it('gathers guests around the longer waits without emptying the park as a whole', () => {
+        const waits = RESORT.rides.map(({ id }, i) => {
+            return { id, kind: 'wait', minutes: 5 + ((i * 25) % 70) } as const;
+        });
+        crowd.setAmount({ ...empty, dl: 1, dca: 1 });
+        const full = crowd.showing();
+        crowd.setAmount({ ...empty, dl: 0.7, dca: 0.7 }, waits);
+        const { dl, dca } = crowd.showing();
+        expect((dl + dca) / (full.dl + full.dca)).toBeCloseTo(0.7, 1);
+    });
+
     it('has people for every place', () => {
-        crowd.setAmount({ dl: 1, dca: 1, gates: 1, downtown: 1, island: 1 });
-        const { dl, dca, gates, downtown, island } = crowd.showing();
-        expect(Math.min(dl, dca, gates, downtown, island)).toBeGreaterThan(30);
-        expect(dl + dca + gates + downtown + island).toBe(5000);
+        crowd.setAmount({ dl: 1, dca: 1, gates: 1, downtown: 1, island: 1, redwood: 1 });
+        const there = Object.values(crowd.showing());
+        expect(there).toHaveLength(6);
+        expect(Math.min(...there)).toBeGreaterThan(10);
+        expect(there.reduce((sum, some) => sum + some, 0)).toBe(5000);
     });
 });

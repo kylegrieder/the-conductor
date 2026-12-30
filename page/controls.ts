@@ -21,6 +21,7 @@ export type Button =
     | 'fact'
     | 'hush'
     | 'intro'
+    | 'open'
     | 'skip'
     | 'ask'
     | 'hood'
@@ -39,7 +40,7 @@ const QUIETLY = { preventScroll: true, focusVisible: false };
 const SEEN = 'conductor:intro-seen';
 const UNFLOWN = { ride: undefined, area: undefined, route: NO_ROUTE };
 
-export function press(state: AppState, button: Button): Partial<AppState> {
+export function press(state: AppState, button: Button, calm = false): Partial<AppState> {
     switch (button) {
         case 'dl':
         case 'dca':
@@ -91,6 +92,8 @@ export function press(state: AppState, button: Button): Partial<AppState> {
                 playing: undefined,
                 watching: undefined,
             };
+        case 'open':
+            return { intro: calm ? 'none' : 'opening' };
         case 'skip':
             return { intro: 'none' };
         case 'ask':
@@ -174,7 +177,7 @@ export function chooseArea(
     };
 }
 
-export const startsWithIntro = (seen: boolean, calm: boolean): boolean => !seen && !calm;
+export const startsWithIntro = (seen: boolean, isInvited: boolean): boolean => !seen && !isInvited;
 
 // Browsers that block storage throw here, and simply show the intro each time.
 function seenBefore(): boolean {
@@ -216,14 +219,18 @@ const MENUS = '#menu, #controls, #filter-button, #filters';
 const openerOf = (buttons: readonly HTMLButtonElement[], panel: string) =>
     buttons.find((node) => node.getAttribute('aria-controls') === panel);
 
-function listen(store: Store<AppState>, signal: AbortSignal): readonly HTMLButtonElement[] {
+function listen(
+    store: Store<AppState>,
+    calm: boolean,
+    signal: AbortSignal,
+): readonly HTMLButtonElement[] {
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-press]')];
     for (const node of buttons) {
         const button = node.dataset.press as Button;
         const click = () => {
             const { menu } = store.get();
             const stays = keepsMenu(button) ? menu : undefined;
-            const change = press(store.get(), button);
+            const change = press(store.get(), button, calm);
             rememberChoice(button, change);
             store.set({ menu: stays, ...change });
         };
@@ -288,6 +295,15 @@ function showBare(state: AppState): void {
     else if (wasFocused) document.querySelector<HTMLElement>('#filter-button')?.focus(QUIETLY);
 }
 
+function showCard(card: HTMLDialogElement | null, isWanted: boolean): void {
+    if (!card || card.open === isWanted) return;
+    if (!isWanted) return card.close();
+    card.showModal();
+    // The browser has just focused something here itself, with a ring round it.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    card.querySelector('button')?.focus(QUIETLY);
+}
+
 // Old or missing data must not be folded away with the rest.
 export const isStale = ({ snapshot, now }: AppState): boolean =>
     !snapshot || !isCurrent(snapshot.updatedAt, now);
@@ -299,17 +315,22 @@ export function showControls(
     isInvited: boolean,
 ): { stop(): void } {
     const listeners = new AbortController();
-    const buttons = listen(store, listeners.signal);
-    const card = document.querySelector<HTMLElement>('#card');
+    const buttons = listen(store, calm, listeners.signal);
+    const card = document.querySelector<HTMLDialogElement>('#card');
     const skip = document.querySelector<HTMLElement>('#skip');
     const unfold = document.querySelector<HTMLElement>('#unfold');
     const slim = document.querySelector<HTMLElement>('#slim');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
     const panels = [...document.querySelectorAll('#ask, #hood, #credits, #calendar, #records')];
     const menus = findMenus();
-    if (replay) replay.hidden = calm;
 
-    let wasPlaying = false;
+    // Android's back button closes the card without pressing a key.
+    const closed = () => {
+        if (store.get().intro === 'card') store.set(press(store.get(), 'skip'));
+    };
+    card?.addEventListener('close', closed, { signal: listeners.signal });
+
+    let wasOpening = false;
     store.set({
         ...(window.matchMedia(PHONE).matches && PHONE_START),
         ...restoredState(isInvited),
@@ -322,8 +343,12 @@ export function showControls(
 
     function show(state: AppState): void {
         const playing = state.intro !== 'none';
+        const opening = state.intro === 'opening';
+        const { activeElement } = document;
+        const wasInside = activeElement === skip || card?.contains(activeElement);
+        showCard(card, state.intro === 'card');
         // Hiding a focused button drops keyboard visitors at the top of the page.
-        if (!playing && document.activeElement === skip) focusOn(buttons, replay, QUIETLY);
+        if (!playing && wasInside) focusOn(buttons, replay, QUIETLY);
         // The panel's own close button disappears with it, taking the focus along.
         const left = panels.find((panel) => panel.contains(document.activeElement));
         if (left && left.id !== state.panel) focusOn(buttons, openerOf(buttons, left.id));
@@ -349,10 +374,9 @@ export function showControls(
         document.body.classList.toggle('asking', state.panel === 'ask');
         document.body.classList.toggle('filmed', state.film);
         showBare(state);
-        if (card) card.hidden = state.intro !== 'card';
-        if (skip) skip.hidden = !playing;
-        if (playing && !wasPlaying) skip?.focus(QUIETLY);
-        wasPlaying = playing;
+        if (skip) skip.hidden = !opening;
+        if (opening && !wasOpening) skip?.focus(QUIETLY);
+        wasOpening = opening;
         for (const node of buttons) {
             if (!node.hasAttribute('aria-pressed')) continue;
             node.ariaPressed = String(isOn(state, node.dataset.press as Button));
@@ -360,7 +384,7 @@ export function showControls(
     }
 
     const stopUpdates = store.subscribe(show);
-    if (!isInvited && startsWithIntro(seenBefore(), calm)) store.set({ intro: 'card' });
+    if (startsWithIntro(seenBefore(), isInvited)) store.set({ intro: 'card' });
     show(store.get());
     return {
         stop() {

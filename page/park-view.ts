@@ -71,7 +71,7 @@ function setParkVisible(visible: boolean): void {
 }
 
 const PARK_PARTS =
-    '#park, #labels, #places, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #aboard, #mickey, #bubble, #timeline, #credits';
+    '#park, #labels, #places, #windows, #clip, #menu, #controls, #filter-button, #filters, #unbare, #aboard, #mickey, #bubble, #timeline, #credits, #card';
 const focusInPark = () => document.activeElement?.closest(PARK_PARTS) != null;
 
 function fallBack(wasFocused: boolean): void {
@@ -103,7 +103,6 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
     const sound = startSound(store);
     const hood = showHood(store, calm);
     const clips = createClipCard(calm);
-    const opened = performance.now();
     let timeline: { stop(): void } | undefined;
     let guide: { stop(): void } | undefined;
     let ride: { stop(): void } | undefined;
@@ -166,7 +165,6 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
                 calm,
                 spot: byId('mickey', HTMLElement),
                 tunnel: byId('tunnel', HTMLElement),
-                cardShownFor: () => (performance.now() - opened) / 1000,
                 onFailing: noteFocus,
                 onLost: giveUp,
                 onOpen() {

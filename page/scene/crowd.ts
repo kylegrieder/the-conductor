@@ -67,7 +67,7 @@ void main() {
     gl_PointSize = personSize(view.z) * size * wide;
 }`;
 
-const EVERY_RIDE_COUNTS: ReadonlySet<Place> = new Set(['dl', 'dca', 'island']);
+const EVERY_RIDE_COUNTS: ReadonlySet<Place> = new Set(['dl', 'dca', 'island', 'redwood']);
 
 // Made ahead of the guests, because its shader takes longer to ready than any other.
 export function createCrowdMaterial(uniforms: Uniforms): ShaderMaterial {
@@ -135,7 +135,7 @@ export function createCrowd(
         },
         setLimit: (people) => geometry.setDrawRange(0, people),
         showing() {
-            const counts = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0 };
+            const counts = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0, redwood: 0 };
             for (const { trip, start, rank } of guests) {
                 const stop = stops[trip]?.findLast(({ share }) => share <= start);
                 if (stop && rank < crowding(stop)) counts[stop.place]++;

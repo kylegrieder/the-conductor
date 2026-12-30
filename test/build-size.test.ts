@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { hasTimeMachine } from '../tools/time-machine';
 
 const ASSETS = 'dist/assets';
-const LIMIT = 653_000;
+const LIMIT = 654_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
     /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color|rainfall|firework-bursts)[-.]/;
@@ -17,7 +17,7 @@ const SEASONS = [
     /^(magic-happens|mulan)[-.]/,
 ];
 const OCCASIONAL_LIMIT = 43_000;
-// What is fetched once a visitor opens or boards a ride, opens the calendar, the record book or Under the hood, asks Mickey for a fact or turns on the sound.
+// What is fetched once a visitor opens or boards a ride, opens the calendar, the record book or the site engineering specs, asks Mickey for a fact or turns on the sound.
 const OPENED =
     /^(ride-facts|ride-panel|mickey-bubble|crowd-panel|crowd-days|record-panel|ride-path|hood-rows|songs|hearing)[-.]/;
 // Each recording is fetched only once something that makes it is near.
