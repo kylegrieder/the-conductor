@@ -1,11 +1,12 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { HOURS } from './architecture';
 import { addBox } from './boxes';
 import { addFront, addOval, alongWall, type Spot } from './downtown-fronts';
 import { addBlockHouse } from './flat-roofs';
 import { circle } from './outline';
-import type { Pieces, Put } from './pieces';
+import { lightsOut, type Pieces, type Put } from './pieces';
 import { addTrellis, trellisCover, type Trellis } from './roof-units';
 import { band } from './shapes';
 
@@ -209,7 +210,7 @@ export function addDowntownYards(pieces: Pieces): void {
         addBox(put, colour, [x - wide / 2, x + wide / 2], [0, high], [z - deep / 2, z + deep / 2]);
     }
     TRELLISES.forEach((trellis) => addTrellis(pieces, trellis));
-    addHotelShops(pieces);
+    addHotelShops(lightsOut(pieces, HOURS.untilTen));
     addSails(put);
     addAwning(put);
     addTradingPostYard(pieces);

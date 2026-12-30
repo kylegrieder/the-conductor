@@ -1,11 +1,13 @@
 import {
     Group,
+    LinearFilter,
     Mesh,
     Path,
     Shape,
     ShapeGeometry,
     type BufferGeometry,
     type Object3D,
+    type Texture,
     type Vector2,
 } from 'three';
 
@@ -19,6 +21,7 @@ import { contains, extent, points, ring, segments } from './outline';
 import { between, createRandom, type Random } from './random';
 import { hotelPaths, hotelPlazas } from './resort-grounds';
 import { rideBulbs } from './ride-lights';
+import { homeLight } from './town-light';
 import { CUTTING, RAMPS } from './underpass';
 import { createWater, type WaterBody } from './water';
 import { PLATFORM } from './world-of-color-water';
@@ -93,6 +96,17 @@ export function landGeometry(): BufferGeometry {
     return new ShapeGeometry(land, 72).rotateX(-Math.PI / 2);
 }
 
+// Soft light looks the same when it is painted small.
+const HOME_SCALE = 2.5;
+
+function paintHomeLight(map: ResortMap): Texture {
+    const texture = paintLamplight(homeLight(map), HOME_SCALE);
+    // The shader only looks here for some points, where a graphics chip cannot choose a smaller copy.
+    texture.generateMipmaps = false;
+    texture.minFilter = LinearFilter;
+    return texture;
+}
+
 export function createGround(
     map: ResortMap,
     uniforms: Uniforms,
@@ -104,6 +118,7 @@ export function createGround(
     uniforms.groundMap.value = paintGround(map, zones, random, small, layers);
     uniforms.shadeMap.value = paintShade(map);
     uniforms.lampMap.value = paintLamplight(planLamplight(map, zones));
+    uniforms.homeMap.value = paintHomeLight(map);
     const land = new Mesh(landGeometry(), litMaterial(uniforms, { surface: 'ground' }));
     land.receiveShadow = true;
     const hotels = { ...map, paths: hotelPaths(map), plazas: hotelPlazas(map) };

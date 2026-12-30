@@ -55,7 +55,7 @@ import { BRONZE } from './bronze';
 import { addEntrance2001 } from './entrance';
 import { addPier2001 } from './pier';
 import { oldCurve } from './railroad';
-import { inGalaxy, inToonRailway, inPixarStands } from './regions';
+import { inGalaxy, inSecondStructure, inToonRailway, inPixarStands } from './regions';
 
 const build = (uniforms: Uniforms, ...draw: readonly ((pieces: Pieces) => void)[]): Mesh => {
     const pieces = createPieces({ windowed: true, rooted: true });
@@ -69,8 +69,6 @@ const later =
 
 // The tall tower that the Disneyland Hotel gained in 2023.
 const isVillas = (x: number, z: number) => x < -75.6 && z > 12 && z < 16.2 && x > -79;
-// The parking structure next to the first one, which opened in 2019.
-const isSecondStructure = (x: number, z: number) => x < -56 && z > -57.4 && z < -41;
 
 // Buzz Lightyear's mural and tower, the alien pizza, and the gulls from Finding Nemo.
 const TOYS = [
@@ -190,7 +188,7 @@ export const createEntrance2001 = (uniforms: Uniforms): Mesh =>
 export const createWest2001 = (uniforms: Uniforms): Mesh =>
     build(uniforms, (pieces) => {
         const old = borrowed(pieces, {
-            without: ({ x, z }) => isVillas(x, z) || isSecondStructure(x, z),
+            without: ({ x, z }) => isVillas(x, z) || inSecondStructure(x, z),
         });
         addDisneylandHotel(old);
         addPixarPlaceHotel(old);

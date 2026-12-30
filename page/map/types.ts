@@ -10,6 +10,7 @@ export type BuildingStyle =
     | 'stone'
     | 'offices'
     | 'motel'
+    | 'flats'
     | 'smallworld'
     | 'mission'
     | 'backlot'

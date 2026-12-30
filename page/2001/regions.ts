@@ -33,6 +33,10 @@ export const inMermaid = region(MERMAID);
 const TOONRAILWAY: Flat = [2.6, -73.2, 11.2, -73.2, 11.2, -65.2, 7.2, -65.4, 6.4, -70.6];
 export const inToonRailway = region(TOONRAILWAY);
 
+// The parking structure next to the first one, which opened in 2019.
+const STRUCTURE: Flat = [-84.5, -57.4, -56, -57.4, -56, -41, -84.5, -41];
+export const inSecondStructure = region(STRUCTURE);
+
 export const LATER = [inGalaxy, inCarsLand, inCampus, inBuenaVista, inMermaid, inToonRailway];
 // Inside Out's whirl, and the two stands that came with Pixar Pier.
 const PIXAR_STANDS = [
@@ -43,6 +47,6 @@ const PIXAR_STANDS = [
 export const inPixarStands = (x: number, z: number): boolean =>
     PIXAR_STANDS.some(([ax, az, reach]) => Math.hypot(ax - x, az - z) < reach);
 export const CLEARED: readonly Flat[] = [
-    ...[GALAXY, CARSLAND, CAMPUS, BUENAVISTA, MERMAID, TOONRAILWAY],
+    ...[GALAXY, CARSLAND, CAMPUS, BUENAVISTA, MERMAID, TOONRAILWAY, STRUCTURE],
     ...PIXAR_STANDS.map(([x, z, reach]) => circle(x, z, reach)),
 ];

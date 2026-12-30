@@ -6,18 +6,21 @@ import {
     ShaderMaterial,
 } from 'three';
 
+import { LIGHT_HOURS } from './light-hours';
 import { lampsOn, type Uniforms } from './materials';
 
 interface GlowOptions {
     readonly size: number;
     readonly strength: number;
+    // Lamps at homes, each of which goes out at a bedtime of its own.
+    readonly atHome?: boolean;
 }
 
 export function createGlow(
     positions: readonly number[],
     colours: readonly number[],
-    { size, strength }: GlowOptions,
-    { pointSize, night, lamps }: Uniforms,
+    { size, strength, atHome = false }: GlowOptions,
+    { pointSize, night, lamps, awake }: Uniforms,
 ): Points {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -26,13 +29,17 @@ export function createGlow(
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
-        uniforms: { pointSize, night, lamps, size: { value: size }, strength: { value: strength } },
+        uniforms: {
+            ...{ pointSize, night, lamps, awake },
+            ...{ size: { value: size }, strength: { value: strength } },
+        },
         vertexShader: `
             attribute vec3 color;
             varying vec3 vColour;
             uniform float pointSize, night, lamps, size, strength;
+            ${atHome ? LIGHT_HOURS : ''}
             void main() {
-                vColour = color * night * (.05 + .95 * ${lampsOn('position.xz')}) * strength;
+                vColour = color * night * (.05 + .95 * ${lampsOn('position.xz')}) * strength${atHome ? ' * roomLit(position.xz)' : ''};
                 vec4 view = modelViewMatrix * vec4(position, 1.);
                 gl_Position = projectionMatrix * view;
                 gl_PointSize = clamp(size * pointSize / -view.z, 1.2, 34.) * step(.004, night);

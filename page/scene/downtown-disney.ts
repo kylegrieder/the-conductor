@@ -1,4 +1,5 @@
 import type { Flat } from '../map/types';
+import { HOURS } from './architecture';
 import { addDowntownEast, downtownEastCovers, downtownEastFootprints } from './downtown-east';
 import {
     addDowntownFurniture,
@@ -12,17 +13,18 @@ import { addDowntownTrees, figCovers, figFootprints } from './downtown-trees';
 import { addUnderpass, underpassFootprints } from './downtown-underpass';
 import { addDowntownWest, downtownWestCovers, downtownWestFootprints } from './downtown-west';
 import { addDowntownYards, downtownYardCovers, downtownYardFootprints } from './downtown-yards';
-import type { Pieces } from './pieces';
+import { lightsOut, type Pieces } from './pieces';
 
 // The shopping street from the plaza between the parks to the Disneyland Hotel.
 export function addDowntownDisney(pieces: Pieces): void {
-    addDisneyStore(pieces);
-    addDowntownEast(pieces);
-    addDowntownWest(pieces);
+    const stores = lightsOut(pieces, HOURS.untilEleven);
+    addDisneyStore(lightsOut(pieces, HOURS.untilMidnight));
+    addDowntownEast(stores);
+    addDowntownWest(stores);
     addDowntownFurniture(pieces);
-    addDowntownRoofs(pieces);
-    addDowntownYards(pieces);
-    addDowntownSigns(pieces);
+    addDowntownRoofs(stores);
+    addDowntownYards(stores);
+    addDowntownSigns(stores);
     addDowntownTrees(pieces);
     addUnderpass(pieces);
 }
