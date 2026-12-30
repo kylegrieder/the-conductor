@@ -280,6 +280,8 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         pattern: WALL.grid,
         largest: Infinity,
     },
+    // The apartments across Walnut Street, whose windows show at night.
+    flats: { ...KITS.plain, pattern: WALL.grid, largest: Infinity },
     // The building that Space Mountain shares with the Magic Eye Theater.
     spaceport: {
         ...tomorrow,

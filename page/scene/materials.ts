@@ -15,8 +15,8 @@ import { litLateShader } from './resort-grounds';
 // The part of the map with painted ground, in map units.
 export const PAINTED = { x: -56, z: -84, width: 96, depth: 150 } as const;
 
-// Lamplight reaches further west than the painted ground does, over the hotels and their shops.
-export const LAMPED = { x: -94, z: -84, width: 134, depth: 150 } as const;
+// Lamplight reaches further than the painted ground does, over the roads and the town all round.
+export const LAMPED = { x: -114, z: -118, width: 208, depth: 212 } as const;
 
 // Shared by every material, so one write a frame changes the light everywhere.
 export function createUniforms() {
@@ -169,10 +169,10 @@ if (pattern == 16) {
 diffuseColor.rgb *= .8 + .2 * clamp(vWorld.y * 1.6, 0., 1.);`;
 
 const FADES_UPWARDS = `light *= exp(-max(vWorld.y, 0.) * (.8 - .72 * lamp.a));`;
-// Lamps shine up at walls and rocks, and leave the flat roofs above them dark.
+// Lamps shine up at walls and rocks, and leave flat roofs dark unless they stand on the roof itself.
 const SPARES_ROOFS = `
     float flatness = abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y);
-    light *= 1. - .8 * smoothstep(.93, .99, flatness) * smoothstep(.4, .8, vWorld.y);`;
+    light *= 1. - .8 * smoothstep(.93, .99, flatness) * smoothstep(.4, .8, vWorld.y) * step(lamp.a, .97);`;
 // Most of the picture is ground and leaves, which are spared the sums that they don't need.
 const lamplight = (surface: Surface): string => `
 if (night > 0.) {

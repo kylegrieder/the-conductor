@@ -1,6 +1,7 @@
 import { CylinderGeometry, type BufferGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { WALL } from './architecture';
 import { addBox, rectangle, type Span } from './boxes';
 import { carBody } from './cars';
 import { circle } from './outline';
@@ -124,7 +125,14 @@ function addDeck(put: Put, deck: Deck): void {
     deck.solid.forEach(([x, [back, front]]) => {
         addBox(put, SHADE, x, [0, GROUND_FLOOR], [back, front]);
         const inner: Span = [back, front === -61.4 ? south - 0.5 : front];
-        addBox(put, SHADE, [west + 0.5, east - 0.5], [GROUND_FLOOR + 0.02, TOP - 0.04], inner);
+        addBox(
+            put,
+            SHADE,
+            [west + 0.5, east - 0.5],
+            [GROUND_FLOOR + 0.02, TOP - 0.04],
+            inner,
+            WALL.neon,
+        );
     });
     for (const [x, z] of partsOf(deck)) {
         for (let floor = 1; floor <= deck.floors; floor++) {

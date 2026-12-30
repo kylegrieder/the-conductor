@@ -23,8 +23,17 @@ export interface Surrounding {
     setShare(share: number): void;
 }
 
+// Everything the map has west of Walnut Street is somebody's home.
+const WALNUT_STREET = -88;
+
 function createBlocks(map: ResortMap, uniforms: Uniforms): Mesh {
-    const only = { ...map, buildings: map.surroundings.buildings, rocks: [], mesas: [] };
+    const buildings = map.surroundings.buildings.map((building) => {
+        const [x = 0] = building.outline;
+        return building.style || x > WALNUT_STREET
+            ? building
+            : { ...building, style: 'flats' as const };
+    });
+    const only = { ...map, buildings, rocks: [], mesas: [] };
     const mesh = new Mesh(
         toGeometry(buildingMesh(only, createRandom(41))),
         litMaterial(uniforms, { surface: 'wall', vertexColors: true }),

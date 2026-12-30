@@ -94,7 +94,7 @@ const byte = (share: number) =>
         .toString(16)
         .padStart(2, '0');
 
-export function paintLamplight({ paths, plazas, pools }: Lamplight): Texture {
+export function paintLamplight({ paths, plazas, pools, decks = [] }: Lamplight): Texture {
     const light = drawn(LAMPED, LAMP_SCALE, '#000000', (brush) => {
         brush.globalCompositeOperation = 'lighter';
         for (const { line, strokes } of paths)
@@ -109,6 +109,7 @@ export function paintLamplight({ paths, plazas, pools }: Lamplight): Texture {
             const level = byte(pool.high ?? 0);
             if (pool.high) paintPool(brush, pool, `#${level}${level}${level}`, '#000000');
         }
+        decks.forEach((deck) => fill(brush, deck, '#ffffff'));
     });
     const { data, width, height: rows } = pixelsOf(light);
     const { data: highs } = pixelsOf(height);

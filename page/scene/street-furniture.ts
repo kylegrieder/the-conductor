@@ -8,7 +8,10 @@ import { litMaterial, type Uniforms } from './materials';
 import { points, segments } from './outline';
 import { createPieces, type Put } from './pieces';
 import { bridges, LANE } from './streets';
+import { porchLights, wallLamps } from './town-light';
+import { LAMP_LOOKS, townLamps } from './town-lamps';
 import { isUnderDeck } from './underpass';
+import { createZones } from './zones';
 
 const GREEN = '#2f5a50';
 const LAMP_GAP = 4.5;
@@ -106,6 +109,48 @@ const lamp = (put: Put) => {
     put(new BoxGeometry(0.1, 0.022, 0.05), '#e9e5d6', [0.27, LAMP_TOP - 0.02, 0]);
 };
 
+// A post with a head on either side.
+const twin = (put: Put) => {
+    addBox(put, '#8b9096', [-0.014, 0.014], [0, LAMP_TOP], [-0.014, 0.014]);
+    addBox(put, '#8b9096', [-0.2, 0.2], [LAMP_TOP - 0.012, LAMP_TOP + 0.008], [-0.01, 0.01]);
+    for (const x of [-0.18, 0.18]) {
+        put(new BoxGeometry(0.1, 0.022, 0.06), '#e9e5d6', [x, LAMP_TOP - 0.02, 0]);
+    }
+};
+
+// The lamps of the lots, side streets and freeway, with a point of light under every head.
+function createTownLamps(map: ResortMap, avenues: readonly Post[], uniforms: Uniforms) {
+    const lamps = townLamps(map, avenues);
+    const glows = lamps.flatMap(({ x, z, turn, base, kind }) => {
+        const look = LAMP_LOOKS[kind];
+        const heads = look.twin ? [-0.18, 0.18] : [0.27];
+        return heads.flatMap((out) => [
+            x + Math.cos(turn) * out,
+            base + look.height - 0.03,
+            z - Math.sin(turn) * out,
+        ]);
+    });
+    const place = (some: typeof lamps) =>
+        some.map(({ x, z, turn, base, kind }): Instance => ({
+            at: [x, base, z],
+            size: [1, LAMP_LOOKS[kind].height / LAMP_TOP, 1],
+            turn,
+        }));
+    const material = litMaterial(uniforms, { surface: 'plain', vertexColors: true });
+    const walls = [...wallLamps(map, createZones(map)), ...porchLights(map)];
+    const amber = (count: number) => Array.from({ length: count }, () => [1, 0.74, 0.44]).flat();
+    return [
+        ...[false, true].map((isTwin) => {
+            const some = lamps.filter(({ kind }) => LAMP_LOOKS[kind].twin === isTwin);
+            const mesh = instanced(shape(isTwin ? twin : lamp, uniforms), material, place(some));
+            mesh.castShadow = false;
+            return mesh;
+        }),
+        createGlow(glows, amber(glows.length / 3), { size: 0.55, strength: 0.7 }, uniforms),
+        createGlow(walls, amber(walls.length / 3), { size: 0.34, strength: 0.6 }, uniforms),
+    ];
+}
+
 export function createStreetFurniture(map: ResortMap, uniforms: Uniforms): Object3D {
     const material = litMaterial(uniforms, { surface: 'plain', vertexColors: true });
     const [signals, lamps] = [signalPosts(map), streetLamps(map)];
@@ -137,5 +182,6 @@ export function createStreetFurniture(map: ResortMap, uniforms: Uniforms): Objec
             lamps.map((post) => spot(post)),
         ),
         createGlow(glows, warm, { size: 0.6, strength: 0.7 }, uniforms),
+        ...createTownLamps(map, lamps, uniforms),
     );
 }

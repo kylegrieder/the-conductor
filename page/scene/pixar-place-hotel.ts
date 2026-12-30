@@ -115,7 +115,7 @@ function addPodium(pieces: Pieces): void {
 
 function addGarage(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    const [[west, east], [north, south]] = [GARAGE.x, GARAGE.z];
+    const [[west, east], [north, south]] = [PLACE_GARAGE.x, PLACE_GARAGE.z];
     addBox(put, '#4c4f54', [west + 0.15, east - 0.15], [0, 0.92], [north + 0.15, south - 0.15]);
     for (const up of [0.3, 0.62]) {
         addBox(put, '#ddd5c4', [west, east], [up, up + 0.14], [north, south]);
@@ -124,7 +124,7 @@ function addGarage(pieces: Pieces): void {
         put,
         '#bfb39c',
         [west + 0.04, east - 0.04],
-        [0.92, GARAGE.top],
+        [0.92, PLACE_GARAGE.top],
         [north + 0.04, south - 0.04],
     );
     for (const [x, z] of [
@@ -145,15 +145,15 @@ function addGarage(pieces: Pieces): void {
             [north + 0.05, south - 0.05],
         ],
     ] satisfies readonly (readonly [Span, Span])[]) {
-        addBox(put, '#ddd5c4', x, [0.92, GARAGE.top + 0.13], z);
+        addBox(put, '#ddd5c4', x, [0.92, PLACE_GARAGE.top + 0.13], z);
     }
 }
 
-const GARAGE = { x: [-61.45, -57.6], z: [30.1, 39.05], top: 1 } as const;
+export const PLACE_GARAGE = { x: [-61.45, -57.6], z: [30.1, 39.05], top: 1 } as const;
 export const placeGarageBays = (): readonly Parked[] =>
     [-61.1, -59.85, -59.35, -57.95].flatMap((x, row) =>
         Array.from({ length: 25 }, (_, i) => ({
-            at: [x, GARAGE.top + 0.02, 30.6 + i * 0.33],
+            at: [x, PLACE_GARAGE.top + 0.02, 30.6 + i * 0.33],
             turn: row % 2 ? -Math.PI / 2 : Math.PI / 2,
         })),
     );
