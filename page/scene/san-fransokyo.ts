@@ -2,16 +2,18 @@ import { BoxGeometry, CylinderGeometry, OctahedronGeometry, Vector3 } from 'thre
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
-import { addWords } from './block-letters';
+import { addFransokyoCourt, courtFootprints } from './fransokyo-court';
+import { addFransokyoFronts, frontFootprints } from './fransokyo-fronts';
 import { addFransokyoRoofs, canneryFootprints } from './fransokyo-roofs';
 import { addFransokyoStreet, streetFootprints } from './fransokyo-street';
+import { addFransokyoTerrace, terraceFootprints } from './fransokyo-terrace';
 import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
-import { addDeck, addPiles, deckLine } from './raised-deck';
+import { addDeck } from './raised-deck';
 import { BOULDER, addBoulder } from './rock-shapes';
 import { band } from './shapes';
 import { addTimber, alongLine, spaced, type Point } from './timber';
-import { TORII_BRIDGE, WHARF } from './waterfront-ways';
+import { TORII_BRIDGE } from './waterfront-ways';
 
 const [VERMILION, STONE] = ['#e0482a', '#9c968c'];
 
@@ -125,70 +127,25 @@ function addToriiBridge(pieces: Pieces): void {
     }
 }
 
-function addWharf(pieces: Pieces): void {
-    const put = pieces.group(0, 0);
-    addDeck(put, WHARF, {
-        deck: '#9a7f60',
-        side: '#6a4a34',
-        fence: { colour: '#26292a', height: 0.13, bars: 2, gap: 0.24, thick: 0.009 },
-        open: [
-            [-14.62, 38.55, 0.36],
-            [-12.45, 36.7, 0.3],
-        ],
-    });
-    addPiles(put, WHARF, {
-        colour: '#4f3a2a',
-        gap: 0.42,
-        radius: 0.03,
-        above: 0.14,
-        cap: '#d8d4c8',
-        stands: (x, z) =>
-            Math.hypot(x + 14.62, z - 38.55) > 0.4 && Math.hypot(x + 12.45, z - 36.7) > 0.36,
-    });
-    // The name faces the water from outside the rail
-    const [from, to] = deckLine(WHARF).slice(1, 3);
-    if (!from || !to) return;
-    const [dx, dz] = [to[0] - from[0], to[2] - from[2]];
-    const length = Math.hypot(dx, dz);
-    const [ax, az] = [dx / length, dz / length];
-    const middle = 1.19;
-    const board = {
-        x: from[0] + ax * middle,
-        z: from[2] + az * middle,
-        turn: Math.atan2(-az, ax),
-        out: WHARF.width / 2 + 0.078,
-    };
-    // Two rails across the piles carry the letters
-    for (const y of [0.16, 0.225]) {
-        const [near, far] = [0, 2.4].map((along): Point => [
-            from[0] + ax * along - az * (board.out - 0.022),
-            y,
-            from[2] + az * along + ax * (board.out - 0.022),
-        ]);
-        if (near && far) addTimber(put, '#26292a', near, far, 0.014);
-    }
-    const look = { gap: 0.105, base: 0.13, height: 0.13, colour: '#e8622c', glow: true } as const;
-    addWords(pieces, board, 'PORT OF SAN FRANSOKYO', look);
-}
-
 export function addSanFransokyo(pieces: Pieces): void {
     addToriiBridge(pieces);
-    addWharf(pieces);
+    addFransokyoTerrace(pieces);
     addFransokyoStreet(pieces);
     addFransokyoRoofs(pieces);
+    addFransokyoFronts(pieces);
+    addFransokyoCourt(pieces);
 }
-
-// The letters along the terrace's rail hang out over the walk below it.
-const PORT_SIGN: Flat = [-12.6, 36.86, -12.64, 36.79, -14.78, 38.01, -14.7, 38.15];
 
 export const fransokyoFootprints = (): readonly Flat[] => [
     ...streetFootprints(),
     ...canneryFootprints(),
+    ...frontFootprints(),
+    ...courtFootprints(),
     ...TOWERS.flatMap((share) => {
         const [x, z] = spot(share);
         return [-1, 1].map((side) =>
             circle(x + Math.cos(TURN) * side * POST, z - Math.sin(TURN) * side * POST, 0.1),
         );
     }),
-    PORT_SIGN,
+    ...terraceFootprints(),
 ];

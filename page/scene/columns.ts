@@ -24,8 +24,9 @@ import type { Uniforms } from './materials';
 import { landColour } from './zones';
 
 const RING_SHARE = 1.65;
+const [WIDE, SLIM] = [0.31, 0.21];
 // The middle of the band that lies round the foot of a column.
-export const RING = 0.62 * RING_SHARE * 0.9;
+export const RING = WIDE * RING_SHARE * 0.9;
 
 export interface ColumnShape {
     readonly height: number;
@@ -46,15 +47,15 @@ export function columnShape(look: RideLook, land: string): ColumnShape | null {
     const colour = landColour(land) ?? UNMAPPED_LAND;
     switch (look.kind) {
         case 'wait':
-            return { height: heightOf(look.minutes), radius: 0.62, colour, hollow: false };
+            return { height: heightOf(look.minutes), radius: WIDE, colour, hollow: false };
         case 'forecast': {
             const height = heightOf(look.minutes);
-            return { height, radius: 0.62, colour, hollow: true, striped: true };
+            return { height, radius: WIDE, colour, hollow: true, striped: true };
         }
         case 'down':
-            return { height: 1, radius: 0.42, colour: DOWN_RED, hollow: false };
+            return { height: 1, radius: SLIM, colour: DOWN_RED, hollow: false };
         case 'open':
-            return { height: 0.6, radius: 0.62, colour, hollow: true };
+            return { height: 0.6, radius: WIDE, colour, hollow: true };
         case 'closed':
         case 'no-forecast':
         case 'unknown':

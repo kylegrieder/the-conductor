@@ -29,7 +29,6 @@ import {
     STATION_BRIDGE,
     TORII_BRIDGE,
     VIEWPOINT,
-    WHARF,
 } from '../page/scene/waterfront-ways';
 import { pairsAcross } from '../page/scene/raised-deck';
 import { createWaterfront } from '../page/scene/waterfront-lands';
@@ -57,7 +56,6 @@ const WAYS: readonly (readonly [string, RaisedWay])[] = [
     ["the bridge over the Incredicoaster's track", STATION_BRIDGE],
     ['the planked walk round Paradise Bay', LAGOON_WALK],
     ['the bridge to San Fransokyo Square', TORII_BRIDGE],
-    ["San Fransokyo's wharf", WHARF],
     ['Mountain Road', MOUNTAIN_ROAD],
     ['the Grizzly Peak viewpoint', VIEWPOINT],
     ['the way out of Grizzly River Run', RIVER_EXIT],
@@ -166,6 +164,10 @@ describe('the raised walks of the waterfront', () => {
             const open = steps.filter(({ at, ahead }) => {
                 const out = new Vector3(ahead.z, 0, -ahead.x).normalize().multiplyScalar(side);
                 const edge = at.clone().addScaledVector(out, half);
+                // A plaza at the same height leaves nothing to fall off
+                const past = edge.clone().addScaledVector(out, 0.1 / half);
+                const floor = firstHit(models, past.setY(at.y + 0.08), new Vector3(0, -1, 0), 1);
+                if (at.y > 0.02 && Math.abs((floor?.y ?? 0) - at.y) < 0.02) return false;
                 return !strikes(
                     models,
                     edge.setY(edge.y + 0.09),
@@ -186,7 +188,6 @@ describe('the walkers on the waterfront', () => {
         ['the curved boardwalk', -14.6, 45.6, 1.9],
         ['the bridge to Pixar Pier', -16.87, 38.5, 1.2],
         ['the bridge to San Fransokyo Square', -14.1, 35.65, 0.9],
-        ["San Fransokyo's wharf", -13.6, 37.75, 1.3],
         ['the way to the far side of the station', -13.9, 51.55, 0.8],
         ['the planked walk round the bay', -25.4, 37.1, 1.6],
         ['Mountain Road', -14.4, 17, 1.2],

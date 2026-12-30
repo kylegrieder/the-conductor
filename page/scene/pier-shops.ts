@@ -4,8 +4,8 @@ import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import { addWords } from './block-letters';
 import { addBox, type Span } from './boxes';
-import { METRE } from './levels';
 import { grown, placed, points } from './outline';
+import { above, DECK as FLOOR } from './pier-level';
 import type { Pieces, Put } from './pieces';
 import { band, prism, slopes } from './shapes';
 import { addTimber } from './timber';
@@ -14,10 +14,6 @@ const [PLASTER, TEAL, SKY] = ['#ece8dc', '#2f94a6', '#4a9fd4'];
 const [RED, GOLD, BULB] = ['#c9282f', '#f0b429', '#ffe0a8'];
 const GLASS = '#33505c';
 const ROOF = '#a9aba6';
-
-// How high the boardwalk's deck is, where the shops' floors are.
-const FLOOR = 0.3;
-const above = (metres: number) => FLOOR + metres * METRE;
 
 // Knick's Knacks, with more corners along its straight front to keep its middle well inside it.
 const STORE = [
@@ -270,5 +266,12 @@ export const shopFootprints = (): readonly Flat[] => [
         [0.3, STAND_BACK],
         [0.3, 0.3],
         [-0.3, 0.3],
+    ]),
+    // The awnings hang as low as a guest's head
+    placed(FRONT, [
+        [-0.02, 0],
+        [0.97, 0],
+        [0.97, 0.13],
+        [-0.02, 0.13],
     ]),
 ];
