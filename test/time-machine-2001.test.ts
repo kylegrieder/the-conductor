@@ -115,8 +115,9 @@ describe('the models of 2001', () => {
     });
 
     it('have no guest standing in their walls', () => {
-        const { guests, stops } = planCrowd(then, 13, 3000);
-        expect(guests.length).toBeGreaterThan(2000);
+        const crowds = [13, 14].map((seed) => planCrowd(then, seed, 3000));
+        for (const { guests } of crowds) expect(guests.length).toBeGreaterThan(2000);
+        const stops = crowds.flatMap((crowd) => crowd.stops);
         const shapes = SOLID.map(({ outline }) => points(outline));
         const inside = stops
             .flat()

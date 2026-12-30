@@ -110,7 +110,13 @@ function cutsCorner([x0, z0]: Spot, [x1, z1]: Spot, corners: Ring): boolean {
 
 function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
     const houses = filedBoxes(
-        [...landFootprints(map), ...trunkFootprints(), ...lagoonBeds()].map((outline) => ({
+        [
+            ...landFootprints(map),
+            ...map.surroundings.buildings.map(({ outline }) => outline),
+            ...(map.added ?? []),
+            ...trunkFootprints(),
+            ...lagoonBeds(),
+        ].map((outline) => ({
             corners: points(outline),
             box: extent(points(outline)),
         })),

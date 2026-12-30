@@ -174,6 +174,7 @@ export function asOf2001(map: ResortMap): ResortMap {
     return {
         ...map,
         cleared: CLEARED,
+        added: SOLID.map(({ outline }) => outline),
         rides: map.rides.filter(({ x, z }) => !isLater(x, z)),
         buildings: [...areas(map.buildings), ...SOLID],
         props: map.props.filter(({ kind }) => !LATER_PROPS.has(kind)),

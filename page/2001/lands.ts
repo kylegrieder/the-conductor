@@ -31,8 +31,10 @@ import { addKeelboat } from '../scene/river-boats';
 import { addRailroadTrestles } from '../scene/railroad-trestles';
 import { addRiverBridges } from '../scene/river-bridges';
 import { addFransokyoRoofs } from '../scene/fransokyo-roofs';
-import { addInletBridge, addWharfDeck } from '../scene/san-fransokyo';
+import { addTerraceRail } from '../scene/fransokyo-terrace';
+import { addInletBridge } from '../scene/san-fransokyo';
 import { BARN, SIGN, TOWER } from '../scene/tiana';
+import { addFence, type Line } from '../scene/timber';
 import { addTomorrowland } from '../scene/tomorrowland';
 import { addTiana } from '../scene/tiana';
 import { addTollPlazas } from '../scene/toll-plazas';
@@ -90,11 +92,29 @@ const BRIAR = {
     '#93a94f': '#8f7a3c',
 };
 
+// The rails from the bridge round to the boardwalk, where today's plaza and canopy open up.
+const CORNER_RAILS: readonly Line[] = [
+    [
+        [-17.29, 0.3, 39.83],
+        [-17.29, 0.3, 43.35],
+        [-17.11, 0.3, 43.84],
+        [-16.42, 0.3, 44.2],
+        [-15.86, 0.3, 44.38],
+    ],
+    [
+        [-16.45, 0.3, 39.83],
+        [-16.44, 0.3, 42.86],
+        [-16.06, 0.3, 42.87],
+    ],
+];
+
 function addWaterfront2001(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addLagoonWalk(put);
     addInletBridge(put, '#9a7f60', '#5d4a3a');
-    addWharfDeck(put);
+    addTerraceRail(pieces);
+    for (const line of CORNER_RAILS)
+        addFence(put, line, { colour: '#26292a', height: 0.13, bars: 2, gap: 0.24, thick: 0.01 });
 }
 
 export const createTomorrowland2001 = (map: ResortMap, uniforms: Uniforms): Mesh =>

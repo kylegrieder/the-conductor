@@ -11,6 +11,8 @@ import { createUniforms, LAMPED } from '../page/scene/materials';
 import { contains, extent, points, ring, segments } from '../page/scene/outline';
 import { createPieces, type Pieces } from '../page/scene/pieces';
 import { HOTEL_WALKS, POOLS } from '../page/scene/grand-californian-grounds';
+import { addLamplightLounge } from '../page/scene/lamplight-lounge';
+import { addPierCanopy } from '../page/scene/pier-canopy';
 import { addPierGateway } from '../page/scene/pier-gateway';
 import { addPixarPlaceHotel, PLACE_TOWER } from '../page/scene/pixar-place-hotel';
 import { RACE, roadPoints, SCENIC } from '../page/scene/racers-road';
@@ -183,7 +185,7 @@ function windowsOf(draw: (pieces: Pieces) => void) {
 
 describe('the Lamplight Lounge', () => {
     const roofs: readonly (readonly [name: string, x: number, z: number])[] = [
-        ['lounge', -18.3, 42.9],
+        ['lounge', -18.13, 42.93],
         ['dock', -20, 41.6],
         ['bar', -19, 44.55],
         ['tent', -16.75, 44.4],
@@ -199,9 +201,9 @@ describe('the Lamplight Lounge', () => {
     });
 
     it.each(roofs)('has a string of bulbs round its %s', (_, x, z) => {
-        const bulbs = windowsOf(addPierGateway).filter(
-            (at) => at.pattern === WALL.neon && Math.hypot(at.x - x, at.z - z) < 1,
-        );
+        const bulbs = [addPierGateway, addPierCanopy, addLamplightLounge]
+            .flatMap(windowsOf)
+            .filter((at) => at.pattern === WALL.neon && Math.hypot(at.x - x, at.z - z) < 1);
         const sides = new Set(bulbs.map((at) => `${at.x > x},${at.z > z}`));
         expect(sides.size).toBe(4);
     });

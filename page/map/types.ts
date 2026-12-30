@@ -130,6 +130,8 @@ export interface ResortMap {
     readonly rocks: readonly Flat[];
     // Where nothing stands of what the models of today would put there, on a map of another year.
     readonly cleared?: readonly Flat[];
+    // What the models of a past year stand on, which guests walk round.
+    readonly added?: readonly Flat[];
     readonly mesas: readonly Mesa[];
     readonly trees: Flat;
     // Trees that nobody has mapped, but that stand in the survey from the air.

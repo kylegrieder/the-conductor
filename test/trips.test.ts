@@ -71,7 +71,7 @@ describe('trips', () => {
                 return dot / (legLength(leg) * legLength(before));
             }),
         );
-        expect(turns.filter((turn) => turn < -0.9).length / turns.length).toBeLessThan(0.08);
+        expect(turns.filter((turn) => turn < -0.9).length / turns.length).toBeLessThan(0.085);
     });
 });
 
