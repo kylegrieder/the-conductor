@@ -31,27 +31,12 @@ export const CLIPS: readonly Clip[] = [
         channel: 'DocumentDisney',
     },
     {
-        area: "it's a small world",
-        at: [9.5, -56, 3],
-        id: '9MCkmrjf-_U',
-        start: 38,
-        channel: '4-LeggyKaiYT | Ac-Xp5656',
-    },
-    {
-        area: 'Matterhorn',
-        at: [10.7, -44.1, 6],
-        id: 'X3XqETXYv9k',
-        start: 2380,
-        channel: 'DocumentDisney',
-    },
-    {
         area: 'Tomorrowland',
         at: [12, -32.5],
         id: 'OURFj4x_39U',
         start: 4231,
         channel: 'DocumentDisney',
     },
-    { area: 'Autopia', at: [22, -45], id: 'lZUqQY3LsQ0', start: 42, channel: 'Park Walk Thru' },
     {
         area: 'Adventureland',
         at: [-9, -28.5],
