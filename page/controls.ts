@@ -177,7 +177,8 @@ export function chooseArea(
     };
 }
 
-export const startsWithIntro = (seen: boolean, isInvited: boolean): boolean => !seen && !isInvited;
+export const startsWithIntro = (isInvited: boolean, seen: () => boolean): boolean =>
+    !isInvited && !seen();
 
 // Browsers that block storage throw here, and simply show the intro each time.
 function seenBefore(): boolean {
@@ -384,7 +385,7 @@ export function showControls(
     }
 
     const stopUpdates = store.subscribe(show);
-    if (startsWithIntro(seenBefore(), isInvited)) store.set({ intro: 'card' });
+    if (startsWithIntro(isInvited, seenBefore)) store.set({ intro: 'card' });
     show(store.get());
     return {
         stop() {
