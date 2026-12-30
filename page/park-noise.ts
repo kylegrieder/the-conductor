@@ -3,7 +3,7 @@ import type { Recording } from './noises';
 import { loudnessOf } from './volume';
 
 const LOUDNESS = 0.16;
-const RAIN_LOUDNESS = 0.11;
+const RAIN_LOUDNESS = 0.08;
 const FADE_SECONDS = 0.5;
 const VOLUME_SECONDS = 0.05;
 const RETRY_SECONDS = 30;
