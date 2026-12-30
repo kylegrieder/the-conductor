@@ -7,15 +7,13 @@ import { createRenderer, type SceneRenderer } from '../scene/renderer';
 import { createStillness } from '../scene/stillness';
 import { createViewer } from '../scene/viewer';
 import { SMALL_SCREEN } from '../view';
-import { buildLand } from './land';
+import type { Era, OldLand, Tier } from './era';
 import { createNames } from './names';
-import type { OldPark } from './old-park';
-import { tierAt, viewOf, WHOLE_PARK, type Tier } from './views';
 
 export interface SceneOptions {
     readonly canvas: HTMLCanvasElement;
     readonly places: HTMLElement;
-    readonly park: OldPark;
+    readonly era: Era;
     readonly calm: boolean;
     readonly moment: number;
     readonly film: boolean;
@@ -41,24 +39,22 @@ const FILM = { grow: 1, intro: 'none', raise: 0, iris: IN_COLOUR } as const;
 const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const isSmall = () => window.innerWidth <= SMALL_SCREEN;
 
-type Land = Awaited<ReturnType<typeof buildLand>>;
-
 // The visitor's view of the park: the camera, the moment, and the names over it.
-function createView(options: SceneOptions, land: Land) {
-    const { canvas, places, park, calm, onChoose, moment } = options;
+function createView(options: SceneOptions, land: OldLand) {
+    const { canvas, places, era, calm, onChoose, moment } = options;
     const { uniforms, lighting } = land;
     const stillness = createStillness(calm);
     const viewer = createViewer(
         canvas,
         calm,
         ({ kind }) => {
-            if (kind === 'home') viewer.flyTo(WHOLE_PARK);
+            if (kind === 'home') viewer.flyTo(era.home);
             stillness.wake();
         },
         () => false,
     );
     const toPark = () => canvas.focus({ preventScroll: true });
-    const names = createNames(places, park, onChoose, toPark);
+    const names = createNames(places, era.places, onChoose, toPark);
     let tier: Tier = 'lands';
     let hurried = false;
     let shown = moment;
@@ -84,7 +80,7 @@ function createView(options: SceneOptions, land: Land) {
             stillness.wake();
         },
         flyTo(id: string) {
-            viewer.flyTo(viewOf(id, park, isSmall()));
+            viewer.flyTo(era.viewOf(id, isSmall()));
             stillness.wake();
         },
         move(step: number) {
@@ -101,7 +97,7 @@ function createView(options: SceneOptions, land: Land) {
         placeNames() {
             const { distance } = viewer.orbit();
             options.onDistance(distance);
-            tier = tierAt(distance, tier);
+            tier = era.tierAt(distance, tier);
             names.place(viewer.camera, tier);
         },
     };
@@ -110,7 +106,7 @@ type View = ReturnType<typeof createView>;
 
 function createPicture(
     { canvas, onOpen }: SceneOptions,
-    { land, view, renderer }: { land: Land; view: View; renderer: SceneRenderer },
+    { land, view, renderer }: { land: OldLand; view: View; renderer: SceneRenderer },
 ) {
     const governor = governorFor(window.location.search, isSmall());
     const { scene, uniforms } = land;
@@ -170,21 +166,21 @@ function listenForPointer(
     );
 }
 
-async function buildOn(renderer: SceneRenderer, park: OldPark): Promise<Land> {
+async function buildOn(renderer: SceneRenderer, era: Era): Promise<OldLand> {
     try {
-        const land = await buildLand(park, isSmall(), renderer.warm);
+        const land = await era.buildLand(isSmall(), renderer.warm);
         if (renderer.lost()) throw new Error('The graphics card went away');
         return land;
     } catch (error) {
         renderer.dispose();
-        throw new Error('The park of 1955 could not be built', { cause: error });
+        throw new Error(`The park of ${era.year} could not be built`, { cause: error });
     }
 }
 
 export async function startScene(options: SceneOptions): Promise<OldScene> {
-    const { canvas, park } = options;
+    const { canvas, era } = options;
     const renderer = createRenderer(canvas);
-    const land = await buildOn(renderer, park);
+    const land = await buildOn(renderer, era);
     const view = createView(options, land);
     const { viewer } = view;
     const picture = createPicture(options, { land, view, renderer });
@@ -218,14 +214,14 @@ export async function startScene(options: SceneOptions): Promise<OldScene> {
     listenForPointer(options, view, signal);
     picture.resize();
     void document.fonts.ready.then(() => signal.aborted || view.measure());
-    viewer.flyTo(WHOLE_PARK);
+    viewer.flyTo(era.home);
     // Long enough to arrive, rather than sweep in from today's view, but not to start swaying.
     viewer.move(3.5);
     try {
         await renderer.prepare(land.scene, viewer.camera, waitFor(LONGEST_SHADER_WAIT));
     } catch (error) {
         stop();
-        throw new Error('The park of 1955 could not be drawn', { cause: error });
+        throw new Error(`The park of ${era.year} could not be drawn`, { cause: error });
     }
     if (!signal.aborted) run();
     return { setMoment: view.setMoment, setFilm: view.setFilm, flyTo: view.flyTo };

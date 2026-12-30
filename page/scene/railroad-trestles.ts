@@ -101,8 +101,10 @@ interface Section {
 }
 
 // The raised part of the railroad, cut where its trestles begin and end.
-export function raisedSections({ railroad }: RailroadMap): readonly Section[] {
-    const curve = railroadCurve(railroad);
+export function raisedSections(
+    { railroad }: RailroadMap,
+    curve = railroadCurve(railroad),
+): readonly Section[] {
     const steps = Math.ceil(curve.getLength() / STEP);
     const line = curve.getSpacedPoints(steps).map(({ x, y, z }): Point => [x, y - BELOW_RAILS, z]);
     const sections: { trestle?: Trestle; line: Point[] }[] = [];
@@ -183,10 +185,14 @@ function addBank(put: Put, line: Line): void {
     put(band(foot(-FOOT), right), BANK, [0, 0, 0]);
 }
 
-export function addRailroadTrestles(put: Put, map: ResortMap): void {
+export function addRailroadTrestles(
+    put: Put,
+    map: ResortMap,
+    curve = railroadCurve(map.railroad),
+): void {
     const paths = map.paths.flatMap(segments);
     const stands = (x: number, z: number) => !paths.some((path) => edgeDistance(path, x, z) < 0.26);
-    for (const { trestle, line } of raisedSections(map)) {
+    for (const { trestle, line } of raisedSections(map, curve)) {
         if (trestle) addTrestle(put, trestle, line, stands);
         else addBank(put, line);
     }

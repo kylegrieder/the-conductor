@@ -20,7 +20,7 @@ import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
 import { createWaterfront } from './waterfront-lands';
 
-function createPlainBuildings(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
+export function createPlainBuildings(map: ResortMap, uniforms: Uniforms, random: Random): Object3D {
     const walls = new Mesh(
         toGeometry(buildingMesh(map, random)),
         litMaterial(uniforms, { surface: 'wall', vertexColors: true }),

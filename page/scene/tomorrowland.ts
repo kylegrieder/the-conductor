@@ -384,8 +384,7 @@ function addLagoon(pieces: Pieces): void {
     }
 }
 
-export function createTomorrowland(map: ResortMap, uniforms: Uniforms): Mesh {
-    const pieces = createPieces();
+export function addTomorrowland(pieces: Pieces, map: ResortMap): void {
     const put = pieces.group(0, 0);
     addPeopleMover(put, map);
     addAutopia(pieces);
@@ -399,5 +398,10 @@ export function createTomorrowland(map: ResortMap, uniforms: Uniforms): Mesh {
     addMonorailStation(pieces.group(STATION.x, STATION.z, 1, { turn: STATION.turn }));
     addLagoon(pieces);
     addTomorrowlandRoofs(pieces);
+}
+
+export function createTomorrowland(map: ResortMap, uniforms: Uniforms): Mesh {
+    const pieces = createPieces();
+    addTomorrowland(pieces, map);
     return pieces.build(uniforms);
 }

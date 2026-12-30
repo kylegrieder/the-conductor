@@ -187,7 +187,7 @@ export const DISC = {
     y: 2.08,
     radius: 1.16,
 } as const;
-const DISC_TURN = Math.atan2(ACROSS.x, ACROSS.z);
+export const DISC_TURN = Math.atan2(ACROSS.x, ACROSS.z);
 const SIGN_FACE = 0.022;
 const WORDS = [
     { word: 'PIXAR', height: 0.34, base: 0.26, arch: 0.12, step: 0.33 },
@@ -300,14 +300,19 @@ function addLaunchWalk(put: Put): void {
     });
 }
 
-export function addIncredicoaster(pieces: Pieces, map: ResortMap): void {
+// The coaster without its sign, which was different under its first name.
+export function addPierCoaster(pieces: Pieces, map: ResortMap): void {
     const put = pieces.group(0, 0);
     for (const [frame, lattice] of framesOf(map)) addLattice(put, frame, lattice);
     addTubes(put, pierCoasters(map).pier);
     addLoopPosts(put);
-    addLoopSign(pieces);
     addLaunchWalk(put);
     addStation(pieces);
+}
+
+export function addIncredicoaster(pieces: Pieces, map: ResortMap): void {
+    addPierCoaster(pieces, map);
+    addLoopSign(pieces);
 }
 
 export function coasterFootprints(map: ResortMap): readonly Flat[] {

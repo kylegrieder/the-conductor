@@ -52,8 +52,8 @@ const smallBoxes = ({ road, offset, aside, colour }: AutopiaCar): readonly CarBo
         colour: own ?? colour,
     }));
 
-export const roadCarBoxes = (): readonly CarBox[] => [
-    ...ROAD_CARS.flatMap(boxesOf),
+export const roadCarBoxes = (hasRacers = true): readonly CarBox[] => [
+    ...(hasRacers ? ROAD_CARS : []).flatMap(boxesOf),
     ...AUTOPIA_CARS.flatMap(smallBoxes),
     ...littleTrainBoxes(),
 ];
