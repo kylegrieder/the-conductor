@@ -3,6 +3,7 @@ import { Vector2 } from 'three';
 import type { ResortMap } from '../map/types';
 import { contains, extent, points, ring } from './outline';
 import { hotelPaths, hotelPlazas, onHotelGrounds } from './resort-grounds';
+import { standingOn } from './cleared';
 import { bridgeWidth, EXTRA_WALKS, OVAL_WALK } from './raised-ways';
 
 export interface Link {
@@ -69,6 +70,7 @@ export function nearby(): {
 }
 
 function waysOf(map: ResortMap): readonly Way[] {
+    const stands = standingOn(map);
     return [
         ...map.paths.map((path) => ({ line: points(path) })),
         ...hotelPaths(map).map((path) => ({ line: points(path), width: HOTEL_PATH })),
@@ -76,10 +78,12 @@ function waysOf(map: ResortMap): readonly Way[] {
             line: [new Vector2(...from), new Vector2(...to)],
             width: OVAL_LINE,
         })),
-        ...EXTRA_WALKS.map(({ line, ...rest }) => ({
-            ...rest,
-            line: line.map((spot) => new Vector2(...spot)),
-        })),
+        ...EXTRA_WALKS.filter(({ line }) => line.every(([x, z]) => stands(x, z))).map(
+            ({ line, ...rest }) => ({
+                ...rest,
+                line: line.map((spot) => new Vector2(...spot)),
+            }),
+        ),
     ];
 }
 

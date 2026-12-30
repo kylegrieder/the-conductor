@@ -296,8 +296,8 @@ export interface RideBoats {
     show(looks: readonly RideLook[]): void;
 }
 
-export function createRideBoats(uniforms: Uniforms): RideBoats {
-    const fleets = FLEETS.map((fleet) => {
+export function createRideBoats(uniforms: Uniforms, without?: string): RideBoats {
+    const fleets = FLEETS.filter(({ name }) => name !== without).map((fleet) => {
         const id = RIDES.find(({ name }) => name === fleet.ride)?.id;
         const wheel = fleet.wheel && meshOf(paddlewheel, fleet, uniforms);
         return { fleet, id, meshes: meshesOf(fleet, uniforms), wheel, idle: false };

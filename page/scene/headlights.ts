@@ -36,8 +36,10 @@ function lightsOf(
     return [light(1, 1.15, white), light(-1, 1.15, white), light(0, -1.1, red)];
 }
 
+const autopiaLights = (): readonly Light[] =>
+    AUTOPIA_CARS.flatMap((car) => lightsOf('Autopia', car, AUTOPIA_SPEED, AUTOPIA_CAR));
 export const carLights = (): readonly Light[] => [
-    ...AUTOPIA_CARS.flatMap((car) => lightsOf('Autopia', car, AUTOPIA_SPEED, AUTOPIA_CAR)),
+    ...autopiaLights(),
     ...ROAD_CARS.flatMap((car) =>
         lightsOf(
             'Radiator Springs Racers',
@@ -53,12 +55,15 @@ const UP = new Vector3(0, 1, 0);
 const OFF = -9;
 
 // The headlights and tail lights of the cars that guests ride in, which move along with them.
-export function createHeadlights(uniforms: Uniforms): {
+export function createHeadlights(
+    uniforms: Uniforms,
+    hasRacers = true,
+): {
     readonly object: Points;
     readonly hours: readonly RideHours[];
     move(seconds: number): void;
 } {
-    const lights = carLights();
+    const lights = hasRacers ? carLights() : autopiaLights();
     const colours = lights.flatMap(({ colour }) => [...colour]);
     const object = createGlow(
         lights.flatMap(() => [0, 0, 0]),

@@ -15,7 +15,7 @@ import { LAGOON_WALK } from './waterfront-ways';
 // The white and teal tower beside Corn Dog Castle.
 const CASTLE_TOWER = { x: -31.95, z: 30.1 } as const;
 
-function addCastleTower(pieces: Pieces): void {
+export function addCastleTower(pieces: Pieces): void {
     const put = pieces.group(CASTLE_TOWER.x, CASTLE_TOWER.z);
     const corners = [-0.14, 0.14].flatMap((x) => [-0.14, 0.14].map((z) => [x, z] as const));
     for (const [x, z] of corners) {
@@ -39,7 +39,7 @@ const VIEWPOINTS = [
     [-27.32, 36.88],
 ] as const;
 
-function addLagoonWalk(put: Put): void {
+export function addLagoonWalk(put: Put): void {
     addDeck(put, LAGOON_WALK, {
         deck: '#9c8c76',
         side: '#5d4a3a',

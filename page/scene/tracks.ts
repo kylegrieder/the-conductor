@@ -97,19 +97,27 @@ function gadgetCoaster(line: Flat): Track {
     };
 }
 
+interface PierColours {
+    readonly track: string;
+    // The rails of the little coaster beside it.
+    readonly sky?: string;
+    readonly trains: readonly [string, string];
+}
+const INCREDICOASTER: PierColours = { track: '#eceeea', trains: ['#c9141e', '#c9141e'] };
+
 // Their white and pale blue frames are drawn with the pier.
-function pierCoaster(line: Flat): Track {
+function pierCoaster(line: Flat, { track, trains }: PierColours): Track {
     return {
         curve: pierCoasterCurve(line),
         closed: true,
         radius: 0.045,
         steps: 620,
-        colour: '#eceeea',
+        colour: track,
         train: {
             ride: 'Incredicoaster',
             station: PIER_STATION,
             speed: TRAIN_SPEEDS.incredicoaster,
-            colours: ['#c9141e', '#c9141e'],
+            colours: trains,
             cars: 6,
             size: 0.28,
             lift: 0.1,
@@ -119,13 +127,13 @@ function pierCoaster(line: Flat): Track {
 }
 
 // Each is drawn by hand, because the map has no track heights.
-function coaster(line: Flat): Track | undefined {
+function coaster(line: Flat, pier: PierColours): Track | undefined {
     if (isGadgetLoop(line)) return gadgetCoaster(line);
-    return isPierCoaster(line) ? pierCoaster(line) : undefined;
+    return isPierCoaster(line) ? pierCoaster(line, pier) : undefined;
 }
 
-const layTracks = ({ coasters }: ResortMap): readonly Track[] =>
-    coasters.flatMap((line) => coaster(line) ?? []);
+const layTracks = ({ coasters }: ResortMap, pier = INCREDICOASTER): readonly Track[] =>
+    coasters.flatMap((line) => coaster(line, pier) ?? []);
 
 // Where posts stand and how tall they are, moved a little along the track if a train passes below.
 function postSpots({ curve, posts }: Track): Vector3[] {
@@ -206,8 +214,8 @@ function carsOf({ curve: line, train }: Pick<Track, 'curve' | 'train'>): Car[] {
     }));
 }
 
-const roadCars = (): Car[] =>
-    roadCarBoxes().map(({ road, ride, rest, speed, offset, seat, size, colour }) => ({
+const roadCars = (hasRacers: boolean): Car[] =>
+    roadCarBoxes(hasRacers).map(({ road, ride, rest, speed, offset, seat, size, colour }) => ({
         ride,
         ...(rest !== undefined && { rest }),
         curve: road.curve,
@@ -286,29 +294,42 @@ export interface Tracks extends Omit<Whirls, 'board'> {
     board(key: RideAlongKey | undefined): void;
 }
 
-export function createTracks(map: ResortMap, uniforms: Uniforms): Tracks {
-    const tracks = layTracks(map);
+interface Lines {
+    readonly railroad: CatmullRomCurve3;
+    // Whether the trolleys and the racers of today run.
+    readonly streets: boolean;
+    readonly pier?: PierColours;
+}
+
+export function createTracks(
+    map: ResortMap,
+    uniforms: Uniforms,
+    { railroad: line, streets, pier }: Lines = {
+        railroad: railroadCurve(map.railroad),
+        streets: true,
+    },
+): Tracks {
+    const tracks = layTracks(map, pier);
     const rails = createPieces();
     const put = rails.group(0, 0);
     for (const { curve, closed, radius, colour, steps: wanted } of tracks) {
         const steps = wanted ?? Math.min(1200, curve.points.length * 6);
         put(new TubeGeometry(curve, steps, radius, 5, closed), colour, [0, 0, 0]);
     }
-    addSkySchoolTrack(put, pierCoasters(map).sky);
+    addSkySchoolTrack(put, pierCoasters(map).sky, pier?.sky);
     const posts = instanced(
         new BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
         litMaterial(uniforms, { surface: 'plain' }),
         tracks.flatMap(supports),
     );
     const trains = createTrains(
-        [...tracks.flatMap(carsOf), ...trolleyCars(), ...roadCars()],
+        [...tracks.flatMap(carsOf), ...(streets ? trolleyCars() : []), ...roadCars(streets)],
         uniforms,
     );
     const mine = createMineTrains(uniforms);
     const skySchool = createWhirls([skySchoolWhirl(map)], uniforms);
-    const headlights = createHeadlights(uniforms);
+    const headlights = createHeadlights(uniforms, streets);
     const monorail = createMonorail(map, uniforms);
-    const line = railroadCurve(map.railroad);
     const railroad = createRailroadTrains(line, uniforms);
     const trams = createTrams(map, uniforms);
     for (const each of [

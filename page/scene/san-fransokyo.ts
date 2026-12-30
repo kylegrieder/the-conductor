@@ -97,14 +97,14 @@ function addCables(put: Put): void {
     }
 }
 
-function addToriiBridge(pieces: Pieces): void {
-    const put = pieces.group(0, 0);
+// The bridge over the inlet, which was there before its gates.
+export function addInletBridge(put: Put, deck: string, rail: string): void {
     addDeck(put, TORII_BRIDGE, {
-        deck: '#a8553e',
-        side: VERMILION,
+        deck,
+        side: rail,
         thick: 0.06,
         fence: {
-            colour: VERMILION,
+            colour: rail,
             height: 0.16,
             bars: 2,
             gap: 0.26,
@@ -113,6 +113,11 @@ function addToriiBridge(pieces: Pieces): void {
         },
         open: [[-12.35, 36.75, 0.3]],
     });
+}
+
+function addToriiBridge(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
+    addInletBridge(put, '#a8553e', VERMILION);
     TOWERS.forEach((share) => addGateway(pieces, share));
     addCables(put);
     for (const [x, z, size] of [

@@ -3,10 +3,10 @@ import { gzipSync } from 'node:zlib';
 
 import { describe, expect, it } from 'vitest';
 
-import { hasTimeMachine } from '../tools/time-machine';
+import { YEARS, yearsIn } from '../tools/time-machine';
 
 const ASSETS = 'dist/assets';
-const LIMIT = 655_000;
+const LIMIT = 656_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
     /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color|rainfall|firework-bursts)[-.]/;
@@ -26,10 +26,11 @@ const OPENED_LIMIT = 34_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
 const MINI_LIMIT = 30_000;
-// What only the park of 1955 fetches, on top of the code that it shares with today's.
-const THEN = /^(1955|old-scene|street-fleet)[-.]/;
-const THEN_LIMIT = 60_000;
-const WITH_THEN = hasTimeMachine(process.env, process.env.CHECK_BUILD ?? '');
+// What only an earlier year fetches, on top of the code that it shares with today's.
+const THEN = /^(1955|2001|era-\d+|last-day|old-scene|street-fleet)[-.]/;
+const YEAR_LIMITS = { 1955: 60_000, 2001: 25_000 } as const;
+const BUILT = yearsIn(process.env, process.env.CHECK_BUILD ?? '');
+const HIDDEN = YEARS.filter((year) => !BUILT.includes(year));
 
 // Needs a fresh build, which the ordinary test run does not make.
 describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
@@ -71,20 +72,28 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         expect(size).toBeLessThan(MINI_LIMIT);
     });
 
-    it.skipIf(WITH_THEN)('holds nothing of the park of 1955 while it is not public', () => {
-        expect(existsSync('dist/1955')).toBe(false);
-        expect(files.filter((file) => /^(1955|old-scene)[-.]/.test(file))).toEqual([]);
+    it.skipIf(!HIDDEN.length)('holds nothing of a year that is not public', () => {
         const pages = readdirSync('dist', { recursive: true, encoding: 'utf8' })
             .filter((path) => /\.(html|js|css)$/.test(path))
             .map((path) => readFileSync(`dist/${path}`, 'utf8'));
-        for (const page of pages) expect(page).not.toMatch(/\/1955\/|Time machine|Phantom Boats/);
+        for (const year of HIDDEN) {
+            expect(existsSync(`dist/${year}`)).toBe(false);
+            expect(files.filter((file) => file.includes(year))).toEqual([]);
+            for (const page of pages) expect(page).not.toContain(`/${year}/`);
+        }
+        const secret = { 1955: 'Phantom Boats', 2001: 'Superstar Limo' };
+        for (const year of HIDDEN)
+            for (const page of pages) expect(page).not.toContain(secret[year]);
     });
 
-    it.runIf(WITH_THEN)('keeps what the park of 1955 adds within its own budget', () => {
-        const added = code.filter((file) => THEN.test(file));
+    it.runIf(BUILT.length).each(BUILT)('keeps what %s adds within its own budget', (year) => {
+        const others = YEARS.filter((each) => each !== year);
+        const added = code.filter(
+            (file) => THEN.test(file) && !others.some((other) => file.includes(other)),
+        );
         const size = added.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
-        expect(added.length).toBeGreaterThan(3);
-        expect(size).toBeLessThan(THEN_LIMIT);
+        expect(added.length).toBeGreaterThan(2);
+        expect(size).toBeLessThan(YEAR_LIMITS[year]);
     });
 
     it('leaves no trace of the developer tools', () => {

@@ -26,11 +26,11 @@ jobs:
               env:
                   CHECK_BUILD: 1
               run: npx vitest run test/build-size.test.ts
-            - name: Check it again with the park of 1955
+            - name: Check it again with every year of the time machine
               env:
-                  CHECK_BUILD: with-1955
+                  CHECK_BUILD: every-year
               run: |
-                  npm run build:page -- --mode with-1955
+                  npm run build:page -- --mode every-year
                   npx vitest run test/build-size.test.ts
 
     test:

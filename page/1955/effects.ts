@@ -1,3 +1,4 @@
+import type { Effects } from '../then/open-page';
 import { createPlayer } from '../band';
 import { rememberChoice } from '../remembered-settings';
 import { awaitPress, startsWithMusic } from '../sound-start';
@@ -24,16 +25,6 @@ export function rememberFilm(film: boolean): void {
     } catch {
         return;
     }
-}
-
-export interface Effects {
-    readonly film: () => boolean;
-    setMoment(ms: number): void;
-    setDistance(distance: number): void;
-    // Closes the menu, and says whether it was open.
-    close(): boolean;
-    // Turns everything off for good, once there is no park left to look at.
-    stop(): void;
 }
 
 const press = (node: HTMLElement, pressed: boolean) => {
