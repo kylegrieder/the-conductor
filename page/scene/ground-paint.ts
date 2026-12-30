@@ -171,7 +171,39 @@ function middle(outline: Flat): readonly [x: number, z: number] {
     return [(x0 + x1) / 2, (z0 + z1) / 2];
 }
 
-export function paintGround(map: ResortMap, zones: Zones, random: Random, small: boolean): Texture {
+// What only one time has on its ground, in the order in which it is laid down.
+export interface Layers {
+    // Whether the platform of the shows on the water lies in the lagoon.
+    readonly hasStage: boolean;
+    courts(brush: Brush): void;
+    desert(brush: Brush): void;
+    streets(brush: Brush): void;
+    lawns(brush: Brush): void;
+}
+const TODAY: Layers = {
+    hasStage: true,
+    courts: (brush) => fill(brush, SPIRE_COURTS, PAVING.galaxy),
+    desert: (brush) => fill(brush, ORNAMENT_VALLEY, '#c69a72'),
+    streets(brush) {
+        paintBusBays(brush);
+        paintRoute66(brush);
+        paintDowntown(brush);
+        paintEsplanade(brush);
+        paintHubBrick(brush);
+        paintMainStreet(brush);
+        paintBuenaStreet(brush);
+        paintHollywood(brush);
+    },
+    lawns: paintOverLawns,
+};
+
+export function paintGround(
+    map: ResortMap,
+    zones: Zones,
+    random: Random,
+    small: boolean,
+    layers = TODAY,
+): Texture {
     const planted = ring(AUTOPIA);
     const paving = ([x = 0, z = 0]: Flat) =>
         x > 4.2 && x < 17 && z > -62 && z < -46.5 ? MALL_PAVING : PAVING[zones.zoneAt(x, z)];
@@ -185,7 +217,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             fill(brush, outline, paving(outline));
             stroke(brush, outline, 0.12, paving(outline));
         }
-        fill(brush, SPIRE_COURTS, PAVING.galaxy);
+        layers.courts(brush);
         fill(brush, THUNDER_DESERT, '#a97f5c');
         fill(brush, GRIZZLY_WOODS, BEDS);
         fill(brush, AUTOPIA, GREENS.wood[0] ?? '#3d6330');
@@ -193,21 +225,14 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
         fill(brush, STORYBOOK_BANKS, GREENS.grass[0] ?? '#5f8a3a');
         map.roads.forEach((road) => stroke(brush, road, 0.72, '#5f6163'));
         map.parking.forEach((outline) => paintParking(brush, outline));
-        fill(brush, ORNAMENT_VALLEY, '#c69a72');
+        layers.desert(brush);
         map.paths.forEach((path) => stroke(brush, path, 0.62, paving(path)));
         for (const plaza of map.plazas) {
             fill(brush, plaza, paving(plaza));
             stroke(brush, plaza, 0.12, paving(plaza));
         }
         paintToontown(brush);
-        paintBusBays(brush);
-        paintRoute66(brush);
-        paintDowntown(brush);
-        paintEsplanade(brush);
-        paintHubBrick(brush);
-        paintMainStreet(brush);
-        paintBuenaStreet(brush);
-        paintHollywood(brush);
+        layers.streets(brush);
         map.green.forEach(({ kind, outline }, i) => {
             const [x = 0, z = 0] = outline;
             // Fantasyland's border cuts through the desert
@@ -220,7 +245,7 @@ export function paintGround(map: ResortMap, zones: Zones, random: Random, small:
             if (kind === 'grass' && !wild && !contains(planted, x, z))
                 stroke(brush, outline, 0.05, '#d6cdbd');
         });
-        paintOverLawns(brush);
+        layers.lawns(brush);
         paintHubPlaza(brush);
         paintLagoon(brush);
         fill(brush, BEACH, '#cdb894');

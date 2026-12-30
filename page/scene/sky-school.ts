@@ -25,7 +25,7 @@ const STATION_POSTS = [
 ] as const;
 
 // Red steel where guests board, under long pale panels with gaps between them.
-function addStation(pieces: Pieces): void {
+export function addStation(pieces: Pieces): void {
     const put = pieces.group(STATION.x, STATION.z);
     for (const [x, z] of STATION_POSTS) put(new BoxGeometry(0.04, 0.6, 0.04), RED, [x, 0.3, z]);
     put(new BoxGeometry(0.97, 0.05, 1.37), DARK_RED, [0, 0.62, 0.01]);
@@ -299,7 +299,7 @@ function addFlats(pieces: Pieces, { x, z, turn, panels, clouds }: Flats): void {
 const LIFT = { from: [-36.55, 0.42], to: [-39.05, 1.6], stairs: 29.35 } as const;
 
 // The blue stairs beside the lift, and the walk at the top of them.
-function addStairs(put: Put): void {
+export function addStairs(put: Put): void {
     const [[x0, y0], [x1, y1], z] = [LIFT.from, LIFT.to, LIFT.stairs];
     const count = 22;
     for (let i = 0; i <= count; i++) {

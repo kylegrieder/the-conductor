@@ -102,7 +102,7 @@ export function planTownLight(map: ResortMap, zones: Zones): TownLight {
             const out = twin ? 0 : 0.5;
             return { ...pool, x: x + Math.cos(turn) * out, z: z - Math.sin(turn) * out };
         }),
-        decks: litDecks(),
+        decks: litDecks(map),
     };
 }
 

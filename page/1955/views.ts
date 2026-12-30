@@ -1,4 +1,5 @@
 import { LIFT, type Orbit } from '../scene/camera';
+import type { Tier } from '../then/era';
 import { LANDS } from './facts';
 import type { OldPark } from './old-park';
 
@@ -12,7 +13,6 @@ const OUTSIDE: ReadonlySet<string> = new Set(['hotel', 'parking-lot']);
 const NEAR = 62;
 const SLACK = 4;
 
-export type Tier = 'lands' | 'attractions';
 export const tierOf = (id: string): Tier =>
     LAND_IDS.has(id) || OUTSIDE.has(id) ? 'lands' : 'attractions';
 export const tierAt = (distance: number, before: Tier): Tier =>

@@ -113,6 +113,7 @@ function outsideHouses(map: ResortMap): (from: Spot, to: Spot) => boolean {
         [
             ...landFootprints(map),
             ...map.surroundings.buildings.map(({ outline }) => outline),
+            ...(map.added ?? []),
             ...trunkFootprints(),
             ...lagoonBeds(),
         ].map((outline) => ({

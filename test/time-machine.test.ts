@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import hosting from '../firebase.json';
 import { rememberFilm, wantsFilm } from '../page/1955/effects';
 import { OLD_COLOURS } from '../page/1955/fantasyland';
-import { dateText, FACTS } from '../page/1955/facts';
+import { FACTS } from '../page/1955/facts';
 import { createGroves } from '../page/1955/groves';
 import { createGuests } from '../page/1955/guests';
 import { clockAt, crowdAt, DAY_MINUTES, momentAt, OPENING_MINUTE } from '../page/1955/last-day';
@@ -19,6 +19,7 @@ import { packMap, unpackMap } from '../page/map/packed-map';
 import { skyAt } from '../page/scene/astronomy';
 import { createUniforms } from '../page/scene/materials';
 import { contains, points } from '../page/scene/outline';
+import { dateText } from '../page/then/facts';
 import extract from '../tools/ohm-1955.json';
 import { park1955 } from '../tools/park-1955';
 

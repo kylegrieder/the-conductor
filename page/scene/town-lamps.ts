@@ -3,7 +3,7 @@ import { rectangle } from './boxes';
 import { HOTEL_GARAGE } from './disneyland-hotel';
 import { bayRows } from './lot-bays';
 import { contains, extent, points, segments } from './outline';
-import { DECKS, roofOf } from './parking-structures';
+import { decksOn, roofOf } from './parking-structures';
 import { PLACE_GARAGE } from './pixar-place-hotel';
 import { resortWestFootprints } from './resort-west';
 import type { Post } from './street-furniture';
@@ -186,9 +186,9 @@ function lotLamps(outline: Flat, isClear: (spot: Spot) => boolean): readonly Tow
 }
 
 // Rows of posts down the middle of each open roof, between the cars.
-function deckLamps(): readonly TownLamp[] {
+function deckLamps(map: ResortMap): readonly TownLamp[] {
     const { gap } = LAMP_LOOKS.deck;
-    return DECKS.flatMap((deck) => {
+    return decksOn(map).flatMap((deck) => {
         const [[west, east], base] = [deck.x, roofOf(deck)];
         // Halfway between two rows that are nose to nose
         const aisles = deck.rows
@@ -216,10 +216,6 @@ const garageLamps = (): readonly TownLamp[] =>
         ...[32.3, 36.6].map((z) => ({ x: -59.6, z, base: PLACE_GARAGE.top })),
     ].map((spot) => ({ ...spot, turn: 0, kind: 'deck' }));
 
-const LIT_DECKS: readonly Flat[] = [...DECKS, HOTEL_GARAGE, PLACE_GARAGE].map(({ x, z }) =>
-    rectangle(x, z).flat(),
-);
-
 function plan(map: ResortMap, taken: readonly Spot[]): readonly TownLamp[] {
     const { surroundings, streets } = map;
     const isClear = clearance(map);
@@ -240,17 +236,18 @@ function plan(map: ResortMap, taken: readonly Spot[]): readonly TownLamp[] {
         );
         if (!crowded && isClear(lamp)) kept.push(lamp);
     }
-    return [...kept, ...deckLamps(), ...garageLamps()];
+    return [...kept, ...deckLamps(map), ...garageLamps()];
 }
 
-const planned = new WeakMap<ResortMap['surroundings'], readonly TownLamp[]>();
+const planned = new WeakMap<ResortMap, readonly TownLamp[]>();
 
 // Every lamp round the resort but those of the avenues, whose places are `taken`.
 export function townLamps(map: ResortMap, taken: readonly Spot[]): readonly TownLamp[] {
-    const known = planned.get(map.surroundings) ?? plan(map, taken);
-    planned.set(map.surroundings, known);
+    const known = planned.get(map) ?? plan(map, taken);
+    planned.set(map, known);
     return known;
 }
 
 // The open roofs that their own lamps light from above.
-export const litDecks = (): readonly Flat[] => LIT_DECKS;
+export const litDecks = (map: ResortMap): readonly Flat[] =>
+    [...decksOn(map), HOTEL_GARAGE, PLACE_GARAGE].map(({ x, z }) => rectangle(x, z).flat());
