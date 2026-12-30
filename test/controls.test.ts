@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
     chooseArea,
@@ -205,10 +205,15 @@ describe('the menu', () => {
 });
 
 describe('startsWithIntro', () => {
-    it('greets each browser once, unless it came for a shared view', () => {
-        expect(startsWithIntro(false, false)).toBe(true);
-        expect(startsWithIntro(true, false)).toBe(false);
-        expect(startsWithIntro(false, true)).toBe(false);
+    it('greets each browser once', () => {
+        expect(startsWithIntro(false, () => false)).toBe(true);
+        expect(startsWithIntro(false, () => true)).toBe(false);
+    });
+
+    it('waits for another visit after a shared link, which must not count as seeing it', () => {
+        const seenBefore = vi.fn(() => false);
+        expect(startsWithIntro(true, seenBefore)).toBe(false);
+        expect(seenBefore).not.toHaveBeenCalled();
     });
 });
 
