@@ -5,12 +5,10 @@ import { isWatching } from './shows';
 import type { AppState, Store } from './store';
 import {
     advance,
-    averages,
     choose,
     describeTime,
     pressTimeline,
     rangeOf,
-    type Point,
     type Range,
     type TimelineButton,
 } from './timeline';
@@ -28,8 +26,6 @@ const LABEL_WIDTH = 52;
 // Often enough to follow a replay by ear, without talking over itself.
 const SPOKEN_EVERY_MS = 4000;
 const SVG = 'http://www.w3.org/2000/svg';
-// Leaves the tallest hour a little room under the top edge.
-const HEADROOM = 1.15;
 
 function byId<T extends Element>(id: string, kind: new () => T): T {
     const found = document.getElementById(id);
@@ -68,36 +64,13 @@ function strip(range: Range): SVGElement[] {
     });
 }
 
-// Breaks the line wherever nothing was open, so a closed night isn't drawn as a short wait.
-function lineThrough(points: readonly Point[], range: Range, top: number): string {
-    let open = false;
-    return points
-        .flatMap(({ at, wait }) => {
-            const drawn = wait !== null && at >= range.from;
-            const command = open ? 'L' : 'M';
-            open = drawn;
-            if (!drawn) return [];
-            return `${command}${placeIn(range, at).toFixed(2)} ${(100 - (wait / top) * 100).toFixed(1)}`;
-        })
-        .join('');
-}
-
-function drawChart({ snapshot }: AppState, range: Range, showings: readonly Show[]): void {
-    const chart = byId('chart', SVGSVGElement);
-    const { measured, forecast } = snapshot ? averages(snapshot) : { measured: [], forecast: [] };
-    const waits = [...measured, ...forecast].map(({ wait }) => wait ?? 0);
-    const top = Math.max(...waits, 20) * HEADROOM;
-    const last = measured.at(-1);
-    // Starts the forecast where the measured line ends, unless the parks were closed.
-    const ahead = last?.wait == null ? forecast : [last, ...forecast];
+function drawChart(range: Range, showings: readonly Show[]): void {
     const now = placeIn(range, range.now);
     const upright = (x: number, name: string) =>
         shape('line', { x1: x, x2: x, y1: 0, y2: 100, class: name });
-    chart.replaceChildren(
+    byId('chart', SVGSVGElement).replaceChildren(
         ...strip(range),
         ...showings.map((show) => upright(placeIn(range, show.at), `show ${colourOf(show)}`)),
-        shape('path', { d: lineThrough(measured, range, top), class: 'measured' }),
-        shape('path', { d: lineThrough(ahead, range, top), class: 'ahead' }),
         ...(range.to > range.now ? [upright(now, 'present')] : []),
     );
 }
@@ -201,7 +174,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
         range = rangeOf(state.snapshot, state.now);
         slider.max = String(Math.ceil((range.to - range.from) / STEP_MS) * (STEP_MS / MINUTE));
         showings = pickShowings(state.snapshot?.shows ?? [], range, calm, state.watching);
-        drawChart(state, range, showings);
+        drawChart(range, showings);
         drawHours(range);
         drawAhead(range);
         byId('day', HTMLElement).style.setProperty(
@@ -248,7 +221,10 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     );
     for (const button of buttons) {
         const press = () =>
-            store.set(pressTimeline(store.get(), button.dataset.time as TimelineButton));
+            store.set({
+                menu: undefined,
+                ...pressTimeline(store.get(), button.dataset.time as TimelineButton),
+            });
         button.addEventListener('click', press, { signal });
     }
     const resize = () => {

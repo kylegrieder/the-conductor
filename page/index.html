@@ -423,12 +423,28 @@
                     <div id="hours" aria-hidden="true"></div>
                 </div>
                 <div id="play">
-                    <button type="button" data-time="day" aria-pressed="false">
-                        Replay 24 hours
+                    <button
+                        type="button"
+                        id="replay-button"
+                        data-press="replay"
+                        aria-label="Replay"
+                        title="Replay the day"
+                        aria-expanded="false"
+                        aria-controls="replay-menu"
+                    >
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M3.2 7.5A7.4 7.4 0 1 1 2.6 11.2" />
+                            <path d="M3 3.2v4.5h4.5M10 6v4.4l3 1.7" />
+                        </svg>
                     </button>
-                    <button type="button" data-time="rest" aria-pressed="false" hidden>
-                        Rest of today
-                    </button>
+                    <div id="replay-menu">
+                        <button type="button" data-time="day" aria-pressed="false">
+                            Replay 24 hours
+                        </button>
+                        <button type="button" data-time="rest" aria-pressed="false" hidden>
+                            Rest of today
+                        </button>
+                    </div>
                     <button type="button" data-time="show" hidden>Pause show</button>
                     <button type="button" data-time="now">Now</button>
                     <button
@@ -438,7 +454,13 @@
                         title="Get a link to this view at this time"
                         hidden
                     >
-                        Share
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M7 8.9l5.6-3.2M7 11.1l5.6 3.2" />
+                            <circle cx="5" cy="10" r="2.3" />
+                            <circle cx="14.6" cy="4.6" r="2.3" />
+                            <circle cx="14.6" cy="15.4" r="2.3" />
+                        </svg>
+                        <span>Share</span>
                     </button>
                 </div>
                 <button
@@ -446,7 +468,7 @@
                     id="slim"
                     data-press="slim"
                     aria-label="Timeline details"
-                    title="Show or hide the graph"
+                    title="Show or hide the full timeline"
                     aria-expanded="true"
                     aria-controls="timeline"
                 ></button>

@@ -189,6 +189,13 @@ describe('the menu', () => {
         expect(press({ ...state, menu: 'main' }, 'menu')).toEqual({ menu: undefined });
     });
 
+    it('gives way to the replays of the timeline, which fold away again', () => {
+        const open = { ...state, ...press({ ...state, menu: 'main' }, 'replay') };
+        expect(open).toMatchObject({ menu: 'replay' });
+        expect(press(open, 'replay')).toEqual({ menu: undefined });
+        expect(keepsMenu('replay')).toBe(false);
+    });
+
     it('stays open only for the switches a visitor may want to press together', () => {
         expect((['film', 'music', 'noise'] as const).every(keepsMenu)).toBe(true);
         expect((['dl', 'dca', 'intro', 'ask', 'hood', 'credits'] as const).some(keepsMenu)).toBe(

@@ -463,7 +463,7 @@ footer {
 #chart {
     display: block;
     width: 100%;
-    height: 56px;
+    height: 32px;
     border-radius: 4px 4px 0 0;
 }
 
@@ -479,16 +479,8 @@ footer {
     fill: #35598c;
 }
 
-#chart :is(path, line) {
-    fill: none;
-    stroke: var(--amber);
-    stroke-width: 2.5;
+#chart line {
     vector-effect: non-scaling-stroke;
-}
-
-#chart .ahead {
-    stroke: var(--ink);
-    stroke-dasharray: 5 5;
 }
 
 #chart .present {
@@ -715,6 +707,7 @@ footer {
 }
 
 #play {
+    position: relative;
     display: flex;
     grid-area: play;
     flex-wrap: wrap;
@@ -724,6 +717,90 @@ footer {
 #play button {
     border-radius: 4px;
     white-space: nowrap;
+}
+
+#play :is(#replay-button, #share) {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+}
+
+#play svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+#play #replay-button[aria-expanded='true'] {
+    border-color: var(--ink);
+}
+
+/* The menu is folded while the day plays, so its button shows that something is on. */
+#play #replay-button:has(+ #replay-menu [aria-pressed='true']) {
+    border-color: var(--amber);
+    color: var(--amber);
+}
+
+#replay-menu {
+    display: none;
+}
+
+#replay-button[aria-expanded='true'] + #replay-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    min-width: 12rem;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+}
+
+#play #replay-menu button {
+    justify-content: flex-start;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+}
+
+#play #replay-menu button:hover {
+    background: rgb(255 255 255 / 10%);
+}
+
+#play #replay-menu button[aria-pressed='true']::after {
+    margin-left: auto;
+    color: var(--amber);
+}
+
+/* Only a screen reader needs the word beside the icon, until there is news to give. */
+#share span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+
+#share.copied span {
+    bottom: calc(100% + 8px);
+    left: 50%;
+    width: auto;
+    height: auto;
+    padding: 7px 10px 4px;
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--bg);
+    clip-path: none;
+    translate: -50%;
 }
 
 button[aria-disabled='true'] {
@@ -1510,7 +1587,7 @@ button[aria-disabled='true'] {
     }
 
     #chart {
-        height: 40px;
+        height: 28px;
     }
 
     :is(#marks, #stems) {
@@ -1524,6 +1601,11 @@ button[aria-disabled='true'] {
 
     #play button {
         padding-inline: 10px;
+    }
+
+    #replay-button[aria-expanded='true'] + #replay-menu {
+        right: auto;
+        left: 0;
     }
 
     body {
@@ -2767,7 +2849,7 @@ button[aria-disabled='true'] {
     background: none;
 }
 
-/* The timeline as one line, with a dot for each show and no graph. */
+/* The timeline as one line, with a dot for each show and nothing else. */
 .slim #timeline {
     grid-template:
         'moment play play' auto
@@ -2776,7 +2858,7 @@ button[aria-disabled='true'] {
 }
 
 .slim :is(#stems, #chart, #ahead, #hours, .point span),
-.slim #play :is([data-time='day'], [data-time='rest'], #share),
+.slim #play :is(#replay-button, #share),
 /* Hiding the button that was just pressed would lose a keyboard visitor's place. */
 .slim #play [aria-disabled='true']:not(:focus-visible) {
     display: none;
@@ -2794,8 +2876,9 @@ button[aria-disabled='true'] {
     font-size: 1.375rem;
 }
 
-.slim #moment-now > span:not(#moment),
-.slim #timeline:has([data-time='now'][aria-disabled='true']) #moment {
+/* The clock alone says enough about the present. */
+#timeline:has([data-time='now'][aria-disabled='true']) #moment,
+.slim #moment-now > span:not(#moment) {
     display: none;
 }
 

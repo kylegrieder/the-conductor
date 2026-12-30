@@ -38,8 +38,8 @@ export interface AppState {
     // Whether the camera is still where it flew to for that show.
     readonly seated: boolean;
     readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | 'calendar' | 'records' | undefined;
-    // Which of the two menus is open.
-    readonly menu: 'main' | 'filters' | undefined;
+    // Which of the menus is open.
+    readonly menu: 'main' | 'filters' | 'replay' | undefined;
     // Whether everything but the park itself is hidden.
     readonly bare: boolean;
     // The ride that the visitor is aboard, for as long as everything else is hidden.
@@ -48,7 +48,7 @@ export interface AppState {
     readonly greeted: boolean;
     // Whether the words under the title are showing.
     readonly details: boolean;
-    // Whether the timeline is one line, without its graph.
+    // Whether the timeline is one line, without its strip of day and night.
     readonly slim: boolean;
     // The land the camera has flown to, by its name on the map.
     readonly area: string | undefined;

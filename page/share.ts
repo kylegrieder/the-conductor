@@ -32,8 +32,13 @@ async function send(url: string, title: string): Promise<'copied' | 'shared' | '
 export function showShare(store: Store<AppState>, orbit: () => Orbit): { stop(): void } {
     const listeners = new AbortController();
     const button = document.querySelector<HTMLButtonElement>('#share');
-    if (!button) throw new Error('Missing the share button');
-    const words = button.textContent;
+    const words = button?.querySelector('span');
+    if (!button || !words) throw new Error('Missing the share button');
+    const label = words.textContent;
+    const say = (copied: boolean) => {
+        button.classList.toggle('copied', copied);
+        words.textContent = copied ? 'Link copied' : label;
+    };
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const press = async () => {
@@ -43,9 +48,9 @@ export function showShare(store: Store<AppState>, orbit: () => Orbit): { stop():
         const done = await send(url, titleOf(placeOf(view).name, lightAt(at ?? now)));
         if (done === 'failed') window.prompt('Copy this link to share the moment:', url);
         if (done !== 'copied' || listeners.signal.aborted) return;
-        button.textContent = 'Copied';
+        say(true);
         clearTimeout(timer);
-        timer = setTimeout(() => (button.textContent = words), SAID_FOR_MS);
+        timer = setTimeout(() => say(false), SAID_FOR_MS);
     };
     button.addEventListener('click', () => void press(), { signal: listeners.signal });
     button.hidden = false;
@@ -53,7 +58,7 @@ export function showShare(store: Store<AppState>, orbit: () => Orbit): { stop():
         stop() {
             listeners.abort();
             clearTimeout(timer);
-            button.textContent = words;
+            say(false);
             button.hidden = true;
         },
     };

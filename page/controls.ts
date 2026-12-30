@@ -33,6 +33,7 @@ export type Button =
     | 'slim'
     | 'menu'
     | 'filters'
+    | 'replay'
     | 'bare';
 
 // The page moves focus here, not the visitor, so no ring should appear until they press a key.
@@ -123,6 +124,8 @@ export function press(state: AppState, button: Button, calm = false): Partial<Ap
             return { menu: state.menu === 'main' ? undefined : 'main' };
         case 'filters':
             return { menu: state.menu === 'filters' ? undefined : 'filters' };
+        case 'replay':
+            return { menu: state.menu === 'replay' ? undefined : 'replay' };
         case 'bare':
             return state.bare
                 ? { bare: false, riding: undefined }
@@ -215,7 +218,7 @@ function focusOn(
     buttons.find((node) => node.dataset.press === 'menu')?.focus(options);
 }
 
-const MENUS = '#menu, #controls, #filter-button, #filters';
+const MENUS = '#menu, #controls, #filter-button, #filters, #replay-button, #replay-menu';
 
 const openerOf = (buttons: readonly HTMLButtonElement[], panel: string) =>
     buttons.find((node) => node.getAttribute('aria-controls') === panel);
@@ -273,6 +276,7 @@ function findMenus() {
         [
             ['main', '#menu', '#controls'],
             ['filters', '#filter-button', '#filters'],
+            ['replay', '#replay-button', '#replay-menu'],
         ] as const
     ).map(([name, button, panel]) => {
         const opener = document.querySelector<HTMLElement>(button);
