@@ -12,6 +12,7 @@ import { createTramBridge } from './tram-bridge';
 import { createStreetFurniture } from './street-furniture';
 import { createCrossings, createSurroundingGround } from './surrounding-ground';
 import { surroundingTrees } from './surrounding-spots';
+import { isHome } from './town-light';
 import { toGeometry } from './triangle-list';
 
 const LEAVES = ['#4a6b36', '#58763c', '#3d5f35', '#667f45', '#466540'] as const;
@@ -23,16 +24,10 @@ export interface Surrounding {
     setShare(share: number): void;
 }
 
-// Everything the map has west of Walnut Street is somebody's home.
-const WALNUT_STREET = -88;
-
 function createBlocks(map: ResortMap, uniforms: Uniforms): Mesh {
-    const buildings = map.surroundings.buildings.map((building) => {
-        const [x = 0] = building.outline;
-        return building.style || x > WALNUT_STREET
-            ? building
-            : { ...building, style: 'flats' as const };
-    });
+    const buildings = map.surroundings.buildings.map((building) =>
+        !building.style && isHome(building) ? { ...building, style: 'flats' as const } : building,
+    );
     const only = { ...map, buildings, rocks: [], mesas: [] };
     const mesh = new Mesh(
         toGeometry(buildingMesh(only, createRandom(41))),

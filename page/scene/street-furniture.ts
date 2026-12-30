@@ -137,7 +137,9 @@ function createTownLamps(map: ResortMap, avenues: readonly Post[], uniforms: Uni
             turn,
         }));
     const material = litMaterial(uniforms, { surface: 'plain', vertexColors: true });
-    const walls = [...wallLamps(map, createZones(map)), ...porchLights(map)];
+    const zones = createZones(map);
+    const works = wallLamps(map, zones, false);
+    const homes = [...wallLamps(map, zones, true), ...porchLights(map)];
     const amber = (count: number) => Array.from({ length: count }, () => [1, 0.74, 0.44]).flat();
     return [
         ...[false, true].map((isTwin) => {
@@ -147,7 +149,13 @@ function createTownLamps(map: ResortMap, avenues: readonly Post[], uniforms: Uni
             return mesh;
         }),
         createGlow(glows, amber(glows.length / 3), { size: 0.55, strength: 0.7 }, uniforms),
-        createGlow(walls, amber(walls.length / 3), { size: 0.34, strength: 0.6 }, uniforms),
+        createGlow(works, amber(works.length / 3), { size: 0.34, strength: 0.6 }, uniforms),
+        createGlow(
+            homes,
+            amber(homes.length / 3),
+            { size: 0.34, strength: 0.6, atHome: true },
+            uniforms,
+        ),
     ];
 }
 

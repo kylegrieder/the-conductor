@@ -4,11 +4,13 @@ import {
     FrontSide,
     MeshLambertMaterial,
     Texture,
+    Vector2,
     Vector3,
     Vector4,
     type ColorRepresentation,
 } from 'three';
 
+import { BEDTIME } from './bedtimes';
 import { noStretches } from './make-way';
 import { litLateShader } from './resort-grounds';
 
@@ -18,12 +20,19 @@ export const PAINTED = { x: -56, z: -84, width: 96, depth: 150 } as const;
 // Lamplight reaches further than the painted ground does, over the roads and the town all round.
 export const LAMPED = { x: -114, z: -118, width: 208, depth: 212 } as const;
 
+// Nobody lives between these edges, so no light from homes is looked up there.
+export const RESORT_CORE = { x: -83, z: -83, width: 116, depth: 146 } as const;
+const CORE_UV = `(vWorld.xz - vec2(${RESORT_CORE.x}., ${RESORT_CORE.z}.)) / vec2(${RESORT_CORE.width}., ${RESORT_CORE.depth}.)`;
+const AMONG_HOMES = `any(greaterThan(abs(${CORE_UV} - .5), vec2(.5)))`;
+
 // Shared by every material, so one write a frame changes the light everywhere.
 export function createUniforms() {
     return {
         time: { value: 0 },
         night: { value: 0 },
         lamps: { value: 1 },
+        // How many of the homes and hotel rooms are still up, and how many are up again
+        awake: { value: new Vector2(1, 0) },
         rain: { value: 0 },
         wet: { value: 0 },
         // Where each vehicle on Main Street is and which way it faces, for guests to step aside
@@ -42,6 +51,8 @@ export function createUniforms() {
         coarse: { value: 0 },
         groundMap: { value: new Texture() },
         lampMap: { value: new Texture() },
+        // The glow round homes, which dims as their lights go out
+        homeMap: { value: new Texture() },
         shadeMap: { value: new Texture() },
     };
 }
@@ -89,13 +100,15 @@ if (pattern == 14) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .4, .36), pane * (1. - drawn) * detail * .7);
     float share = mix(.2, .52, on), lit = mix(share, step(chance, share), detail);
     vec3 lamp = tone > .92 ? vec3(.4, .6, 1.) : mix(vec3(1., .5, .18), vec3(1., .72, .42), tone);
-    totalEmissiveRadiance += lamp * pane * lit * mix(.55, 1., drawn) * (.55 + .6 * fract(tone * 7.)) * night * 1.5;
+    totalEmissiveRadiance += lamp * pane * lit * mix(.55, 1., drawn) * (.55 + .6 * fract(tone * 7.)) * mix(roomsLit(), roomLit(floor(room) + floor(vWall.z)), detail) * night * 1.5;
 }`;
 
 // Numbered by WALL in architecture.ts. Detail fades to an average tone in the distance,
 // where it would otherwise shimmer.
 const WALL = `
 int pattern = int(vWall.y + .5);
+bool isHome = pattern == 19;
+if (isHome) pattern = 1;
 if (pattern == 16) {
     totalEmissiveRadiance += diffuseColor.rgb * night * (.15 + .85 * on) * 2.2;
 } else if (pattern == 17) {
@@ -162,8 +175,9 @@ if (pattern == 16) {
             float bars = step(f.y, .27) * step(.6, fract(at.x / .055));
             diffuseColor.rgb = mix(diffuseColor.rgb, frame * .5, max(rail, bars * fine) * detail * .9);
         }
-        float lit = step(.42, chance);
-        totalEmissiveRadiance += vec3(1., .55, .2) * pane * mix(.5, lit, detail) * night * (.12 + .88 * on) * 1.9;
+        float lit = mix(.5, step(.42, chance), detail);
+        if (isHome) lit *= mix(roomsLit(), roomLit(floor(grid) + floor(vWall.z + .5)), detail);
+        totalEmissiveRadiance += vec3(1., .55, .2) * pane * lit * night * (.12 + .88 * on) * 1.9;
     }
 }
 diffuseColor.rgb *= .8 + .2 * clamp(vWorld.y * 1.6, 0., 1.);`;
@@ -177,6 +191,7 @@ const SPARES_ROOFS = `
 const lamplight = (surface: Surface): string => `
 if (night > 0.) {
     vec4 lamp = texture2D(lampMap, ${LAMP_UV});
+    if (${AMONG_HOMES}) lamp.rgb += texture2D(homeMap, ${LAMP_UV}).rgb * roomsLit();
     float light = night * (.08 + .92 * on) * 1.5;
     ${surface === 'ground' ? '' : FADES_UPWARDS}
     ${/wall|plain/.test(surface) ? SPARES_ROOFS : ''}
@@ -261,10 +276,11 @@ function fragmentShader(source: string, surface: Surface): string {
             `#include <common>
             varying vec3 vWorld;
             ${DETAILED.has(surface) ? 'varying vec3 vWall;' : ''}
-            uniform sampler2D groundMap, lampMap, shadeMap;
+            uniform sampler2D groundMap, lampMap, homeMap, shadeMap;
             uniform float night, lamps, wet;
             uniform vec3 horizon;
-            ${NOISE}`,
+            ${NOISE}
+            ${BEDTIME}`,
         )
         .replace(
             '#include <emissivemap_fragment>',
@@ -290,10 +306,10 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
     const side = surface === 'ground' || surface === 'leaf' ? FrontSide : DoubleSide;
     const material = new MeshLambertMaterial({ color: colour, side, vertexColors });
     material.name = surface;
-    const { groundMap, lampMap, shadeMap, night, lamps, wet, horizon } = uniforms;
+    const { groundMap, lampMap, homeMap, shadeMap, night, lamps, awake, wet, horizon } = uniforms;
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, {
-            ...{ groundMap, lampMap, shadeMap, night, lamps, wet, horizon },
+            ...{ groundMap, lampMap, homeMap, shadeMap, night, lamps, awake, wet, horizon },
         });
         shader.vertexShader = vertexShader(shader.vertexShader, surface);
         shader.fragmentShader = fragmentShader(shader.fragmentShader, surface);

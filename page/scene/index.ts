@@ -20,6 +20,7 @@ import { isFollowing, isWatching } from '../shows';
 import { SMALL_SCREEN } from '../view';
 import { createAreaNames } from './area-names';
 import { areaView, isBeyond, tierAt, ZOOMS, type AreaName, type Tier } from './areas';
+import { keepBedtime } from './bedtimes';
 import { createBridges } from './bridges';
 import { createBreather } from './breather';
 import { buildingParts } from './buildings';
@@ -537,6 +538,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
+        keepBedtime(uniforms.awake.value, now);
         const sky = changeSky(current, step, calm);
         uniforms.rain.value = sky.rain;
         uniforms.wet.value = sky.wet;
@@ -673,7 +675,9 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         xray.set(false);
         dispose(
             scene,
-            [uniforms.groundMap, uniforms.lampMap, uniforms.shadeMap].map((u) => u.value),
+            [uniforms.groundMap, uniforms.lampMap, uniforms.homeMap, uniforms.shadeMap].map(
+                (u) => u.value,
+            ),
         );
         mickey.dispose();
         renderer.dispose();

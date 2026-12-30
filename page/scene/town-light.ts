@@ -1,6 +1,6 @@
 import type { BuildingStyle, Flat, ResortMap } from '../map/types';
 import { HEIGHT_SCALE } from './building-mesh';
-import type { LitPath, Pool } from './lamplight';
+import type { Lamplight, LitPath, Pool } from './lamplight';
 import { points, ring, ringCentre, segments } from './outline';
 import { streetLamps } from './street-furniture';
 import { LANE } from './streets';
@@ -40,6 +40,13 @@ const WORKING: ReadonlySet<BuildingStyle | undefined> = new Set<BuildingStyle>([
 
 type Building = ResortMap['buildings'][number];
 
+// Everything the map has west of Walnut Street is somebody's home.
+const WALNUT_STREET = -88;
+
+// Where people sleep, outside the resort: the hotels over the road and the flats.
+export const isHome = ({ style, outline: [x = 0] }: Building): boolean =>
+    style === 'motel' || (!style && x < WALNUT_STREET);
+
 function plainBuildings(map: ResortMap, { zoneAt }: Pick<Zones, 'zoneAt'>): readonly Building[] {
     const behindTheScenes = map.buildings.filter(({ style, outline }) => {
         if (style === 'drawn') return false;
@@ -52,6 +59,14 @@ function plainBuildings(map: ResortMap, { zoneAt }: Pick<Zones, 'zoneAt'>): read
 }
 
 const closed = (outline: Flat): Flat => [...outline, ...outline.slice(0, 2)];
+
+const glowRound = (outline: Flat): LitPath => ({ line: closed(outline), strokes: WALLS });
+
+// The glow round everything that goes dark when people go to bed.
+export function homeLight(map: ResortMap): Lamplight {
+    const flats = map.surroundings.buildings.filter(isHome).map(({ outline }) => outline);
+    return { paths: [...houseOutlines(map), ...flats].map(glowRound), plazas: [], pools: [] };
+}
 
 export interface TownLight {
     readonly paths: readonly LitPath[];
@@ -78,14 +93,9 @@ export function planTownLight(map: ResortMap, zones: Zones): TownLight {
                 line,
                 strokes: roadside(ROAD_WIDTH),
             })),
-            ...houseOutlines(map).map((outline): LitPath => ({
-                line: closed(outline),
-                strokes: WALLS,
-            })),
-            ...plainBuildings(map, zones).map(({ outline }): LitPath => ({
-                line: closed(outline),
-                strokes: WALLS,
-            })),
+            ...plainBuildings(map, zones)
+                .filter((building) => !isHome(building))
+                .map(({ outline }) => glowRound(outline)),
         ],
         pools: lamps.map(({ x, z, turn, kind }): Pool => {
             const { pool, twin } = LAMP_LOOKS[kind];
@@ -96,9 +106,10 @@ export function planTownLight(map: ResortMap, zones: Zones): TownLight {
     };
 }
 
-// Where a lamp hangs on the walls of each plain building, as x, y, z in turn.
-export function wallLamps(map: ResortMap, zones: Zones): readonly number[] {
-    return plainBuildings(map, zones).flatMap(({ outline, height }) => {
+// Where a lamp hangs on the walls of each home, or of each other plain building, as x, y, z in turn.
+export function wallLamps(map: ResortMap, zones: Zones, atHome: boolean): readonly number[] {
+    const buildings = plainBuildings(map, zones).filter((each) => isHome(each) === atHome);
+    return buildings.flatMap(({ outline, height }) => {
         const up = Math.min(height * HEIGHT_SCALE * 0.72, 0.62);
         return segments(closed([...ring(outline)].flatMap(({ x, y }) => [x, y]))).flatMap(
             ([a, b]) => {

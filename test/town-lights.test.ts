@@ -11,7 +11,7 @@ import { streetLamps } from '../page/scene/street-furniture';
 import { LANE } from '../page/scene/streets';
 import { nearSegment } from '../page/scene/surrounding-spots';
 import { townLamps } from '../page/scene/town-lamps';
-import { wallLamps } from '../page/scene/town-light';
+import { homeLight, wallLamps } from '../page/scene/town-light';
 import { createUniforms } from '../page/scene/materials';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
@@ -21,7 +21,8 @@ type Spot = readonly [x: number, z: number];
 const { surroundings, streets, parking } = RESORT;
 const zones = createZones(RESORT);
 const plan = planLamplight(RESORT, zones);
-const level = lightLevel(plan);
+const [outdoors, atHome] = [plan, homeLight(RESORT)].map(lightLevel);
+const level = (x: number, z: number) => (outdoors?.(x, z) ?? 0) + (atHome?.(x, z) ?? 0);
 const lamps = townLamps(RESORT, streetLamps(RESORT));
 // As bright as the edge of a path under one lamp in the parks.
 const LIT = 0.06;
@@ -60,7 +61,8 @@ describe('the lights round the resort', () => {
             .filter(({ style }) => style !== 'canopy')
             .flatMap(({ outline }) => along([outline]));
         expect(dark([...doors, ...walls])).toEqual([]);
-        expect(wallLamps(RESORT, zones).length / 3).toBeGreaterThan(surroundings.buildings.length);
+        const lights = [true, false].flatMap((home) => wallLamps(RESORT, zones, home));
+        expect(lights.length / 3).toBeGreaterThan(surroundings.buildings.length);
     });
 
     it('leave hardly any of a parking lot dark', () => {

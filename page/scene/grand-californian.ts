@@ -147,10 +147,10 @@ function solids(wing: Wing, [low, high]: Span): readonly (readonly [Span, Span])
 function addWalls(put: Put, wing: Wing): void {
     const half = wing.deep / 2;
     for (const [along, up] of solids(wing, [0, BASE])) {
-        addBox(put, CREAM, along, up, [-half, half], WALL.grid);
+        addBox(put, CREAM, along, up, [-half, half], WALL.homes);
     }
     for (const [along, up] of solids(wing, [BASE, wing.high])) {
-        addBox(put, SHINGLE, along, up, [0.035 - half, half - 0.035], WALL.grid);
+        addBox(put, SHINGLE, along, up, [0.035 - half, half - 0.035], WALL.homes);
     }
 }
 
@@ -172,8 +172,8 @@ function addBay(put: Put, x: number, face: number, side: number, high: number): 
     const out = (from: number, to: number): Span =>
         side > 0 ? [face + from, face + to] : [-face - to, -face - from];
     const top = high + 0.12;
-    addBox(put, CREAM, [x - 0.36, x + 0.36], [0, BASE + 0.1], out(-0.1, 0.17), WALL.grid);
-    addBox(put, SHINGLE, [x - 0.33, x + 0.33], [BASE + 0.1, top], out(-0.1, 0.14), WALL.grid);
+    addBox(put, CREAM, [x - 0.36, x + 0.36], [0, BASE + 0.1], out(-0.1, 0.17), WALL.homes);
+    addBox(put, SHINGLE, [x - 0.33, x + 0.33], [BASE + 0.1, top], out(-0.1, 0.14), WALL.homes);
     addBox(put, FASCIA, [x - 0.47, x + 0.47], [top, top + 0.04], out(-0.6, 0.3));
     put(wedge(0.9, 0.17, 0.86), ROOF, [x, top + 0.04, side * (face - 0.15)]);
     for (const at of [x - 0.3, x + 0.3]) {
@@ -247,7 +247,7 @@ function addBow(pieces: Pieces): void {
             0.55,
         );
     put(drum(1, BASE), STONE, [0, BASE / 2, -0.05], undefined, WALL.arcade);
-    put(drum(0.94, 1.36), SHINGLE, [0, BASE + 0.68, -0.05], undefined, WALL.grid);
+    put(drum(0.94, 1.36), SHINGLE, [0, BASE + 0.68, -0.05], undefined, WALL.homes);
     put(drum(1.16, 0.06), FASCIA, [0, 2.23, -0.05]);
     put(slopes(1.9, 0.2, 1.1, 0.4), ROOF, [0, 2.33, -0.42]);
 }
