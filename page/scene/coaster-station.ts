@@ -6,7 +6,7 @@ import type { Pieces } from './pieces';
 import { addSail } from './sails';
 import type { Point } from './timber';
 
-const STATION = { x: -14.05, z: 50.02, turn: -0.12 } as const;
+export const STATION = { x: -14.05, z: 50.02, turn: -0.12 } as const;
 // The western ones stand further in to the north, clear of the queue and under the roof.
 const STATION_POSTS = [
     [-0.27, -0.75],

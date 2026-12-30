@@ -4,9 +4,11 @@ import { AUTOPIA_CAR, AUTOPIA_CARS, AUTOPIA_SPEED } from './autopia-road';
 import { face } from './facing';
 import { createGlow } from './glow';
 import type { Uniforms } from './materials';
+import { keepHours, type RideHours } from './ride-hours';
 import { CAR, RACE, RACE_SPEED, ROAD_CARS, SCENIC_SPEED, type RoadCar } from './racers-road';
 
 interface Light {
+    readonly ride: string;
     readonly car: RoadCar;
     readonly speed: number;
     // To the left, up and ahead of the middle of the road.
@@ -14,8 +16,14 @@ interface Light {
     readonly colour: readonly [number, number, number];
 }
 
-function lightsOf(car: RoadCar, speed: number, { width, length }: typeof CAR | typeof AUTOPIA_CAR) {
+function lightsOf(
+    ride: string,
+    car: RoadCar,
+    speed: number,
+    { width, length }: typeof CAR | typeof AUTOPIA_CAR,
+) {
     const light = (side: number, ahead: number, colour: Light['colour']): Light => ({
+        ride,
         car,
         speed,
         seat: new Vector3(side * width * 0.3 - car.aside, 0.075, (ahead * length) / 2),
@@ -29,17 +37,25 @@ function lightsOf(car: RoadCar, speed: number, { width, length }: typeof CAR | t
 }
 
 export const carLights = (): readonly Light[] => [
-    ...AUTOPIA_CARS.flatMap((car) => lightsOf(car, AUTOPIA_SPEED, AUTOPIA_CAR)),
+    ...AUTOPIA_CARS.flatMap((car) => lightsOf('Autopia', car, AUTOPIA_SPEED, AUTOPIA_CAR)),
     ...ROAD_CARS.flatMap((car) =>
-        lightsOf(car, car.road === RACE ? RACE_SPEED : SCENIC_SPEED, CAR),
+        lightsOf(
+            'Radiator Springs Racers',
+            car,
+            car.road === RACE ? RACE_SPEED : SCENIC_SPEED,
+            CAR,
+        ),
     ),
 ];
 
 const UP = new Vector3(0, 1, 0);
+// Under the ground, where a light that is off is out of sight.
+const OFF = -9;
 
 // The headlights and tail lights of the cars that guests ride in, which move along with them.
 export function createHeadlights(uniforms: Uniforms): {
     readonly object: Points;
+    readonly hours: readonly RideHours[];
     move(seconds: number): void;
 } {
     const lights = carLights();
@@ -57,10 +73,18 @@ export function createHeadlights(uniforms: Uniforms): {
         new Vector3(),
         new Quaternion(),
     ];
-    const move = (seconds: number) => {
+    const poseOf = (ride: string) => (seconds: number, resting: boolean) => {
+        if (resting) {
+            lights.forEach((light, i) => {
+                if (light.ride === ride) position.setY(i, OFF);
+            });
+            position.needsUpdate = true;
+            return;
+        }
         // Nobody sees them by day, so they wait until it gets dark.
         if (uniforms.night.value === 0 && seconds > 0) return;
-        lights.forEach(({ car: { road, offset }, speed, seat }, i) => {
+        lights.forEach(({ ride: own, car: { road, offset }, speed, seat }, i) => {
+            if (own !== ride) return;
             const along = ((((seconds * speed - offset) / road.length) % 1) + 1) % 1;
             road.curve.getPointAt(along, at);
             face(turn, road.curve.getTangentAt(along, ahead), UP);
@@ -69,6 +93,9 @@ export function createHeadlights(uniforms: Uniforms): {
         });
         position.needsUpdate = true;
     };
+    const rides = [...new Set(lights.map(({ ride }) => ride))];
+    const hours = rides.map((ride) => keepHours(ride, poseOf(ride)));
+    const move = (seconds: number) => hours.forEach((each) => each.move(seconds));
     move(0);
-    return { object, move };
+    return { object, hours, move };
 }

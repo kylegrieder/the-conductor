@@ -5,6 +5,7 @@ import { RIDES } from '../../shared/rides';
 import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
 import { cycleAt, type Clock, type Cycle } from './ride-cycle';
+import { isIdle } from './ride-hours';
 
 export interface Beat extends Clock {
     seconds: number;
@@ -57,7 +58,6 @@ function meshOf(part: Part, reach: number, uniforms: Uniforms): InstancedMesh {
     return mesh;
 }
 
-const IDLE: ReadonlySet<RideLook['kind']> = new Set(['closed', 'down', 'no-forecast']);
 const RESTING: Beat = { power: 0, turned: 0, seconds: 0 };
 
 export interface Whirls {
@@ -102,8 +102,7 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
     }
     function settle(): void {
         for (const ride of rides) {
-            const look = latest.find(({ id }) => id === ride.id);
-            const idle = !boarded && look !== undefined && IDLE.has(look.kind);
+            const idle = !boarded && isIdle(latest.find(({ id }) => id === ride.id));
             if (idle === ride.idle) continue;
             ride.idle = idle;
             ride.restedAt = NaN;

@@ -26,6 +26,7 @@ import {
 } from './boat-shapes';
 import { face } from './facing';
 import type { Uniforms } from './materials';
+import { isIdle } from './ride-hours';
 import { createPieces, type Put } from './pieces';
 import { cruiseAt } from './river-show';
 import { AXLE, canoe, columbia, markTwain, paddlewheel, raft } from './river-boats';
@@ -286,7 +287,6 @@ const ON_THE_RIVER: ReadonlySet<string> = new Set([
     'canoes',
     'island raft',
 ]);
-const IDLE: ReadonlySet<RideLook['kind']> = new Set(['closed', 'down', 'no-forecast']);
 
 export interface RideBoats {
     readonly object: Object3D;
@@ -342,8 +342,7 @@ export function createRideBoats(uniforms: Uniforms): RideBoats {
         },
         show(looks) {
             for (const one of fleets) {
-                const look = looks.find(({ id }) => id === one.id);
-                const idle = look !== undefined && IDLE.has(look.kind);
+                const idle = isIdle(looks.find(({ id }) => id === one.id));
                 if (idle === one.idle) continue;
                 one.idle = idle;
                 set(one);

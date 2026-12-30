@@ -21,12 +21,18 @@ import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
 import { monorailCurve, monorailPosts, POST_TOP } from './monorail-line';
 import { createPieces } from './pieces';
+import { shareNear } from './ride-hours';
 import { sweep } from './sweep';
 
 const TRAINS = ['#9c1b2a', '#1c4e7c', '#e2461e'].map((colour) => new Color(colour));
 const CARS = 5;
 const CAR_LENGTH = 0.74;
 export const SPEED = 0.8;
+// The middles of its platforms, in Tomorrowland and in Downtown Disney.
+const STATIONS = [
+    [21.1, -41.24],
+    [-51.6, -3.7],
+] as const;
 
 function build(uniforms: Uniforms, draw: (put: ReturnType<typeof group>) => void): Mesh {
     const pieces = createPieces();
@@ -84,7 +90,8 @@ function createBeam(curve: CatmullRomCurve3, map: ResortMap, uniforms: Uniforms)
 
 export interface Monorail {
     readonly object: Object3D;
-    move(seconds: number): void;
+    // At rest, a train stands at each station and the last one is put away.
+    move(seconds: number, resting?: boolean): void;
 }
 
 export function createMonorail(map: ResortMap, uniforms: Uniforms): Monorail {
@@ -107,9 +114,15 @@ export function createMonorail(map: ResortMap, uniforms: Uniforms): Monorail {
     TRAINS.forEach((colour, train) => {
         for (let car = 0; car < CARS; car++) bodies.setColorAt(train * CARS + car, colour);
     });
-    function move(seconds: number): void {
+    const berths = STATIONS.map(
+        (station) => shareNear(curve, station) * length + ((CARS - 1) / 2) * CAR_LENGTH,
+    );
+    function move(seconds: number, resting = false): void {
         TRAINS.forEach((_, train) => {
-            const front = seconds * SPEED + (train / TRAINS.length) * length;
+            const berth = berths[train];
+            const running = seconds * SPEED + (train / TRAINS.length) * length;
+            const front = resting ? (berth ?? 0) : running;
+            whole.setScalar(resting && berth === undefined ? 0 : 1);
             for (let car = 0; car < CARS; car++) {
                 const place = placeAt(front - car * CAR_LENGTH);
                 bodies.setMatrixAt(train * CARS + car, place);
