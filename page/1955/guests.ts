@@ -8,7 +8,7 @@ import { isWalked, type OldPark } from './old-park';
 import { onPlot } from './plots';
 
 // Nobody counted them minute by minute, so this is only a likely number for a holiday Saturday.
-export const MOST_GUESTS = 2600;
+const MOST_GUESTS = 2600;
 
 const VERTEX = `
 attribute vec4 way;

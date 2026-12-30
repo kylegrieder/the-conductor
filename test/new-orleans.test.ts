@@ -11,14 +11,13 @@ import { describe, expect, it } from 'vitest';
 
 import { createAdventureland } from '../page/scene/adventureland';
 import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
-import { walkers, planCrowd } from '../page/scene/crowd-plan';
+import { GUESTS, walkers, planCrowd } from '../page/scene/crowd-plan';
 import { landFootprints } from '../page/scene/land-footprints';
 import { createUniforms } from '../page/scene/materials';
 import { createNewOrleans, HOUSES, PALACE } from '../page/scene/new-orleans';
 import { contains, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createProps } from '../page/scene/props';
-import { LEVELS } from '../page/scene/quality';
 import { keepsToEnds, OVAL, ovalPoint, raisedAt, RAISED_AT } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { createWaterfront } from '../page/scene/waterfront-lands';
@@ -165,7 +164,7 @@ function shaderHeights(): (x: number, z: number) => number {
 
 describe('guests in the two lands', () => {
     // As many as the finest picture shows.
-    const people = walkers(RESORT, createRandom(13), LEVELS.high.people);
+    const people = walkers(RESORT, createRandom(13), GUESTS);
     const strides = people.flatMap(({ from, to }) =>
         Array.from({ length: 41 }, (_, i) => {
             const t = i / 40;

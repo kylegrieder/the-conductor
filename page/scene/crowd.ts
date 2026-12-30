@@ -23,7 +23,6 @@ export interface Crowd {
     readonly object: Object3D;
     // Waits, where they are known, gather each park's guests around its busier rides.
     setAmount(amounts: Amounts, looks?: readonly RideLook[]): void;
-    setLimit(people: number): void;
     showing(): Amounts;
 }
 
@@ -133,7 +132,6 @@ export function createCrowd(
                 Math.min(amounts[place] * (EVERY_RIDE_COUNTS.has(place) ? pullAt(near) : 1), 1);
             fill();
         },
-        setLimit: (people) => geometry.setDrawRange(0, people),
         showing() {
             const counts = { dl: 0, dca: 0, gates: 0, downtown: 0, island: 0, redwood: 0 };
             for (const { trip, start, rank } of guests) {

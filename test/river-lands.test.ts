@@ -5,14 +5,13 @@ import { BARREL_BRIDGE, SUSPENSION, trailDeck } from '../page/scene/river-bridge
 import { LODGE } from '../page/scene/bayou-country';
 import { visibleTrack } from '../page/scene/big-thunder-track';
 import { createBridges } from '../page/scene/bridges';
-import { walkers } from '../page/scene/crowd-plan';
+import { GUESTS, walkers } from '../page/scene/crowd-plan';
 import { trackHeight } from '../page/scene/embankment';
 import { coveredGround, landFootprints } from '../page/scene/land-footprints';
 import { MALL_BEDS } from '../page/scene/mall-gardens';
 import { createUniforms } from '../page/scene/materials';
 import { contains, edgeDistance, extent, points, ring, segments } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
-import { LEVELS } from '../page/scene/quality';
 import { queueLines } from '../page/scene/queue-lines';
 import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { raisedAt } from '../page/scene/raised-ways';
@@ -289,7 +288,7 @@ describe('what stands in these lands', () => {
 });
 
 describe('guests in these lands', () => {
-    const people = walkers(RESORT, createRandom(13), LEVELS.high.people);
+    const people = walkers(RESORT, createRandom(13), GUESTS);
     const strides = people
         .flatMap(({ from, to }) =>
             spread(new Vector2(from[0], from[1]), new Vector2(to[0], to[1]), 0.04),

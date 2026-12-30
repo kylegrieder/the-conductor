@@ -28,7 +28,7 @@ import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
 import { createCrowd, createCrowdMaterial } from './crowd';
-import { openShare } from './crowd-plan';
+import { GUESTS, openShare } from './crowd-plan';
 import { planInBackground } from './crowd-planner';
 import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
@@ -127,16 +127,15 @@ const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)
 interface Size {
     readonly small: boolean;
     readonly calm: boolean;
-    readonly people: number;
 }
 
 async function buildPark(
     map: ResortMap,
-    { small, calm, people }: Size,
+    { small, calm }: Size,
     warmIn: (object: Object3D, scene: Scene) => void,
 ) {
     const breathe = createBreather();
-    const guests = planInBackground(map, 13, people);
+    const guests = planInBackground(map, 13, GUESTS);
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
@@ -226,11 +225,10 @@ async function buildPark(
         lighting,
         route,
         feet,
-        setDetail({ shadowSize, plantShare, people, cars: most }: LevelSettings) {
+        setDetail({ shadowSize, plantShare, cars: most }: LevelSettings) {
             lighting.setShadowSize(shadowSize);
             planting.setShare(plantShare);
             surroundings.setShare(plantShare);
-            crowd.setLimit(people);
             cars.setLimit(most);
         },
         show({ rides, crowds, downtown, traffic, parked }: ParkNow) {
@@ -303,7 +301,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     // Visitors can press things while the park is being built, and it catches up at the end.
     const early = store.get();
     const renderer = createRenderer(canvas);
-    const size = { small, calm, people: LEVELS[level].people };
+    const size = { small, calm };
     const park = await buildOn(renderer, options.map, size);
     const { scene, uniforms, lighting, columns, fireworks, standing } = park;
     const xray = createXray(scene);

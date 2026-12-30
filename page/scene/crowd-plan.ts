@@ -198,6 +198,9 @@ interface Outing {
     readonly placeOf: (leg: Leg) => Place;
 }
 
+// The same on every device, because they take about a hundredth of the time that a picture does.
+export const GUESTS = 13_800;
+
 // Enough different trips that nobody seems to follow anybody else.
 const GUESTS_PER_TRIP = 7;
 

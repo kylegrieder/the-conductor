@@ -15,7 +15,7 @@ import type { Flat } from '../page/map/types';
 import { createBridges } from '../page/scene/bridges';
 import { buildingMesh, HEIGHT_SCALE } from '../page/scene/building-mesh';
 import { createCrowd, createCrowdMaterial } from '../page/scene/crowd';
-import { clearWalks, standsAt, walkers, planCrowd } from '../page/scene/crowd-plan';
+import { GUESTS, clearWalks, standsAt, walkers, planCrowd } from '../page/scene/crowd-plan';
 import { DINER, PAVILIONS } from '../page/scene/garden-dining';
 import { landFootprints } from '../page/scene/land-footprints';
 import { coasterFootprints } from '../page/scene/incredicoaster';
@@ -24,7 +24,6 @@ import { contains, extent, points, segments } from '../page/scene/outline';
 import { pierCoasters, upright } from '../page/scene/pier-coaster';
 import { midwayFootprints, ROWS } from '../page/scene/pier-midway';
 import { createProps } from '../page/scene/props';
-import { LEVELS } from '../page/scene/quality';
 import { queueLines } from '../page/scene/queue-lines';
 import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { toEdge } from '../page/scene/plain-walls';
@@ -90,7 +89,7 @@ describe('guests on the waterfront', () => {
     );
 
     it('neither stand in nor walk through the dining rooms, even in the largest crowd', () => {
-        const { stops } = planCrowd(RESORT, 13, LEVELS.high.people);
+        const { stops } = planCrowd(RESORT, 13, GUESTS);
         const legs = stops.flatMap((trip) =>
             trip.slice(1).flatMap(({ spot: to }, i) => {
                 const from = trip[i]?.spot ?? to;
@@ -130,7 +129,7 @@ describe('guests on the waterfront', () => {
     it('tell the shader who keeps to the ground', () => {
         const { object } = createCrowd(
             createCrowdMaterial(uniforms),
-            planCrowd(RESORT, 13, LEVELS.high.people),
+            planCrowd(RESORT, 13, GUESTS),
         );
         const { material } = object as Points<BufferGeometry, ShaderMaterial>;
         const stops: ArrayLike<number> = material.uniforms.trips?.value.image.data;
