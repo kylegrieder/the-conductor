@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { WALL } from '../page/scene/architecture';
-import { bedtimeAt, litShare } from '../page/scene/bedtimes';
-import { addDisneylandHotel } from '../page/scene/disneyland-hotel';
-import { addGrandCalifornian } from '../page/scene/grand-californian';
+import { HOURS, HOURS_STEP } from '../page/scene/architecture';
+import { bedtimeAt, litShare, openAt } from '../page/scene/light-hours';
+import { TEMPLE } from '../page/scene/downtown-west';
 import { lightLevel, planLamplight } from '../page/scene/lamplight';
 import { createUniforms, RESORT_CORE } from '../page/scene/materials';
 import { points, ringCentre, segments } from '../page/scene/outline';
-import { createPieces, type Pieces } from '../page/scene/pieces';
-import { addPixarPlaceHotel } from '../page/scene/pixar-place-hotel';
+import { createPieces } from '../page/scene/pieces';
+import { addResortWest } from '../page/scene/resort-west';
+import type { Span } from '../page/scene/boxes';
 import { homeLight, isHome, wallLamps } from '../page/scene/town-light';
 import { houseOutlines } from '../page/scene/town-lamps';
 import { createZones } from '../page/scene/zones';
@@ -65,21 +65,57 @@ describe('the lights of homes and hotel rooms', () => {
     });
 });
 
-describe('what goes dark at bedtime', () => {
-    const patternsOf = (add: (pieces: Pieces) => void): ReadonlySet<number> => {
-        const pieces = createPieces({ windowed: true });
-        add(pieces);
-        const wall = pieces.build(createUniforms()).geometry.getAttribute('wall');
-        return new Set(Array.from({ length: wall.count }, (_, i) => Math.round(wall.getY(i))));
-    };
+describe('the stores of Downtown Disney', () => {
+    it('are all lit all evening', () => {
+        for (const hour of [17, 20, 21.9]) expect(openAt(winter(0, hour * 60))).toEqual([1, 1, 1]);
+    });
 
-    it.each([
-        ['Disneyland Hotel', addDisneylandHotel, WALL.rooms],
-        ['Pixar Place Hotel', addPixarPlaceHotel, WALL.rooms],
-        ['Grand Californian', addGrandCalifornian, WALL.homes],
-    ] as const)('covers the rooms of the %s', (_, add, pattern) =>
-        expect([...patternsOf(add)]).toContain(pattern),
+    it('go dark within a quarter of an hour of closing', () => {
+        expect(openAt(winter(22, 20))).toEqual([0, 1, 1]);
+        expect(openAt(winter(23, 5))[1]).toBeCloseTo(2 / 3, 1);
+        expect(openAt(winter(23, 20))).toEqual([0, 0, 1]);
+        expect(openAt(winter(24, 20))).toEqual([0, 0, 0]);
+    });
+
+    it('stay dark until morning', () => {
+        for (const hour of [1, 4, 6, 7]) expect(openAt(winter(hour))).toEqual([0, 0, 0]);
+        expect(openAt(winter(9))).toEqual([1, 1, 1]);
+    });
+});
+
+// The hours kept by each lit wall that the models west of the parks draw, by where it stands.
+const HOURS_KEPT = (() => {
+    const pieces = createPieces({ windowed: true });
+    addResortWest(pieces);
+    const { geometry } = pieces.build(createUniforms());
+    const [wall, position] = [geometry.getAttribute('wall'), geometry.getAttribute('position')];
+    return Array.from({ length: wall.count }, (_, i) => ({
+        ...{ x: position.getX(i), z: position.getZ(i) },
+        mark: Math.round(wall.getY(i)),
+    })).filter(({ mark }) => mark > 0);
+})();
+const hoursIn = ([x0, x1]: Span, [z0, z1]: Span) =>
+    new Set(
+        HOURS_KEPT.filter(({ x, z }) => x > x0 && x < x1 && z > z0 && z < z1).map(
+            ({ mark }) => mark - (mark % HOURS_STEP),
+        ),
     );
+
+describe('what goes dark when', () => {
+    it.each<readonly [string, Span, Span]>([
+        ['the base of the Pixar Place Hotel', [-56, -49.2], [26.3, 37.3]],
+        ['the ballrooms of the Disneyland Hotel', [-83.7, -75], [1.8, 7.6]],
+        ['the lobby of the Disneyland Hotel', [-72.4, -69.2], [-4, -1.9]],
+        ['the garage of the Disneyland Hotel', [-84.1, -78.1], [-11.2, 1.8]],
+        ['the conference centre of the Grand Californian', [-42.5, -36], [3.8, 9.4]],
+    ])('goes to bed at %s', (_, x, z) => expect([...hoursIn(x, z)]).toEqual([HOURS.bedtime]));
+
+    it.each<readonly [string, Span, Span, number]>([
+        ['the World of Disney', [-20, -14.6], [-1, 3.6], HOURS.untilMidnight],
+        ['the trading post', TEMPLE.x, [-6.8, -1.3], HOURS.untilEleven],
+        ['the stores under the hotel', [-31.9, -28.5], [4.5, 5.3], HOURS.untilTen],
+        ['the bowling alley', [-40, -36], [-5, -2.7], HOURS.untilEleven],
+    ])('closes at %s', (_, x, z, hours) => expect([...hoursIn(x, z)]).toContain(hours));
 
     it('covers the glow round every house, but not round a place of work', () => {
         const [homes, town] = [homeLight(RESORT), planLamplight(RESORT, zones)].map(lightLevel);

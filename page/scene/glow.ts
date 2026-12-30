@@ -6,7 +6,7 @@ import {
     ShaderMaterial,
 } from 'three';
 
-import { BEDTIME } from './bedtimes';
+import { LIGHT_HOURS } from './light-hours';
 import { lampsOn, type Uniforms } from './materials';
 
 interface GlowOptions {
@@ -37,7 +37,7 @@ export function createGlow(
             attribute vec3 color;
             varying vec3 vColour;
             uniform float pointSize, night, lamps, size, strength;
-            ${atHome ? BEDTIME : ''}
+            ${atHome ? LIGHT_HOURS : ''}
             void main() {
                 vColour = color * night * (.05 + .95 * ${lampsOn('position.xz')}) * strength${atHome ? ' * roomLit(position.xz)' : ''};
                 vec4 view = modelViewMatrix * vec4(position, 1.);

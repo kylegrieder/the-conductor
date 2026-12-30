@@ -10,7 +10,8 @@ import {
     type ColorRepresentation,
 } from 'three';
 
-import { BEDTIME } from './bedtimes';
+import { LIGHT_HOURS } from './light-hours';
+import { HOURS_STEP } from './architecture';
 import { noStretches } from './make-way';
 import { litLateShader } from './resort-grounds';
 
@@ -33,6 +34,8 @@ export function createUniforms() {
         lamps: { value: 1 },
         // How many of the homes and hotel rooms are still up, and how many are up again
         awake: { value: new Vector2(1, 0) },
+        // How much is still lit in the stores that close at ten, at eleven and at midnight
+        open: { value: new Vector3(1, 1, 1) },
         rain: { value: 0 },
         wet: { value: 0 },
         // Where each vehicle on Main Street is and which way it faces, for guests to step aside
@@ -88,7 +91,7 @@ diffuseColor.rgb *= .6 + .85 * noise(vWorld.xz * 7. + vWorld.y * 5.) * (.55 + .6
 const LIT_GLASS = `
 if (pattern == 14) {
     float shelf = .6 + .5 * noise(vec2(vWall.x * 5. + vWall.z, vWorld.y * 7.));
-    totalEmissiveRadiance += vec3(1., .62, .3) * shelf * night * (.1 + .9 * on) * .85;
+    totalEmissiveRadiance += vec3(1., .62, .3) * shelf * night * (.1 + .9 * on) * .85 * lightsOn(hours, piece, 1.);
 } else {
     vec2 room = vec2(vWall.x, vWorld.y / fract(vWall.z));
     vec2 f = fract(room), w = fwidth(room) + 1e-4;
@@ -100,17 +103,16 @@ if (pattern == 14) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .4, .36), pane * (1. - drawn) * detail * .7);
     float share = mix(.2, .52, on), lit = mix(share, step(chance, share), detail);
     vec3 lamp = tone > .92 ? vec3(.4, .6, 1.) : mix(vec3(1., .5, .18), vec3(1., .72, .42), tone);
-    totalEmissiveRadiance += lamp * pane * lit * mix(.55, 1., drawn) * (.55 + .6 * fract(tone * 7.)) * mix(roomsLit(), roomLit(floor(room) + floor(vWall.z)), detail) * night * 1.5;
+    totalEmissiveRadiance += lamp * pane * lit * mix(.55, 1., drawn) * (.55 + .6 * fract(tone * 7.)) * lightsOn(hours, floor(room) + floor(vWall.z), detail) * night * 1.5;
 }`;
 
 // Numbered by WALL in architecture.ts. Detail fades to an average tone in the distance,
 // where it would otherwise shimmer.
 const WALL = `
-int pattern = int(vWall.y + .5);
-bool isHome = pattern == 19;
-if (isHome) pattern = 1;
+int marked = int(vWall.y + .5), hours = marked / ${HOURS_STEP}, pattern = marked - hours * ${HOURS_STEP};
+vec2 piece = vec2(floor(vWall.z + .5), floor(vWall.x));
 if (pattern == 16) {
-    totalEmissiveRadiance += diffuseColor.rgb * night * (.15 + .85 * on) * 2.2;
+    totalEmissiveRadiance += diffuseColor.rgb * night * (.15 + .85 * on) * 2.2 * lightsOn(hours, piece, 1.);
 } else if (pattern == 17) {
     float pick = hash(vec2(floor(vWall.z + .5), floor((vWorld.y - .52) / .2325)));
     vec3 hue = pick < .25 ? vec3(1., .08, .04) : pick < .45 ? vec3(.03, .14, 1.) : pick < .65 ? vec3(1., .3, .02) : pick < .85 ? vec3(1., .05, .35) : vec3(.03, .7, .2);
@@ -176,7 +178,7 @@ if (pattern == 16) {
             diffuseColor.rgb = mix(diffuseColor.rgb, frame * .5, max(rail, bars * fine) * detail * .9);
         }
         float lit = mix(.5, step(.42, chance), detail);
-        if (isHome) lit *= mix(roomsLit(), roomLit(floor(grid) + floor(vWall.z + .5)), detail);
+        lit *= lightsOn(hours, floor(grid) + floor(vWall.z + .5), detail);
         totalEmissiveRadiance += vec3(1., .55, .2) * pane * lit * night * (.12 + .88 * on) * 1.9;
     }
 }
@@ -280,7 +282,7 @@ function fragmentShader(source: string, surface: Surface): string {
             uniform float night, lamps, wet;
             uniform vec3 horizon;
             ${NOISE}
-            ${BEDTIME}`,
+            ${LIGHT_HOURS}`,
         )
         .replace(
             '#include <emissivemap_fragment>',
@@ -306,10 +308,11 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
     const side = surface === 'ground' || surface === 'leaf' ? FrontSide : DoubleSide;
     const material = new MeshLambertMaterial({ color: colour, side, vertexColors });
     material.name = surface;
-    const { groundMap, lampMap, homeMap, shadeMap, night, lamps, awake, wet, horizon } = uniforms;
+    const { groundMap, lampMap, homeMap, shadeMap, night, lamps, awake, open, wet, horizon } =
+        uniforms;
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, {
-            ...{ groundMap, lampMap, homeMap, shadeMap, night, lamps, awake, wet, horizon },
+            ...{ groundMap, lampMap, homeMap, shadeMap, night, lamps, awake, open, wet, horizon },
         });
         shader.vertexShader = vertexShader(shader.vertexShader, surface);
         shader.fragmentShader = fragmentShader(shader.fragmentShader, surface);

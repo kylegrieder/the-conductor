@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 
 import type { Flat } from '../map/types';
+import { HOURS } from './architecture';
 import { addDisneylandHotel, disneylandHotelFootprints } from './disneyland-hotel';
 import {
     addDowntownDisney,
@@ -14,7 +15,7 @@ import {
     grandCalifornianFootprints,
 } from './grand-californian';
 import { grown } from './outline';
-import { createPieces, type Pieces } from './pieces';
+import { createPieces, lightsOut, type Pieces } from './pieces';
 import type { Uniforms } from './materials';
 import { addParkingStructures, parkingCovers, parkingFootprints } from './parking-structures';
 import { addTollPlazas, tollFootprints } from './toll-plazas';
@@ -22,14 +23,15 @@ import { addTramStations, stationFootprints } from './tram-stations';
 import { addPixarPlaceHotel, pixarPlaceCovers, pixarPlaceFootprints } from './pixar-place-hotel';
 
 export function addResortWest(pieces: Pieces): void {
-    addDisneylandHotel(pieces);
-    addPixarPlaceHotel(pieces);
+    const hotels = lightsOut(pieces, HOURS.bedtime);
+    addDisneylandHotel(hotels);
+    addPixarPlaceHotel(hotels);
     addParkingStructures(pieces);
     addTramStations(pieces);
     addTollPlazas(pieces);
     addEasternGateway(pieces);
     addDowntownDisney(pieces);
-    addGrandCalifornian(pieces);
+    addGrandCalifornian(hotels);
 }
 
 // The hotels and parking structures west of the parks, as one mesh.
