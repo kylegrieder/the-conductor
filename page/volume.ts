@@ -1,5 +1,5 @@
 const KEY = 'conductor:volumes';
-export const DEFAULT_VOLUME = 0.5;
+export const DEFAULT_VOLUME = 0.3;
 // The view that visitors arrive to lies between these, so pressing Music there is answered.
 const [FADING_FROM, SILENT_FROM] = [110, 220];
 

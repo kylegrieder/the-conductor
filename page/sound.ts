@@ -2,11 +2,10 @@ import { parkNow, type ParkNow } from '../shared/park-now';
 import { createPlayer } from './band';
 import type { Ear, RideSpot } from './listening';
 import type { ParkNoise } from './park-noise';
+import { awaitPress } from './sound-start';
 import type { AppState, Store } from './store';
 import { earshot } from './volume';
 
-// A touch counts only as it lifts, and some assistive technology sends nothing but a click.
-const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
 // Often enough that what is heard glides along with the camera.
 const LISTEN_MS = 200;
 
@@ -55,9 +54,6 @@ export function startSound(store: Store<AppState>): Sound {
         return createTune(songsOf(place));
     });
     const noises = createNoisePlayer();
-    const gestures = new AbortController();
-    // Browsers refuse audio before a press or a key, so sound left on waits for one.
-    let woken = navigator.userActivation?.hasBeenActive === true;
     let hearing: Hearing | undefined;
     let listener: Listener | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -119,17 +115,11 @@ export function startSound(store: Store<AppState>): Sound {
     }
 
     const onHide = () => update(store.get());
-    const wake = () => {
-        // Escape is a key that the browser does not count.
-        if (navigator.userActivation?.hasBeenActive === false) return;
+    const press = awaitPress(() => {
         woken = true;
-        gestures.abort();
         update(store.get());
-    };
-    if (!woken) {
-        const options = { capture: true, signal: gestures.signal };
-        for (const type of GESTURES) document.addEventListener(type, wake, options);
-    }
+    });
+    let woken = press.pressed;
     document.addEventListener('visibilitychange', onHide);
     const stopUpdates = store.subscribe(update);
     return {
@@ -137,7 +127,7 @@ export function startSound(store: Store<AppState>): Sound {
             listener = { ear, rides };
         },
         stop() {
-            gestures.abort();
+            press.stop();
             clearInterval(timer);
             document.removeEventListener('visibilitychange', onHide);
             stopUpdates();

@@ -2,6 +2,7 @@ import { isCurrent } from '../shared/ride-rows';
 import { rememberChoice, restoredState } from './remembered-settings';
 import { aboard, type RideAlongKey } from './ride-alongs';
 import { DOWNTOWN, stationOf, type AreaName } from './scene/areas';
+import { startsWithMusic, startsWithNoise } from './sound-start';
 import { NO_ROUTE, PHONE_START, seesMickey, type AppState, type Store } from './store';
 import { PHONE } from './view';
 import { listenToVolumes, rememberedVolumes } from './volume';
@@ -339,6 +340,8 @@ export function showControls(
     store.set({
         ...(window.matchMedia(PHONE).matches && PHONE_START),
         ...restoredState(isInvited),
+        music: startsWithMusic(),
+        noise: startsWithNoise(),
         volumes: rememberedVolumes(),
     });
     listenToVolumes((name, volume) => {
