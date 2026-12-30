@@ -132,20 +132,6 @@ export const CLIPS: readonly Clip[] = [
     { area: 'Downtown Disney', at: [-30, 3], id: 'gMqpaOsMwuE', start: 350, channel: 'LMG Vids' },
     { area: 'Esplanade', at: [0, 1], id: 'a2fzF3guEzI', start: 0, channel: 'DocumentDisney' },
     {
-        area: 'Disneyland Hotel',
-        at: [-70, 8, 6.6],
-        id: 'QtsbGFy0Kbk',
-        start: 7095,
-        channel: 'DocumentDisney',
-    },
-    {
-        area: 'Pixar Place Hotel',
-        at: [-51, 31.7, 7.6],
-        id: 'fw-mor-Ytqg',
-        start: 33,
-        channel: 'DocumentDisney',
-    },
-    {
         area: 'Parking trams',
         at: [-58, -46, 4.5],
         id: '4BBlkqV68ao',

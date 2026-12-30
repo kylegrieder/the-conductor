@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { cardPlace } from '../page/clip-card';
 import { CLIPS } from '../page/clips';
+import { HOTEL_FACTS } from '../page/hotel-facts';
 import { RIDE_FACTS } from '../page/ride-facts';
 import { AREAS } from '../page/scene/areas';
 import { placeMarkers } from '../page/scene/clip-markers';
@@ -26,6 +27,11 @@ describe('the clips', () => {
                 !lands.has(area) && rides.some((ride) => ride.includes(area.toLowerCase())),
         );
         expect(onRides.map(({ area }) => area)).toEqual([]);
+    });
+
+    it('leave the hotels to their own cards too', () => {
+        const onHotels = CLIPS.filter(({ area }) => area in HOTEL_FACTS);
+        expect(onHotels.map(({ area }) => area)).toEqual([]);
     });
 
     it('wait to be pressed, then play from where the video reaches the area', () => {
