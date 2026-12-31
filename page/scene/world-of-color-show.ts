@@ -16,7 +16,7 @@ import { WHEEL } from './pal-a-round';
 import type { ResortMap } from '../map/types';
 import { gather } from './audience';
 import type { Uniforms } from './materials';
-import { TURN_SPEED, WHEEL_RADIUS } from './pal-a-round';
+import { WHEEL_RADIUS } from './pal-a-round';
 import { createRandom } from './random';
 import { createWatchers, type Watcher } from './watchers';
 import type { Pace, Production } from './night-show';
@@ -194,10 +194,10 @@ function createWheelLights({ pointSize }: Uniforms) {
     object.rotation.y = -0.7;
     return {
         object,
-        // The lights sit on the spokes, so they turn by the same clock as the wheel does
-        move(look: Look, seconds: number, time: number) {
+        // The lights sit on the spokes, so they turn only as far as the wheel does
+        move(look: Look, seconds: number, turned: number) {
             own.seconds.value = seconds;
-            object.rotation.z = time * TURN_SPEED;
+            object.rotation.z = turned;
             colours.forEach((colour, i) => colour.copy(look.colours[i] ?? look.colours[0]));
         },
     };
@@ -248,7 +248,7 @@ export function buildShow(map: ResortMap, uniforms: Uniforms): Production {
             water.move(moment, beat);
             mist.move(look, beat);
             shine.move(look);
-            wheel.move(look, beat, uniforms.moving.value);
+            wheel.move(look, beat, uniforms.wheelTurn.value);
         },
     };
 }

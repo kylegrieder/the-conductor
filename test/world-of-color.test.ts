@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Show } from '../shared/contract';
 import { dryLand } from '../page/scene/dry-land';
 import { createUniforms } from '../page/scene/materials';
-import { TURN_SPEED } from '../page/scene/pal-a-round';
+import { createPalARound, TURN_SPEED } from '../page/scene/pal-a-round';
 import { createWorldOfColor, LASTS_SECONDS, showTime } from '../page/scene/world-of-color';
 import { paceOf, type Now } from '../page/scene/night-show';
 import {
@@ -267,10 +267,20 @@ describe('the show as it is drawn', () => {
     });
 
     it('keeps the wheel’s lights on its turning spokes', () => {
-        uniforms.moving.value = 10;
+        const wheel = createPalARound(uniforms);
+        wheel.move(10);
         drawn(100);
-        uniforms.moving.value = 0;
         expect(named('wheel lights').rotation.z).toBeCloseTo(10 * TURN_SPEED);
+    });
+
+    it('keeps them on its spokes while the wheel is stopped', () => {
+        const wheel = createPalARound(uniforms);
+        wheel.move(10);
+        wheel.move(0);
+        uniforms.moving.value = 500;
+        drawn(100, { time: 500 });
+        uniforms.moving.value = 0;
+        expect(named('wheel lights').rotation.z).toBeCloseTo(0);
     });
 
     it('fills its terraces beforehand and empties them bit by bit afterwards', () => {

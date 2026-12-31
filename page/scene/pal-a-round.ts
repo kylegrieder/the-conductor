@@ -120,6 +120,7 @@ export function createPalARound(uniforms: Uniforms, addFaces = addWheelFaces): P
     const [size, turn, tilt] = [new Vector3(1, 1, 1), new Quaternion(), new Euler()];
     function move(seconds: number): void {
         frame.rotation.z = seconds * TURN_SPEED;
+        uniforms.wheelTurn.value = frame.rotation.z;
         for (let i = 0; i < CABINS; i++) {
             const { x, y, swing } = cabinAt(i, seconds);
             turn.setFromEuler(tilt.set(0, 0, swing));
