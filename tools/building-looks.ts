@@ -699,10 +699,23 @@ export const EXTRA_PROPS: ResortMap['props'] = [
 ];
 
 // Gates and ends of walls that nobody has mapped, read off the aerial photograph.
+// Where the map runs a path through a wall, so that its corners there are left out.
+export const WALLED_OFF: readonly { readonly at: Point; readonly reach: number }[] = [
+    { at: [-25.3, 7.3], reach: 0.5 },
+];
+
 export const EXTRA_FENCES: readonly {
     readonly kind: FenceKind;
     readonly line: readonly Point[];
 }[] = [
+    // Between Downtown Disney and the Grand Californian's courtyard, beside World of Disney
+    {
+        kind: 'wall',
+        line: [
+            [-26.4, 7.25],
+            [-24.5, 7.25],
+        ],
+    },
     // Galaxy's Edge
     {
         kind: 'wall',
