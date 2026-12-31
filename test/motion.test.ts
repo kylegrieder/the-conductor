@@ -41,9 +41,16 @@ describe('the clock that everything moves by', () => {
     });
 
     it('never hurries anybody who is aboard a ride', () => {
-        expect(freePace(state({ playing: 'day', riding: 'railroad' }))).toBe(1);
-        expect(freePace(state({ riding: 'railroad' }))).toBe(1);
+        expect(freePace(state({ playing: 'day', riding: 'railroad', bare: true }))).toBe(1);
+        expect(freePace(state({ riding: 'railroad', bare: true }))).toBe(1);
         expect(freePace(state())).toBeUndefined();
+    });
+
+    it('goes back to the clock once the visitor has got off, however that was', () => {
+        // Escape only brings the controls back, and leaves the ride chosen.
+        const left = state({ riding: 'railroad', bare: false });
+        expect(freePace(left)).toBeUndefined();
+        expect(freePace({ ...left, playing: 'day', replay: 60 })).toBeUndefined();
     });
 
     it('knows the speeds at which a lit door would flash', () => {
@@ -70,6 +77,14 @@ describe('the time that the map shows', () => {
         const later = { ...chosen, at: TWO - HOUR + 1000 };
         expect(motion.read(later, 580, false)).toBe(TWO - HOUR + 980);
         expect(motion.read({ ...later, at: TWO - 2 * HOUR }, 16, false)).toBe(TWO - 2 * HOUR);
+    });
+
+    it('waits with the timeline at the end of the day', () => {
+        const motion = createMotion();
+        const end = state({ at: TWO });
+        motion.read(end, 0, false);
+        for (let i = 0; i < 600; i++) motion.read(end, 1000, false);
+        expect(motion.read(end, 1000, false) - TWO).toBeLessThan(2000);
     });
 
     it('stands still for a show that is paused, and where nothing may move', () => {

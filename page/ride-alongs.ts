@@ -26,5 +26,7 @@ export const rideAlongOf = (ride: string | undefined): RideAlongKey | undefined 
     rideAlongs().find(([, along]) => ride !== undefined && along.ride === ride)?.[0];
 
 // Showing the controls again is what ends a ride, however that came about.
-export const aboard = ({ bare, riding }: AppState): RideAlongKey | undefined =>
-    bare ? riding : undefined;
+export const aboard = ({
+    bare,
+    riding,
+}: Pick<AppState, 'bare' | 'riding'>): RideAlongKey | undefined => (bare ? riding : undefined);

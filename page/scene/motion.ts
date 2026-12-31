@@ -1,3 +1,4 @@
+import { aboard } from '../ride-alongs';
 import { SHOW_SPEED } from '../shows';
 import type { AppState } from '../store';
 
@@ -29,7 +30,7 @@ export function daySeconds(ms: number): number {
     return (ms - started) / SECOND;
 }
 
-type Playing = Pick<AppState, 'playing' | 'replay' | 'riding'>;
+type Playing = Pick<AppState, 'playing' | 'replay' | 'riding' | 'bare'>;
 
 const isReplaying = ({ playing }: Playing): boolean => playing !== undefined && playing !== 'show';
 export const isWholeDay = (state: Playing): boolean => isReplaying(state) && state.replay === 'day';
@@ -38,7 +39,7 @@ export const isDazzling = (state: Playing): boolean => isReplaying(state) && sta
 
 // How fast everything moves while it cannot keep to the map's clock.
 export function freePace(state: Playing): number | undefined {
-    if (state.riding) return 1;
+    if (aboard(state)) return 1;
     return isWholeDay(state) ? SHOW_SPEED : undefined;
 }
 
@@ -63,7 +64,8 @@ export function createMotion(): Motion {
                 shown = given = at ?? NaN;
                 return at ?? Date.now();
             }
-            shown += elapsedMs;
+            // At the end of the day the timeline gives no more times, and the park waits with it
+            shown = Math.min(shown + elapsedMs, Math.max(shown, given + SLACK_MS));
             // The timeline gives a new time only once a second, which would look jerky
             if (at !== given && !(Math.abs(shown - at) < SLACK_MS)) shown = at;
             given = at;
