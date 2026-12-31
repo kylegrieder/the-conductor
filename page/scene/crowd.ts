@@ -70,7 +70,16 @@ const EVERY_RIDE_COUNTS: ReadonlySet<Place> = new Set(['dl', 'dca', 'island', 'r
 
 // Made ahead of the guests, because its shader takes longer to ready than any other.
 export function createCrowdMaterial(uniforms: Uniforms): ShaderMaterial {
-    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps } = uniforms;
+    const {
+        moving: time,
+        pointSize,
+        guestCap,
+        ambient,
+        sunColour,
+        lampMap,
+        night,
+        lamps,
+    } = uniforms;
     const { vehicles, stretches, ropes, rain } = uniforms;
     return new ShaderMaterial({
         uniforms: {

@@ -248,7 +248,7 @@ export function buildShow(map: ResortMap, uniforms: Uniforms): Production {
             water.move(moment, beat);
             mist.move(look, beat);
             shine.move(look);
-            wheel.move(look, beat, time);
+            wheel.move(look, beat, uniforms.moving.value);
         },
     };
 }

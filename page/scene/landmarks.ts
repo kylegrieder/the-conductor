@@ -68,7 +68,8 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
         },
         move(seconds) {
             hours.move(seconds);
-            guardians.move(seconds);
+            // Its lit doors would flash if they hurried along with a replay
+            guardians.move(uniforms.time.value);
             monstro.move(seconds);
             whirls.move(seconds);
         },

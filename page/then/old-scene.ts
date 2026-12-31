@@ -86,6 +86,7 @@ function createView(options: SceneOptions, land: OldLand) {
         move(step: number) {
             if (!calm) {
                 uniforms.time.value += step;
+                uniforms.moving.value = uniforms.time.value;
                 land.move(uniforms.time.value);
             }
             viewer.move(step);

@@ -60,7 +60,7 @@ export interface Now {
     readonly pace: Pace;
     // Whether the show is being played through faster than it runs.
     readonly quick: boolean;
-    // The clock that the park's rides move by.
+    // The clock that the lights keep, whatever pace the day is played at.
     readonly time: number;
 }
 export interface Production {

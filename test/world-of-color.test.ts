@@ -267,7 +267,9 @@ describe('the show as it is drawn', () => {
     });
 
     it('keeps the wheel’s lights on its turning spokes', () => {
-        drawn(100, { time: 10 });
+        uniforms.moving.value = 10;
+        drawn(100);
+        uniforms.moving.value = 0;
         expect(named('wheel lights').rotation.z).toBeCloseTo(10 * TURN_SPEED);
     });
 
