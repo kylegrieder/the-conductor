@@ -716,7 +716,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     // These show themselves after the park has heard, and the names must keep clear of them.
     const panels = new ResizeObserver(measure);
     document
-        .querySelectorAll('#ride, #bubble, #timeline')
+        .querySelectorAll('#ask, #calendar, #records, #ride, #bubble, #timeline')
         .forEach((panel) => panels.observe(panel));
     canvas.addEventListener('webglcontextlost', fail, { signal });
     window.addEventListener('resize', reshape, { signal });
