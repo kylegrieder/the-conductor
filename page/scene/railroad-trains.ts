@@ -224,9 +224,13 @@ function createCars(uniforms: Uniforms): readonly InstancedMesh[] {
 const PUFFS = 8;
 const LASTS = 3.6;
 
+// A moment when the timetable has every train standing at a station.
+const ALL_IN = 10;
+
 export interface RailroadTrains {
     readonly object: Object3D;
-    move(seconds: number): void;
+    // At rest, all four stand at the stations with their fires out.
+    move(seconds: number, resting?: boolean): void;
 }
 
 export function createRailroadTrains(line: CatmullRomCurve3, uniforms: Uniforms): RailroadTrains {
@@ -261,9 +265,10 @@ export function createRailroadTrains(line: CatmullRomCurve3, uniforms: Uniforms)
         size.setScalar(1);
     }
 
-    function move(seconds: number): void {
+    function move(seconds: number, resting = false): void {
+        steam.visible = !resting;
         engines.forEach((engine, train) => {
-            const front = frontOf(train, seconds);
+            const front = frontOf(train, resting ? ALL_IN : seconds);
             // The middle of the engine sits on the track, and both its ends swing out a little.
             track(front - 0.45);
             engine.position.copy(at).addScaledVector(ahead, 0.45);

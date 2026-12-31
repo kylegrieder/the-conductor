@@ -11,11 +11,13 @@ import {
     type Object3D,
 } from 'three';
 
+import { STATION } from './big-thunder';
 import { thunderCurve } from './big-thunder-track';
 import { evenPace } from './even-pace';
 import { face } from './facing';
 import type { Uniforms } from './materials';
 import { createPieces, type Pieces, type Put } from './pieces';
+import { shareNear } from './ride-hours';
 import { addTimber } from './timber';
 import { TRAIN_SPEEDS } from './train-speeds';
 
@@ -126,7 +128,8 @@ function instances(
 
 export interface MineTrains {
     readonly object: Object3D;
-    move(seconds: number): void;
+    // At rest, one train stands at the station and the others are put away.
+    move(seconds: number, resting?: boolean): void;
 }
 
 // Big Thunder Mountain Railroad's: a red and green engine with five ore cars, as in photographs.
@@ -149,9 +152,14 @@ export function createMineTrains(uniforms: Uniforms): MineTrains {
         face(rotation, ahead);
         mesh.setMatrixAt(index, matrix.compose(at, rotation, size));
     };
-    const move = (seconds: number) => {
+    const berth =
+        shareNear(curve, [STATION.x, STATION.z]) * length +
+        (FIRST_CAR + (ORE_CARS - 1) * CAR_PITCH) / 2;
+    const move = (seconds: number, resting = false) => {
         for (let train = 0; train < MINE_TRAINS; train++) {
-            const front = seconds * TRAIN_SPEEDS.thunder - (train * length) / MINE_TRAINS;
+            const running = seconds * TRAIN_SPEEDS.thunder - (train * length) / MINE_TRAINS;
+            const front = resting ? berth : running;
+            size.setScalar(resting && train > 0 ? 0 : 1);
             stand(engines, train, front);
             for (let car = 0; car < ORE_CARS; car++)
                 stand(cars, train * ORE_CARS + car, front - FIRST_CAR - car * CAR_PITCH);

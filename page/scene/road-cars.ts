@@ -7,6 +7,9 @@ import { littleTrainBoxes } from './storybook';
 // One box of a car, placed from the middle of its road.
 export interface CarBox {
     readonly road: Road;
+    readonly ride: string;
+    // The share of the road where it waits while the ride is closed, unless it is put away.
+    readonly rest?: number;
     // In shares of the road.
     readonly speed: number;
     readonly offset: number;
@@ -29,6 +32,8 @@ const PARTS: readonly Part[] = [
 const boxesOf = ({ road, offset, aside, colour }: RoadCar): readonly CarBox[] =>
     PARTS.map(([up, ahead, size, own]) => ({
         road,
+        // They spend the night indoors
+        ride: 'Radiator Springs Racers',
         speed: (road === RACE ? RACE_SPEED : SCENIC_SPEED) / road.length,
         offset: offset / road.length,
         seat: [aside, up, ahead],
@@ -42,9 +47,11 @@ const SMALL_PARTS: readonly Part[] = [
     [0.058, 0, [0.105, 0.045, 0.21]],
     [0.09, -0.045, [0.085, 0.05, 0.05], '#efe9dc'],
 ];
-const smallBoxes = ({ road, offset, aside, colour }: AutopiaCar): readonly CarBox[] =>
+const smallBoxes = ({ road, rest, offset, aside, colour }: AutopiaCar): readonly CarBox[] =>
     SMALL_PARTS.map(([up, ahead, size, own]) => ({
         road,
+        ride: 'Autopia',
+        ...(rest !== undefined && { rest }),
         speed: AUTOPIA_SPEED / road.length,
         offset: offset / road.length,
         seat: [aside, up, ahead],

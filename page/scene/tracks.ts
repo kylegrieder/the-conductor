@@ -10,10 +10,17 @@ import {
     Vector3,
 } from 'three';
 
-import type { RideAlongKey } from '../ride-alongs';
+import { RIDE_ALONGS, type RideAlongKey } from '../ride-alongs';
 import type { Flat, ResortMap } from '../map/types';
 import { evenPace } from './even-pace';
-import { GADGET_RED, GADGET_TRAIN, gadgetCurve, isGadgetLoop } from './gadget-coaster';
+import {
+    GADGET_RED,
+    GADGET_TRAIN,
+    gadgetCurve,
+    isGadgetLoop,
+    STATION as GADGET_STATION,
+} from './gadget-coaster';
+import { STATION as PIER_STATION } from './coaster-station';
 import { createHeadlights } from './headlights';
 import { instanced, type Instance } from './instances';
 import { face } from './facing';
@@ -25,6 +32,7 @@ import { createPieces } from './pieces';
 import { createRailroadBed } from './railroad-bed';
 import { railroadCurve } from './railroad-line';
 import { createRailroadTrains } from './railroad-trains';
+import { keepHours, shareNear, together, type RideHours } from './ride-hours';
 import { roadCarBoxes } from './road-cars';
 import { skySchoolWhirl } from './sky-school-cars';
 import { addSkySchoolTrack } from './sky-school-track';
@@ -53,6 +61,8 @@ interface Track {
     readonly train?: Train;
 }
 interface Train {
+    readonly ride: string;
+    readonly station: { readonly x: number; readonly z: number };
     readonly speed: number;
     // The engine's, then the cars'.
     readonly colours: readonly [string, string];
@@ -76,6 +86,8 @@ function gadgetCoaster(line: Flat): Track {
         colour: GADGET_RED,
         posts: { gap: 0.62, width: 0.045, clear: 0.13, blocks: TOY_BLOCKS },
         train: {
+            ride: 'Gadgetcoaster',
+            station: GADGET_STATION,
             speed: TRAIN_SPEEDS.gadget,
             colours: GADGET_TRAIN,
             cars: 6,
@@ -102,6 +114,8 @@ function pierCoaster(line: Flat, { track, trains }: PierColours): Track {
         steps: 620,
         colour: track,
         train: {
+            ride: 'Incredicoaster',
+            station: PIER_STATION,
             speed: TRAIN_SPEEDS.incredicoaster,
             colours: trains,
             cars: 6,
@@ -163,6 +177,10 @@ function supports(track: Track): Instance[] {
 }
 
 interface Car {
+    // Whose hours it keeps, if it belongs to a ride.
+    readonly ride?: string;
+    // Where along the curve it waits while the ride is closed, or nowhere if it is put away.
+    readonly rest?: number;
     readonly curve: Way;
     readonly speed: number;
     readonly offset: number;
@@ -179,9 +197,13 @@ interface Car {
 function carsOf({ curve: line, train }: Pick<Track, 'curve' | 'train'>): Car[] {
     if (!train) return [];
     const curve = evenPace(line);
-    const { speed, colours, cars, size, lift = 0.2, upright: loops = false } = train;
+    const { ride, station, speed, colours, cars, size } = train;
+    const { lift = 0.2, upright: loops = false } = train;
     const length = curve.getLength();
+    const middle = shareNear(curve, [station.x, station.z]);
     return Array.from({ length: cars }, (_, i) => ({
+        ride,
+        rest: middle + (((cars - 1) / 2 - i) * size * 1.2) / length,
         curve,
         speed: speed / length,
         offset: (i * size * 1.2) / length,
@@ -193,7 +215,9 @@ function carsOf({ curve: line, train }: Pick<Track, 'curve' | 'train'>): Car[] {
 }
 
 const roadCars = (hasRacers: boolean): Car[] =>
-    roadCarBoxes(hasRacers).map(({ road, speed, offset, seat, size, colour }) => ({
+    roadCarBoxes(hasRacers).map(({ road, ride, rest, speed, offset, seat, size, colour }) => ({
+        ride,
+        ...(rest !== undefined && { rest }),
         curve: road.curve,
         speed,
         offset,
@@ -229,9 +253,14 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     mesh.receiveShadow = true;
     const [at, ahead] = [new Vector3(), new Vector3()];
     const [rotation, matrix] = [new Quaternion(), new Matrix4()];
-    const move = (seconds: number) => {
-        cars.forEach(({ curve, speed, offset, size, lift, loops, seat, lean }, i) => {
-            const along = (((seconds * speed - offset) % 1) + 1) % 1;
+    const stand = (
+        { curve, size, lift, loops, seat, lean }: Car,
+        i: number,
+        share: number | undefined,
+    ) => {
+        if (share === undefined) mesh.setMatrixAt(i, matrix.makeScale(0, 0, 0));
+        else {
+            const along = ((share % 1) + 1) % 1;
             curve.getPointAt(along, at);
             curve.getTangentAt(along, ahead);
             const up = loops ? upright(at, ahead) : UP;
@@ -240,11 +269,25 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
             if (seat) at.add(place.set(-seat.x, seat.y, seat.z).applyQuaternion(rotation));
             if (lean) rotation.multiply(lean);
             mesh.setMatrixAt(i, matrix.compose(at, rotation, size));
-        });
+        }
         mesh.instanceMatrix.needsUpdate = true;
     };
+    const poseOf = (ride: string | undefined) => {
+        const own = cars.flatMap((car, i) => (car.ride === ride ? [[car, i] as const] : []));
+        return (seconds: number, resting = false) => {
+            for (const [car, i] of own)
+                stand(car, i, resting ? car.rest : seconds * car.speed - car.offset);
+        };
+    };
+    const rides = new Set(cars.flatMap(({ ride }) => ride ?? []));
+    const hours = [...rides].map((ride) => keepHours(ride, poseOf(ride)));
+    const free = poseOf(undefined);
+    const move = (seconds: number) => {
+        free(seconds);
+        for (const each of hours) each.move(seconds);
+    };
     move(0);
-    return { mesh, move };
+    return { mesh, free, hours };
 }
 
 export interface Tracks extends Omit<Whirls, 'board'> {
@@ -299,6 +342,13 @@ export function createTracks(
     ])
         each.name = 'trains';
     trams.object.name = 'trams';
+    const hours: RideHours = together([
+        ...trains.hours,
+        ...headlights.hours,
+        keepHours('Big Thunder Mountain', mine.move),
+        keepHours('Disneyland Monorail', monorail.move),
+        keepHours('Disneyland Railroad', railroad.move),
+    ]);
     return {
         object: new Group().add(
             rails.build(uniforms),
@@ -313,15 +363,18 @@ export function createTracks(
             trams.object,
         ),
         move(seconds) {
-            trains.move(seconds);
-            mine.move(seconds);
+            trains.free(seconds);
+            hours.move(seconds);
             skySchool.move(seconds);
-            headlights.move(seconds);
-            monorail.move(seconds);
-            railroad.move(seconds);
             trams.move(seconds);
         },
-        show: skySchool.show,
-        board: (key) => skySchool.board(key === 'sky'),
+        show(looks) {
+            hours.show(looks);
+            skySchool.show(looks);
+        },
+        board(key) {
+            hours.board(key && RIDE_ALONGS[key].ride);
+            skySchool.board(key === 'sky');
+        },
     };
 }

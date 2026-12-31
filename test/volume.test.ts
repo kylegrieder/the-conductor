@@ -57,8 +57,8 @@ describe('the volumes', () => {
         expect(rememberedVolumes()).toEqual(usual);
     });
 
-    it('start at the middle of the slider', () => {
-        expect(DEFAULT_VOLUME).toBe(0.5);
+    it('start quietly', () => {
+        expect(DEFAULT_VOLUME).toBe(0.3);
     });
 
     it('go from silence to full, and halfway sounds like half', () => {

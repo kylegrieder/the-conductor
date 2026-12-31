@@ -14,13 +14,13 @@ const TRAM_STOP: Area = [-59, -50, -60, -41];
 const inside = (x: number, z: number, [west, east, north, south]: Area): boolean =>
     x > west && x < east && z > north && z < south;
 
-// Downtown Disney and the Grand Californian, which stay lit with the western hotels after the parks close.
-const LIT_LATE: readonly Area[] = [
-    [-50, -14.5, -9, 8.5],
-    [-50, -20.6, 5, 22],
-    [-50, -29.5, 18, 29],
+// Outside the parks but dark with them: the hotels and shops over Disneyland Drive, and the trams' road beside it.
+const DARK_TOO: readonly Area[] = [
+    [-86.5, -48.6, -16.5, 25],
+    [-62, -48.6, 22, 43],
+    [-47.2, -43, -57.5, -20],
 ];
-// How far the late light takes to fade out at its edges.
+// How far the town's light takes to fade out at its edges.
 const FADE = 1.6;
 // The town and its roads begin past these edges of the parks, and stay lit all night.
 const PARKS: Area = [-45, 31, -82, 61];
@@ -36,29 +36,28 @@ const faded = (depth: number): number => Math.min(Math.max(depth / FADE + 0.5, 0
 
 // From 0, where lamps go down with the parks, to 1, where they stay on.
 export const litLate = (x: number, z: number): number =>
-    Math.max(
-        faded(intoTown(x, z)),
-        ...LIT_LATE.map(([west, east, north, south]) =>
-            faded(Math.min(x - west, east - x, z - north, south - z)),
+    faded(
+        Math.min(
+            intoTown(x, z),
+            ...DARK_TOO.map(([west, east, north, south]) =>
+                Math.max(west - x, x - east, north - z, z - south),
+            ),
         ),
     );
 const float = (value: number) => value.toFixed(3);
+const outsideShader = (area: Area, at: string): string => {
+    const [west, east, north, south] = area.map(float);
+    return `max(max(${west} - ${at}.x, ${at}.x - ${east}), max(${north} - ${at}.y, ${at}.y - ${south}))`;
+};
 const intoTownShader = (at: string): string => {
-    const [west, east, north, south] = PARKS.map(float);
     const corner = `${float(CORNER.out)} - dot(${at} - vec2(${float(CORNER.x)}, ${float(CORNER.z)}), vec2(${float(CORNER.west)}, ${float(CORNER.north)}))`;
-    return `max(max(max(${west} - ${at}.x, ${at}.x - ${east}), max(${north} - ${at}.y, ${at}.y - ${south})), ${corner})`;
+    return `max(${outsideShader(PARKS, at)}, ${corner})`;
 };
 // The same sum for a shader, where `at` is a vec2 of x and z.
 export const litLateShader = (at: string): string =>
-    [
-        intoTownShader(at),
-        ...LIT_LATE.map(
-            ([west, east, north, south]) =>
-                `min(min(${at}.x - ${float(west)}, ${float(east)} - ${at}.x), min(${at}.y - ${float(north)}, ${float(south)} - ${at}.y))`,
-        ),
-    ]
-        .map((depth) => `clamp(${depth} / ${float(FADE)} + .5, 0., 1.)`)
-        .reduce((all, area) => `max(${all}, ${area})`);
+    `clamp(${[intoTownShader(at), ...DARK_TOO.map((area) => outsideShader(area, at))].reduce(
+        (all, depth) => `min(${all}, ${depth})`,
+    )} / ${float(FADE)} + .5, 0., 1.)`;
 
 export const onHotelGrounds = (x: number, z: number): boolean =>
     HOTEL_GROUNDS.some((area) => inside(x, z, area));

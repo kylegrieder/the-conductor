@@ -16,6 +16,7 @@ import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
 import { aboard } from '../ride-alongs';
 import type { AppState, Store } from '../store';
+import { fastForward } from '../fast-forward';
 import { isFollowing, isWatching } from '../shows';
 import { SMALL_SCREEN } from '../view';
 import { createAreaNames } from './area-names';
@@ -499,15 +500,17 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const riding = aboard(shown) !== undefined;
         if (!calm) {
             const paced = step * (overrides.pace?.() ?? 1);
+            const hastened = paced * fastForward(shown.playing, riding);
             uniforms.time.value += paced;
-            park.cars.move(paced);
-            park.buses.move(uniforms.time.value);
-            if (current.lamps > 0.1 || riding) park.move(uniforms.time.value);
+            uniforms.moving.value += hastened;
+            park.cars.move(hastened);
+            park.buses.move(uniforms.moving.value);
+            if (current.lamps > 0.1 || riding) park.move(uniforms.moving.value);
         }
         // Where nothing may move, the vehicles stand in the street instead of driving up
         const shows = shown.snapshot?.shows ?? [];
         const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);
-        streetVehicles.move(uniforms.time.value, calm ? 1 : step, driving);
+        streetVehicles.move(uniforms.moving.value, calm ? 1 : step, driving);
         parades.move(shows, now, uniforms.time.value);
         const watched = isWatching(shown);
         const rushed = shown.playing !== undefined && shown.playing !== 'show';
@@ -536,7 +539,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const name = isFollowing(shown) ? shown.watching?.name : undefined;
         viewer.follow(name === undefined ? undefined : paradeSpot(shows, name, now));
         viewer.move(step);
-        rideAlong.move(step, uniforms.time.value);
+        rideAlong.move(step, uniforms.moving.value);
         sizePoints();
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();

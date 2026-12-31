@@ -12,6 +12,7 @@ import { addMonstro, MONSTRO_FOOTPRINT } from './monstro';
 import { circle } from './outline';
 import type { Pieces, Put } from './pieces';
 import { roadPoints, type Road } from './racers-road';
+import { shareNear } from './ride-hours';
 import type { CarBox } from './road-cars';
 import { addButte, addCaveMouth, type RockPaint } from './rock-shapes';
 import { wedge } from './shapes';
@@ -135,6 +136,7 @@ function littleLine(): Road {
     return { curve, length: curve.getLength(), halfAt: () => 0.09 };
 }
 export const LITTLE_LINE = littleLine();
+const STATION = [-0.92, -52.2] as const;
 export const LITTLE_TRAIN = { cars: 7, length: 0.24, gap: 0.05, speed: 0.5 } as const;
 const COACHES = [
     '#3d6f8e',
@@ -149,19 +151,25 @@ const COACHES = [
 // The boxes of the two little trains, which move with those of the cars.
 export function littleTrainBoxes(): readonly CarBox[] {
     const { cars, length, gap, speed } = LITTLE_TRAIN;
+    const middle = shareNear(LITTLE_LINE.curve, STATION);
     return [0, 0.5].flatMap((start) =>
         Array.from({ length: cars }, (_, i) => {
             const place = {
                 road: LITTLE_LINE,
                 speed: speed / LITTLE_LINE.length,
                 offset: start + (i * (length + gap)) / LITTLE_LINE.length,
+                ride: 'Casey Jr. Circus Train',
+                // Only one of them fits at the station
+                ...(start === 0 && {
+                    rest: middle + (((cars - 1) / 2 - i) * (length + gap)) / LITTLE_LINE.length,
+                }),
             };
             return i ? coachBoxes(place, COACHES[i] ?? COACHES[0]) : engineBoxes(place);
         }).flat(),
     );
 }
 
-type Place = Pick<CarBox, 'road' | 'speed' | 'offset'>;
+type Place = Pick<CarBox, 'road' | 'ride' | 'rest' | 'speed' | 'offset'>;
 const { length: LONG } = LITTLE_TRAIN;
 const engineBoxes = (place: Place): readonly CarBox[] => [
     { ...place, seat: [0, 0.07, 0], size: [0.12, 0.07, LONG], colour: COACHES[0] },

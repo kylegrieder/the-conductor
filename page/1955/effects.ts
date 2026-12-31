@@ -1,5 +1,7 @@
 import type { Effects } from '../then/open-page';
 import { createPlayer } from '../band';
+import { rememberChoice } from '../remembered-settings';
+import { awaitPress, startsWithMusic } from '../sound-start';
 import { earshot, listenToVolumes, rememberedVolumes } from '../volume';
 import { crowdAt } from './last-day';
 
@@ -34,14 +36,19 @@ function createMusic(button: HTMLElement, moment: number) {
         const { createTune, MAIN_STREET_1955 } = await import('../songs');
         return createTune(MAIN_STREET_1955);
     });
-    let [isOn, average] = [false, crowdAt(moment) * BUSIEST];
+    let [isOn, average] = [startsWithMusic(), crowdAt(moment) * BUSIEST];
     let volume = rememberedVolumes().music;
     let reaching = 1;
+    const awaited = awaitPress(() => {
+        woken = true;
+        void play();
+    });
+    let woken = awaited.pressed;
     async function play(): Promise<void> {
         press(button, isOn);
         try {
             const mix = [{ place: undefined, loudness: reaching }];
-            await player.play({ playing: isOn && !document.hidden, average, volume, mix });
+            await player.play({ playing: isOn && woken && !document.hidden, average, volume, mix });
         } catch (error) {
             isOn = false;
             press(button, false);
@@ -54,6 +61,7 @@ function createMusic(button: HTMLElement, moment: number) {
         play,
         toggle() {
             isOn = !isOn;
+            rememberChoice('music', { music: isOn });
             void play();
         },
         setVolume(wanted: number) {
@@ -70,6 +78,7 @@ function createMusic(button: HTMLElement, moment: number) {
             void play();
         },
         stop() {
+            awaited.stop();
             isOn = false;
             press(button, false);
             player.stop();
@@ -126,6 +135,7 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
     );
     document.addEventListener('visibilitychange', () => void music.play(), { signal });
     showFilm();
+    void music.play();
     return {
         film: () => film,
         setMoment: music.setMoment,

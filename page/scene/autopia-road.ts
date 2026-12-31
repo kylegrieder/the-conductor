@@ -110,10 +110,14 @@ export const BRIDGE_AT = [19.45, -50.05] as const;
 export interface AutopiaCar {
     readonly road: Road;
     readonly offset: number;
+    // The share of the road where it queues at the station while the ride is closed.
+    readonly rest?: number;
     readonly aside: number;
     readonly colour: string;
 }
 export const AUTOPIA_SPEED = 0.42;
+// The long road starts beside the station, and there is no room there for the cars of the other.
+const [AT_STATION, NOSE_TO_TAIL] = [1.2, 0.3];
 const COLOURS = ['#c8372f', '#f2f0ea', '#2f6fb5', '#7fb83e', '#e2762b', '#e6bd35'] as const;
 
 // Every car drives at one speed, so those in a lane never close up on each other.
@@ -122,6 +126,7 @@ const carsOn = (road: Road, perLane: number): readonly AutopiaCar[] =>
         Array.from({ length: perLane }, (_, i) => ({
             road,
             offset: (road.length * (i + lane * 0.37)) / perLane,
+            ...(road === LONG_ROAD && { rest: (AT_STATION - i * NOSE_TO_TAIL) / road.length }),
             aside,
             colour: COLOURS[(i * 5 + lane * 2) % COLOURS.length] ?? COLOURS[0],
         })),

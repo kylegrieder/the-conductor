@@ -30,6 +30,10 @@ const AMONG_HOMES = `any(greaterThan(abs(${CORE_UV} - .5), vec2(.5)))`;
 export function createUniforms() {
     return {
         time: { value: 0 },
+        // The clock for all that goes somewhere, which runs ahead of the one for lights in a replay
+        moving: { value: 0 },
+        // How far the Pal-A-Round has turned, for the lights that a show puts on it
+        wheelTurn: { value: 0 },
         night: { value: 0 },
         lamps: { value: 1 },
         // How many of the homes and hotel rooms are still up, and how many are up again
@@ -65,7 +69,7 @@ export const MAP_UV = `(vWorld.xz - vec2(${PAINTED.x}., ${PAINTED.z}.)) / vec2($
 
 // Its fourth channel says how far up the light carries, from a path lamp to a floodlit mountain.
 export const LAMP_UV = `(vWorld.xz - vec2(${LAMPED.x}., ${LAMPED.z}.)) / vec2(${LAMPED.width}., ${LAMPED.depth}.)`;
-// The hotels and shops keep their lamps on after the parks have closed.
+// The roads and the town keep their lamps on after the parks have closed.
 export const lampsOn = (at: string): string => `max(lamps, .75 * ${litLateShader(at)})`;
 
 const NOISE = `
