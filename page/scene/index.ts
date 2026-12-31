@@ -72,6 +72,7 @@ import { releaseCopies } from './release-copies';
 import { createRenderer, type SceneRenderer } from './renderer';
 import { createRideAlong } from './ride-along';
 import { createRideBoats } from './ride-boats';
+import { createRoad } from './road';
 import { createRoute } from './route';
 import { createStreets } from './streets';
 import { createStillness } from './stillness';
@@ -85,7 +86,7 @@ import { createViewer } from './viewer';
 import { createXray } from './xray';
 import { lifted as liftedShow, paradeSpot, showView } from './show-view';
 import { createWorldOfColor } from './world-of-color';
-import { createMotion, isDazzling, isPaused, isWholeDay } from './motion';
+import { createMotion, freePace, isDazzling, isPaused, isWholeDay } from './motion';
 import { paceOf } from './night-show';
 import { createSkyChange } from './sky-change';
 
@@ -328,6 +329,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const meter = createMeter();
     const stillness = createStillness(calm);
     const motion = createMotion();
+    const road = createRoad();
     const toPark = () => canvas.focus({ preventScroll: true });
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const moveCamera = ({ kind }: Move) => {
@@ -506,7 +508,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             const pace = overrides.pace?.() ?? 1;
             const moved = motion.move(shown, now, step, pace);
             if (!paused) uniforms.time.value += step * pace;
-            park.cars.move(moved - uniforms.moving.value);
+            if (pace !== 1 || freePace(shown)) park.cars.move(moved - uniforms.moving.value);
+            else park.cars.place(road.gone(shown.snapshot, now));
             uniforms.moving.value = moved;
             park.buses.move(moved);
             if (current.lamps > 0.1 || riding) park.move(moved, isDazzling(shown));

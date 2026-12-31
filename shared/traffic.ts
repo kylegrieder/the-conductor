@@ -49,8 +49,13 @@ function usualFlow(at: number): number {
     return from + (to - from) * (Number(clockParts(at - HALF_HOUR_MS)('minute')) / 60);
 }
 
+// Anything but a speed above zero was not measured.
+export function paceAt(mph = 0): number {
+    return mph > 0 ? Math.min(Math.max(mph / CLEAR_ROAD_MPH, SLOWEST), 1) : 1;
+}
+
 export function trafficAt(at: number, mph?: number): Traffic {
-    const pace = Math.min(Math.max((mph ?? CLEAR_ROAD_MPH) / CLEAR_ROAD_MPH, SLOWEST), 1);
+    const pace = paceAt(mph);
     // The same number of cars an hour takes up more road when they move slowly.
     const level = Math.min((usualFlow(at) * FULL_WHEN_MOVING) / pace, 1);
     return { level, pace, ...(mph === undefined ? {} : { mph }) };

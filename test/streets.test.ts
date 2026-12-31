@@ -208,6 +208,16 @@ describe('cars', () => {
         expect(travelled(0.5)).toBeCloseTo(quick / 2, 1);
     });
 
+    it('are back where they were once traffic has gone just as far', () => {
+        cars.place(1000);
+        const before = Array.from({ length: 50 }, (_, i) => place(i));
+        cars.setTraffic({ level: 1, pace: 0.3 });
+        cars.place(5000);
+        expect(place(0)).not.toEqual(before[0]);
+        cars.place(1000);
+        expect(Array.from({ length: 50 }, (_, i) => place(i))).toEqual(before);
+    });
+
     it('never drive through one another in a lane', () => {
         const [long] = lanesOf(road({ oneWay: true, lanes: 1, line: [0, 0, 0, -400] }));
         if (!long) throw new Error('No lane');
