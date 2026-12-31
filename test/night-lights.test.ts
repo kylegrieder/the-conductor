@@ -245,11 +245,9 @@ describe('hotel rooms', () => {
 
 describe('after the parks close', () => {
     it.each([
-        ['the Disneyland Hotel', -70, 0],
-        ['the west of the shopping street', -50, 1],
-        ['the east of the shopping street', -30, 1],
-        ["the Grand Californian's pools", -27, 18],
-        ["the Grand Californian's south wing", -34, 25],
+        ['Disneyland Drive, under the bridge', -46.5, 1],
+        ['Disneyland Drive, beside the trams', -48.2, -45],
+        ['the parking structures', -70, -60],
     ])('stay lit at %s', (_, x, z) => expect(litLate(x, z)).toBe(1));
 
     it.each([
@@ -257,15 +255,21 @@ describe('after the parks close', () => {
         ['the Jungle Cruise', -22, -18],
         ['Grizzly River Run', -14, 20],
         ['Redwood Creek', -24, 26],
-    ])('go down at %s', (_, x, z) => expect(litLate(x, z)).toBe(0));
+        ['the Disneyland Hotel', -70, 0],
+        ['the west of the shopping street', -52, 1],
+        ['the east of the shopping street', -30, 1],
+        ["the Grand Californian's pools", -27, 18],
+        ["the Grand Californian's south wing", -34, 25],
+        ['the Pixar Place Hotel', -54, 32],
+        ['the corner of Disneyland by the shops', -24, -7],
+        ['the tram road by the shops', -33.3, -8.1],
+        ['the tram road beside Disneyland Drive', -46.2, -45],
+    ])('go down with the parks at %s', (_, x, z) => expect(litLate(x, z)).toBe(0));
 
-    it('fade along the shopping street without a line across it', () => {
-        const levels = Array.from({ length: 300 }, (_, i) => litLate(-60 + i * 0.1, 1));
-        expect(levels.every((level) => level === 1)).toBe(true);
-        const steps = Array.from({ length: 200 }, (_, i) => litLate(-20 + i * 0.1, 1));
-        expect(Math.max(...steps.slice(1).map((level, i) => (steps[i] ?? 0) - level))).toBeLessThan(
-            0.1,
-        );
+    it('fade along the shopping street without a line across it, where it bridges the road', () => {
+        const levels = Array.from({ length: 500 }, (_, i) => litLate(-60 + i * 0.1, 1));
+        const steps = levels.slice(1).map((level, i) => Math.abs((levels[i] ?? 0) - level));
+        expect(Math.max(...steps)).toBeLessThan(0.1);
     });
 });
 
