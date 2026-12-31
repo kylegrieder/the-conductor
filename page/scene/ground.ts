@@ -19,6 +19,7 @@ import { planLamplight } from './lamplight';
 import { litMaterial, type Uniforms } from './materials';
 import { contains, extent, points, ring, segments } from './outline';
 import { between, createRandom, type Random } from './random';
+import { planLateLight } from './late-light';
 import { hotelPaths, hotelPlazas } from './resort-grounds';
 import { rideBulbs } from './ride-lights';
 import { homeLight } from './town-light';
@@ -119,6 +120,7 @@ export function createGround(
     uniforms.shadeMap.value = paintShade(map);
     uniforms.lampMap.value = paintLamplight(planLamplight(map, zones));
     uniforms.homeMap.value = paintHomeLight(map);
+    uniforms.lateMap.value = planLateLight(map).texture();
     const land = new Mesh(landGeometry(), litMaterial(uniforms, { surface: 'ground' }));
     land.receiveShadow = true;
     const hotels = { ...map, paths: hotelPaths(map), plazas: hotelPlazas(map) };

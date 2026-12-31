@@ -133,6 +133,10 @@ function summary(rides: readonly RideLook[]) {
     return { average, openShare, crowd, lamps, known: known.length > 0 };
 }
 
+// How bright the lamps of the parks are, which go down as the rides close.
+export const lampsAt = (snapshot: ParkSnapshot, now: number, at: number): number =>
+    summary(rideLooks(snapshot, now, at)).lamps;
+
 // Traffic changes much faster than waits do.
 const TRAFFIC_STALE_MS = 1_200_000;
 

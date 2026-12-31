@@ -77,13 +77,14 @@ export function createCrowdMaterial(uniforms: Uniforms): ShaderMaterial {
         ambient,
         sunColour,
         lampMap,
+        lateMap,
         night,
         lamps,
     } = uniforms;
     const { vehicles, stretches, ropes, rain } = uniforms;
     return new ShaderMaterial({
         uniforms: {
-            ...{ time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps },
+            ...{ time, pointSize, guestCap, ambient, sunColour, lampMap, lateMap, night, lamps },
             ...{ vehicles, stretches, ropes, rain },
             trips: { value: null },
         },

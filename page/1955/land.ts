@@ -9,6 +9,7 @@ import {
     type Object3D,
 } from 'three';
 
+import { lateLight } from '../scene/late-light';
 import { createLighting } from '../scene/lighting';
 import { createUniforms, litMaterial, type Uniforms } from '../scene/materials';
 import { points } from '../scene/outline';
@@ -34,6 +35,8 @@ import { createTrees, oldTrees } from './trees';
 // As far as the ground's painting reaches at its full strength.
 const INNER = { x0: -51.2, x1: 35.2, z0: -76.5, z1: 58.5 } as const;
 const HORIZON = 520;
+// The park and the lot before it went dark together.
+const PARK_AND_LOT = [-45, -82, 31, -82, 31, 61, -45, 61];
 
 const TINTS: Readonly<Record<OldWaterKind, WaterBody['tint']>> = {
     river: { r: 0.05, g: 0.045, b: 0.016 },
@@ -91,6 +94,7 @@ export async function buildLand(
         planted.flatMap(({ x, z }) => [x, z]),
     );
     uniforms.lampMap.value = paintOldLamps(park, poolsOf(park));
+    uniforms.lateMap.value = lateLight([{ level: 0, areas: [PARK_AND_LOT] }]).texture();
     await add(createGround(park, uniforms));
     const signs = createSigns();
     const street = createOldMainStreet(uniforms, signs);

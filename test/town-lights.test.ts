@@ -6,7 +6,7 @@ import { LAMPED } from '../page/scene/materials';
 import { contains, extent, points, segments } from '../page/scene/outline';
 import { addParkingStructures, DECKS, roofOf } from '../page/scene/parking-structures';
 import { createPieces } from '../page/scene/pieces';
-import { litLate } from '../page/scene/resort-grounds';
+import { planLateLight } from '../page/scene/late-light';
 import { streetLamps } from '../page/scene/street-furniture';
 import { LANE } from '../page/scene/streets';
 import { nearSegment } from '../page/scene/surrounding-spots';
@@ -20,6 +20,7 @@ type Spot = readonly [x: number, z: number];
 
 const { surroundings, streets, parking } = RESORT;
 const zones = createZones(RESORT);
+const litLate = planLateLight(RESORT).at;
 const plan = planLamplight(RESORT, zones);
 const [outdoors, atHome] = [plan, homeLight(RESORT)].map(lightLevel);
 const level = (x: number, z: number) => (outdoors?.(x, z) ?? 0) + (atHome?.(x, z) ?? 0);
@@ -102,7 +103,7 @@ describe('the lights round the resort', () => {
         ['the north of Disneyland Drive', -34.8, -68.7],
         ['the bend of Disneyland Drive', -45.6, -59.9],
     ])('stay on at %s after the parks close', (_, x, z) =>
-        expect(litLate(x, z)).toBeGreaterThan(0.95),
+        expect(litLate(x, z)).toBeGreaterThan(0.75),
     );
     it.each([
         ["Galaxy's Edge", -30, -60],

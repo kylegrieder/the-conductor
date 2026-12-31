@@ -19,6 +19,7 @@ import {
     bounds,
     crossesItself,
     fine,
+    isPoint,
     flat,
     lineLength,
     project,
@@ -66,7 +67,6 @@ const LANDMARKS: Readonly<Record<Landmark, RegExp>> = {
 const SAMPLES = 24;
 const DECK_WIDTH = 0.36;
 
-const isPoint = (point: GeoPoint | null): point is GeoPoint => point !== null;
 const isFlat = (outline: Flat | null): outline is Flat => outline !== null;
 const isBuilding = ({ id, tags }: Way) =>
     Boolean(tags.building || tags['building:part']) &&
@@ -492,7 +492,7 @@ export function buildMap(
     elements: readonly OsmElement[],
     places: RidePlaces,
     heights: Heights = {},
-): Omit<ResortMap, 'streets' | 'surroundings' | 'fences' | 'ground' | 'surveyedTrees'> {
+): Omit<ResortMap, 'grounds' | 'streets' | 'surroundings' | 'fences' | 'ground' | 'surveyedTrees'> {
     const ways = elements.flatMap(({ type, id, tags, geometry }): Way[] => {
         const points = type === 'way' ? (geometry ?? []).filter(isPoint).map(project) : [];
         if (!points.length || !inResort(points)) return [];

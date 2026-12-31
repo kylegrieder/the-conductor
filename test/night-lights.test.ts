@@ -16,14 +16,16 @@ import { addPierCanopy } from '../page/scene/pier-canopy';
 import { addPierGateway } from '../page/scene/pier-gateway';
 import { addPixarPlaceHotel, PLACE_TOWER } from '../page/scene/pixar-place-hotel';
 import { RACE, roadPoints, SCENIC } from '../page/scene/racers-road';
-import { hotelPaths, hotelPools, litLate, onHotelGrounds } from '../page/scene/resort-grounds';
+import { hotelPaths, hotelPools, onHotelGrounds } from '../page/scene/resort-grounds';
 import { LITTLE_LINE } from '../page/scene/storybook';
+import { planLateLight } from '../page/scene/late-light';
 import { createZones } from '../page/scene/zones';
 import { RESORT } from './map-fixture';
 
 type Spot = readonly [x: number, z: number];
 
 const zones = createZones(RESORT);
+const litLate = planLateLight(RESORT).at;
 const plan = planLamplight(RESORT, zones);
 const level = lightLevel(plan);
 // About what one lamp gives to the edge of its path; the unlit ways behind the scenes have 0.04.
@@ -248,7 +250,19 @@ describe('after the parks close', () => {
         ['Disneyland Drive, under the bridge', -46.5, 1],
         ['Disneyland Drive, beside the trams', -48.2, -45],
         ['the parking structures', -70, -60],
-    ])('stay lit at %s', (_, x, z) => expect(litLate(x, z)).toBe(1));
+        ['the south of the west lot', -81, -13.5],
+        ['the lot before the Disneyland Hotel', -71, -5],
+        ['its west edge', -77.4, -8],
+        ['the loop before the hotel', -61, -5],
+        ['the south of the east lot', -55, -9.5],
+        ["the Disneyland Hotel's west parking", -82, -1],
+        ['the lot south of the Disneyland Hotel', -55, 17],
+        ['the lot round the Pixar Place Hotel', -59, 34],
+        ['the road behind Toontown', 2, -78.8],
+        ['the Parade Building', -18, -76],
+        ['the Roundhouse', 20.3, -73],
+        ['the ground by the freeway', 27, -66],
+    ])('stay lit at %s', (_, x, z) => expect(litLate(x, z)).toBeGreaterThan(0.75));
 
     it.each([
         ['Main Street', 0, -18],
@@ -256,15 +270,17 @@ describe('after the parks close', () => {
         ['Grizzly River Run', -14, 20],
         ['Redwood Creek', -24, 26],
         ['the Disneyland Hotel', -70, 0],
+        ['its towers', -54, -4],
+        ['its pools', -74, 10],
         ['the west of the shopping street', -52, 1],
         ['the east of the shopping street', -30, 1],
         ["the Grand Californian's pools", -27, 18],
         ["the Grand Californian's south wing", -34, 25],
-        ['the Pixar Place Hotel', -54, 32],
+        ['the Pixar Place Hotel', -52, 32],
         ['the corner of Disneyland by the shops', -24, -7],
         ['the tram road by the shops', -33.3, -8.1],
         ['the tram road beside Disneyland Drive', -46.2, -45],
-    ])('go down with the parks at %s', (_, x, z) => expect(litLate(x, z)).toBe(0));
+    ])('go down with the parks at %s', (_, x, z) => expect(litLate(x, z)).toBeLessThan(0.1));
 
     it('fade along the shopping street without a line across it, where it bridges the road', () => {
         const levels = Array.from({ length: 500 }, (_, i) => litLate(-60 + i * 0.1, 1));

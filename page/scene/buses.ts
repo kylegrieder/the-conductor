@@ -9,7 +9,7 @@ import {
 } from 'three';
 
 import type { ResortMap } from '../map/types';
-import { BUS_SIZE, busLines, busPlace, type BusLine } from './bus-line';
+import { BUS_SIZE, busLines, busPlace, turnsInAfter, type BusLine } from './bus-line';
 import type { BusKind } from './bus-routes';
 import { box, carPart, joined } from './cars';
 import { face } from './facing';
@@ -108,7 +108,8 @@ function fleet(kind: BusKind, lines: readonly BusLine[], uniforms: Uniforms) {
 
 export interface Buses {
     readonly object: Group;
-    move(seconds: number): void;
+    // `comes` is asked whether a bus that turns in after so many seconds runs at all.
+    move(seconds: number, comes?: (turnsIn: number) => boolean): void;
 }
 
 export function createBuses(
@@ -118,11 +119,12 @@ export function createBuses(
     const lines = busLines(map);
     const fleets = (['shuttle', 'coach'] as const).map((kind) => fleet(kind, lines, uniforms));
     const [rotation, matrix, scale] = [new Quaternion(), new Matrix4(), new Vector3()];
-    function move(seconds: number): void {
+    function move(seconds: number, comes: (turnsIn: number) => boolean = () => true): void {
         for (const { mesh, seats } of fleets) {
             seats.forEach(({ line, bus }, i) => {
                 const { at, ahead, size } = busPlace(line, bus, seconds);
-                scale.setScalar(Math.max(size, 0.001));
+                const runs = comes(turnsInAfter(line, bus, seconds));
+                scale.setScalar(runs ? Math.max(size, 0.001) : 0.001);
                 mesh.setMatrixAt(i, matrix.compose(at, face(rotation, ahead), scale));
             });
             mesh.instanceMatrix.needsUpdate = true;
