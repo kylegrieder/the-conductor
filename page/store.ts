@@ -48,7 +48,7 @@ export interface AppState {
     readonly greeted: boolean;
     // Whether the words under the title are showing.
     readonly details: boolean;
-    // Whether the timeline is one line, without its strip of day and night.
+    // Whether the timeline is one line, without its graph.
     readonly slim: boolean;
     // The land the camera has flown to, by its name on the map.
     readonly area: string | undefined;

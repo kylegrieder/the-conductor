@@ -15,6 +15,10 @@ export interface Range {
     readonly now: number;
     readonly to: number;
 }
+export interface Point {
+    readonly at: number;
+    readonly wait: number | null;
+}
 export type TimelineButton = 'day' | 'rest' | 'show' | 'now';
 type Change = Pick<AppState, 'at' | 'playing'> & Partial<Pick<AppState, 'watching'>>;
 
@@ -75,6 +79,30 @@ export function advance(state: AppState, seconds: number): Partial<AppState> {
     return at >= to ? { at: to, playing: undefined } : { at };
 }
 
+function mean(waits: readonly number[]): number | null {
+    return waits.length ? waits.reduce((total, wait) => total + wait, 0) / waits.length : null;
+}
+
+export function averages(snapshot: ParkSnapshot): {
+    readonly measured: readonly Point[];
+    readonly forecast: readonly Point[];
+} {
+    const measured = Array.from({ length: STEPS_BACK + 1 }, (_, i) => ({
+        at: snapshot.end - (STEPS_BACK - i) * STEP_MS,
+        wait: mean(
+            snapshot.rides.flatMap(({ series }) =>
+                (series[i] ?? -1) >= 0 ? [series[i] ?? 0] : [],
+            ),
+        ),
+    }));
+    const ahead = snapshot.forecast.flatMap(({ points }) => laterToday(points, snapshot.end));
+    const byHour = Map.groupBy(ahead, ({ at }) => at);
+    const forecast = [...byHour]
+        .map(([at, points]) => ({ at, wait: mean(points.map(({ wait }) => wait)) }))
+        .sort((a, b) => a.at - b.at);
+    return { measured, forecast };
+}
+
 // What the page calls a show, because the fireworks change their name with the season.
 export const nameOf = ({ kind, name }: Show): string => (kind === 'fireworks' ? 'Fireworks' : name);
 
@@ -93,8 +121,10 @@ export function describeTime(state: AppState): {
     const shown = at ?? now;
     const past = calendarDay(shown) === calendarDay(now) ? 'Earlier today' : 'Yesterday';
     const when = at === undefined ? 'Now' : at > now ? 'Forecast' : past;
-    const { traffic } = parkNow(snapshot, now, at);
-    const detail = watching && isWatching(state) ? titleOf(watching, now) : when;
+    const { rides, average, traffic } = parkNow(snapshot, now, at);
+    const waiting = rides.some(({ kind }) => kind === 'wait' || kind === 'forecast');
+    const waits = waiting ? `${when}, average ${Math.round(average)} min` : when;
+    const detail = watching && isWatching(state) ? titleOf(watching, now) : waits;
     return { clock: clockAt(shown), detail, traffic: trafficNote(traffic, shown < now) };
 }
 
