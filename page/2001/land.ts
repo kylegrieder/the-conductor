@@ -9,6 +9,7 @@ import { createCars } from '../scene/cars';
 import { createCastle } from '../scene/castle';
 import { paintDowntown } from '../scene/downtown-paving';
 import { createCrowd, createCrowdMaterial } from '../scene/crowd';
+import { GUESTS } from '../scene/crowd-plan';
 import { planInBackground } from '../scene/crowd-planner';
 import { createEmbankment } from '../scene/embankment';
 import { createFantasyland } from '../scene/fantasyland';
@@ -24,7 +25,7 @@ import { createPalARound, WHEEL } from '../scene/pal-a-round';
 import { createParkedCars } from '../scene/parked-cars';
 import { createPlanting } from '../scene/planting';
 import { createProps } from '../scene/props';
-import { LEVELS, type LevelSettings } from '../scene/quality';
+import type { LevelSettings } from '../scene/quality';
 import { createRandom } from '../scene/random';
 import { releaseCopies } from '../scene/release-copies';
 import { createRideBoats } from '../scene/ride-boats';
@@ -90,7 +91,7 @@ export async function buildLand(
     warm: (object: Object3D, scene: Scene) => void,
 ): Promise<OldLand> {
     const map = asOf2001(today);
-    const guests = planInBackground(map, 13, LEVELS[small ? 'medium' : 'high'].people);
+    const guests = planInBackground(map, 13, GUESTS);
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
@@ -154,17 +155,17 @@ export async function buildLand(
         scene,
         uniforms,
         lighting,
-        setDetail({ shadowSize, plantShare, people, cars: most }: LevelSettings) {
+        setDetail({ shadowSize, plantShare, cars: most }: LevelSettings) {
             lighting.setShadowSize(shadowSize);
             planting.setShare(plantShare);
             surroundings.setShare(plantShare);
             cars.setLimit(most);
-            crowd.setLimit(people);
         },
         setMoment(ms) {
             const share = crowdAt(ms);
             const downtown = share * 0.5;
-            crowd.setAmount({ dl: share, dca: share, gates: share, island: share, downtown });
+            const parks = { dl: share, dca: share, gates: share, island: share, redwood: share };
+            crowd.setAmount({ ...parks, downtown });
             cars.setTraffic({ level: trafficAt(ms), pace: 0.8 });
         },
         move(seconds) {

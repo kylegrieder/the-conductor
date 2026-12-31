@@ -38,8 +38,8 @@ export interface AppState {
     // Whether the camera is still where it flew to for that show.
     readonly seated: boolean;
     readonly panel: 'ask' | 'hood' | 'ride' | 'credits' | 'calendar' | 'records' | undefined;
-    // Which of the two menus is open.
-    readonly menu: 'main' | 'filters' | undefined;
+    // Which of the menus is open.
+    readonly menu: 'main' | 'filters' | 'replay' | undefined;
     // Whether everything but the park itself is hidden.
     readonly bare: boolean;
     // The ride that the visitor is aboard, for as long as everything else is hidden.

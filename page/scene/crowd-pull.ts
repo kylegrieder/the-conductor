@@ -4,8 +4,6 @@ import type { ResortMap } from '../map/types';
 const REACH = 14;
 const SPREAD = 5;
 const OPEN_MINUTES = 5;
-// Leaves room for the busiest corners to fill beyond their park's average.
-const USUAL = 0.8;
 const [CALM, DRAW, MOST] = [0.6, 0.4, 2.2];
 
 export interface NearRide {
@@ -45,7 +43,7 @@ export function pullOf(looks: readonly RideLook[]): (near: readonly NearRide[]) 
             sum += wait * share;
             shares += share;
         }
-        if (!shares || !average) return USUAL;
-        return USUAL * (CALM + DRAW * Math.min(sum / shares / average, MOST));
+        if (!shares || !average) return 1;
+        return CALM + DRAW * Math.min(sum / shares / average, MOST);
     };
 }

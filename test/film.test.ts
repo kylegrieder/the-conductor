@@ -26,32 +26,41 @@ describe('the 1928 look', () => {
 });
 
 describe('the intro', () => {
-    it('shows the card, opens in black and white, then turns to colour', () => {
-        expect(introAt(1)).toMatchObject({ intro: 'card', iris: 0, wave: 0 });
-        expect(introAt(4)).toMatchObject({ intro: 'opening', wave: 0, raise: 0 });
-        expect(introAt(4).iris).toBeGreaterThan(1);
-        expect(introAt(6).wave).toBeGreaterThan(1);
-        expect(introAt(7.5).intro).toBe('none');
+    it('opens in black and white, then turns to colour', () => {
+        expect(introAt(0)).toMatchObject({ intro: 'opening', iris: 0, wave: 0 });
+        expect(introAt(1.7)).toMatchObject({ intro: 'opening', wave: 0, raise: 0 });
+        expect(introAt(1.7).iris).toBeGreaterThan(1);
+        expect(introAt(3.7).wave).toBeGreaterThan(1);
+        expect(introAt(5.2).intro).toBe('none');
     });
 
-    it('is over in about seven seconds, in colour with the columns full', () => {
+    it('holds the card for as long as it is being read', () => {
         const film = createFilm(false);
-        let intro: 'none' | 'card' | 'opening' = 'card';
+        const frames = Array.from({ length: 600 }, () =>
+            film.move(0.1, { film: false, intro: 'card' }),
+        );
+        expect(frames.every(({ intro, iris }) => intro === 'card' && iris === 0)).toBe(true);
+        expect(film.move(0.05, { film: false, intro: 'opening' }).iris).toBeLessThan(0.1);
+    });
+
+    it('is over in about five seconds, in colour with the columns full', () => {
+        const film = createFilm(false);
+        let intro: 'none' | 'card' | 'opening' = 'opening';
         let seconds = 0;
         while (intro !== 'none' && seconds < 20) {
             intro = film.move(0.05, { film: false, intro }).intro;
             seconds += 0.05;
         }
-        expect(seconds).toBeGreaterThan(6);
-        expect(seconds).toBeLessThan(8);
+        expect(seconds).toBeGreaterThan(4);
+        expect(seconds).toBeLessThan(6);
         expect(film.move(0.05, { film: false, intro })).toMatchObject({ wave: IN_COLOUR, grow: 1 });
     });
 
     it('stops at once when skipped, and starts over when replayed halfway', () => {
         const film = createFilm(false);
-        for (let i = 0; i < 80; i++)
-            film.move(0.05, { film: false, intro: i < 46 ? 'card' : 'opening' });
+        for (let i = 0; i < 40; i++) film.move(0.05, { film: false, intro: 'opening' });
         expect(film.move(0.05, { film: false, intro: 'card' }).iris).toBe(0);
+        expect(film.move(0.05, { film: false, intro: 'opening' }).iris).toBeLessThan(0.1);
         expect(film.move(0.05, { film: false, intro: 'none' })).toMatchObject({ wave: IN_COLOUR });
     });
 });

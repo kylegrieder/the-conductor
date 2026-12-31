@@ -28,7 +28,7 @@ import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
 import { createCrowd, createCrowdMaterial } from './crowd';
-import { islandShare } from './crowd-plan';
+import { GUESTS, openShare } from './crowd-plan';
 import { planInBackground } from './crowd-planner';
 import { createDecorations } from './decor';
 import { createEmbankment } from './embankment';
@@ -103,7 +103,6 @@ export interface ParkOptions {
     readonly spot: HTMLElement;
     // Covers the park with darkness, for riding through tunnels.
     readonly tunnel: HTMLElement;
-    cardShownFor(): number;
     // Called while everything is still on the page.
     readonly onFailing: () => void;
     readonly onLost: () => void;
@@ -129,16 +128,15 @@ const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)
 interface Size {
     readonly small: boolean;
     readonly calm: boolean;
-    readonly people: number;
 }
 
 async function buildPark(
     map: ResortMap,
-    { small, calm, people }: Size,
+    { small, calm }: Size,
     warmIn: (object: Object3D, scene: Scene) => void,
 ) {
     const breathe = createBreather();
-    const guests = planInBackground(map, 13, people);
+    const guests = planInBackground(map, 13, GUESTS);
     const uniforms = createUniforms();
     const random = createRandom(7);
     const scene = new Scene();
@@ -228,11 +226,10 @@ async function buildPark(
         lighting,
         route,
         feet,
-        setDetail({ shadowSize, plantShare, people, cars: most }: LevelSettings) {
+        setDetail({ shadowSize, plantShare, cars: most }: LevelSettings) {
             lighting.setShadowSize(shadowSize);
             planting.setShare(plantShare);
             surroundings.setShare(plantShare);
-            crowd.setLimit(people);
             cars.setLimit(most);
         },
         show({ rides, crowds, downtown, traffic, parked }: ParkNow) {
@@ -242,8 +239,9 @@ async function buildPark(
             tracks.show(rides);
             boats.show(rides);
             const gates = Math.max(crowds.dl, crowds.dca);
-            const island = islandShare(rides, crowds.dl);
-            crowd.setAmount({ ...crowds, gates, downtown, island }, rides);
+            const island = openShare('island', rides, crowds.dl);
+            const redwood = openShare('redwood', rides, crowds.dca);
+            crowd.setAmount({ ...crowds, gates, downtown, island, redwood }, rides);
             cars.setTraffic(traffic);
             parkedCars.setShare(parked);
         },
@@ -304,7 +302,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     // Visitors can press things while the park is being built, and it catches up at the end.
     const early = store.get();
     const renderer = createRenderer(canvas);
-    const size = { small, calm, people: LEVELS[level].people };
+    const size = { small, calm };
     const park = await buildOn(renderer, options.map, size);
     const { scene, uniforms, lighting, columns, fireworks, standing } = park;
     const xray = createXray(scene);
@@ -343,7 +341,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         store.set({ bare: false, riding: undefined }),
     );
     const mickey = createMickey(options.spot, stillness.wake);
-    const film = createFilm(calm, options.cardShownFor());
+    const film = createFilm(calm);
     const choose = (ride: string) => {
         const { intro, bare } = store.get();
         if (intro === 'none' && !bare) store.set(chooseRide(store.get(), ride));
@@ -483,6 +481,11 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (isEarly(elapsed, shown.saver) && !governor.timing()) return;
         const step = Math.min(elapsed / 1000, LONGEST_STEP);
         before = at;
+        // The card covers the park, so nothing behind it needs drawing once the park is ready.
+        if (shown.intro === 'card' && frames > 1 && !governor.timing()) {
+            film.move(0, shown);
+            return;
+        }
         govern(elapsed);
         overrides.frame?.(elapsed);
         const clock = overrides.skyTime?.();
@@ -730,6 +733,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     showWaits(shown);
     showParts(shown);
     viewer.flyTo(viewOf(shown.park));
+    // Whoever opened the park before it had loaded still gets the flight.
+    if (shown.intro === 'opening') viewer.swoop();
     update(store.get());
     // Before the first picture, so that the season is in place by the time the park is seen.
     dress(shown.at ?? Date.now());

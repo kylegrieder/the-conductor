@@ -198,7 +198,7 @@
                             aria-pressed="false"
                             aria-controls="hood"
                         >
-                            Under the hood
+                            Site engineering specs
                         </button>
                         <button
                             type="button"
@@ -217,9 +217,9 @@
             </nav>
         </header>
         <main>
-            <section id="hood" aria-label="Under the hood" hidden>
+            <section id="hood" aria-label="Site engineering specs" hidden>
                 <div class="panel-top">
-                    <h2 tabindex="-1">Under the hood</h2>
+                    <h2 tabindex="-1">Site engineering specs</h2>
                     <button type="button" data-press="hood">Close</button>
                 </div>
                 <p>Those lines are the park's real shapes. These figures are live.</p>
@@ -424,12 +424,28 @@
                     <div id="hours" aria-hidden="true"></div>
                 </div>
                 <div id="play">
-                    <button type="button" data-time="day" aria-pressed="false">
-                        Replay 24 hours
+                    <button
+                        type="button"
+                        id="replay-button"
+                        data-press="replay"
+                        aria-label="Replay"
+                        title="Replay the day"
+                        aria-expanded="false"
+                        aria-controls="replay-menu"
+                    >
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M3.2 7.5A7.4 7.4 0 1 1 2.6 11.2" />
+                            <path d="M3 3.2v4.5h4.5M10 6v4.4l3 1.7" />
+                        </svg>
                     </button>
-                    <button type="button" data-time="rest" aria-pressed="false" hidden>
-                        Rest of today
-                    </button>
+                    <div id="replay-menu">
+                        <button type="button" data-time="day" aria-pressed="false">
+                            Replay 24 hours
+                        </button>
+                        <button type="button" data-time="rest" aria-pressed="false" hidden>
+                            Rest of today
+                        </button>
+                    </div>
                     <button type="button" data-time="show" hidden>Pause show</button>
                     <button type="button" data-time="now">Now</button>
                     <button
@@ -439,7 +455,13 @@
                         title="Get a link to this view at this time"
                         hidden
                     >
-                        Share
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M7 8.9l5.6-3.2M7 11.1l5.6 3.2" />
+                            <circle cx="5" cy="10" r="2.3" />
+                            <circle cx="14.6" cy="4.6" r="2.3" />
+                            <circle cx="14.6" cy="15.4" r="2.3" />
+                        </svg>
+                        <span>Share</span>
                     </button>
                 </div>
                 <button
@@ -447,7 +469,7 @@
                     id="slim"
                     data-press="slim"
                     aria-label="Timeline details"
-                    title="Show or hide the graph"
+                    title="Show or hide the full timeline"
                     aria-expanded="true"
                     aria-controls="timeline"
                 ></button>
@@ -506,10 +528,63 @@
             <div id="clip-screen"></div>
             <a id="clip-link" target="_blank" rel="noopener"></a>
         </section>
-        <div id="card" hidden>
-            <p>The Conductor</p>
-            <p>in which a mouse leads two parks<br />through a busy day</p>
-        </div>
+        <dialog id="card" aria-labelledby="card-title">
+            <div id="card-words">
+                <h2 id="card-title">“The Conductor”</h2>
+                <p>A mouse leads two parks through a busy day</p>
+                <ul id="card-features">
+                    <li>
+                        <h3>See live waits</h3>
+                        <p class="wide">
+                            Every column of light is a ride. Taller means a longer wait.
+                        </p>
+                        <p class="narrow">Taller columns mean longer waits.</p>
+                    </li>
+                    <li>
+                        <h3>Explore a ride</h3>
+                        <p class="wide">Choose one for its story, a video and its best times.</p>
+                        <p class="narrow">Its story, a video and its best times.</p>
+                    </li>
+                    <li>
+                        <h3>Crowd calendar</h3>
+                        <p class="wide">See how busy each day should be, and pick a quiet one.</p>
+                        <p class="narrow">See which days should be quiet.</p>
+                    </li>
+                    <li>
+                        <h3>Today’s forecast</h3>
+                        <p class="wide">Slide along the timeline to see the waits ahead.</p>
+                        <p class="narrow">See the waits still to come.</p>
+                    </li>
+                    <li id="card-ask">
+                        <h3>Ask Mickey</h3>
+                        <p class="wide">Plan your day, or ask anything about the resort.</p>
+                        <p class="narrow">Plan your day, or ask anything.</p>
+                    </li>
+                    <li>
+                        <h3>Go back to 1955</h3>
+                        <p class="wide">See Disneyland as it was in its first year.</p>
+                        <p class="narrow">See Disneyland in its first year.</p>
+                    </li>
+                </ul>
+                <h3>Also in the park</h3>
+                <ul id="card-more">
+                    <li>Ride along</li>
+                    <li>Record book</li>
+                    <li>Replay of the last 24 hours</li>
+                    <li>Catch a show</li>
+                    <li>Live weather and daylight</li>
+                    <li>Seasonal decorations</li>
+                    <li>Music and park noise</li>
+                    <li>Shareable links</li>
+                    <li>1928 film look</li>
+                    <li>Realistic traffic</li>
+                    <li>Crowd and parking lot density based on real data</li>
+                    <li>Site engineering specs</li>
+                </ul>
+            </div>
+            <button type="button" data-press="open">Open the park</button>
+            <small>Unofficial. Not affiliated with Disney.</small>
+        </dialog>
         <div id="tunnel"></div>
         <div id="aboard" role="group" aria-label="Ride along" hidden>
             <label for="aboard-ride">Riding</label>

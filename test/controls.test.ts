@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
     chooseArea,
@@ -88,6 +88,12 @@ describe('the buttons', () => {
         });
         expect(press({ ...state, intro: 'opening' }, 'skip')).toEqual({ intro: 'none' });
     });
+
+    it('open the park from the card with a flight, or without one when motion is reduced', () => {
+        const reading = { ...state, intro: 'card' } as const;
+        expect(press(reading, 'open')).toEqual({ intro: 'opening' });
+        expect(press(reading, 'open', true)).toEqual({ intro: 'none' });
+    });
 });
 
 describe('the Downtown Disney button', () => {
@@ -125,7 +131,7 @@ describe('the Ask Mickey button', () => {
     });
 });
 
-describe('the Under the hood button', () => {
+describe('the Site engineering specs button', () => {
     it('shows the whole resort, letting go of any park, ride or route', () => {
         const flown = { ...state, park: 'dl', ride: 'a', route: ['a', 'b'], panel: 'ask' } as const;
         const open = { ...flown, ...press(flown, 'hood') };
@@ -183,6 +189,13 @@ describe('the menu', () => {
         expect(press({ ...state, menu: 'main' }, 'menu')).toEqual({ menu: undefined });
     });
 
+    it('gives way to the replays of the timeline, which fold away again', () => {
+        const open = { ...state, ...press({ ...state, menu: 'main' }, 'replay') };
+        expect(open).toMatchObject({ menu: 'replay' });
+        expect(press(open, 'replay')).toEqual({ menu: undefined });
+        expect(keepsMenu('replay')).toBe(false);
+    });
+
     it('stays open only for the switches a visitor may want to press together', () => {
         expect((['film', 'music', 'noise'] as const).every(keepsMenu)).toBe(true);
         expect((['dl', 'dca', 'intro', 'ask', 'hood', 'credits'] as const).some(keepsMenu)).toBe(
@@ -199,10 +212,15 @@ describe('the menu', () => {
 });
 
 describe('startsWithIntro', () => {
-    it('plays once per browser, and never with reduced motion', () => {
-        expect(startsWithIntro(false, false)).toBe(true);
-        expect(startsWithIntro(true, false)).toBe(false);
-        expect(startsWithIntro(false, true)).toBe(false);
+    it('greets each browser once', () => {
+        expect(startsWithIntro(false, () => false)).toBe(true);
+        expect(startsWithIntro(false, () => true)).toBe(false);
+    });
+
+    it('waits for another visit after a shared link, which must not count as seeing it', () => {
+        const seenBefore = vi.fn(() => false);
+        expect(startsWithIntro(true, seenBefore)).toBe(false);
+        expect(seenBefore).not.toHaveBeenCalled();
     });
 });
 

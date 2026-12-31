@@ -248,7 +248,10 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     );
     for (const button of buttons) {
         const press = () =>
-            store.set(pressTimeline(store.get(), button.dataset.time as TimelineButton));
+            store.set({
+                menu: undefined,
+                ...pressTimeline(store.get(), button.dataset.time as TimelineButton),
+            });
         button.addEventListener('click', press, { signal });
     }
     const resize = () => {

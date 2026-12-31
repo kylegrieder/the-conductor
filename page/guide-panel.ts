@@ -116,7 +116,9 @@ export function showGuide(store: Store<AppState>, calm: boolean): { stop(): void
     const stopUpdates = store.subscribe(show);
     show(store.get());
     void loadStatus().then((status) => {
-        if (signal.aborted || !status.open) return;
+        if (signal.aborted) return;
+        find('#card-ask', HTMLElement).hidden = !status.open;
+        if (!status.open) return;
         ask = askerFor(status);
         opener.hidden = false;
     });

@@ -26,7 +26,7 @@ const figures = { fps: 59.6, draws: 71, triangles: 412_345, level: 'medium' } as
 const state = { ...freshState(NOW), snapshot: makeSnapshot({ updatedAt: NOW - 3 * 60_000 }) };
 const rows = (...args: Parameters<typeof hoodRows>) => Object.fromEntries(hoodRows(...args));
 
-describe('the figures under the hood', () => {
+describe('the site engineering figures', () => {
     it('come from the renderer, the data and the guide', () => {
         expect(rows(state, figures, { open: true, usedToday: 0.042 }, false)).toMatchObject({
             'Frames a second': '60',
