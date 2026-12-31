@@ -1,4 +1,4 @@
-import { loadStatus } from './guide-client';
+import { loadStatus } from './guide-status';
 import { fetchLater } from './scene/fetch-later';
 import type { Figures } from './scene/meter';
 import type { AppState, Store } from './store';

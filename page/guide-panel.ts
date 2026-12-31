@@ -1,5 +1,5 @@
 import { LONGEST_QUESTION, type GuideStatus } from '../shared/guide';
-import { createAsk, loadStatus } from './guide-client';
+import { createAsk } from './guide-client';
 import { createConversation, type Conversation } from './guide-conversation';
 import { createLog } from './guide-entry';
 import type { Example } from './plain-answers';
@@ -15,7 +15,6 @@ function find<T extends Element>(selector: string, kind: new () => T): T {
 
 interface Parts {
     readonly panel: HTMLElement;
-    readonly opener: HTMLElement;
     readonly form: HTMLFormElement;
     readonly input: HTMLInputElement;
     readonly send: HTMLButtonElement;
@@ -23,7 +22,6 @@ interface Parts {
 
 const findParts = (): Parts => ({
     panel: find('#ask', HTMLElement),
-    opener: find('#controls [data-press=ask]', HTMLElement),
     form: find('#ask-form', HTMLFormElement),
     input: find('#ask-input', HTMLInputElement),
     send: find('#ask-send', HTMLButtonElement),
@@ -85,20 +83,21 @@ function tokenSource({ siteKey }: GuideStatus): (signal: AbortSignal) => Promise
     return () => Promise.reject(new Error('There is no key for the human check'));
 }
 
-export function showGuide(store: Store<AppState>, calm: boolean): { stop(): void } {
+export function showGuide(
+    store: Store<AppState>,
+    calm: boolean,
+    status: GuideStatus,
+): { stop(): void } {
     const parts = findParts();
-    const { panel, opener, input, send } = parts;
+    const { panel, input, send } = parts;
     const log = find('#ask-log', HTMLElement);
     const said = find('#ask-said', HTMLElement);
     const listeners = new AbortController();
     const { signal } = listeners;
-    const askerFor = (status: GuideStatus) =>
-        createAsk(status.askUrl ?? '/api/ask', tokenSource(status));
-    let ask = askerFor({ open: false });
     const conversation = createConversation({
         store,
         addEntry: createLog({ log, said, calm }),
-        ask: (question, stop) => ask(question, stop),
+        ask: createAsk(status.askUrl ?? '/api/ask', tokenSource(status)),
         pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         setBusy(busy) {
             send.textContent = busy ? 'Stop' : 'Ask';
@@ -106,7 +105,12 @@ export function showGuide(store: Store<AppState>, calm: boolean): { stop(): void
         },
     });
     const show = ({ panel: open, intro }: AppState) => {
+        const opening = panel.hidden && open === 'ask';
         panel.hidden = open !== 'ask';
+        // The menu it was opened from has folded away while this was being fetched.
+        const { activeElement } = document;
+        if (opening && (activeElement === document.body || activeElement?.id === 'menu'))
+            panel.querySelector('h2')?.focus({ preventScroll: true });
         if (panel.hidden || intro !== 'none') conversation.cancel();
     };
 
@@ -115,19 +119,12 @@ export function showGuide(store: Store<AppState>, calm: boolean): { stop(): void
     watchKeyboard(signal);
     const stopUpdates = store.subscribe(show);
     show(store.get());
-    void loadStatus().then((status) => {
-        if (signal.aborted) return;
-        find('#card-ask', HTMLElement).hidden = !status.open;
-        if (!status.open) return;
-        ask = askerFor(status);
-        opener.hidden = false;
-    });
     return {
         stop() {
             listeners.abort();
             stopUpdates();
             conversation.cancel();
-            panel.hidden = opener.hidden = true;
+            panel.hidden = true;
         },
     };
 }

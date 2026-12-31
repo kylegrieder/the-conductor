@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createAsk, loadStatus, readEvents } from '../page/guide-client';
+import { createAsk, readEvents } from '../page/guide-client';
+import { loadStatus } from '../page/guide-status';
 import type { GuideEvent } from '../shared/guide';
 
 const bytes = (text: string) => new TextEncoder().encode(text);

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { chooseRide, press } from '../page/controls';
 import { toldAlready } from '../page/mickey-bubble';
-import { MICKEYS_FACTS, RIDE_DETAILS, showLater } from '../page/show-later';
+import { askMickey, MICKEYS_FACTS, RIDE_DETAILS, showLater } from '../page/show-later';
 import { freshState, type AppState, type Store } from '../page/store';
 
 function fakeStore(first: Partial<AppState> = {}) {
@@ -45,6 +45,19 @@ describe('a part of the page that is shown later', () => {
         const unasked = setUp();
         await vi.advanceTimersByTimeAsync(10_000);
         expect(unasked.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits to be opened, however long that takes, if most visitors never open it', async () => {
+        const { store } = fakeStore({ panel: undefined });
+        const show = vi.fn(() => ({ stop: vi.fn() }));
+        const load = vi.fn(async () => show);
+        const part = askMickey(Promise.resolve({ open: true }), false);
+        showLater(store, { ...part, load }, vi.fn());
+        await vi.advanceTimersByTimeAsync(600_000);
+        expect(load).not.toHaveBeenCalled();
+        store.set({ panel: 'ask' });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(show).toHaveBeenCalledTimes(1);
     });
 
     it('is fetched and shown once, however often it is opened', async () => {
