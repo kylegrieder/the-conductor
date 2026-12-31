@@ -13,6 +13,7 @@ import {
     RAISED_BRIDGES,
     ROAD_BRIDGES,
     TIMBER_BRIDGES,
+    MOVED_TREES,
     WALLED_OFF,
 } from './building-looks';
 import {
@@ -371,6 +372,10 @@ function findGreen(ways: readonly Way[]): ResortMap['green'] {
     });
 }
 
+const whereItStands = (tree: Point): Point =>
+    MOVED_TREES.find(({ from }) => Math.hypot(tree[0] - from[0], tree[1] - from[1]) < 0.1)?.to ??
+    tree;
+
 const isOpen = ([x, z]: Point): boolean =>
     WALLED_OFF.every(({ at, reach }) => Math.hypot(x - at[0], z - at[1]) > reach);
 
@@ -543,7 +548,7 @@ export function buildMap(
         green: findGreen(ways),
         mesas: findMesas(ways),
         rocks: findRocks(ways),
-        trees: flat(trees.filter((tree) => inResort([tree]))),
+        trees: flat(trees.filter((tree) => inResort([tree])).map(whereItStands)),
         railroad: flat(simplify(railroad, 0.05)),
         monorail: findTracks(ways, ({ railway }) => railway === 'monorail')
             .filter((line) => lineLength(line) > 8)

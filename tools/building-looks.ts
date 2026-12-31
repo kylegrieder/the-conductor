@@ -699,6 +699,13 @@ export const EXTRA_PROPS: ResortMap['props'] = [
 ];
 
 // Gates and ends of walls that nobody has mapped, read off the aerial photograph.
+// Trees that the aerial photograph shows a little way from where the map has them.
+export const MOVED_TREES: readonly { readonly from: Point; readonly to: Point }[] = [
+    // Beside the sign and the raised deck at the way in to Space Mountain
+    { from: [17.3, -28.1], to: [17.05, -28.5] },
+    { from: [16.2, -28.5], to: [16.05, -28.85] },
+];
+
 // Where the map runs a path through a wall, so that its corners there are left out.
 export const WALLED_OFF: readonly { readonly at: Point; readonly reach: number }[] = [
     { at: [-25.3, 7.3], reach: 0.5 },

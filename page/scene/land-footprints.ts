@@ -20,6 +20,7 @@ import { raisedFootprints } from './raised-ways';
 import { resortWestFootprints, resortWestRoofs } from './resort-west';
 import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
 import { smallWorldFootprints } from './small-world-grounds';
+import { spaceFootprints } from './space-entrance';
 import { storybookFootprints } from './storybook';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 
@@ -40,6 +41,7 @@ const allFootprints = (map: ResortMap): readonly Flat[] => [
     ...smallWorldFootprints(),
     ...autopiaFootprints(),
     ...storybookFootprints(),
+    ...spaceFootprints(),
     ...waterfrontFootprints(map),
     ...carsFootprints(map),
     ...buenaFootprints(),

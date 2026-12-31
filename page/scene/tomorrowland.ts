@@ -21,6 +21,7 @@ import { BEAM_HEIGHT } from './monorail-line';
 import { points } from './outline';
 import { createPieces, type Pieces, type Put } from './pieces';
 import { addButte, addCaveMouth, type RockPaint } from './rock-shapes';
+import { addSpaceEntrance } from './space-entrance';
 import { sweep } from './sweep';
 import { addTomorrowlandRoofs } from './tomorrowland-roofs';
 
@@ -290,22 +291,6 @@ function addPizzaPlanet(put: Put): void {
     }
 }
 
-// The splayed white pylon at the way in to Space Mountain.
-function addSpacePylon(put: Put): void {
-    for (const side of SIDES) {
-        put(new BoxGeometry(0.07, 1.1, 0.1), '#edebe3', [side * 0.24, 0.53, 0], (leg) => {
-            leg.rotation.z = side * 0.36;
-        });
-        put(new ConeGeometry(0.035, 1.9, 6), WHITE, [side * 0.75, 0.95, -0.1]);
-    }
-    put(new CylinderGeometry(0.2, 0.2, 0.08, 6).rotateX(Math.PI / 2), '#241f2a', [0, 0.82, 0.06]);
-    for (const side of [-1, 0, 1]) {
-        put(new ConeGeometry(0.03, 0.75, 4), WHITE, [side * 0.07, 1.38, 0], (spike) => {
-            spike.rotation.z = -side * 0.14;
-        });
-    }
-}
-
 const STATION = { x: 21.1, z: -41.24, turn: 0.434, length: 3.8 } as const;
 
 // The monorail's platforms under their folded grey roof, above the submarines' dock.
@@ -394,7 +379,7 @@ export function addTomorrowland(pieces: Pieces, map: ResortMap): void {
     addPizzaPlanet(pieces.group(19.86, -29.02, 1, { turn: Math.PI + 0.25, base: 0.23 }));
     addUmbrella(put, 21.15, -29.62, ORANGE);
     addUmbrella(put, 19.1, -30.05, '#7cc04a');
-    addSpacePylon(pieces.group(17.2, -28.2, 1, { turn: Math.PI - 0.3 }));
+    addSpaceEntrance(pieces);
     addMonorailStation(pieces.group(STATION.x, STATION.z, 1, { turn: STATION.turn }));
     addLagoon(pieces);
     addTomorrowlandRoofs(pieces);
