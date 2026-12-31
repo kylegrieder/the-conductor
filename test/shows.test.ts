@@ -5,7 +5,14 @@ import { lastsMs, PROGRAMMES } from '../page/scene/parade-route';
 import { press } from '../page/controls';
 import { isFollowing, isWatching, showLasts, watch } from '../page/shows';
 import { freshState, type AppState } from '../page/store';
-import { advance, choose, describeTime, pressSpeed, pressTimeline, rangeOf } from '../page/timeline';
+import {
+    advance,
+    choose,
+    describeTime,
+    pressSpeed,
+    pressTimeline,
+    rangeOf,
+} from '../page/timeline';
 import { layPoints, needsRedraw, pickShowings, spread } from '../page/timeline-points';
 import { makeSnapshot, NOW } from './snapshot-fixture';
 
