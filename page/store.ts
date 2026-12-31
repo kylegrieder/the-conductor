@@ -35,6 +35,8 @@ export interface AppState {
     readonly playing: 'day' | 'rest' | 'show' | undefined;
     // How many times faster than life a replay runs, or whether it fits a whole day into a moment.
     readonly replay: 12 | 60 | 'day';
+    // What the visitor has picked to replay, while a speed is still to be picked.
+    readonly choosing: 'day' | 'rest' | undefined;
     // The parade or show that the visitor chose to watch.
     readonly watching: Show | undefined;
     // Whether the camera is still where it flew to for that show.
@@ -87,6 +89,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     at: undefined,
     playing: undefined,
     replay: 12,
+    choosing: undefined,
     watching: undefined,
     seated: false,
     panel: undefined,

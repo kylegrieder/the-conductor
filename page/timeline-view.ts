@@ -9,9 +9,10 @@ import {
     choose,
     describeTime,
     drift,
+    offered,
+    pressSpeed,
     pressTimeline,
     rangeOf,
-    SPEED_NOTES,
     SPEEDS,
     type Point,
     type Range,
@@ -170,14 +171,21 @@ function showButtons(
         }
         // Truly disabling it would drop keyboard focus the moment it is pressed.
         if (name === 'now') button.ariaDisabled = String(at === undefined);
-        else button.ariaPressed = String(playing === name);
+        else {
+            button.ariaPressed = String(playing === name);
+            button.ariaExpanded = String(offered(state) === name);
+        }
     }
 }
 
-function showSpeed(buttons: readonly HTMLButtonElement[], { replay }: AppState): void {
-    for (const button of buttons) button.ariaPressed = String(button.dataset.speed === `${replay}`);
-    const note = byId('speed-note', HTMLElement);
-    if (note.textContent !== SPEED_NOTES[replay]) note.textContent = SPEED_NOTES[replay];
+function showSpeeds(buttons: readonly HTMLButtonElement[], state: AppState): void {
+    const { playing, replay } = state;
+    const offer = offered(state);
+    byId('speeds', HTMLElement).hidden = !offer;
+    for (const button of buttons) {
+        const isOn = playing === offer && button.dataset.speed === `${replay}`;
+        button.ariaPressed = String(isOn);
+    }
 }
 
 export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): void } {
@@ -252,7 +260,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
             slider.setAttribute('aria-valuetext', `${text.clock} in Anaheim. ${text.detail}`);
         }
         showButtons(buttons, state, range);
-        showSpeed(speeds, state);
+        showSpeeds(speeds, state);
         points.mark(state);
         if ((frame !== 0) === (state.playing !== undefined)) return;
         cancelAnimationFrame(frame);
@@ -270,10 +278,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     );
     for (const button of buttons) {
         const press = () =>
-            store.set({
-                menu: undefined,
-                ...pressTimeline(store.get(), button.dataset.time as TimelineButton),
-            });
+            store.set(pressTimeline(store.get(), button.dataset.time as TimelineButton));
         button.addEventListener('click', press, { signal });
     }
     for (const button of speeds) {
@@ -281,7 +286,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
         button.addEventListener(
             'click',
             () => {
-                if (replay) store.set({ replay });
+                if (replay) store.set(pressSpeed(store.get(), replay));
             },
             { signal },
         );

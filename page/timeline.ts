@@ -22,11 +22,6 @@ export interface Point {
     readonly wait: number | null;
 }
 export const SPEEDS = [12, 60, 'day'] as const satisfies readonly AppState['replay'][];
-export const SPEED_NOTES: Readonly<Record<AppState['replay'], string>> = {
-    12: 'An hour in the park takes 5 minutes',
-    60: 'An hour in the park takes 1 minute',
-    day: 'The whole day in half a minute',
-};
 export type TimelineButton = 'day' | 'rest' | 'show' | 'now';
 type Change = Pick<AppState, 'at' | 'playing'> & Partial<Pick<AppState, 'watching'>>;
 
@@ -51,24 +46,32 @@ export function choose({ from, now, to }: Range, at: number, watching?: Show): C
     return { at: chosen, playing: undefined, watching: kept };
 }
 
+// The replay whose speeds are on offer, which is the one that plays until another is picked.
+export const offered = ({ choosing, playing }: AppState): 'day' | 'rest' | undefined =>
+    choosing ?? (playing === 'show' ? undefined : playing);
+
 export function pressTimeline(state: AppState, button: TimelineButton): Partial<AppState> {
-    if (button === 'now') return LIVE;
-    if (state.playing === button) return { playing: undefined };
-    if (button === 'show') return isWatching(state) ? { playing: 'show' } : {};
+    const { playing, choosing } = state;
+    if (button === 'now') return { ...LIVE, menu: undefined };
+    if (button === 'show') {
+        if (playing === 'show') return { playing: undefined, menu: undefined };
+        return isWatching(state) ? { playing: 'show', menu: undefined } : { menu: undefined };
+    }
+    if (offered(state) !== button) return { choosing: button };
+    return playing === button && !choosing
+        ? { playing: undefined, menu: undefined }
+        : { choosing: undefined };
+}
+
+// Picking a speed is what starts a replay, or carries on with the one that plays.
+export function pressSpeed(state: AppState, replay: AppState['replay']): Partial<AppState> {
+    const playing = offered(state);
+    if (!playing) return {};
     const { from, now, to } = rangeOf(state.snapshot, state.now);
     const { at } = state;
-    if (button === 'day') {
-        return {
-            playing: 'day',
-            at: at !== undefined && at < now ? at : from,
-            watching: undefined,
-        };
-    }
-    return {
-        playing: 'rest',
-        at: at !== undefined && at > now && at < to ? at : now,
-        watching: undefined,
-    };
+    const chosen = { playing, replay, choosing: undefined, menu: undefined, watching: undefined };
+    if (playing === 'day') return { ...chosen, at: at !== undefined && at < now ? at : from };
+    return { ...chosen, at: at !== undefined && at > now && at < to ? at : now };
 }
 
 function playShow({ watching, at = 0 }: AppState, seconds: number): Partial<AppState> {

@@ -32,11 +32,11 @@ describe('the clock that everything moves by', () => {
         expect(motion.move(playing, TWO + replay * 1000, 1)).toBeCloseTo(before + replay);
     });
 
-    it('goes only as fast as eyes can follow through a whole day', () => {
+    it('goes faster still through a whole day, but only as fast as eyes can follow', () => {
         const motion = createMotion();
         const playing = state({ playing: 'day', replay: 'day', at: TWO });
         const before = motion.move(playing, TWO, 0);
-        expect(motion.move(playing, TWO + HOUR, 1)).toBeCloseTo(before + 12);
+        expect(motion.move(playing, TWO + HOUR, 1)).toBeCloseTo(before + 80);
         expect(daySeconds(TWO + HOUR)).toBe(motion.move(state({ at: TWO + HOUR }), TWO + HOUR, 1));
     });
 
@@ -55,7 +55,8 @@ describe('the clock that everything moves by', () => {
 
     it('knows the speeds at which a lit door would flash', () => {
         expect(isDazzling(state({ playing: 'day', replay: 60 }))).toBe(true);
-        expect(isDazzling(state({ playing: 'day', replay: 'day' }))).toBe(false);
+        expect(isDazzling(state({ playing: 'day', replay: 'day' }))).toBe(true);
+        expect(isDazzling(state({ playing: 'day', replay: 12 }))).toBe(false);
         expect(isDazzling(state({ playing: 'show', replay: 60 }))).toBe(false);
         expect(isDazzling(state({ replay: 60 }))).toBe(false);
     });

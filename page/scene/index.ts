@@ -16,7 +16,7 @@ import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
 import { aboard } from '../ride-alongs';
 import type { AppState, Store } from '../store';
-import { isFollowing, isWatching, SHOW_SPEED } from '../shows';
+import { isFollowing, isWatching } from '../shows';
 import { replayRate } from '../timeline';
 import { SMALL_SCREEN } from '../view';
 import { createAreaNames } from './area-names';
@@ -86,7 +86,14 @@ import { createViewer } from './viewer';
 import { createXray } from './xray';
 import { lifted as liftedShow, paradeSpot, showView } from './show-view';
 import { createWorldOfColor } from './world-of-color';
-import { createMotion, freePace, isDazzling, isPaused, isWholeDay } from './motion';
+import {
+    createMotion,
+    freePace,
+    isDazzling,
+    isPaused,
+    isWholeDay,
+    WHOLE_DAY_SPEED,
+} from './motion';
 import { paceOf } from './night-show';
 import { createSkyChange } from './sky-change';
 
@@ -519,10 +526,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);
         streetVehicles.move(uniforms.moving.value, calm ? 1 : step, driving);
         const wholeDay = isWholeDay(shown);
-        const slowed = SHOW_SPEED / replayRate(shown);
+        const slowed = WHOLE_DAY_SPEED / replayRate(shown);
         parades.move(shows, wholeDay ? lingerAt(shows, now, slowed) : now, uniforms.time.value);
         const watched = isWatching(shown);
-        const hurried = wholeDay || isDazzling(shown) || clock?.hurried === true;
+        const hurried = isDazzling(shown) || clock?.hurried === true;
         const quick = watched || shown.playing !== undefined;
         water.move(
             shows,

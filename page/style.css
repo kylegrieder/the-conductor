@@ -789,35 +789,31 @@ footer {
     color: var(--amber);
 }
 
+#play #replay-menu button[aria-expanded='true'] {
+    color: var(--amber);
+}
+
 #speeds {
     display: flex;
-    gap: 4px;
+    flex-direction: column;
     margin-top: 4px;
-    padding: 8px 6px 0;
+    padding-top: 4px;
     border-top: 1px solid var(--line);
 }
 
-#play #replay-menu #speeds button {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding-inline: 10px;
-    border: 1px solid var(--line);
+#speeds small {
+    margin-left: auto;
+    padding-left: 20px;
+    color: var(--dim);
+    font-size: 0.8125rem;
 }
 
 #play #replay-menu #speeds button[aria-pressed='true'] {
-    border-color: var(--amber);
     color: var(--amber);
 }
 
 #play #replay-menu #speeds button::after {
     content: none;
-}
-
-#speed-note {
-    margin: 6px 8px;
-    color: var(--dim);
-    font-size: 0.8125rem;
-    white-space: normal;
 }
 
 /* Only a screen reader needs the word beside the icon, until there is news to give. */

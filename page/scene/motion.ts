@@ -1,5 +1,4 @@
 import { aboard } from '../ride-alongs';
-import { SHOW_SPEED } from '../shows';
 import type { AppState } from '../store';
 
 const SECOND = 1000;
@@ -30,17 +29,20 @@ export function daySeconds(ms: number): number {
     return (ms - started) / SECOND;
 }
 
+// Quicker than a replay at 60 times, and slow enough to follow in a day that takes half a minute.
+export const WHOLE_DAY_SPEED = 80;
+
 type Playing = Pick<AppState, 'playing' | 'replay' | 'riding' | 'bare'>;
 
 const isReplaying = ({ playing }: Playing): boolean => playing !== undefined && playing !== 'show';
 export const isWholeDay = (state: Playing): boolean => isReplaying(state) && state.replay === 'day';
 // Whether lit doors would open and close often enough to flash.
-export const isDazzling = (state: Playing): boolean => isReplaying(state) && state.replay === 60;
+export const isDazzling = (state: Playing): boolean => isReplaying(state) && state.replay !== 12;
 
 // How fast everything moves while it cannot keep to the map's clock.
 export function freePace(state: Playing): number | undefined {
     if (aboard(state)) return 1;
-    return isWholeDay(state) ? SHOW_SPEED : undefined;
+    return isWholeDay(state) ? WHOLE_DAY_SPEED : undefined;
 }
 
 // A paused show holds everything still, its lights and dancers too.

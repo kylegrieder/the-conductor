@@ -5,7 +5,7 @@ import { lastsMs, PROGRAMMES } from '../page/scene/parade-route';
 import { press } from '../page/controls';
 import { isFollowing, isWatching, showLasts, watch } from '../page/shows';
 import { freshState, type AppState } from '../page/store';
-import { advance, choose, describeTime, pressTimeline, rangeOf } from '../page/timeline';
+import { advance, choose, describeTime, pressSpeed, pressTimeline, rangeOf } from '../page/timeline';
 import { layPoints, needsRedraw, pickShowings, spread } from '../page/timeline-points';
 import { makeSnapshot, NOW } from './snapshot-fixture';
 
@@ -104,7 +104,9 @@ describe('watching a show', () => {
         expect(isWatching(begun)).toBe(true);
         expect(isWatching(after(begun, choose(range, NOW - HOUR)))).toBe(false);
         expect(isWatching(after(begun, pressTimeline(begun, 'now')))).toBe(false);
-        expect(isWatching(after(begun, pressTimeline(begun, 'day')))).toBe(false);
+        const asked = after(begun, pressTimeline(begun, 'day'));
+        expect(isWatching(asked)).toBe(true);
+        expect(isWatching(after(asked, pressSpeed(asked, 12)))).toBe(false);
     });
 
     it('goes back to a show that is still playing after the visitor has flown away', () => {

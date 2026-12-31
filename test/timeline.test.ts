@@ -8,6 +8,7 @@ import {
     describeTime,
     drift,
     fireworksAt,
+    pressSpeed,
     pressTimeline,
     rangeOf,
 } from '../page/timeline';
@@ -61,7 +62,7 @@ describe('playing', () => {
     };
 
     it('replays the whole day in about half a minute and ends live', () => {
-        const start = { ...state({ replay: 'day' }), ...pressTimeline(state(), 'day') };
+        const start = { ...state(), ...pressSpeed(state({ choosing: 'day' }), 'day') };
         expect(start.at).toBe(NOW - 24 * HOUR);
         const end = run(start);
         expect(end.at).toBeUndefined();
@@ -71,12 +72,43 @@ describe('playing', () => {
 
     it('carries on from a time already chosen, and pauses where it is', () => {
         const past = state({ at: NOW - 5 * HOUR });
-        expect(pressTimeline(past, 'day')).toEqual({ playing: 'day', at: NOW - 5 * HOUR });
-        expect(pressTimeline({ ...past, playing: 'day' }, 'day')).toEqual({ playing: undefined });
+        expect(pressSpeed({ ...past, choosing: 'day' }, 60)).toMatchObject({
+            playing: 'day',
+            replay: 60,
+            at: NOW - 5 * HOUR,
+        });
+        const paused = pressTimeline({ ...past, playing: 'day' }, 'day');
+        expect({ ...past, playing: 'day', ...paused }).toMatchObject({
+            playing: undefined,
+            at: NOW - 5 * HOUR,
+            menu: undefined,
+        });
+    });
+
+    it('asks for a speed before it plays anything', () => {
+        const open = state({ menu: 'replay' });
+        const asked = { ...open, ...pressTimeline(open, 'day') };
+        expect(asked).toMatchObject({ choosing: 'day', menu: 'replay', playing: undefined });
+        expect({ ...asked, ...pressTimeline(asked, 'rest') }).toMatchObject({ choosing: 'rest' });
+        expect({ ...asked, ...pressTimeline(asked, 'day') }.choosing).toBeUndefined();
+        const playing = { ...asked, ...pressSpeed(asked, 12) };
+        expect(playing).toMatchObject({ playing: 'day', replay: 12, menu: undefined });
+        expect(playing.choosing).toBeUndefined();
+    });
+
+    it('changes the speed of what is playing without starting over', () => {
+        const playing = state({ menu: 'replay', playing: 'rest', at: NOW + HOUR });
+        expect({ ...playing, ...pressSpeed(playing, 'day') }).toMatchObject({
+            playing: 'rest',
+            replay: 'day',
+            at: NOW + HOUR,
+            menu: undefined,
+        });
+        expect(pressSpeed(state(), 60)).toEqual({});
     });
 
     it('plays the rest of today from now, and stops on the last forecast', () => {
-        const start = { ...state({ replay: 'day' }), ...pressTimeline(state(), 'rest') };
+        const start = { ...state(), ...pressSpeed(state({ choosing: 'rest' }), 'day') };
         expect(start).toMatchObject({ playing: 'rest', at: NOW });
         expect(run(start).at).toBe(NOW + 3 * HOUR);
     });
@@ -84,10 +116,6 @@ describe('playing', () => {
     it.each([12, 60] as const)('plays at %i times the pace of life', (replay) => {
         const playing = state({ replay, playing: 'day', at: NOW - 5 * HOUR });
         expect(advance(playing, 2)).toEqual({ at: NOW - 5 * HOUR + 2000 * replay });
-    });
-
-    it('starts at the pace of a show', () => {
-        expect(freshState(NOW).replay).toBe(12);
     });
 
     it('passes over the hours when the parks are closed, unless the whole day flies by', () => {
