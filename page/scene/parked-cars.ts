@@ -148,7 +148,7 @@ export function createParkedCars(map: ResortMap, uniforms: Uniforms): ParkedCars
     const random = createRandom(53);
     const material = litMaterial(uniforms, { surface: 'car', vertexColors: true });
     // One mesh for each side of the resort, so that the side out of view is not drawn.
-    const bays = [...roofBays(), ...hotelGarageBays(), ...placeGarageBays(), ...lotBays(map)];
+    const bays = [...roofBays(map), ...hotelGarageBays(), ...placeGarageBays(), ...lotBays(map)];
     const meshes = [true, false].map((west) => {
         const cars = bays
             .filter(({ at: [x] }) => x < -40 === west)

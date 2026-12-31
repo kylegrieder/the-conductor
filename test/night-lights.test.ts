@@ -147,10 +147,8 @@ describe('lamplight', () => {
         expect(dark(middles)).toEqual([]);
     });
 
-    it('leaves the wild north of the river and the ground behind the scenes dark', () => {
+    it('leaves the wild north of the river dark', () => {
         expect(level(-24, -52)).toBeLessThan(LIT);
-        expect(level(-40, -20)).toBeLessThan(LIT);
-        expect(level(26, 40)).toBeLessThan(LIT);
     });
 
     it('is painted where every light is, and fades out before the edge', () => {

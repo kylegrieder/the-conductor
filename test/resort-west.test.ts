@@ -7,6 +7,7 @@ import type { Pieces } from '../page/scene/pieces';
 import { addParkingStructures, DECKS, roofBays, roofOf } from '../page/scene/parking-structures';
 import { addPixarPlaceHotel, PLACE_SLABS, PLACE_TOWER } from '../page/scene/pixar-place-hotel';
 import { resortWestFootprints } from '../page/scene/resort-west';
+import { RESORT } from './map-fixture';
 import { flickering, floating, partsOf } from './parts';
 import { insideAny } from './sweep';
 
@@ -42,7 +43,7 @@ describe('the hotels west of the parks', () => {
     });
 
     it('have cars parked only in the bays on their roofs, none in another', () => {
-        const cars = roofBays();
+        const cars = roofBays(RESORT);
         expect(cars.length).toBeGreaterThan(800);
         for (const { at } of cars) {
             const [x, y, z] = at;

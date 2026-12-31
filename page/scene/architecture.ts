@@ -26,6 +26,10 @@ export const WALL = {
     icy: 18,
 } as const;
 
+// Added to a wall's pattern to say when its lights go out: at bedtime, or as its store closes.
+export const HOURS = { always: 0, bedtime: 32, untilTen: 64, untilEleven: 96, untilMidnight: 128 };
+export const HOURS_STEP = 32;
+
 // Panes of these colours are shop windows, which every model draws and none has to light itself.
 export const LIT_GLASS: ReadonlySet<unknown> = new Set([
     '#33505c',
@@ -277,9 +281,11 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
         ...KITS.plain,
         walls: ['#e8d3b0', '#d9a883', '#e9e2d2', '#b9c9c4', '#cf8f6d', '#d8c79a', '#c7b7a6'],
         roofs: ['#b9b3a6', '#a89f92', '#c8bba6'],
-        pattern: WALL.grid,
+        pattern: WALL.grid + HOURS.bedtime,
         largest: Infinity,
     },
+    // The apartments across Walnut Street, whose windows show at night.
+    flats: { ...KITS.plain, pattern: WALL.grid + HOURS.bedtime, largest: Infinity },
     // The building that Space Mountain shares with the Magic Eye Theater.
     spaceport: {
         ...tomorrow,

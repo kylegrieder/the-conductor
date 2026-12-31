@@ -1,8 +1,10 @@
 import { CylinderGeometry, type BufferGeometry } from 'three';
 
-import type { Flat } from '../map/types';
+import type { Flat, ResortMap } from '../map/types';
+import { WALL } from './architecture';
 import { addBox, rectangle, type Span } from './boxes';
 import { carBody } from './cars';
+import { standingOn } from './cleared';
 import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { band } from './shapes';
@@ -124,7 +126,14 @@ function addDeck(put: Put, deck: Deck): void {
     deck.solid.forEach(([x, [back, front]]) => {
         addBox(put, SHADE, x, [0, GROUND_FLOOR], [back, front]);
         const inner: Span = [back, front === -61.4 ? south - 0.5 : front];
-        addBox(put, SHADE, [west + 0.5, east - 0.5], [GROUND_FLOOR + 0.02, TOP - 0.04], inner);
+        addBox(
+            put,
+            SHADE,
+            [west + 0.5, east - 0.5],
+            [GROUND_FLOOR + 0.02, TOP - 0.04],
+            inner,
+            WALL.neon,
+        );
     });
     for (const [x, z] of partsOf(deck)) {
         for (let floor = 1; floor <= deck.floors; floor++) {
@@ -483,9 +492,15 @@ export interface Parked {
     readonly turn: number;
 }
 
+// The structures that stand on this map.
+export function decksOn(map: ResortMap): readonly Deck[] {
+    const stands = standingOn(map);
+    return DECKS.filter(({ x, z }) => stands((x[0] + x[1]) / 2, (z[0] + z[1]) / 2));
+}
+
 // Every bay on the open roofs.
-export const roofBays = (): readonly Parked[] =>
-    DECKS.flatMap((deck) =>
+export const roofBays = (map: ResortMap): readonly Parked[] =>
+    decksOn(map).flatMap((deck) =>
         deck.rows.flatMap((z, row) => {
             const long = deck.x[1] - deck.x[0] - 3.4;
             // The lift hall takes the end of the last rows

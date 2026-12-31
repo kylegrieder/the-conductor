@@ -112,7 +112,7 @@ function addVillaPanels(pieces: Pieces): void {
     });
 }
 
-const GARAGE = { x: [-84, -78.15], z: [-11.15, 3], top: 1.25 } as const;
+export const HOTEL_GARAGE = { x: [-84, -78.15], z: [-11.15, 3], top: 1.25 } as const;
 // The rows of leaning bays on the garage, each as its line, its ends and which way its cars face.
 const GARAGE_ROWS = [
     [-83.55, -4.3, 2, 0],
@@ -126,7 +126,7 @@ const GARAGE_ROWS = [
 export const hotelGarageBays = (): readonly Parked[] =>
     GARAGE_ROWS.flatMap(([x, from, to, flip]) =>
         Array.from({ length: Math.floor((to - from) / 0.33) }, (_, i) => ({
-            at: [x, GARAGE.top + 0.05, from + i * 0.33],
+            at: [x, HOTEL_GARAGE.top + 0.05, from + i * 0.33],
             turn: 1.1 + flip,
         })),
     );
@@ -138,7 +138,7 @@ function addGarage(pieces: Pieces): void {
         x: [west, east],
         z: [north, south],
         top,
-    } = GARAGE;
+    } = HOTEL_GARAGE;
     addBox(put, '#d9cfba', [west, east], [0, top - 0.02], [north, south], 1);
     addBox(
         put,

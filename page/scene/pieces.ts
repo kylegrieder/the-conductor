@@ -10,7 +10,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { LIT_GLASS, WALL } from './architecture';
+import { HOURS_STEP, LIT_GLASS, WALL } from './architecture';
 import type { Vec3 } from './astronomy';
 import { litMaterial, type Uniforms } from './materials';
 import { shareCorners } from './share-corners';
@@ -20,6 +20,8 @@ import { dropGroundFaces, slimGeometry } from './slim-geometry';
 export interface Rooms {
     readonly bay: number;
     readonly storey: number;
+    // One of the HOURS in architecture.ts.
+    readonly hours?: number;
 }
 
 export type Put = (
@@ -62,7 +64,8 @@ function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: num
     const [position, normal] = ['position', 'normal'].map((name) => geometry.getAttribute(name));
     if (!position || !normal) return;
     const rooms = typeof windows === 'object' ? windows : undefined;
-    const pattern = typeof windows === 'object' ? WALL.rooms : windows;
+    const mark = typeof windows === 'object' ? WALL.rooms + (windows.hours ?? 0) : windows;
+    const pattern = mark % HOURS_STEP;
     geometry.computeBoundingBox();
     const { x: west = 0, z: north = 0 } = geometry.boundingBox?.min ?? {};
     const bay = rooms?.bay ?? 1;
@@ -72,12 +75,31 @@ function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: num
         const across = Math.abs(normal.getX(i)) > Math.abs(normal.getZ(i));
         const along = across ? position.getZ(i) : position.getX(i);
         const place = rooms ? (along - (across ? north : west)) / bay : along;
-        walls.set([place, upright ? pattern : 0, seed + (rooms?.storey ?? 0)], i * 3);
+        walls.set([place, upright && pattern ? mark : 0, seed + (rooms?.storey ?? 0)], i * 3);
     }
     geometry.setAttribute('wall', new BufferAttribute(walls, 3));
 }
 
+const glassIn = (colour: unknown): number => (LIT_GLASS.has(colour) ? WALL.glass : 0);
+
 export type Pieces = ReturnType<typeof createPieces>;
+
+const withHours = (windows: number | Rooms, hours: number): number | Rooms => {
+    if (typeof windows === 'object') return { ...windows, hours: windows.hours ?? hours };
+    return windows < HOURS_STEP ? windows + hours : windows;
+};
+
+// Lights put through this go out at one of the HOURS in architecture.ts, unless they have their own.
+export function lightsOut(pieces: Pieces, hours: number): Pieces {
+    return {
+        ...pieces,
+        group(...place) {
+            const put = pieces.group(...place);
+            return (source, colour, at, adjust, windows = glassIn(colour)) =>
+                put(source, colour, at, adjust, withHours(windows, hours));
+        },
+    };
+}
 
 // Collects many shapes into one mesh, because drawing hundreds separately is slow on small GPUs.
 // Only what never moves can be `rooted`, which leaves out the faces that lie on the ground.
@@ -89,13 +111,7 @@ export function createPieces({ windowed = false, rooted = false } = {}) {
                 .makeRotationY(turn)
                 .scale(new Vector3(scale, scale, scale))
                 .setPosition(x, base, z);
-            return (
-                source,
-                colour,
-                at,
-                adjust,
-                windows = LIT_GLASS.has(colour) ? WALL.glass : 0,
-            ) => {
+            return (source, colour, at, adjust, windows = glassIn(colour)) => {
                 const piece = new Object3D();
                 piece.position.set(...at);
                 adjust?.(piece);

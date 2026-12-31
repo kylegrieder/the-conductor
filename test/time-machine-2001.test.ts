@@ -13,9 +13,12 @@ import resort from '../page/map/resort.json';
 import type { Flat, ResortMap } from '../page/map/types';
 import { planCrowd } from '../page/scene/crowd-plan';
 import { landFootprints } from '../page/scene/land-footprints';
+import { roofBays } from '../page/scene/parking-structures';
 import { railroadCurve } from '../page/scene/railroad-line';
 import { rideBulbs, ridePools } from '../page/scene/ride-lights';
 import { contains, points, ring, ringCentre, segments } from '../page/scene/outline';
+import { streetLamps } from '../page/scene/street-furniture';
+import { townLamps } from '../page/scene/town-lamps';
 
 const today = unpackMap<ResortMap>(resort);
 const then = asOf2001(today);
@@ -137,6 +140,22 @@ describe('what came after 2001', () => {
         const solid = landFootprints(then).map((outline) => ringCentre(ring(outline)));
         expect(solid.filter(({ x, y }) => isGone(x, y))).toEqual([]);
         expect(landFootprints(then).length).toBeLessThan(landFootprints(today).length);
+    });
+});
+
+describe('the second parking structure', () => {
+    const onIt = ({ x, z }: { readonly x: number; readonly z: number }) =>
+        x > -83.1 && x < -58.1 && z > -56.6 && z < -42.4;
+
+    it('has lamps and cars on its roof today, and neither in 2001', () => {
+        const lampsOf = (map: ResortMap) =>
+            townLamps(map, streetLamps(map)).filter(({ base, x, z }) => base > 0 && onIt({ x, z }));
+        const carsOf = (map: ResortMap) =>
+            roofBays(map).filter(({ at: [x, , z] }) => onIt({ x, z }));
+        expect(lampsOf(today).length).toBeGreaterThan(5);
+        expect(carsOf(today).length).toBeGreaterThan(50);
+        expect(lampsOf(then)).toEqual([]);
+        expect(carsOf(then)).toEqual([]);
     });
 });
 
