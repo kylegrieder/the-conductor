@@ -37,6 +37,8 @@ export interface BusLine {
     // When a bus reaches each place, and when it leaves again.
     readonly arrives: readonly number[];
     readonly leaves: readonly number[];
+    // When it turns off the boulevard.
+    readonly turnsIn: number;
     readonly wait: number;
     readonly buses: number;
 }
@@ -129,7 +131,9 @@ function lineOf(route: BusRoute, lane: readonly Vector3[]): BusLine {
         leaves.push((clock += stops.includes(i) ? wait : 0));
     });
     const length = (path.length - 1) * STEP;
-    return { route, path, length, arrives, leaves, wait, buses: Math.ceil(clock / PERIOD) };
+    const turnsIn = arrives[nearest(path, route.off[0] ?? [0, 0])] ?? 0;
+    const buses = Math.ceil(clock / PERIOD);
+    return { route, path, length, arrives, leaves, turnsIn, wait, buses };
 }
 
 type BusMap = Pick<ResortMap, 'streets' | 'surroundings'>;
@@ -174,11 +178,20 @@ function placeAt({ path }: BusLine, along: number): Vector3 {
     return a.clone().lerp(b, step - from);
 }
 
-export function busPlace(line: BusLine, bus: number, seconds: number): BusPlace {
-    const { route, length, buses } = line;
+// Seconds since a bus last set out from the far end of the boulevard.
+function onItsWay({ route, buses }: BusLine, bus: number, seconds: number): number {
     const round = buses * PERIOD;
     const since = seconds + HEAD_START - route.slot * HEADWAY - bus * PERIOD;
-    const along = busAlong(line, ((since % round) + round) % round);
+    return ((since % round) + round) % round;
+}
+
+// Seconds until a bus turns off the boulevard on this round, or below zero once it has.
+export const turnsInAfter = (line: BusLine, bus: number, seconds: number): number =>
+    line.turnsIn - onItsWay(line, bus, seconds);
+
+export function busPlace(line: BusLine, bus: number, seconds: number): BusPlace {
+    const { route, length } = line;
+    const along = busAlong(line, onItsWay(line, bus, seconds));
     // Held by its two axles, so that its middle cuts the corners as a long vehicle's does.
     const axle = BUS_SIZE[route.kind].length * 0.3;
     const [front, back] = [placeAt(line, along + axle), placeAt(line, along - axle)];

@@ -248,6 +248,11 @@ describe('after the parks close', () => {
         ['Disneyland Drive, under the bridge', -46.5, 1],
         ['Disneyland Drive, beside the trams', -48.2, -45],
         ['the parking structures', -70, -60],
+        ['the south of the west lot', -81, -13.5],
+        ['the lot before the Disneyland Hotel', -71, -5],
+        ['its west edge', -77.4, -8],
+        ['the loop before the hotel', -61, -5],
+        ['the south of the east lot', -55, -9.5],
     ])('stay lit at %s', (_, x, z) => expect(litLate(x, z)).toBe(1));
 
     it.each([
@@ -256,6 +261,9 @@ describe('after the parks close', () => {
         ['Grizzly River Run', -14, 20],
         ['Redwood Creek', -24, 26],
         ['the Disneyland Hotel', -70, 0],
+        ['the hall west of it', -82, -8],
+        ['its towers', -54, -4],
+        ['its pools', -74, 10],
         ['the west of the shopping street', -52, 1],
         ['the east of the shopping street', -30, 1],
         ["the Grand Californian's pools", -27, 18],

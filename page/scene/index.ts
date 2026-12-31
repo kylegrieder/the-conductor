@@ -25,6 +25,7 @@ import { createBridges } from './bridges';
 import { createBreather } from './breather';
 import { buildingParts } from './buildings';
 import { rideView, viewOf, type Move } from './camera';
+import { createBusHours } from './bus-hours';
 import { createBuses } from './buses';
 import { createCars } from './cars';
 import { createColumns } from './columns';
@@ -337,6 +338,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const stillness = createStillness(calm);
     const motion = createMotion();
     const road = createRoad();
+    const busHours = createBusHours();
     const toPark = () => canvas.focus({ preventScroll: true });
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const moveCamera = ({ kind }: Move) => {
@@ -518,9 +520,13 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             if (pace !== 1 || freePace(shown)) park.cars.move(moved - uniforms.moving.value);
             else park.cars.place(road.gone(shown.snapshot, now));
             uniforms.moving.value = moved;
-            park.buses.move(moved);
             if (current.lamps > 0.1 || riding) park.move(moved, isDazzling(shown));
         }
+        // Clock and wheels part ways through a whole day, and where nothing may move
+        const ahead = calm || isWholeDay(shown) ? 0 : 1000;
+        park.buses.move(uniforms.moving.value, (turnsIn) =>
+            busHours.areOn(shown.snapshot, shown.now, now + turnsIn * ahead, shown.at ?? shown.now),
+        );
         // Where nothing may move, the vehicles stand in the street instead of driving up
         const shows = shown.snapshot?.shows ?? [];
         const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);

@@ -16,7 +16,10 @@ const inside = (x: number, z: number, [west, east, north, south]: Area): boolean
 
 // Outside the parks but dark with them: the hotels and shops over Disneyland Drive, and the trams' road beside it.
 const DARK_TOO: readonly Area[] = [
-    [-86.5, -48.6, -16.5, 25],
+    // The hall, the towers and the rest of the hotel, but none of the parking to the north.
+    [-86.5, -78.4, -11.8, 25],
+    [-58, -48.6, -7.3, 25],
+    [-86.5, -48.6, -2.7, 25],
     [-62, -48.6, 22, 43],
     [-47.2, -43, -57.5, -20],
 ];
