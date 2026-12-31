@@ -16,6 +16,7 @@ interface Look {
 
 const LOOKS: Readonly<Record<FenceKind, Look>> = {
     wall: { height: 0.3, thick: 0.05, colour: '#b9ad98' },
+    high: { height: 0.42, thick: 0.09, colour: '#b9ad98' },
     fence: { height: 0.28, thick: 0.03, colour: '#4d5f48' },
     hedge: { height: 0.2, thick: 0.13, colour: '#4a6b36' },
     rail: { height: 0.12, thick: 0.018, colour: '#5a4a3a' },
@@ -39,6 +40,7 @@ const WALLS: Readonly<Partial<Record<Zone, string>>> = {
     grizzly: '#6f5a40',
     vineyard: '#c9ad85',
 };
+const SOLID: ReadonlySet<FenceKind> = new Set(['wall', 'high']);
 const POST_GAP = 0.5;
 
 // A strip that stands on a line between two heights, seen from both sides and above.
@@ -98,7 +100,7 @@ export function createFences(map: ResortMap, uniforms: Uniforms): Mesh {
         const middle = line[Math.floor(line.length / 2)];
         const look = LOOKS[kind];
         const zone = middle && zones.zoneAt(middle.x, middle.y);
-        const colour = new Color((kind === 'wall' && zone && WALLS[zone]) || look.colour);
+        const colour = new Color((SOLID.has(kind) && zone && WALLS[zone]) || look.colour);
         if (kind === 'rail') {
             for (const share of [0.5, 1])
                 addSlab(
@@ -112,7 +114,7 @@ export function createFences(map: ResortMap, uniforms: Uniforms): Mesh {
             continue;
         }
         addSlab(list, line, [0, look.height], look.thick, colour);
-        if (kind !== 'wall') continue;
+        if (!SOLID.has(kind)) continue;
         const coping = colour.clone().multiplyScalar(0.72);
         addSlab(list, line, [look.height, look.height + 0.02], look.thick + 0.03, coping);
     }

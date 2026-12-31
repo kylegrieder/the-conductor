@@ -710,7 +710,7 @@ export const EXTRA_FENCES: readonly {
 }[] = [
     // Between Downtown Disney and the Grand Californian's courtyard, beside World of Disney
     {
-        kind: 'wall',
+        kind: 'high',
         line: [
             [-26.4, 7.25],
             [-24.5, 7.25],
