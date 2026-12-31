@@ -5,13 +5,21 @@ import { showRideHud } from './ride-hud';
 import { showControls } from './controls';
 import { showFlyMenu } from './fly-menu';
 import { startGreeting } from './greeting';
+import { openGuideDoor } from './guide-door';
 import { showHood } from './hood-panel';
 import { endLoading } from './loading';
 import { unpackMap } from './map/packed-map';
 import mapUrl from './map/resort.json?url';
 import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
-import { CROWD_CALENDAR, MICKEYS_FACTS, RECORD_BOOK, RIDE_DETAILS, showLater } from './show-later';
+import {
+    askMickey,
+    CROWD_CALENDAR,
+    MICKEYS_FACTS,
+    RECORD_BOOK,
+    RIDE_DETAILS,
+    showLater,
+} from './show-later';
 import { momentFrom } from './moment';
 import { openMoment, showShare } from './share';
 import { startSound } from './sound';
@@ -89,8 +97,7 @@ async function loadMap(): Promise<ResortMap> {
     return unpackMap(await response.json());
 }
 
-const loadParts = () =>
-    Promise.all([import('./scene'), import('./timeline-view'), import('./guide-panel'), loadMap()]);
+const loadParts = () => Promise.all([import('./scene'), import('./timeline-view'), loadMap()]);
 type Parts = ReturnType<typeof loadParts>;
 
 function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
@@ -104,6 +111,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
     const hood = showHood(store, calm);
     const clips = createClipCard(calm);
     let timeline: { stop(): void } | undefined;
+    let stopDoor: (() => void) | undefined;
     let guide: { stop(): void } | undefined;
     let ride: { stop(): void } | undefined;
     let greeting: { stop(): void } | undefined;
@@ -130,6 +138,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
         rideHud.stop();
         sound.stop();
         timeline?.stop();
+        stopDoor?.();
         guide?.stop();
         ride?.stop();
         greeting?.stop();
@@ -146,10 +155,11 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
             showNote('');
             setParkVisible(true);
         },
-        async start([{ startPark }, { showTimeline }, { showGuide }, map]) {
+        async start([{ startPark }, { showTimeline }, map]) {
             timeline = showTimeline(store, calm);
-            // Before the park, so the panel is in place when labels are told to avoid it.
-            guide = showGuide(store, calm);
+            const door = openGuideDoor();
+            stopDoor = door.stop;
+            guide = showLater(store, askMickey(door.status, calm), showNote);
             ride = showLater(store, RIDE_DETAILS, showNote);
             bubble = showLater(store, MICKEYS_FACTS, showNote);
             calendar = showLater(store, CROWD_CALENDAR, showNote);

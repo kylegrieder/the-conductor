@@ -1,3 +1,4 @@
+import type { GuideStatus } from '../shared/guide';
 import type { AppState, Store } from './store';
 
 interface Shown {
@@ -10,6 +11,8 @@ export interface Part {
     readonly load: () => Promise<Show>;
     // What to go back to when it cannot be fetched, so that the next press tries again.
     readonly unwanted: Partial<AppState>;
+    // For what most visitors never open.
+    readonly onlyWhenWanted?: boolean;
 }
 
 export const RIDE_DETAILS: Part = {
@@ -33,13 +36,23 @@ export const MICKEYS_FACTS: Part = {
     unwanted: { telling: false },
 };
 
+export const askMickey = (status: Promise<GuideStatus>, calm: boolean): Part => ({
+    isWanted: ({ panel }) => panel === 'ask',
+    load: async () => {
+        const [{ showGuide }, known] = await Promise.all([import('./guide-panel'), status]);
+        return (store) => showGuide(store, calm, known);
+    },
+    unwanted: { panel: undefined },
+    onlyWhenWanted: true,
+});
+
 // Long enough for the park itself to have arrived first.
 const FETCH_ANYWAY_MS = 5000;
 
 // A part of the page that is downloaded after the park, or as soon as the visitor asks for it.
 export function showLater(
     store: Store<AppState>,
-    { isWanted, load, unwanted }: Part,
+    { isWanted, load, unwanted, onlyWhenWanted }: Part,
     tell: (note: string) => void,
 ): Shown {
     let shown: Shown | undefined;
@@ -70,7 +83,7 @@ export function showLater(
         if (isWanted(state)) void ask();
     };
     const stopAsking = store.subscribe(askIfWanted);
-    const anyway = setTimeout(() => void ask(), FETCH_ANYWAY_MS);
+    const anyway = onlyWhenWanted ? undefined : setTimeout(() => void ask(), FETCH_ANYWAY_MS);
     askIfWanted(store.get());
     return {
         stop() {

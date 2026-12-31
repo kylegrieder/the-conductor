@@ -3,10 +3,10 @@ import {
     type GuideEvent,
     type GuidePlan,
     type GuideQuestion,
-    type GuideStatus,
     type SceneAction,
     type StopReason,
 } from '../shared/guide';
+import { fieldsOf } from './guide-status';
 
 const UNAVAILABLE: GuideEvent = { type: 'stopped', reason: 'unavailable' };
 const UNCHECKED: GuideEvent = { type: 'stopped', reason: 'unchecked' };
@@ -17,11 +17,6 @@ const REASONS: readonly unknown[] = [
     'budget_spent',
     'unavailable',
 ] satisfies readonly StopReason[];
-
-type Fields = Readonly<Record<string, unknown>>;
-
-const fieldsOf = (value: unknown): Fields =>
-    typeof value === 'object' && value !== null ? (value as Fields) : {};
 
 function sceneAction(value: unknown): SceneAction | undefined {
     const { kind, ride, at, rides } = fieldsOf(value);
@@ -92,23 +87,6 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
     } finally {
         // A stream that already failed rejects here too, and that failure is already on its way.
         reader.cancel().catch(() => undefined);
-    }
-}
-
-export async function loadStatus(): Promise<GuideStatus> {
-    try {
-        const response = await fetch('/api/guide', { credentials: 'same-origin' });
-        if (!response.ok) return { open: false };
-        const { open, siteKey, askUrl, usedToday } = fieldsOf(await response.json());
-        if (open !== true) return { open: false };
-        return {
-            open,
-            ...(typeof siteKey === 'string' && { siteKey }),
-            ...(typeof askUrl === 'string' && { askUrl }),
-            ...(typeof usedToday === 'number' && { usedToday }),
-        };
-    } catch {
-        return { open: false };
     }
 }
 
