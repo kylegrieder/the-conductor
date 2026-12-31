@@ -13,7 +13,6 @@ import {
 import { LIGHT_HOURS } from './light-hours';
 import { HOURS_STEP } from './architecture';
 import { noStretches } from './make-way';
-import { litLateShader } from './resort-grounds';
 
 // The part of the map with painted ground, in map units.
 export const PAINTED = { x: -56, z: -84, width: 96, depth: 150 } as const;
@@ -63,6 +62,8 @@ export function createUniforms() {
         // The glow round homes, which dims as their lights go out
         homeMap: { value: new Texture() },
         shadeMap: { value: new Texture() },
+        // Where lamps stay on after the parks have closed
+        lateMap: { value: new Texture() },
     };
 }
 export type Uniforms = ReturnType<typeof createUniforms>;
@@ -71,8 +72,9 @@ export const MAP_UV = `(vWorld.xz - vec2(${PAINTED.x}., ${PAINTED.z}.)) / vec2($
 
 // Its fourth channel says how far up the light carries, from a path lamp to a floodlit mountain.
 export const LAMP_UV = `(vWorld.xz - vec2(${LAMPED.x}., ${LAMPED.z}.)) / vec2(${LAMPED.width}., ${LAMPED.depth}.)`;
-// The roads and the town keep their lamps on after the parks have closed.
-export const lampsOn = (at: string): string => `max(lamps, .75 * ${litLateShader(at)})`;
+// Whoever uses this declares lateMap and lamps before it, and `at` is a vec2 of x and z.
+export const lampsOn = (at: string): string =>
+    `max(lamps, .75 * texture2D(lateMap, (${at} - vec2(${LAMPED.x}., ${LAMPED.z}.)) / vec2(${LAMPED.width}., ${LAMPED.depth}.)).r)`;
 
 const NOISE = `
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
@@ -284,7 +286,7 @@ function fragmentShader(source: string, surface: Surface): string {
             `#include <common>
             varying vec3 vWorld;
             ${DETAILED.has(surface) ? 'varying vec3 vWall;' : ''}
-            uniform sampler2D groundMap, lampMap, homeMap, shadeMap;
+            uniform sampler2D groundMap, lampMap, homeMap, shadeMap, lateMap;
             uniform float night, lamps, wet;
             uniform vec3 horizon;
             ${NOISE}
@@ -314,11 +316,34 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
     const side = surface === 'ground' || surface === 'leaf' ? FrontSide : DoubleSide;
     const material = new MeshLambertMaterial({ color: colour, side, vertexColors });
     material.name = surface;
-    const { groundMap, lampMap, homeMap, shadeMap, night, lamps, awake, open, wet, horizon } =
-        uniforms;
+    const {
+        groundMap,
+        lampMap,
+        homeMap,
+        shadeMap,
+        lateMap,
+        night,
+        lamps,
+        awake,
+        open,
+        wet,
+        horizon,
+    } = uniforms;
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, {
-            ...{ groundMap, lampMap, homeMap, shadeMap, night, lamps, awake, open, wet, horizon },
+            ...{
+                groundMap,
+                lampMap,
+                homeMap,
+                shadeMap,
+                lateMap,
+                night,
+                lamps,
+                awake,
+                open,
+                wet,
+                horizon,
+            },
         });
         shader.vertexShader = vertexShader(shader.vertexShader, surface);
         shader.fragmentShader = fragmentShader(shader.fragmentShader, surface);

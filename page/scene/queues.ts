@@ -65,7 +65,8 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
     );
     const waits = { value: map.rides.map(() => 0) };
     const clothes = { value: CLOTHES.map((colour) => new Color(colour)) };
-    const { pointSize, guestCap, ambient, sunColour, lampMap, night, lamps, rain } = uniforms;
+    const { pointSize, guestCap, ambient, sunColour, lampMap, lateMap, night, lamps, rain } =
+        uniforms;
     const material = new ShaderMaterial({
         uniforms: {
             time: uniforms.moving,
@@ -74,6 +75,7 @@ export function createQueues(map: ResortMap, uniforms: Uniforms): Queues {
             ambient,
             sunColour,
             lampMap,
+            lateMap,
             rain,
             night,
             lamps,

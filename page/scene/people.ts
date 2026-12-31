@@ -24,7 +24,7 @@ varying vec3 vSkin;
 varying vec2 vFigure;
 vec3 skin = vec3(.5);
 uniform vec3 ambient, sunColour;
-uniform sampler2D lampMap;
+uniform sampler2D lampMap, lateMap;
 uniform float night, lamps;
 // Whoever uses this declares pointSize and guestCap before it.
 float dotSize(float depth) { return .13 * pointSize / -depth; }

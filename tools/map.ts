@@ -9,6 +9,7 @@ import { PROGRAMMES } from '../page/scene/parade-route';
 import { outsideUnderpass } from '../page/scene/underpass';
 import { RIDES } from '../shared/rides';
 import { buildFences } from './build-fences';
+import { buildGrounds, GROUNDS_QUERY } from './build-grounds';
 import { buildMap, type OsmElement } from './build-map';
 import { buildStreets, clearOf } from './build-streets';
 import { buildSurroundings } from './build-surroundings';
@@ -47,6 +48,7 @@ const STREETS_DOWNLOAD = 'samples/streets.json';
 const STREETS_QUERY =
     '[out:json][timeout:60];way[highway~"^(motorway|trunk|primary|secondary|tertiary)$"]' +
     '(33.7985,-117.9310,33.8200,-117.9080);out tags geom;';
+const GROUNDS_DOWNLOAD = 'samples/grounds.json';
 const DISNEYLAND_RESORT = 'bfc89fd6-314d-44b4-b89e-df1a89cf991e';
 
 async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
@@ -96,6 +98,9 @@ if (process.argv.includes('--fetch')) {
     await download(QUERY, DOWNLOAD);
     await download(BARRIERS_QUERY, BARRIERS_DOWNLOAD);
 }
+if (process.argv.some((flag) => flag === '--fetch' || flag === '--fetch-grounds')) {
+    await download(GROUNDS_QUERY, GROUNDS_DOWNLOAD);
+}
 if (process.argv.some((flag) => flag === '--fetch' || flag === '--fetch-streets')) {
     await download(STREETS_QUERY, STREETS_DOWNLOAD);
 }
@@ -144,6 +149,7 @@ const map = {
     fences,
     ground: survey.ground,
     surveyedTrees,
+    grounds: buildGrounds(await read(GROUNDS_DOWNLOAD)),
 };
 await writeFile('page/map/resort.json', `${packMap(map)}\n`);
 process.stdout.write(

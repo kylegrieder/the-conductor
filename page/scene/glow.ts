@@ -20,7 +20,7 @@ export function createGlow(
     positions: readonly number[],
     colours: readonly number[],
     { size, strength, atHome = false }: GlowOptions,
-    { pointSize, night, lamps, awake }: Uniforms,
+    { pointSize, night, lamps, awake, lateMap }: Uniforms,
 ): Points {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -30,13 +30,14 @@ export function createGlow(
         depthWrite: false,
         blending: AdditiveBlending,
         uniforms: {
-            ...{ pointSize, night, lamps, awake },
+            ...{ pointSize, night, lamps, awake, lateMap },
             ...{ size: { value: size }, strength: { value: strength } },
         },
         vertexShader: `
             attribute vec3 color;
             varying vec3 vColour;
             uniform float pointSize, night, lamps, size, strength;
+            uniform sampler2D lateMap;
             ${atHome ? LIGHT_HOURS : ''}
             void main() {
                 vColour = color * night * (.05 + .95 * ${lampsOn('position.xz')}) * strength${atHome ? ' * roomLit(position.xz)' : ''};

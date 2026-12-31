@@ -55,7 +55,8 @@ export function createWatchers(
         )
         .setAttribute('color', new Float32BufferAttribute(colours, 3))
         .setAttribute('place', new Float32BufferAttribute(places, 2));
-    const { time, pointSize, guestCap, ambient, sunColour, lampMap, night, lamps, rain } = uniforms;
+    const { time, pointSize, guestCap, ambient, sunColour, lampMap, lateMap, night, lamps, rain } =
+        uniforms;
     const watched = { value: [0, 0] };
     const object = new Points(
         geometry,
@@ -67,6 +68,7 @@ export function createWatchers(
                 ambient,
                 sunColour,
                 lampMap,
+                lateMap,
                 rain,
                 night,
                 lamps,

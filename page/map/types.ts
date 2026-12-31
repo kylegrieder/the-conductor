@@ -101,6 +101,16 @@ export interface Surroundings {
     readonly tramway: Flat;
 }
 
+// Whose land a place is on, which says when its lamps go down.
+export interface Grounds {
+    // What closes for the night: the parks, the shops, the hotels, and the plazas between them.
+    readonly closing: readonly Flat[];
+    // What stays lit inside those: backstage buildings that are worked in all night,
+    readonly workshops: readonly Flat[];
+    // and the roads to them and the walk to the parking lots.
+    readonly litWays: readonly Flat[];
+}
+
 // Every length is in units of 10 m, with x east and z south, and outlines are x, z, x, z.
 export interface ResortMap {
     readonly version: 1;
@@ -147,4 +157,5 @@ export interface ResortMap {
     >;
     readonly rides: readonly { readonly id: string; readonly x: number; readonly z: number }[];
     readonly surroundings: Surroundings;
+    readonly grounds: Grounds;
 }

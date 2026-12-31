@@ -700,9 +700,13 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         xray.set(false);
         dispose(
             scene,
-            [uniforms.groundMap, uniforms.lampMap, uniforms.homeMap, uniforms.shadeMap].map(
-                (u) => u.value,
-            ),
+            [
+                uniforms.groundMap,
+                uniforms.lampMap,
+                uniforms.homeMap,
+                uniforms.shadeMap,
+                uniforms.lateMap,
+            ].map((u) => u.value),
         );
         mickey.dispose();
         renderer.dispose();
