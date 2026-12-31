@@ -14,6 +14,7 @@ import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
 import { BEACH_SHORE } from './waterside';
 import { paintMainStreet } from './street-paving';
+import { paintTomorrowPlaza } from './tomorrow-paving';
 import { paintLagoon } from './waterfront-paving';
 import { CANAL_BEDS, YELLOW_COURT } from './small-world-grounds';
 import { FOUNTAIN } from './toontown-park';
@@ -194,7 +195,10 @@ const TODAY: Layers = {
         paintBuenaStreet(brush);
         paintHollywood(brush);
     },
-    lawns: paintOverLawns,
+    lawns(brush) {
+        paintOverLawns(brush);
+        paintTomorrowPlaza(brush);
+    },
 };
 
 export function paintGround(

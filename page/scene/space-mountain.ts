@@ -14,8 +14,8 @@ const COLLAR = { away: 1.48, y: 2.5 } as const;
 export const FINS = 32;
 const WHITE = '#f1efe8';
 const FIN = '#fbf9f3';
-const PANEL = '#d6d5cf';
-const [WALL, SHADE, PLANT, HATCH] = ['#eceae3', '#3a4356', '#a7aca6', '#b9855f'];
+const PANEL = '#e9e6de';
+const [WALL, SHADE, PLANT, HATCH] = ['#eceae3', '#8b929c', '#a7aca6', '#b9855f'];
 
 // The roof dips a little between the eave and the collar, like a circus tent.
 const profile = (radius: number): readonly Rise[] => [
@@ -144,6 +144,14 @@ function addTerrace(put: Put, radius: number): void {
         roof: WALL,
         rim: WHITE,
     });
+    // A step up to the foot of the roof
+    addBlockHouse(put, {
+        outline: sector(0.28),
+        from: 1.04,
+        high: 1.25,
+        wall: WHITE,
+        roof: WHITE,
+    });
     addBox(put, HATCH, [-2.6, -2.15], [1.03, 1.15], [-3.05, -2.75]);
     addBox(put, HATCH, [2.72, 3.1], [1.03, 1.15], [-1.95, -1.7]);
 }
@@ -157,7 +165,7 @@ export function addSpaceMountain(put: Put, radius: number): void {
     const roof = line.map(([away, y]) => new Vector2(away, y));
     put(new LatheGeometry(roof, 64), PANEL, [0, 0, 0]);
     put(new CylinderGeometry(radius * 1.01, radius * 0.99, 0.07, 64), WHITE, [0, EAVE, 0]);
-    addFins(put, FINS, fin(line, 0.14, 0.1));
+    addFins(put, FINS, fin(line, 0.14, 0.14));
     addCrown(put);
     addBlades(put);
     addTerrace(put, radius);

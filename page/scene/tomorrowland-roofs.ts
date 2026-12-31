@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, TorusGeometry } from 'three';
+import { CylinderGeometry } from 'three';
 
 import { addBlockHouse } from './flat-roofs';
 import type { Pieces, Put } from './pieces';
@@ -66,63 +66,39 @@ const COATS: readonly Coat[] = [
             [8.8, -34.95],
         ],
     },
-    // Alien Pizza Planet, with its higher eastern half
+    // The Star Trader's two roofs, one a step above the other
     {
-        on: 1.25,
+        on: 0.75,
         colour: WHITE,
         rim: SEAM,
         outline: [
-            [18.9, -27.35],
-            [19, -28.4],
-            [20.7, -29],
-            [21, -28.8],
-            [19.7, -26.4],
-            [19, -26.8],
+            [14.28, -31.1],
+            [14.68, -31.66],
+            [16.18, -30],
+            [15.42, -29.35],
+            [15.1, -29.58],
+            [14.55, -29.52],
+            [14.15, -30.4],
+        ],
+    },
+    {
+        on: 1.5,
+        colour: WHITE,
+        rim: SEAM,
+        outline: [
+            [13.35, -30.1],
+            [14.2, -29.32],
+            [15.05, -29.42],
+            [15.3, -29.15],
+            [15.2, -28.12],
+            [14.75, -27.9],
+            [14.45, -28.42],
+            [13.9, -28.5],
+            [13.5, -28.12],
+            [12.55, -28.42],
         ],
     },
 ];
-
-// Space Mountain's blue courtyard deck, which its queue looks down on.
-const COURT = { x: 16.1, z: -26.15, y: 0.633 } as const;
-const STAGE: readonly Spot[] = [
-    [14.7, -25.85],
-    [14.35, -25.1],
-    [16.55, -24.1],
-    [16.9, -24.85],
-];
-const RAYS = [
-    [-1.45, 0.75],
-    [-1.05, 0.95],
-    [-0.6, 1.05],
-    [-0.15, 1.15],
-    [0.35, 1.1],
-    [0.8, 0.95],
-    [1.25, 0.95],
-    [1.7, 0.9],
-] as const;
-
-function addCourtyard(put: Put): void {
-    const { x, z, y } = COURT;
-    for (const [angle, long] of RAYS) {
-        const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
-        const away = 0.38 + long / 2;
-        put(
-            new BoxGeometry(0.09, 0.014, long),
-            '#c3d6ea',
-            [x - sin * away, y, z - cos * away * 0.8],
-            (ray) => {
-                ray.rotation.y = angle;
-            },
-        );
-    }
-    put(new TorusGeometry(0.28, 0.025, 4, 24).rotateX(Math.PI / 2), WHITE, [x, y, z]);
-    addBlockHouse(put, {
-        outline: STAGE,
-        high: y + 0.14,
-        wall: '#8d8a80',
-        roof: '#dcd8c8',
-    });
-}
 
 // The low white dome over the ride, a little north of the middle of Buzz Lightyear's roof.
 function addBuzzDome(pieces: Pieces): void {
@@ -165,7 +141,7 @@ const MACHINES: readonly RoofPlan[] = [
         },
     },
     {
-        high: 1.25,
+        high: 1.33,
         turn: 1.03,
         units: {
             dark: [
@@ -177,18 +153,13 @@ const MACHINES: readonly RoofPlan[] = [
     },
     // Space Mountain's eastern wing
     {
-        high: 0.975,
+        high: 1.1,
         units: {
-            plant: [
-                [18.4, -20.7, 0.3, 0.3, 0.07],
-                [20.35, -24.35, 0.45, 0.25, 0.08],
-            ],
+            plant: [[20.35, -24.35, 0.45, 0.25, 0.08]],
             sage: [
-                [18.3, -24.2, 0.05, 2.6, 0.04],
-                [18.6, -21.75, 0.05, 1.1, 0.04],
+                [19.55, -24.3, 0.05, 1.6, 0.04],
                 [19.75, -23.2, 0.05, 0.9, 0.04],
             ],
-            patch: [[17.5, -21.6, 0.3, 0.25, 0.05]],
         },
     },
     // The Grand Canyon Diorama, with a hatched walk along its eastern edge
@@ -209,6 +180,44 @@ const MACHINES: readonly RoofPlan[] = [
     },
 ];
 
+// Alien Pizza Planet, whose curved front stands behind the PeopleMover's track.
+const PIZZA: readonly Spot[] = [
+    [22.4, -28.4],
+    [23, -28.4],
+    [23.1, -27.8],
+    [21.5, -24.9],
+    [20.6, -25.5],
+    [20.3, -25.3],
+    [19.4, -25.8],
+    [19.4, -26.4],
+    [18.95, -26.65],
+    [18.98, -27.15],
+    [19.25, -27.6],
+    [20.1, -28.65],
+    [20.5, -29],
+    [20.8, -29.2],
+];
+
+function addPizzaHall(put: Put): void {
+    addBlockHouse(put, { outline: PIZZA, high: 1.25, wall: '#eceae3', roof: WHITE, rim: SEAM });
+    // The higher part of the roof steps up along a line across the building
+    addBlockHouse(put, {
+        outline: [
+            [21.4, -28.75],
+            [22.4, -28.3],
+            [22.95, -27.8],
+            [21.45, -25.1],
+            [20.65, -25.65],
+            [20.05, -26.4],
+        ],
+        from: 1.25,
+        high: 1.33,
+        wall: SEAM,
+        roof: WHITE,
+        rim: SEAM,
+    });
+}
+
 export function addTomorrowlandRoofs(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     for (const { on, colour, rim, outline } of COATS) {
@@ -224,5 +233,5 @@ export function addTomorrowlandRoofs(pieces: Pieces): void {
     }
     MACHINES.forEach((plan) => addRoofPlan(put, plan));
     addBuzzDome(pieces);
-    addCourtyard(put);
+    addPizzaHall(put);
 }

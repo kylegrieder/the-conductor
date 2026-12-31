@@ -298,7 +298,7 @@ const STYLES: Readonly<Partial<Record<BuildingStyle, Kit>>> = {
     courtyard: {
         ...tomorrow,
         walls: ['#e4e6e8'],
-        roofs: ['#7fa3cf'],
+        roofs: ['#87a2c4'],
         largest: Infinity,
     },
     smallworld: {

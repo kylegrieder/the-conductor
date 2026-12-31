@@ -1,4 +1,4 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, TorusGeometry, type Mesh } from 'three';
+import { BoxGeometry, ConeGeometry, TorusGeometry, type Mesh } from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
@@ -7,17 +7,15 @@ import { addPipe } from './boxes';
 import { addBlockHouse } from './flat-roofs';
 import type { Uniforms } from './materials';
 import { circle } from './outline';
-import { createPieces, type Pieces, type Put } from './pieces';
-import { band, wedge } from './shapes';
+import { around, createPieces, type Pieces, type Put } from './pieces';
+import { band } from './shapes';
 import { addTimber } from './timber';
 
 type Spot = readonly [x: number, z: number];
 
 const [WHITE, WALLS, SILVER, SIGN] = ['#f1efe8', '#eceae3', '#b9bec4', '#241f2a'];
-const [LAVENDER, GLASS, TRIM] = ['#a9b9d8', '#cfe0e0', '#c9cbc8'];
-const SOIL = '#8b8578';
+const [LAVENDER, TRIM] = ['#8fa3c0', '#c9cbc8'];
 const [LETTERS, COLUMN, PANE] = ['#ff9a52', '#fff0c8', '#8fc4f0'];
-const DECK = 0.633;
 
 export const PYLON = { x: 17.6, z: -28.02, turn: Math.PI - 0.3 } as const;
 
@@ -47,41 +45,23 @@ function addPylon(pieces: Pieces): void {
     }
 }
 
-// The curved roof that swoops down over the way in from Alien Pizza Planet.
+// The slim white ribbon that swoops from Alien Pizza Planet up to the track.
 const SWOOP = [
-    [18.75, 1.3, -28.15],
-    [18.3, 1.24, -27.85],
-    [17.85, 1.1, -27.62],
-    [17.4, 0.95, -27.5],
-    [16.85, 0.86, -27.47],
+    [19.8, 0.42, -29.48],
+    [19.35, 0.5, -29.36],
+    [18.9, 0.62, -29.12],
+    [18.5, 0.78, -28.76],
+    [18.25, 0.92, -28.45],
 ] as const;
 
 function addSwoop(put: Put): void {
     const line = (down: number, back: number) =>
-        SWOOP.map(([x, y, z], i) => [x, y - down, z + back * (1 - i * 0.09)]);
-    put(band(line(0, 0.75), line(0, 0)), WHITE, [0, 0, 0]);
-    put(band(line(0, 0), line(0.12, 0)), WHITE, [0, 0, 0]);
-    put(band(line(0.12, 0), line(0.12, 0.75)), TRIM, [0, 0, 0]);
-    put(band(line(0.12, 0.75), line(0, 0.75)), WHITE, [0, 0, 0]);
+        SWOOP.map(([x, y, z]) => [x + back * 0.6, y - down, z + back]);
+    put(band(line(0, 0.12), line(0, 0)), WHITE, [0, 0, 0]);
+    put(band(line(0, 0), line(0.09, 0)), WHITE, [0, 0, 0]);
+    put(band(line(0.09, 0), line(0.09, 0.12)), TRIM, [0, 0, 0]);
+    put(band(line(0.09, 0.12), line(0, 0.12)), WHITE, [0, 0, 0]);
 }
-
-// The covered way along the courtyard's western side.
-const GALLERY: readonly Spot[] = [
-    [15.05, -27.4],
-    [15.2, -27],
-    [13.95, -25.7],
-    [14, -24.95],
-    [13.75, -24.7],
-    [13.45, -25.6],
-    [13.38, -26],
-];
-const RAIL = [
-    [15.35, -27.42],
-    [16.2, -27.44],
-    [16.95, -27.38],
-    [17.55, -26.75],
-    [17.55, -24.6],
-] as const;
 
 // The raised deck west of the way in, whose slanted windows face the plaza.
 const BALCONY: readonly Spot[] = [
@@ -91,7 +71,6 @@ const BALCONY: readonly Spot[] = [
     [15.9, -27.65],
     [15.05, -27.75],
 ];
-const PLANTER = { x: 16.42, z: -27.3 } as const;
 
 function addBalcony(put: Put): void {
     addBlockHouse(put, {
@@ -107,33 +86,31 @@ function addBalcony(put: Put): void {
         [16.3, 0.78, -28.04],
     ] as const;
     addPipe(put, SILVER, rail, 0.009, 4);
-    const at = [PLANTER.x, DECK + 0.05, PLANTER.z] as const;
-    put(new CylinderGeometry(0.3, 0.27, 0.12, 16), WHITE, at);
-    put(new CylinderGeometry(0.25, 0.25, 0.13, 16), SOIL, at);
 }
 
-function addCourtDetails(put: Put): void {
-    addBlockHouse(put, {
-        outline: GALLERY,
-        high: 0.86,
-        wall: WALLS,
-        roof: LAVENDER,
-        rim: WHITE,
+// The white spire on three legs in front of the Star Trader.
+const SPIRE = { x: 16.3, z: -30.05 } as const;
+
+function addSpire(put: Put): void {
+    around(3, (angle) => {
+        const foot = [Math.sin(angle) * 0.24, 0, Math.cos(angle) * 0.24] as const;
+        addTimber(put, WHITE, foot, [foot[0] * 0.2, 1.15, foot[2] * 0.2], 0.06, 0.09);
     });
-    for (const up of [0.05, 0.1]) {
-        const line = RAIL.map(([x, z]) => [x, DECK + up, z] as const);
-        addPipe(put, SILVER, line, 0.009, 4);
+    for (const [x, z, high] of [
+        [0, 0, 2.1],
+        [0.06, 0.03, 1.75],
+        [-0.05, 0.04, 1.6],
+    ] as const) {
+        put(new ConeGeometry(0.045, high - 0.8, 5), WHITE, [x, 0.8 + (high - 0.8) / 2, z]);
     }
-    // A daylit gable over the long hall in the eastern wing
-    put(wedge(0.7, 0.13, 2.9), GLASS, [19.05, 0.98, -24.15]);
 }
 
 export function addSpaceEntrance(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addPylon(pieces);
     addSwoop(put);
-    addCourtDetails(put);
     addBalcony(put);
+    addSpire(pieces.group(SPIRE.x, SPIRE.z));
 }
 
 // What shines after dark, which only pieces that know their windows can do.
@@ -163,6 +140,7 @@ export function createSpaceLights(uniforms: Uniforms): Mesh {
 export const spaceFootprints = (): readonly Flat[] => [
     BALCONY.flat(),
     circle(PYLON.x, PYLON.z, 0.1),
+    circle(SPIRE.x, SPIRE.z, 0.22),
     ...[-1, 1].map((side) =>
         circle(
             PYLON.x + Math.cos(PYLON.turn) * side * 0.42,

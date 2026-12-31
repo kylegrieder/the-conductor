@@ -2,7 +2,7 @@ import type { Flat } from '../map/types';
 import { contains, ring } from './outline';
 
 // Inside each mapped block that a model replaces: the water tower of Goofy's Sky School, the ways
-// in to the Silly Symphony Swings, two round shops, Autopia's two canopies, then the shops of
+// in to the Silly Symphony Swings, two round shops, Autopia's two canopies, Alien Pizza Planet, then the shops of
 // Downtown Disney from west to east.
 const REDRAWN = [
     [-34.93, 31.6],
@@ -14,6 +14,7 @@ const REDRAWN = [
     [8.1, -56.9],
     [24.6, -39],
     [22.8, -37.5],
+    [21, -27],
     [-60.5, -1.5],
     [-63.7, -1.7],
     [-50, -1.2],
