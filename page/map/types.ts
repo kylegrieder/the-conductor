@@ -73,7 +73,7 @@ export type GreenKind = 'grass' | 'wood' | 'scrub' | 'sand';
 // A timber bridge is drawn one by one, so the map only says where it can be walked on.
 export type BridgeKind = 'wood' | 'stone' | 'timber';
 // A wall or fence hides what is behind it, a rail only keeps guests back, and a low wall holds soil.
-export type FenceKind = 'wall' | 'fence' | 'hedge' | 'rail' | 'low';
+export type FenceKind = 'wall' | 'high' | 'fence' | 'hedge' | 'rail' | 'low';
 export type StreetKind = 'freeway' | 'avenue' | 'street';
 export interface Street {
     readonly kind: StreetKind;

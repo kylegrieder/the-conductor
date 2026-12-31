@@ -13,6 +13,7 @@ import {
     RAISED_BRIDGES,
     ROAD_BRIDGES,
     TIMBER_BRIDGES,
+    WALLED_OFF,
 } from './building-looks';
 import {
     area,
@@ -370,6 +371,9 @@ function findGreen(ways: readonly Way[]): ResortMap['green'] {
     });
 }
 
+const isOpen = ([x, z]: Point): boolean =>
+    WALLED_OFF.every(({ at, reach }) => Math.hypot(x - at[0], z - at[1]) > reach);
+
 function findLines(
     ways: readonly Way[],
     kind: RegExp,
@@ -385,7 +389,8 @@ function findLines(
         })
         .map(({ points }) => simplify(points, tolerance))
         .filter((line) => lineLength(line) > shortest)
-        .map(flat);
+        .map((line) => flat(line.filter(isOpen)))
+        .filter((line) => line.length > 2);
 }
 
 // Behind the scenes, where guests never walk.
