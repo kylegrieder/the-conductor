@@ -6,6 +6,7 @@ import {
     averages,
     choose,
     describeTime,
+    drift,
     fireworksAt,
     pressTimeline,
     rangeOf,
@@ -59,8 +60,8 @@ describe('playing', () => {
         return { ...now, seconds };
     };
 
-    it('replays the day in about half a minute and ends live', () => {
-        const start = { ...state(), ...pressTimeline(state(), 'day') };
+    it('replays the whole day in about half a minute and ends live', () => {
+        const start = { ...state({ replay: 'day' }), ...pressTimeline(state(), 'day') };
         expect(start.at).toBe(NOW - 24 * HOUR);
         const end = run(start);
         expect(end.at).toBeUndefined();
@@ -75,9 +76,30 @@ describe('playing', () => {
     });
 
     it('plays the rest of today from now, and stops on the last forecast', () => {
-        const start = { ...state(), ...pressTimeline(state(), 'rest') };
+        const start = { ...state({ replay: 'day' }), ...pressTimeline(state(), 'rest') };
         expect(start).toMatchObject({ playing: 'rest', at: NOW });
         expect(run(start).at).toBe(NOW + 3 * HOUR);
+    });
+
+    it.each([12, 60] as const)('plays at %i times the pace of life', (replay) => {
+        const playing = state({ replay, playing: 'day', at: NOW - 5 * HOUR });
+        expect(advance(playing, 2)).toEqual({ at: NOW - 5 * HOUR + 2000 * replay });
+    });
+
+    it('starts at the pace of a show', () => {
+        expect(freshState(NOW).replay).toBe(12);
+    });
+
+    it('passes over the hours when the parks are closed, unless the whole day flies by', () => {
+        const step = 5 * MINUTE;
+        // Open for the first eight hours and the last eight.
+        const series = flatSeries(20).map((wait, i) => (i > 96 && i < 192 ? CLOSED : wait));
+        const night = { ...snapshot, rides: [{ id, series }] };
+        const at = NOW - 24 * HOUR + 97 * step;
+        const playing = state({ snapshot: night, playing: 'day', at: at + HOUR });
+        expect(advance(playing, 0.1).at).toBe(NOW - 24 * HOUR + 192 * step);
+        expect(advance({ ...playing, at: at + 10 * MINUTE }, 0.1).at).toBe(at + 10 * MINUTE + 1200);
+        expect(advance({ ...playing, replay: 'day' }, 0.1).at).toBeLessThan(at + 2 * HOUR);
     });
 
     it('goes back to now', () => {
@@ -85,6 +107,20 @@ describe('playing', () => {
             at: undefined,
             playing: undefined,
         });
+    });
+});
+
+describe('a moment that was chosen', () => {
+    it('goes on from there as time does, up to the end of the day', () => {
+        expect(drift(state({ at: NOW - HOUR }), 1.5)).toEqual({ at: NOW - HOUR + 1500 });
+        expect(drift(state({ at: NOW + 3 * HOUR }), 1)).toEqual({ at: NOW + 3 * HOUR });
+    });
+
+    it('leaves the present, a replay and a paused show alone', () => {
+        const show = { park: 'dl', kind: 'parade', name: 'A parade', at: NOW - HOUR } as const;
+        expect(drift(state(), 1)).toEqual({});
+        expect(drift(state({ at: NOW - HOUR, playing: 'day' }), 1)).toEqual({});
+        expect(drift(state({ at: NOW - HOUR, watching: show }), 1)).toEqual({});
     });
 });
 

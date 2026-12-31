@@ -16,8 +16,8 @@ import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
 import { aboard } from '../ride-alongs';
 import type { AppState, Store } from '../store';
-import { fastForward } from '../fast-forward';
-import { isFollowing, isWatching } from '../shows';
+import { isFollowing, isWatching, SHOW_SPEED } from '../shows';
+import { replayRate } from '../timeline';
 import { SMALL_SCREEN } from '../view';
 import { createAreaNames } from './area-names';
 import { areaView, isBeyond, tierAt, ZOOMS, type AreaName, type Tier } from './areas';
@@ -53,7 +53,7 @@ import { createAttention } from './mickey/attention';
 import type { Overrides, Stage } from './overrides';
 import { listenForTaps, type Point } from './pick';
 import { createParades } from './parade';
-import { streetIsClosed } from './parade-route';
+import { lingerAt, streetIsClosed } from './parade-route';
 import { createParkedCars } from './parked-cars';
 import { createPlanting } from './planting';
 import {
@@ -85,6 +85,7 @@ import { createViewer } from './viewer';
 import { createXray } from './xray';
 import { lifted as liftedShow, paradeSpot, showView } from './show-view';
 import { createWorldOfColor } from './world-of-color';
+import { createMotion, isDazzling, isPaused, isWholeDay } from './motion';
 import { paceOf } from './night-show';
 import { createSkyChange } from './sky-change';
 
@@ -248,8 +249,8 @@ async function buildPark(
         },
         stage: boats.stage,
         board: tracks.board,
-        move(seconds: number) {
-            landmarks.move(seconds);
+        move(seconds: number, steady: boolean) {
+            landmarks.move(seconds, steady);
             tracks.move(seconds);
             boats.move(seconds);
         },
@@ -326,6 +327,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     scene.add(decorations.object);
     const meter = createMeter();
     const stillness = createStillness(calm);
+    const motion = createMotion();
     const toPark = () => canvas.focus({ preventScroll: true });
     const markers = createClipMarkers(options.windows, options.clips, toPark);
     const moveCamera = ({ kind }: Move) => {
@@ -495,46 +497,53 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         if (governor.timing() || !stillness.due(at)) return;
         const frame = film.move(step, shown);
         if (frame.intro !== shown.intro) store.set({ intro: frame.intro });
-        const now = clock?.ms ?? shown.at ?? Date.now();
+        const mapped = motion.read(shown, elapsed, calm);
+        const now = clock?.ms ?? mapped;
         dress(now);
         const riding = aboard(shown) !== undefined;
+        const paused = isPaused(shown);
         if (!calm) {
-            const paced = step * (overrides.pace?.() ?? 1);
-            const hastened = paced * fastForward(shown.playing, riding);
-            uniforms.time.value += paced;
-            uniforms.moving.value += hastened;
-            park.cars.move(hastened);
-            park.buses.move(uniforms.moving.value);
-            if (current.lamps > 0.1 || riding) park.move(uniforms.moving.value);
+            const pace = overrides.pace?.() ?? 1;
+            const moved = motion.move(shown, now, step, pace);
+            if (!paused) uniforms.time.value += step * pace;
+            park.cars.move(moved - uniforms.moving.value);
+            uniforms.moving.value = moved;
+            park.buses.move(moved);
+            if (current.lamps > 0.1 || riding) park.move(moved, isDazzling(shown));
         }
         // Where nothing may move, the vehicles stand in the street instead of driving up
         const shows = shown.snapshot?.shows ?? [];
         const driving = vehiclesRunAt(now) && !streetIsClosed(shows, now);
         streetVehicles.move(uniforms.moving.value, calm ? 1 : step, driving);
-        parades.move(shows, now, uniforms.time.value);
+        const wholeDay = isWholeDay(shown);
+        const slowed = SHOW_SPEED / replayRate(shown);
+        parades.move(shows, wholeDay ? lingerAt(shows, now, slowed) : now, uniforms.time.value);
         const watched = isWatching(shown);
-        const rushed = shown.playing !== undefined && shown.playing !== 'show';
-        const hurried = rushed || clock?.hurried === true;
+        const hurried = wholeDay || isDazzling(shown) || clock?.hurried === true;
+        const quick = watched || shown.playing !== undefined;
         water.move(
             shows,
             now,
             holidays,
             paceOf(calm, hurried),
             watched ? shown.watching : undefined,
+            quick,
         );
-        park.stage(riverTime(shows, now));
+        // Ships that kept to a show would race round the river in a moment
+        park.stage(wholeDay ? undefined : riverTime(shows, now));
         fantasmic.move(
             shows,
             now,
             holidays,
             paceOf(calm, hurried),
             watched ? shown.watching : undefined,
+            quick,
         );
         const castle = castleNight(shows, now);
         castleShow.move(castle, paceOf(calm, hurried), watched ? shown.watching : undefined);
         if (!calm) {
             const bursting = burstsAt(shown.snapshot, now);
-            fireworks.move(step, bursting, castle && FIREWORKS_OF[castle.style]);
+            fireworks.move(paused ? 0 : step, bursting, castle && FIREWORKS_OF[castle.style]);
         }
         const name = isFollowing(shown) ? shown.watching?.name : undefined;
         viewer.follow(name === undefined ? undefined : paradeSpot(shows, name, now));
@@ -550,12 +559,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         uniforms.wet.value = sky.wet;
         const reach = riding ? SEATED_RAIN : viewer.orbit().distance;
         rain.move(step, { camera: viewer.camera, reach }, calm ? 0 : sky.rain);
-        const { exposure, night } = lighting.update(
-            now,
-            sky,
-            viewer.pullBack(),
-            hurried || watched,
-        );
+        const { exposure, night } = lighting.update(now, sky, viewer.pullBack(), hurried || quick);
         if (onStage) moveMickey(step, frame);
         const xrayed = shown.panel === 'hood';
         renderer.render({
@@ -629,9 +633,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         }
         if (state.at !== before.at) {
             const passed = burstsAt(state.snapshot, state.at ?? state.now);
-            // Playback crosses a whole show in a moment, so its bursts are queued.
-            if (state.playing && state.playing !== 'show' && passed)
-                fireworks.launch(PLAYED_VOLLEY);
+            // A whole day crosses a show in a moment, so its bursts are queued.
+            if (isWholeDay(state) && passed) fireworks.launch(PLAYED_VOLLEY);
         }
         const step = ({ at }: AppState) => at && Math.floor(at / STEP_MS);
         const fresh = state.snapshot !== before.snapshot || state.now !== before.now;

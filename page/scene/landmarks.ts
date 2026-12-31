@@ -25,7 +25,7 @@ export interface Landmarks {
     readonly object: Object3D;
     readonly solid: Object3D;
     show(looks: readonly RideLook[]): void;
-    move(seconds: number): void;
+    move(seconds: number, steady?: boolean): void;
 }
 
 export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
@@ -66,10 +66,9 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
             hours.show(looks);
             whirls.show(looks);
         },
-        move(seconds) {
+        move(seconds, steady) {
             hours.move(seconds);
-            // Its lit doors would flash if they hurried along with a replay
-            guardians.move(uniforms.time.value);
+            guardians.move(seconds, steady);
             monstro.move(seconds);
             whirls.move(seconds);
         },

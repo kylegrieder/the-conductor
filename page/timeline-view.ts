@@ -8,8 +8,11 @@ import {
     averages,
     choose,
     describeTime,
+    drift,
     pressTimeline,
     rangeOf,
+    SPEED_NOTES,
+    SPEEDS,
     type Point,
     type Range,
     type TimelineButton,
@@ -27,6 +30,8 @@ const LONGEST_FRAME = 0.1;
 const LABEL_WIDTH = 52;
 // Often enough to follow a replay by ear, without talking over itself.
 const SPOKEN_EVERY_MS = 4000;
+// The park moves on by itself in between.
+const DRIFT_MS = 1000;
 const SVG = 'http://www.w3.org/2000/svg';
 // Leaves the tallest hour a little room under the top edge.
 const HEADROOM = 1.15;
@@ -169,6 +174,12 @@ function showButtons(
     }
 }
 
+function showSpeed(buttons: readonly HTMLButtonElement[], { replay }: AppState): void {
+    for (const button of buttons) button.ariaPressed = String(button.dataset.speed === `${replay}`);
+    const note = byId('speed-note', HTMLElement);
+    if (note.textContent !== SPEED_NOTES[replay]) note.textContent = SPEED_NOTES[replay];
+}
+
 export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): void } {
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -178,6 +189,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     const weather = byId('weather', HTMLElement);
     const traffic = byId('traffic-note', HTMLElement);
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-time]')];
+    const speeds = [...document.querySelectorAll<HTMLButtonElement>('button[data-speed]')];
     const points = createShowPoints(
         byId('marks', HTMLElement),
         byId('stems', SVGSVGElement),
@@ -196,6 +208,15 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
         frame = requestAnimationFrame(play);
         store.set(advance(store.get(), seconds));
     }
+
+    let drifted = performance.now();
+    function driftOn(): void {
+        const at = performance.now();
+        const seconds = (at - drifted) / 1000;
+        drifted = at;
+        if (!calm) store.set(drift(store.get(), seconds));
+    }
+    const drifting = setInterval(driftOn, DRIFT_MS);
 
     function redraw(state: AppState): void {
         range = rangeOf(state.snapshot, state.now);
@@ -231,6 +252,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
             slider.setAttribute('aria-valuetext', `${text.clock} in Anaheim. ${text.detail}`);
         }
         showButtons(buttons, state, range);
+        showSpeed(speeds, state);
         points.mark(state);
         if ((frame !== 0) === (state.playing !== undefined)) return;
         cancelAnimationFrame(frame);
@@ -254,6 +276,16 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
             });
         button.addEventListener('click', press, { signal });
     }
+    for (const button of speeds) {
+        const replay = SPEEDS.find((speed) => button.dataset.speed === `${speed}`);
+        button.addEventListener(
+            'click',
+            () => {
+                if (replay) store.set({ replay });
+            },
+            { signal },
+        );
+    }
     const resize = () => {
         drawHours(range);
         drawAhead(range);
@@ -270,6 +302,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
             listeners.abort();
             width.disconnect();
             cancelAnimationFrame(frame);
+            clearInterval(drifting);
             stopUpdates();
         },
     };

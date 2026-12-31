@@ -30,8 +30,10 @@ const AMONG_HOMES = `any(greaterThan(abs(${CORE_UV} - .5), vec2(.5)))`;
 export function createUniforms() {
     return {
         time: { value: 0 },
-        // The clock for all that goes somewhere, which runs ahead of the one for lights in a replay
+        // The clock for all that goes somewhere, which keeps to the map's while the one for lights does not
         moving: { value: 0 },
+        // How many seconds the developer tools have set the Guardians' lift ahead
+        ahead: { value: 0 },
         // How far the Pal-A-Round has turned, for the lights that a show puts on it
         wheelTurn: { value: 0 },
         night: { value: 0 },

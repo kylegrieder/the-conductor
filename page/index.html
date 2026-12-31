@@ -445,6 +445,14 @@
                         <button type="button" data-time="rest" aria-pressed="false" hidden>
                             Rest of today
                         </button>
+                        <div id="speeds" role="group" aria-label="Speed">
+                            <button type="button" data-speed="12" aria-pressed="true">12×</button>
+                            <button type="button" data-speed="60" aria-pressed="false">60×</button>
+                            <button type="button" data-speed="day" aria-pressed="false">
+                                Whole day
+                            </button>
+                        </div>
+                        <p id="speed-note" aria-live="polite"></p>
                     </div>
                     <button type="button" data-time="show" hidden>Pause show</button>
                     <button type="button" data-time="now">Now</button>

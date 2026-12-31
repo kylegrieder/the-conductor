@@ -71,7 +71,14 @@ export type Build = (map: ResortMap, uniforms: Uniforms) => Production;
 
 export interface NightShow {
     readonly object: Group;
-    move(shows: readonly Show[], now: number, holidays: boolean, pace: Pace, watched?: Show): void;
+    move(
+        shows: readonly Show[],
+        now: number,
+        holidays: boolean,
+        pace: Pace,
+        watched?: Show,
+        quick?: boolean,
+    ): void;
     stop(): void;
 }
 
@@ -97,7 +104,7 @@ export function createNightShow(
     let show: Production | undefined;
     return {
         object,
-        move(shows, now, holidays, pace, watched) {
+        move(shows, now, holidays, pace, watched, quick = watched !== undefined) {
             const seconds = secondsInto(shows, now, name, lasts);
             object.visible = seconds !== undefined;
             if (seconds === undefined) return;
@@ -115,7 +122,7 @@ export function createNightShow(
                 gathered: Math.min(1 + seconds / GATHER_SECONDS, 1),
                 holidays,
                 pace: dragged ? 'held' : pace,
-                quick: watched !== undefined,
+                quick,
                 time: uniforms.time.value,
             });
         },

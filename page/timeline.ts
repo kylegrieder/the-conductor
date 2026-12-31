@@ -1,4 +1,4 @@
-import { STEP_MS, type ParkSnapshot, type Show } from '../shared/contract';
+import { CLOSED, STEP_MS, type ParkSnapshot, type Show } from '../shared/contract';
 import { parkNow } from '../shared/park-now';
 import { calendarDay, clockAt, laterToday } from '../shared/ride-rows';
 import { trafficNote } from '../shared/traffic';
@@ -9,6 +9,8 @@ export const STEPS_BACK = 288;
 const DAY_MS = STEPS_BACK * STEP_MS;
 const DAY_PLAYS_IN = 32;
 const REST_PLAYS_AT = 0.5;
+// How many samples in a row have to be closed before a replay passes over the night.
+const CLOSED_FOR = 6;
 
 export interface Range {
     readonly from: number;
@@ -19,6 +21,12 @@ export interface Point {
     readonly at: number;
     readonly wait: number | null;
 }
+export const SPEEDS = [12, 60, 'day'] as const satisfies readonly AppState['replay'][];
+export const SPEED_NOTES: Readonly<Record<AppState['replay'], string>> = {
+    12: 'An hour in the park takes 5 minutes',
+    60: 'An hour in the park takes 1 minute',
+    day: 'The whole day in half a minute',
+};
 export type TimelineButton = 'day' | 'rest' | 'show' | 'now';
 type Change = Pick<AppState, 'at' | 'playing'> & Partial<Pick<AppState, 'watching'>>;
 
@@ -70,11 +78,32 @@ function playShow({ watching, at = 0 }: AppState, seconds: number): Partial<AppS
     return next < end ? { at: next } : { at: end, playing: undefined, watching: undefined };
 }
 
+// How many times faster than life the clock runs in a replay.
+export function replayRate({ replay, playing }: Pick<AppState, 'replay' | 'playing'>): number {
+    if (replay !== 'day') return replay;
+    const share = playing === 'rest' ? REST_PLAYS_AT : 1;
+    return (share * DAY_MS) / DAY_PLAYS_IN / 1000;
+}
+
+// The first moment that anything opens again, for a time well after everything has closed.
+function opensAgain({ rides, end }: ParkSnapshot, at: number): number | undefined {
+    const stepAt = (time: number) => Math.floor((time - end) / STEP_MS) + STEPS_BACK;
+    const isOpen = (step: number) =>
+        rides.some(({ series }) => (series[step] ?? CLOSED) !== CLOSED);
+    const last = stepAt(at);
+    for (let step = last; step > last - CLOSED_FOR; step--) if (isOpen(step)) return undefined;
+    for (let step = last + 1; step <= STEPS_BACK; step++)
+        if (isOpen(step)) return end + (step - STEPS_BACK) * STEP_MS;
+    return undefined;
+}
+
 export function advance(state: AppState, seconds: number): Partial<AppState> {
     if (state.playing === 'show') return playShow(state, seconds);
     const { from, now, to } = rangeOf(state.snapshot, state.now);
-    const share = state.playing === 'rest' ? REST_PLAYS_AT : 1;
-    const at = Math.max(state.at ?? now, from) + (seconds * share * DAY_MS) / DAY_PLAYS_IN;
+    const { replay, snapshot } = state;
+    const start = Math.max(state.at ?? now, from);
+    const skipped = replay !== 'day' && snapshot && start < now && opensAgain(snapshot, start);
+    const at = skipped || start + seconds * 1000 * replayRate(state);
     if (state.playing === 'day') return at >= now ? LIVE : { at };
     return at >= to ? { at: to, playing: undefined } : { at };
 }
@@ -101,6 +130,14 @@ export function averages(snapshot: ParkSnapshot): {
         .map(([at, points]) => ({ at, wait: mean(points.map(({ wait }) => wait)) }))
         .sort((a, b) => a.at - b.at);
     return { measured, forecast };
+}
+
+// A chosen moment goes on as time does, so that nothing in the park stands still.
+export function drift(state: AppState, seconds: number): Partial<AppState> {
+    const { at, playing, watching } = state;
+    if (at === undefined || playing || watching) return {};
+    const { to } = rangeOf(state.snapshot, state.now);
+    return { at: Math.max(at, Math.min(at + seconds * 1000, to)) };
 }
 
 // What the page calls a show, because the fireworks change their name with the season.

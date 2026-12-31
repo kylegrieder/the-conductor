@@ -169,7 +169,8 @@ function createLane(uniforms: Uniforms, x: number) {
 export interface GuardiansRide {
     readonly object: Object3D;
     show(looks: readonly RideLook[]): void;
-    move(seconds: number): void;
+    // `steady` keeps the doors to the pace of life, where they would otherwise flash.
+    move(seconds: number, steady?: boolean): void;
 }
 
 export function createGuardiansRide(uniforms: Uniforms): GuardiansRide {
@@ -184,10 +185,12 @@ export function createGuardiansRide(uniforms: Uniforms): GuardiansRide {
         show(looks) {
             running = guardiansRuns(looks);
         },
-        move(seconds) {
+        move(moved, steady = false) {
+            const { time, ahead } = uniforms;
+            const seconds = (steady ? time.value : moved) + ahead.value;
             // Doors that are open finish their showing after the ride stops.
             lanes.forEach((lane, i) => {
-                if (running || lane.showing()) lane.pose(liftAt(seconds, i), seconds);
+                if (running || lane.showing()) lane.pose(liftAt(seconds, i), time.value);
             });
         },
     };
