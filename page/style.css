@@ -463,7 +463,7 @@ footer {
 #chart {
     display: block;
     width: 100%;
-    height: 32px;
+    height: 56px;
     border-radius: 4px 4px 0 0;
 }
 
@@ -479,8 +479,16 @@ footer {
     fill: #35598c;
 }
 
-#chart line {
+#chart :is(path, line) {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 2.5;
     vector-effect: non-scaling-stroke;
+}
+
+#chart .ahead {
+    stroke: var(--ink);
+    stroke-dasharray: 5 5;
 }
 
 #chart .present {
@@ -1587,7 +1595,7 @@ button[aria-disabled='true'] {
     }
 
     #chart {
-        height: 28px;
+        height: 40px;
     }
 
     :is(#marks, #stems) {
@@ -2849,7 +2857,7 @@ button[aria-disabled='true'] {
     background: none;
 }
 
-/* The timeline as one line, with a dot for each show and nothing else. */
+/* The timeline as one line, with a dot for each show and no graph. */
 .slim #timeline {
     grid-template:
         'moment play play' auto
@@ -2876,9 +2884,8 @@ button[aria-disabled='true'] {
     font-size: 1.375rem;
 }
 
-/* The clock alone says enough about the present. */
-#timeline:has([data-time='now'][aria-disabled='true']) #moment,
-.slim #moment-now > span:not(#moment) {
+.slim #moment-now > span:not(#moment),
+.slim #timeline:has([data-time='now'][aria-disabled='true']) #moment {
     display: none;
 }
 

@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { freshState, type AppState } from '../page/store';
 import {
     advance,
+    averages,
     choose,
     describeTime,
     fireworksAt,
     pressTimeline,
     rangeOf,
 } from '../page/timeline';
+import { CLOSED } from '../shared/contract';
 import { RIDES } from '../shared/rides';
 import { flatSeries, makeSnapshot, NOW } from './snapshot-fixture';
 
@@ -86,17 +88,26 @@ describe('playing', () => {
     });
 });
 
+describe('averages', () => {
+    it('keeps measured and forecast waits apart, and leaves gaps while closed', () => {
+        const closed = { ...snapshot, rides: [{ id, series: flatSeries(40, CLOSED) }] };
+        const { measured, forecast } = averages(closed);
+        expect(measured.filter(({ wait }) => wait !== null)).toEqual([{ at: NOW, wait: 40 }]);
+        expect(forecast.map(({ wait }) => wait)).toEqual([30, 60, 90]);
+    });
+});
+
 describe('describeTime', () => {
     it('says plainly what is measured and what is forecast', () => {
         expect(describeTime(state())).toMatchObject({
             clock: '2:00 pm',
-            detail: 'Now',
+            detail: 'Now, average 40 min',
         });
         expect(describeTime(state({ at: NOW - 20 * HOUR }))).toMatchObject({
             clock: '6:00 pm',
-            detail: 'Yesterday',
+            detail: 'Yesterday, average 20 min',
         });
-        expect(describeTime(state({ at: NOW + HOUR })).detail).toBe('Forecast');
+        expect(describeTime(state({ at: NOW + HOUR })).detail).toBe('Forecast, average 30 min');
         expect(describeTime({ ...state(), snapshot: undefined }).detail).toBe('Now');
         expect(describeTime(state()).traffic).toContain('typical');
     });
