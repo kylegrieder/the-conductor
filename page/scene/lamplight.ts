@@ -6,6 +6,7 @@ import { HOTEL_WALKS } from './grand-californian-grounds';
 import { contains, extent, points, segments } from './outline';
 import { hotelPaths, hotelPlazas, onHotelGrounds } from './resort-grounds';
 import { ridePools } from './ride-lights';
+import { planTownLight } from './town-light';
 import { landColour, type Zones } from './zones';
 
 export interface Pool {
@@ -17,7 +18,7 @@ export interface Pool {
     // From 0, for a lamp on a post, to 1, for a floodlight that climbs a mountain.
     readonly high?: number;
 }
-interface LitPath {
+export interface LitPath {
     readonly line: Flat;
     // Wide and faint, then narrow and bright.
     readonly strokes: readonly (readonly [width: number, colour: string])[];
@@ -26,6 +27,8 @@ export interface Lamplight {
     readonly paths: readonly LitPath[];
     readonly plazas: readonly Flat[];
     readonly pools: readonly Pool[];
+    // Roofs that are lit from above, where the light would otherwise stay below.
+    readonly decks?: readonly Flat[];
 }
 
 type Strokes = LitPath['strokes'];
@@ -60,8 +63,10 @@ function strokesFor(line: Flat, zones: Zones): Strokes {
 }
 
 export function planLamplight(map: ResortMap, zones: Zones): Lamplight {
+    const town = planTownLight(map, zones);
     return {
         paths: [
+            ...town.paths,
             ...map.paths.map((line) => ({ line, strokes: strokesFor(line, zones) })),
             ...[...hotelPaths(map), ...HOTEL_WALKS.map(({ line }) => line.flat())].map((line) => ({
                 line,
@@ -77,7 +82,9 @@ export function planLamplight(map: ResortMap, zones: Zones): Lamplight {
                 return { x, z, reach: RIDE_REACH, colour, strength: 0.6 / near.length ** 0.6 };
             }),
             ...ridePools(map),
+            ...town.pools,
         ],
+        decks: town.decks,
     };
 }
 

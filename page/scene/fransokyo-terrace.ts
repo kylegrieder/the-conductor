@@ -89,13 +89,21 @@ function addTable(put: Put, [x, z]: Spot): void {
     }
 }
 
-// The rail along the water, which carries the name of the port on its outer side.
-function addRail(pieces: Pieces, put: Put): void {
+const terrace = (pieces: Pieces): Put =>
+    pieces.group(CANNERY_AT.x, CANNERY_AT.z, 1, { turn: CANNERY_AT.turn });
+
+// The rail along the water, without the name that it was given in 2023.
+export function addTerraceRail(pieces: Pieces): void {
+    const put = terrace(pieces);
     addFence(put, RAIL, { colour: IRON, height: 0.13, bars: 2, gap: 0.24, thick: 0.009 });
     for (const [x, , z] of spaced(RAIL, 0.42)) {
         put(new CylinderGeometry(0.026, 0.026, 0.16, 5, 1, true), '#4f3a2a', [x, 0.08, z]);
         put(new CylinderGeometry(0, 0.026, 0.018, 5, 1, true), '#d8d4c8', [x, 0.169, z]);
     }
+}
+
+// The name of the port, on the outer side of the rail.
+function addPortName(pieces: Pieces, put: Put): void {
     for (const y of [0.066, 0.13])
         addTimber(put, IRON, [1.33, y, -2.728], [-1.1, y, -2.728], 0.014);
     const look = { gap: 0.105, base: 0.036, height: 0.13, colour: '#e8622c', glow: true } as const;
@@ -108,12 +116,13 @@ function addRail(pieces: Pieces, put: Put): void {
 }
 
 export function addFransokyoTerrace(pieces: Pieces): void {
-    const put = pieces.group(CANNERY_AT.x, CANNERY_AT.z, 1, { turn: CANNERY_AT.turn });
+    const put = terrace(pieces);
     addRack(put);
     addFlags(put);
     const upright = pieces.group(0, 0);
     for (const table of TABLES) addTable(upright, worldSpot(table));
-    addRail(pieces, put);
+    addTerraceRail(pieces);
+    addPortName(pieces, put);
 }
 
 const roundAt = (spot: Spot, radius: number): Flat => circle(...worldSpot(spot), radius);

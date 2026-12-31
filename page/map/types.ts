@@ -10,6 +10,7 @@ export type BuildingStyle =
     | 'stone'
     | 'offices'
     | 'motel'
+    | 'flats'
     | 'smallworld'
     | 'mission'
     | 'backlot'
@@ -128,6 +129,10 @@ export interface ResortMap {
     // Paving and planting that show in the aerial photograph and that nothing else here covers.
     readonly ground: { readonly paved: readonly Flat[]; readonly planted: readonly Flat[] };
     readonly rocks: readonly Flat[];
+    // Where nothing stands of what the models of today would put there, on a map of another year.
+    readonly cleared?: readonly Flat[];
+    // What the models of a past year stand on, which guests walk round.
+    readonly added?: readonly Flat[];
     readonly mesas: readonly Mesa[];
     readonly trees: Flat;
     // Trees that nobody has mapped, but that stand in the survey from the air.

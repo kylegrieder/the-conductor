@@ -76,6 +76,7 @@ import { createStreets } from './streets';
 import { createStillness } from './stillness';
 import { vehiclesRunAt } from './street-route';
 import { createLampDress } from './lamp-dress';
+import { keepHours } from './light-hours';
 import { createStreetVehicles } from './street-vehicles';
 import { createSurroundings } from './surroundings';
 import { createTracks } from './tracks';
@@ -540,6 +541,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         columns.move(step, frame.grow);
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
+        keepHours(uniforms, now);
         const sky = changeSky(current, step, calm);
         uniforms.rain.value = sky.rain;
         uniforms.wet.value = sky.wet;
@@ -676,7 +678,9 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         xray.set(false);
         dispose(
             scene,
-            [uniforms.groundMap, uniforms.lampMap, uniforms.shadeMap].map((u) => u.value),
+            [uniforms.groundMap, uniforms.lampMap, uniforms.homeMap, uniforms.shadeMap].map(
+                (u) => u.value,
+            ),
         );
         mickey.dispose();
         renderer.dispose();

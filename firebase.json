@@ -48,6 +48,10 @@
                 "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
             },
             {
+                "source": "/2001/**",
+                "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+            },
+            {
                 "source": "/share/**",
                 "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
             },

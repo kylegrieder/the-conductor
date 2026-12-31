@@ -31,27 +31,12 @@ export const CLIPS: readonly Clip[] = [
         channel: 'DocumentDisney',
     },
     {
-        area: "it's a small world",
-        at: [9.5, -56, 3],
-        id: '9MCkmrjf-_U',
-        start: 38,
-        channel: '4-LeggyKaiYT | Ac-Xp5656',
-    },
-    {
-        area: 'Matterhorn',
-        at: [10.7, -44.1, 6],
-        id: 'X3XqETXYv9k',
-        start: 2380,
-        channel: 'DocumentDisney',
-    },
-    {
         area: 'Tomorrowland',
         at: [12, -32.5],
         id: 'OURFj4x_39U',
         start: 4231,
         channel: 'DocumentDisney',
     },
-    { area: 'Autopia', at: [22, -45], id: 'lZUqQY3LsQ0', start: 42, channel: 'Park Walk Thru' },
     {
         area: 'Adventureland',
         at: [-9, -28.5],
@@ -146,20 +131,6 @@ export const CLIPS: readonly Clip[] = [
     },
     { area: 'Downtown Disney', at: [-30, 3], id: 'gMqpaOsMwuE', start: 350, channel: 'LMG Vids' },
     { area: 'Esplanade', at: [0, 1], id: 'a2fzF3guEzI', start: 0, channel: 'DocumentDisney' },
-    {
-        area: 'Disneyland Hotel',
-        at: [-70, 8, 6.6],
-        id: 'QtsbGFy0Kbk',
-        start: 7095,
-        channel: 'DocumentDisney',
-    },
-    {
-        area: 'Pixar Place Hotel',
-        at: [-51, 31.7, 7.6],
-        id: 'fw-mor-Ytqg',
-        start: 33,
-        channel: 'DocumentDisney',
-    },
     {
         area: 'Parking trams',
         at: [-58, -46, 4.5],

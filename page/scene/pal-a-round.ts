@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { instanced } from './instances';
 import { litMaterial, type Uniforms } from './materials';
-import { createPieces } from './pieces';
+import { createPieces, type Put } from './pieces';
 import { addWheelFaces } from './wheel-faces';
 
 // The middle of the wheel, away from where its queue starts.
@@ -78,7 +78,7 @@ function createFrame(uniforms: Uniforms): Object3D {
     return pieces.build(uniforms);
 }
 
-function createStand(uniforms: Uniforms): Object3D {
+function createStand(uniforms: Uniforms, addFaces: (put: Put) => void): Object3D {
     const pieces = createPieces();
     const put = pieces.group(0, 0);
     for (const depth of [-0.36, 0.36]) {
@@ -88,7 +88,7 @@ function createStand(uniforms: Uniforms): Object3D {
             });
         }
     }
-    addWheelFaces(put);
+    addFaces(put);
     return pieces.build(uniforms);
 }
 
@@ -113,7 +113,7 @@ export interface PalARound {
     move(seconds: number): void;
 }
 
-export function createPalARound(uniforms: Uniforms): PalARound {
+export function createPalARound(uniforms: Uniforms, addFaces = addWheelFaces): PalARound {
     const frame = createFrame(uniforms);
     const cabins = createCabins(uniforms);
     const matrix = new Matrix4();
@@ -128,5 +128,5 @@ export function createPalARound(uniforms: Uniforms): PalARound {
         cabins.instanceMatrix.needsUpdate = true;
     }
     move(0);
-    return { object: new Group().add(frame, createStand(uniforms), cabins), move };
+    return { object: new Group().add(frame, createStand(uniforms, addFaces), cabins), move };
 }

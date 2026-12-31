@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findRoom } from '../page/1955/find-room';
+import { findRoom } from '../page/then/find-room';
 import { areaOf, overlaps } from '../page/scene/label-places';
 
 const SCREEN = { width: 390, height: 844 };

@@ -1,25 +1,32 @@
 import type { Plugin } from 'vite';
 
-// Set this to false to take the park of 1955 off the live site.
-export const IS_PUBLIC: boolean = true;
+export type Year = '1955' | '2001';
+
+// Set a year to false to keep it off the live site.
+export const IS_PUBLIC: Readonly<Record<Year, boolean>> = { 1955: true, 2001: false };
+export const YEARS: readonly Year[] = ['1955', '2001'];
 
 // Previews are the only published builds that have the developer tools.
-export const hasTimeMachine = (
+export const yearsIn = (
     env: Readonly<Record<string, string | undefined>>,
     mode: string,
-): boolean => IS_PUBLIC || Boolean(env.VITE_DEV_TOOLS) || mode === 'with-1955';
+): readonly Year[] =>
+    YEARS.filter((year) => IS_PUBLIC[year] || env.VITE_DEV_TOOLS || mode === 'every-year');
 
-const LINK = /\s*<a href="\/1955\/">[^<]*<\/a>/;
-
-export function withoutLink(page: string): string {
-    if (!LINK.test(page)) throw new Error('The menu has no link to 1955 to take out');
-    return page.replace(LINK, '');
+export function withoutLink(page: string, year: Year): string {
+    const link = new RegExp(`\\s*<a href="/${year}/">[^<]*</a>`);
+    if (!link.test(page)) throw new Error(`The menu has no link to ${year} to take out`);
+    return page.replace(link, '');
 }
 
-export const hideTimeMachine = (): Plugin => ({
-    name: 'hide-time-machine',
+// Takes the links to the years that are not built out of the menu.
+export const hideYears = (built: readonly Year[]): Plugin => ({
+    name: 'hide-years',
     transformIndexHtml: {
         order: 'pre',
-        handler: (html, { path }) => (path === '/index.html' ? withoutLink(html) : html),
+        handler: (html, { path }) =>
+            path === '/index.html'
+                ? YEARS.filter((year) => !built.includes(year)).reduce(withoutLink, html)
+                : html,
     },
 });

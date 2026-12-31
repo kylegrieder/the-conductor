@@ -52,9 +52,9 @@ function ties(stops: readonly Stop[]): BufferGeometry {
     return geometry;
 }
 
-export function addSkySchoolTrack(put: Put, curve: CatmullRomCurve3): void {
+export function addSkySchoolTrack(put: Put, curve: CatmullRomCurve3, colour = RAIL): void {
     const stops = stopsOn(curve, STEP);
     for (const way of [1, -1] as const)
-        for (const face of rail(stops, way)) put(face, RAIL, [0, 0, 0]);
+        for (const face of rail(stops, way)) put(face, colour, [0, 0, 0]);
     put(ties(stopsOn(curve, TIE_GAP)), TIE, [0, 0, 0]);
 }

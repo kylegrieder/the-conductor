@@ -1,24 +1,27 @@
 import {
     Group,
+    LinearFilter,
     Mesh,
     Path,
     Shape,
     ShapeGeometry,
     type BufferGeometry,
     type Object3D,
+    type Texture,
     type Vector2,
 } from 'three';
 
 import type { ResortMap } from '../map/types';
 import { paintLamplight } from './brush';
 import { createGlow } from './glow';
-import { paintGround, paintShade } from './ground-paint';
+import { paintGround, paintShade, type Layers } from './ground-paint';
 import { planLamplight } from './lamplight';
 import { litMaterial, type Uniforms } from './materials';
 import { contains, extent, points, ring, segments } from './outline';
 import { between, createRandom, type Random } from './random';
 import { hotelPaths, hotelPlazas } from './resort-grounds';
 import { rideBulbs } from './ride-lights';
+import { homeLight } from './town-light';
 import { CUTTING, RAMPS } from './underpass';
 import { createWater, type WaterBody } from './water';
 import { PLATFORM } from './world-of-color-water';
@@ -64,15 +67,15 @@ function tintOf(shore: readonly Vector2[]) {
     return x < -14 && x > -30 && z < -31 && z > -48 ? RIVER : CLEAR;
 }
 
-export function bodiesOf({ water }: ResortMap): readonly WaterBody[] {
+export function bodiesOf({ water }: ResortMap, hasStage = true): readonly WaterBody[] {
     const [sx = 0, sz = 0] = PLATFORM;
     const platform = points(PLATFORM);
     const bodies = water.map(({ outline, holes }) => {
         const [shore, islands] = [points(outline), holes.map(points)];
-        const stage = contains(ring(outline), sx, sz);
+        const stage = hasStage && contains(ring(outline), sx, sz);
         return { shore, islands: stage ? [...islands, platform] : islands, tint: tintOf(shore) };
     });
-    return [...bodies, { shore: platform, islands: [], tint: STAGE }];
+    return hasStage ? [...bodies, { shore: platform, islands: [], tint: STAGE }] : bodies;
 }
 
 // Level ground as far as the horizon, open where the avenue's ramps sink through it.
@@ -93,16 +96,29 @@ export function landGeometry(): BufferGeometry {
     return new ShapeGeometry(land, 72).rotateX(-Math.PI / 2);
 }
 
+// Soft light looks the same when it is painted small.
+const HOME_SCALE = 2.5;
+
+function paintHomeLight(map: ResortMap): Texture {
+    const texture = paintLamplight(homeLight(map), HOME_SCALE);
+    // The shader only looks here for some points, where a graphics chip cannot choose a smaller copy.
+    texture.generateMipmaps = false;
+    texture.minFilter = LinearFilter;
+    return texture;
+}
+
 export function createGround(
     map: ResortMap,
     uniforms: Uniforms,
     random: Random,
     small: boolean,
+    layers?: Layers,
 ): Object3D {
     const zones = createZones(map);
-    uniforms.groundMap.value = paintGround(map, zones, random, small);
+    uniforms.groundMap.value = paintGround(map, zones, random, small, layers);
     uniforms.shadeMap.value = paintShade(map);
     uniforms.lampMap.value = paintLamplight(planLamplight(map, zones));
+    uniforms.homeMap.value = paintHomeLight(map);
     const land = new Mesh(landGeometry(), litMaterial(uniforms, { surface: 'ground' }));
     land.receiveShadow = true;
     const hotels = { ...map, paths: hotelPaths(map), plazas: hotelPlazas(map) };
@@ -112,5 +128,10 @@ export function createGround(
     const lamps = createGlow(posts, amber, { size: 0.42, strength: 0.62 }, uniforms);
     const { positions, colours } = rideBulbs(map);
     const bulbs = createGlow(positions, colours, { size: 0.2, strength: 1.1 }, uniforms);
-    return new Group().add(land, createWater(bodiesOf(map), uniforms), lamps, bulbs);
+    return new Group().add(
+        land,
+        createWater(bodiesOf(map, layers?.hasStage), uniforms),
+        lamps,
+        bulbs,
+    );
 }
