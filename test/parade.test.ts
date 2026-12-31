@@ -27,6 +27,7 @@ import { createParades, loadParade } from '../page/scene/parade';
 import type { Cast } from '../page/scene/parade-cast';
 import {
     lastsMs,
+    lingerAt,
     paradesAt,
     PROGRAMMES,
     streetIsClosed,
@@ -61,6 +62,14 @@ describe('the parades', () => {
         expect(paradesAt(shows, FIRST + MINUTE)).toHaveLength(1);
         expect(paradesAt(shows, FIRST + 60 * MINUTE)).toEqual([]);
         expect(paradesAt([], FIRST + MINUTE)).toEqual([]);
+    });
+
+    it('stay near the middle of their way while a whole day flies by', () => {
+        const long = PROGRAMMES.find(({ name }) => name === 'christmas');
+        const half = (long ? lastsMs(long) : 0) / 2;
+        expect(lingerAt(shows, FIRST + half, 0.01)).toBe(FIRST + half);
+        expect(lingerAt(shows, FIRST + 1, 0.01)).toBeCloseTo(FIRST + half * 0.99 + 0.01, 0);
+        expect(lingerAt(shows, FIRST - MINUTE, 0.01)).toBe(FIRST - MINUTE);
     });
 
     it('go down the park first, and back up it the second time that day', () => {

@@ -6,6 +6,7 @@ export interface GeoPoint {
     readonly lat: number;
 }
 
+export const isPoint = (point: GeoPoint | null): point is GeoPoint => point !== null;
 const TOUCHING = 0.03;
 
 export const round1 = (value: number): number => Math.round(value * 10) / 10 || 0;

@@ -53,6 +53,8 @@ export interface Cars {
     setLimit(cars: number): void;
     setTraffic(traffic: Traffic): void;
     move(seconds: number): void;
+    // Puts every car where it is once traffic has gone so far.
+    place(gone: number): void;
 }
 
 function laneAlong(line: readonly Vector2[], speed: number, rise: Rise): Lane {
@@ -194,6 +196,10 @@ export function createCars(
     return {
         object: mesh,
         move,
+        place(gone) {
+            travelled = gone;
+            move(0);
+        },
         setLimit(next) {
             limit = next;
             count();

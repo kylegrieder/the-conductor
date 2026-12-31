@@ -271,10 +271,11 @@ export function actionSection(panel: Panel, body: HTMLElement): void {
     );
     button(parent, 'Fireworks now', () => stage.fireworks.launch(9));
     button(parent, 'Drop the Guardians tower now', () => {
-        const { time } = stage.uniforms;
+        const { moving, ahead } = stage.uniforms;
         // The lift runs off the shared clock, so this skips ahead to the start of its next show.
         const turn = EVERY / LANES.length;
-        time.value = Math.ceil(time.value / turn) * turn + 0.5;
+        const due = moving.value + ahead.value;
+        ahead.value += Math.ceil(due / turn) * turn + 0.5 - due;
     });
     element('p', parent, 'The drop shows while the ride is running and the lamps are on.');
     numberSelect(panel, parent, 'Mickey’s speed', 'mickeyPace', speeds([0, 0.25, 0.5, 2, 4]));

@@ -201,6 +201,19 @@ export function paradesAt(shows: readonly Show[], now: number, marginMs = 0): re
     });
 }
 
+// The moment to show of a parade that would flash past, which keeps it near the middle of its way.
+export function lingerAt(shows: readonly Show[], now: number, slowed: number): number {
+    for (const programme of PROGRAMMES) {
+        const lasts = lastsMs(programme);
+        const show = shows.find(
+            ({ name, at }) => name === programme.listed && now >= at && now < at + lasts,
+        );
+        const half = show && show.at + lasts / 2;
+        if (half) return half + (now - half) * slowed;
+    }
+    return now;
+}
+
 const CLEARS_MS = 20 * MINUTE_MS;
 // Main Street is cleared of its vehicles a while before a parade comes down it.
 export const streetIsClosed = (shows: readonly Show[], now: number): boolean =>

@@ -8,8 +8,12 @@ import {
     averages,
     choose,
     describeTime,
+    drift,
+    offered,
+    pressSpeed,
     pressTimeline,
     rangeOf,
+    SPEEDS,
     type Point,
     type Range,
     type TimelineButton,
@@ -27,6 +31,8 @@ const LONGEST_FRAME = 0.1;
 const LABEL_WIDTH = 52;
 // Often enough to follow a replay by ear, without talking over itself.
 const SPOKEN_EVERY_MS = 4000;
+// The park moves on by itself in between.
+const DRIFT_MS = 1000;
 const SVG = 'http://www.w3.org/2000/svg';
 // Leaves the tallest hour a little room under the top edge.
 const HEADROOM = 1.15;
@@ -165,7 +171,20 @@ function showButtons(
         }
         // Truly disabling it would drop keyboard focus the moment it is pressed.
         if (name === 'now') button.ariaDisabled = String(at === undefined);
-        else button.ariaPressed = String(playing === name);
+        else {
+            button.ariaPressed = String(playing === name);
+            button.ariaExpanded = String(offered(state) === name);
+        }
+    }
+}
+
+function showSpeeds(buttons: readonly HTMLButtonElement[], state: AppState): void {
+    const { playing, replay } = state;
+    const offer = offered(state);
+    byId('speeds', HTMLElement).hidden = !offer;
+    for (const button of buttons) {
+        const isOn = playing === offer && button.dataset.speed === `${replay}`;
+        button.ariaPressed = String(isOn);
     }
 }
 
@@ -178,6 +197,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     const weather = byId('weather', HTMLElement);
     const traffic = byId('traffic-note', HTMLElement);
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button[data-time]')];
+    const speeds = [...document.querySelectorAll<HTMLButtonElement>('button[data-speed]')];
     const points = createShowPoints(
         byId('marks', HTMLElement),
         byId('stems', SVGSVGElement),
@@ -196,6 +216,15 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
         frame = requestAnimationFrame(play);
         store.set(advance(store.get(), seconds));
     }
+
+    let drifted = performance.now();
+    function driftOn(): void {
+        const at = performance.now();
+        const seconds = (at - drifted) / 1000;
+        drifted = at;
+        if (!calm) store.set(drift(store.get(), seconds));
+    }
+    const drifting = setInterval(driftOn, DRIFT_MS);
 
     function redraw(state: AppState): void {
         range = rangeOf(state.snapshot, state.now);
@@ -231,6 +260,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
             slider.setAttribute('aria-valuetext', `${text.clock} in Anaheim. ${text.detail}`);
         }
         showButtons(buttons, state, range);
+        showSpeeds(speeds, state);
         points.mark(state);
         if ((frame !== 0) === (state.playing !== undefined)) return;
         cancelAnimationFrame(frame);
@@ -248,11 +278,18 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
     );
     for (const button of buttons) {
         const press = () =>
-            store.set({
-                menu: undefined,
-                ...pressTimeline(store.get(), button.dataset.time as TimelineButton),
-            });
+            store.set(pressTimeline(store.get(), button.dataset.time as TimelineButton));
         button.addEventListener('click', press, { signal });
+    }
+    for (const button of speeds) {
+        const replay = SPEEDS.find((speed) => button.dataset.speed === `${speed}`);
+        button.addEventListener(
+            'click',
+            () => {
+                if (replay) store.set(pressSpeed(store.get(), replay));
+            },
+            { signal },
+        );
     }
     const resize = () => {
         drawHours(range);
@@ -270,6 +307,7 @@ export function showTimeline(store: Store<AppState>, calm: boolean): { stop(): v
             listeners.abort();
             width.disconnect();
             cancelAnimationFrame(frame);
+            clearInterval(drifting);
             stopUpdates();
         },
     };

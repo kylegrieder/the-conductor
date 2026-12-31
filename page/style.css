@@ -749,7 +749,7 @@ footer {
 }
 
 /* The menu is folded while the day plays, so its button shows that something is on. */
-#play #replay-button:has(+ #replay-menu [aria-pressed='true']) {
+#play #replay-button:has(+ #replay-menu [data-time][aria-pressed='true']) {
     border-color: var(--amber);
     color: var(--amber);
 }
@@ -787,6 +787,33 @@ footer {
 #play #replay-menu button[aria-pressed='true']::after {
     margin-left: auto;
     color: var(--amber);
+}
+
+#play #replay-menu button[aria-expanded='true'] {
+    color: var(--amber);
+}
+
+#speeds {
+    display: flex;
+    flex-direction: column;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+}
+
+#speeds small {
+    margin-left: auto;
+    padding-left: 20px;
+    color: var(--dim);
+    font-size: 0.8125rem;
+}
+
+#play #replay-menu #speeds button[aria-pressed='true'] {
+    color: var(--amber);
+}
+
+#play #replay-menu #speeds button::after {
+    content: none;
 }
 
 /* Only a screen reader needs the word beside the icon, until there is news to give. */

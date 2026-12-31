@@ -439,12 +439,36 @@
                         </svg>
                     </button>
                     <div id="replay-menu">
-                        <button type="button" data-time="day" aria-pressed="false">
-                            Replay 24 hours
+                        <button
+                            type="button"
+                            data-time="day"
+                            aria-pressed="false"
+                            aria-expanded="false"
+                            aria-controls="speeds"
+                        >
+                            Last 24 hours
                         </button>
-                        <button type="button" data-time="rest" aria-pressed="false" hidden>
+                        <button
+                            type="button"
+                            data-time="rest"
+                            aria-pressed="false"
+                            aria-expanded="false"
+                            aria-controls="speeds"
+                            hidden
+                        >
                             Rest of today
                         </button>
+                        <div id="speeds" role="group" aria-label="Playback speed" hidden>
+                            <button type="button" data-speed="12" aria-pressed="false">
+                                12× <small>An hour takes 5 minutes</small>
+                            </button>
+                            <button type="button" data-speed="60" aria-pressed="false">
+                                60× <small>An hour takes 1 minute</small>
+                            </button>
+                            <button type="button" data-speed="day" aria-pressed="false">
+                                Whole day <small>An hour takes seconds</small>
+                            </button>
+                        </div>
                     </div>
                     <button type="button" data-time="show" hidden>Pause show</button>
                     <button type="button" data-time="now">Now</button>

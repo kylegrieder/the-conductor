@@ -126,7 +126,9 @@ export function press(state: AppState, button: Button, calm = false): Partial<Ap
         case 'filters':
             return { menu: state.menu === 'filters' ? undefined : 'filters' };
         case 'replay':
-            return { menu: state.menu === 'replay' ? undefined : 'replay' };
+            return state.menu === 'replay'
+                ? { menu: undefined }
+                : { menu: 'replay', choosing: undefined };
         case 'bare':
             return state.bare
                 ? { bare: false, riding: undefined }
