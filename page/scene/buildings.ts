@@ -16,6 +16,7 @@ import { createNorthLands } from './north-lands';
 import type { Random } from './random';
 import { createResortWest } from './resort-west';
 import { createRiverLands } from './river-lands';
+import { createSpaceLights } from './space-entrance';
 import { createTomorrowland } from './tomorrowland';
 import { toGeometry } from './triangle-list';
 import { createWaterfront } from './waterfront-lands';
@@ -46,6 +47,7 @@ export const buildingParts = (
     () => createCastle(uniforms),
     () => createFantasyland(map, uniforms),
     () => createTomorrowland(map, uniforms),
+    () => createSpaceLights(uniforms),
     () => createNewOrleans(uniforms),
     () => createAdventureland(uniforms),
     () => createRiverLands(map, uniforms),

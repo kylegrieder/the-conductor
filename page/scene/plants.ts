@@ -65,7 +65,9 @@ const TRIMMED: readonly Trim[] = [
     { west: -3, east: 4.2, north: -42.5, south: -36, share: 0.55 },
     // Fantasyland's courtyard
     { west: -4.5, east: 3.4, north: -50, south: -42.5, share: 0.5 },
-    // The way in to Tomorrowland
+    // The round planter in Tomorrowland, the trees at Space Mountain, then the rest of the way in
+    { west: 16.9, east: 18.9, north: -31.2, south: -29.2, share: 0.4, round: true },
+    { west: 15.8, east: 17.4, north: -29, south: -28.3, share: 0.48, round: true },
     { west: 5, east: 19.5, north: -37.6, south: -28.6, share: 0.5 },
     // The storybook canal's islands, and the little train beside it
     { west: -4.6, east: 7.4, north: -56, south: -50.4, share: 0.42, woods: 0.45, round: true },
@@ -180,6 +182,11 @@ function besideParade(plant: Plant): Plant | undefined {
 }
 // Where a single tree would stand right in front of something people come to see.
 const VIEWS = [
+    // Tomorrowland's round planter, and the tables and rocket at Alien Pizza Planet
+    [18.5, -30.2, 0.55],
+    [17.3, -30.1, 0.15],
+    [18.7, -28.8, 0.3],
+    [19.7, -30.2, 0.5],
     // The tree or the pumpkin at the foot of Main Street, as seen from the station
     [0.4, -14.7, 1.25],
     // The parasols round the hub and in front of the Plaza Inn

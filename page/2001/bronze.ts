@@ -2,6 +2,7 @@
 export const BRONZE: Readonly<Record<string, string>> = {
     '#f1efe8': '#8a6844',
     '#fbf9f3': '#a57c4c',
+    '#e9e6de': '#7c5a3a',
     '#d6d5cf': '#7c5a3a',
     '#eceae3': '#6f7a52',
     '#efefea': '#a98a58',

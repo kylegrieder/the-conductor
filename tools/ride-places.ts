@@ -44,8 +44,8 @@ export const RIDE_PLACES: RidePlaces = {
     '8e686e4c-f3db-4d9c-a185-2d54b1fa8899': { at: [-1.5, -51.3] },
     // Pinocchio's Daring Journey
     '90ee50d4-7cc9-4824-b29d-2aac801acc29': { at: [-0.9, -46.2] },
-    // Space Mountain
-    '9167db1d-e5e7-46da-a07f-ae30a87bc4c4': { at: [17.8, -28] },
+    // Space Mountain, clear of its sign
+    '9167db1d-e5e7-46da-a07f-ae30a87bc4c4': { at: [18.3, -27.8] },
     // Mr. Toad's Wild Ride
     '9d401ad3-49b2-469f-ac73-93eb429428fb': { at: [1.8, -46.2] },
     // Alice in Wonderland

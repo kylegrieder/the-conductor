@@ -21,6 +21,8 @@ import { BEAM_HEIGHT } from './monorail-line';
 import { points } from './outline';
 import { createPieces, type Pieces, type Put } from './pieces';
 import { addButte, addCaveMouth, type RockPaint } from './rock-shapes';
+import { addSpaceCourt } from './space-court';
+import { addSpaceEntrance } from './space-entrance';
 import { sweep } from './sweep';
 import { addTomorrowlandRoofs } from './tomorrowland-roofs';
 
@@ -131,6 +133,14 @@ const MURALS: readonly Mural[] = [
             [0.74, 0.7, 0.14, '#c56a9a'],
             [0.9, 0.36, 0.09, '#e2c25a'],
         ],
+    },
+    // The Star Trader's long blue front
+    {
+        wall: [14.72, -31.8, 16.32, -30],
+        outward: -1,
+        sky: '#47659a',
+        height: 0.74,
+        planets: [],
     },
     {
         wall: [10.55, -31.72, 11.2, -32.12, 11.9, -32.24, 12.5, -32.24, 13.4, -32.04, 14.2, -31.46],
@@ -290,21 +300,22 @@ function addPizzaPlanet(put: Put): void {
     }
 }
 
-// The splayed white pylon at the way in to Space Mountain.
-function addSpacePylon(put: Put): void {
-    for (const side of SIDES) {
-        put(new BoxGeometry(0.07, 1.1, 0.1), '#edebe3', [side * 0.24, 0.53, 0], (leg) => {
-            leg.rotation.z = side * 0.36;
-        });
-        put(new ConeGeometry(0.035, 1.9, 6), WHITE, [side * 0.75, 0.95, -0.1]);
-    }
-    put(new CylinderGeometry(0.2, 0.2, 0.08, 6).rotateX(Math.PI / 2), '#241f2a', [0, 0.82, 0.06]);
-    for (const side of [-1, 0, 1]) {
-        put(new ConeGeometry(0.03, 0.75, 4), WHITE, [side * 0.07, 1.38, 0], (spike) => {
-            spike.rotation.z = -side * 0.14;
-        });
-    }
-}
+// The tables under the trees at Space Mountain, and those at Alien Pizza Planet.
+const [SKY, LIME] = ['#7fb4e0', '#7cc04a'];
+const TABLES = [
+    [16.35, -28.68, SKY],
+    [16.62, -28.9, SKY],
+    [16.62, -28.52, SKY],
+    [16.9, -28.78, SKY],
+    [16.4, -28.4, SKY],
+    [16.88, -28.42, SKY],
+    [19.28, -29.62, LIME],
+    [19.4, -29.92, ORANGE],
+    [19.3, -30.2, '#3f8fc8'],
+    [19.62, -30.15, ORANGE],
+    [19.62, -30.5, LIME],
+    [19.45, -30.5, '#c8372d'],
+] as const;
 
 const STATION = { x: 21.1, z: -41.24, turn: 0.434, length: 3.8 } as const;
 
@@ -390,11 +401,12 @@ export function addTomorrowland(pieces: Pieces, map: ResortMap): void {
     addAutopia(pieces);
     addEntrance(pieces);
     addGrill(put);
-    // Raised, so that the PeopleMover's track passes under it.
-    addPizzaPlanet(pieces.group(19.86, -29.02, 1, { turn: Math.PI + 0.25, base: 0.23 }));
+    // Low enough for the PeopleMover's track to pass over it
+    addPizzaPlanet(pieces.group(19.52, -28.82, 0.55, { turn: Math.PI + 0.89, base: -0.1 }));
     addUmbrella(put, 21.15, -29.62, ORANGE);
-    addUmbrella(put, 19.1, -30.05, '#7cc04a');
-    addSpacePylon(pieces.group(17.2, -28.2, 1, { turn: Math.PI - 0.3 }));
+    TABLES.forEach(([x, z, colour]) => addUmbrella(put, x, z, colour));
+    addSpaceEntrance(pieces);
+    addSpaceCourt(pieces);
     addMonorailStation(pieces.group(STATION.x, STATION.z, 1, { turn: STATION.turn }));
     addLagoon(pieces);
     addTomorrowlandRoofs(pieces);
