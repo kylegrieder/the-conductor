@@ -40,17 +40,27 @@ async function fetchChanges(): Promise<readonly Change[] | undefined> {
     }
 }
 
+// Reopening the panel joins the request under way, or a late failure could wipe out its answer.
+export function oneAtATime<T>(ask: () => Promise<T>): () => Promise<T> {
+    let asking: Promise<T> | undefined;
+    return () =>
+        (asking ??= ask().finally(() => {
+            asking = undefined;
+        }));
+}
+
 export function showChanges(store: Store<AppState>): { stop(): void } {
     const panel = document.querySelector<HTMLElement>('#changes');
     const note = panel?.querySelector<HTMLElement>('[role=status]');
     const body = panel?.querySelector<HTMLElement>('#changes-body');
     if (!panel || !note || !body) throw new Error('Missing the change log');
     let [wasOpen, stopped] = [false, false];
+    const ask = oneAtATime(fetchChanges);
 
     async function fill(into: HTMLElement, say: HTMLElement): Promise<void> {
         if (into.childElementCount) return;
         say.textContent = 'Opening the change log…';
-        const changes = await fetchChanges();
+        const changes = await ask();
         if (stopped) return;
         const missing = changes
             ? 'There is nothing here yet.'

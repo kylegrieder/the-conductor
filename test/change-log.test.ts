@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { daysOf } from '../page/change-log-panel';
+import { daysOf, oneAtATime } from '../page/change-log-panel';
 import { changesIn, withoutYears } from '../tools/change-log';
 import { LAST_PAST, PAST } from '../tools/change-log-past';
 
@@ -64,6 +64,21 @@ describe('the change log', () => {
         expect(days).toEqual(days.toSorted().toReversed());
         expect(new Set(PAST.map(([number]) => number)).size).toBe(PAST.length);
         expect(Math.max(...PAST.map(([number]) => number))).toBeLessThanOrEqual(LAST_PAST);
+    });
+
+    it('asks once while an answer is on its way, and again after that', async () => {
+        let asked = 0;
+        const answers: ((answer: string) => void)[] = [];
+        const ask = oneAtATime(() => {
+            asked++;
+            return new Promise<string>((resolve) => answers.push(resolve));
+        });
+        const both = Promise.all([ask(), ask()]);
+        expect(asked).toBe(1);
+        answers[0]?.('the log');
+        expect(await both).toEqual(['the log', 'the log']);
+        void ask();
+        expect(asked).toBe(2);
     });
 
     it('is shown a day at a time', () => {
