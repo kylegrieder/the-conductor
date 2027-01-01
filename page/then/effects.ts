@@ -1,27 +1,34 @@
-import type { Effects } from '../then/open-page';
+import type { Effects } from './open-page';
 import { createPlayer } from '../band';
 import { rememberChoice } from '../remembered-settings';
 import { awaitPress, startsWithMusic } from '../sound-start';
 import { earshot, listenToVolumes, rememberedVolumes } from '../volume';
-import { crowdAt } from './last-day';
 
-const COLOUR = 'conductor:1955-in-colour';
 // What a full park sounds like, where today's page goes by the waits.
 const BUSIEST = 40;
 
-// Private windows and full disks refuse storage, and then the film is simply back next time.
-export function wantsFilm(): boolean {
+export interface EffectsOfYear {
+    // Kept once a visitor has chosen other than the year opens with.
+    readonly key: string;
+    readonly filmedFirst: boolean;
+    readonly songs: 'MAIN_STREET' | 'MAIN_STREET_1955';
+    crowdAt(ms: number): number;
+}
+type FilmChoice = Pick<EffectsOfYear, 'key' | 'filmedFirst'>;
+
+// Private windows and full disks refuse storage, and then the year opens as it first did.
+export function wantsFilm({ key, filmedFirst }: FilmChoice): boolean {
     try {
-        return localStorage.getItem(COLOUR) === null;
+        return (localStorage.getItem(key) === null) === filmedFirst;
     } catch {
-        return true;
+        return filmedFirst;
     }
 }
 
-export function rememberFilm(film: boolean): void {
+export function rememberFilm({ key, filmedFirst }: FilmChoice, film: boolean): void {
     try {
-        if (film) localStorage.removeItem(COLOUR);
-        else localStorage.setItem(COLOUR, 'yes');
+        if (film === filmedFirst) localStorage.removeItem(key);
+        else localStorage.setItem(key, 'yes');
     } catch {
         return;
     }
@@ -31,10 +38,10 @@ const press = (node: HTMLElement, pressed: boolean) => {
     node.setAttribute('aria-pressed', String(pressed));
 };
 
-function createMusic(button: HTMLElement, moment: number) {
+function createMusic(button: HTMLElement, moment: number, { songs, crowdAt }: EffectsOfYear) {
     const player = createPlayer(async () => {
-        const { createTune, MAIN_STREET_1955 } = await import('../songs');
-        return createTune(MAIN_STREET_1955);
+        const { createTune, ...books } = await import('../songs');
+        return createTune(books[songs]);
     });
     let [isOn, average] = [startsWithMusic(), crowdAt(moment) * BUSIEST];
     let volume = rememberedVolumes().music;
@@ -92,11 +99,20 @@ function find(selector: string): HTMLElement {
     return found;
 }
 
-export function showEffects(moment: number, onFilm: (film: boolean) => void): Effects {
+export const effectsOf =
+    (year: EffectsOfYear) =>
+    (moment: number, onFilm: (film: boolean) => void): Effects =>
+        showEffects(year, moment, onFilm);
+
+function showEffects(
+    year: EffectsOfYear,
+    moment: number,
+    onFilm: (film: boolean) => void,
+): Effects {
     const [opener, menu] = [find('#filter-button'), find('#filters')];
     const [filmButton, musicButton] = [find('#film'), find('#music')];
-    const music = createMusic(musicButton, moment);
-    let film = wantsFilm();
+    const music = createMusic(musicButton, moment, year);
+    let film = wantsFilm(year);
     const showFilm = () => {
         press(filmButton, film);
         document.body.classList.toggle('filmed', film);
@@ -108,7 +124,7 @@ export function showEffects(moment: number, onFilm: (film: boolean) => void): Ef
     opener.addEventListener('click', () => setOpen(!isOpen()), { signal });
     const setFilm = (wanted: boolean) => {
         film = wanted;
-        rememberFilm(film);
+        rememberFilm(year, film);
         showFilm();
         onFilm(film);
     };
