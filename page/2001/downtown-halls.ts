@@ -7,7 +7,7 @@ import { alongWall, GLASS, type Spot } from '../scene/downtown-fronts';
 import { addBlockHouse } from '../scene/flat-roofs';
 import type { Pieces } from '../scene/pieces';
 import { band } from '../scene/shapes';
-import { CINEMA } from './solid';
+import { CINEMA, SPORTS } from './solid';
 
 const [CREAM, TAN, TEAL, DARK] = ['#ece6d6', '#c9b183', '#3f9c98', '#3b3f45'];
 
@@ -67,7 +67,6 @@ function addRoofPlant(pieces: Pieces): void {
     }
 }
 
-const HALL = { west: -63.05, east: -58.3, north: -3.75, south: 0.35 } as const;
 const [BRICK, STONE, SILVER] = ['#96604c', '#e2dbc8', '#b9c3c8'];
 
 // Brick piers between cream reliefs of athletes, over green awnings.
@@ -90,11 +89,11 @@ function addHallSide(pieces: Pieces, from: Spot, to: Spot): void {
 
 // The hollow silver corner, with a string of red balls down it and the scores running round.
 function addHallCorner(pieces: Pieces): void {
-    const put = pieces.group(HALL.east, HALL.south, 1, { turn: Math.PI / 4 });
+    const put = pieces.group(SPORTS.east, SPORTS.south, 1, { turn: Math.PI / 4 });
     const arc = (y: number, out: number) =>
         Array.from({ length: 11 }, (_, i) => {
             const share = i / 5 - 1;
-            return [share * 0.72, y, out + share * share * 0.16];
+            return [share * 0.62, y, out + share * share * 0.16];
         });
     put(band(arc(0, 0.06), arc(1.62, 0.06)), SILVER, [0, 0, 0]);
     put(band(arc(1.62, 0.06), arc(1.62, -0.06)), '#dfe5e7', [0, 0, 0]);
@@ -112,7 +111,7 @@ function addHallCorner(pieces: Pieces): void {
 // ESPN Zone, in the hall that was later refaced in white.
 export function addSportsZone(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    const { west, east, north, south } = HALL;
+    const { west, east, north, south } = SPORTS;
     addBlockHouse(put, {
         ...{ outline: rectangle([west, east], [north, south]), high: 1.12, wall: BRICK },
         ...{ roof: '#b9b4a8', rim: STONE },
@@ -123,7 +122,7 @@ export function addSportsZone(pieces: Pieces): void {
     addHallCorner(pieces);
     const sign = { x: west + 1.9, z: south, turn: 0, out: 0.12 };
     const board = pieces.group(sign.x, sign.z);
-    addBox(board, '#23242a', [-0.84, 0.84], [1.14, 1.4], [0, 0.1]);
+    addBox(board, '#23242a', [-0.84, 0.84], [1.14, 1.4], [0, 0.112]);
     for (const [words, across, colour] of [
         ['ESPN', -0.4, '#f4f2ec'],
         ['ZONE', 0.4, '#e5392c'],

@@ -135,6 +135,8 @@ function createNoise(
             await player.play(playing);
             if (playing) all ??= await fetchAll();
         } catch (error) {
+            // Everything asked for while one download failed fails with it, and once is enough.
+            if (!isOn) return;
             isOn = false;
             press(button, false);
             clearInterval(timer);
@@ -172,16 +174,47 @@ export const effectsOf =
     (moment: number, onFilm: (film: boolean) => void): Effects =>
         showEffects(year, moment, onFilm);
 
+// Everything that a year lets visitors hear, behind its buttons and sliders.
+function createSounds(year: EffectsOfYear, moment: number, signal: AbortSignal) {
+    const musicButton = find('#music');
+    const music = createMusic(musicButton, moment, year);
+    const { crowdAt, loadNoises } = year;
+    const noise = loadNoises && createNoise(find('#noise'), moment, { crowdAt, loadNoises });
+    listenToVolumes(
+        (name, volume) => (name === 'noise' ? noise : music)?.setVolume(volume),
+        signal,
+    );
+    musicButton.addEventListener('click', music.toggle, { signal });
+    if (noise) find('#noise').addEventListener('click', noise.toggle, { signal });
+    const play = () => {
+        void music.play();
+        void noise?.play();
+    };
+    document.addEventListener('visibilitychange', play, { signal });
+    play();
+    return {
+        setMoment(ms: number) {
+            music.setMoment(ms);
+            noise?.setMoment(ms);
+        },
+        setEar(ear: Ear) {
+            music.setDistance(ear.distance);
+            noise?.setEar(ear);
+        },
+        stop() {
+            music.stop();
+            noise?.stop();
+        },
+    };
+}
+
 function showEffects(
     year: EffectsOfYear,
     moment: number,
     onFilm: (film: boolean) => void,
 ): Effects {
     const [opener, menu] = [find('#filter-button'), find('#filters')];
-    const [filmButton, musicButton] = [find('#film'), find('#music')];
-    const music = createMusic(musicButton, moment, year);
-    const { crowdAt, loadNoises } = year;
-    const noise = loadNoises && createNoise(find('#noise'), moment, { crowdAt, loadNoises });
+    const filmButton = find('#film');
     let film = wantsFilm(year);
     const showFilm = () => {
         press(filmButton, film);
@@ -191,6 +224,7 @@ function showEffects(
     const setOpen = (open: boolean) => opener.setAttribute('aria-expanded', String(open));
     const listeners = new AbortController();
     const { signal } = listeners;
+    const sounds = createSounds(year, moment, signal);
     opener.addEventListener('click', () => setOpen(!isOpen()), { signal });
     const setFilm = (wanted: boolean) => {
         film = wanted;
@@ -208,12 +242,6 @@ function showEffects(
         },
         { signal },
     );
-    listenToVolumes(
-        (name, volume) => (name === 'noise' ? noise : music)?.setVolume(volume),
-        signal,
-    );
-    musicButton.addEventListener('click', music.toggle, { signal });
-    if (noise) find('#noise').addEventListener('click', noise.toggle, { signal });
     // The map keeps its touches to itself, so these are caught on the way down.
     document.addEventListener(
         'pointerdown',
@@ -223,23 +251,11 @@ function showEffects(
         },
         { signal, capture: true },
     );
-    const playAll = () => {
-        void music.play();
-        void noise?.play();
-    };
-    document.addEventListener('visibilitychange', playAll, { signal });
     showFilm();
-    playAll();
     return {
         film: () => film,
-        setMoment(ms) {
-            music.setMoment(ms);
-            noise?.setMoment(ms);
-        },
-        setEar(ear) {
-            music.setDistance(ear.distance);
-            noise?.setEar(ear);
-        },
+        setMoment: sounds.setMoment,
+        setEar: sounds.setEar,
         close() {
             if (!isOpen()) return false;
             if (menu.contains(document.activeElement)) opener.focus({ preventScroll: true });
@@ -248,8 +264,7 @@ function showEffects(
         },
         stop() {
             listeners.abort();
-            music.stop();
-            noise?.stop();
+            sounds.stop();
             setOpen(false);
             opener.hidden = true;
             document.body.classList.remove('filmed');

@@ -42,6 +42,14 @@ export const CINEMA = { x: [-60.9, -51.8], z: [3.75, 11.9], foyer: 5.1 } as cons
 export const CINEMA_GROUND: Flat = [
     -61.3, 2.05, -51.4, 2.05, -51.4, 5.3, -50.3, 5.3, -50.3, 12.4, -61.3, 12.4,
 ];
+// Bare paving then: behind the round shop, beside the music club and before the station.
+export const OPEN_GROUND: readonly Flat[] = [
+    [-50.4, 5, -48.4, 5, -48.4, 12.4, -50.4, 12.4],
+    [-41.4, -6.7, -40.45, -6.7, -40.45, -4.2, -41, -4.2],
+    [-52, -0.5, -50.9, -0.5, -50.9, 0.3, -52, 0.3],
+];
+// The hall of ESPN Zone, whose silver corner is wider than the hall itself.
+export const SPORTS = { west: -63.05, east: -58.3, north: -3.75, south: 0.35 } as const;
 export const JUNGLE_POOL = { x: [-56.15, -55.66], z: [-6.3, -3] } as const;
 export const SILO = { x: 6.2, z: 21.4 } as const;
 export const TRACTORS = [
@@ -64,6 +72,14 @@ const FOOTPRINTS: readonly Flat[] = [
     box(CINEMA.x[0] + 0.5, CINEMA.x[1], CINEMA.z[0], CINEMA.foyer),
     box(...CINEMA.x, CINEMA.foyer, CINEMA.z[1]),
     box(...JUNGLE_POOL.x, ...JUNGLE_POOL.z),
+    [
+        ...[SPORTS.east, SPORTS.south, SPORTS.east + 0.56, SPORTS.south - 0.28],
+        ...[SPORTS.east, SPORTS.south - 0.5],
+    ],
+    [
+        ...[SPORTS.east, SPORTS.south, SPORTS.east - 0.28, SPORTS.south + 0.56],
+        ...[SPORTS.east - 0.5, SPORTS.south],
+    ],
     // The mosaic pictures and the halls behind them
     box(2.95, 8.6, 7.1, 9.2),
     box(-2.95 - MURALS.west, -2.95, 7.1, 8.9),

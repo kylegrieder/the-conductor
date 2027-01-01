@@ -1,7 +1,7 @@
 import type { Flat } from '../map/types';
 import { WHIRLWIND } from '../scene/pier-midway';
 import { circle, contains, ring } from '../scene/outline';
-import { CINEMA_GROUND } from './solid';
+import { CINEMA_GROUND, OPEN_GROUND } from './solid';
 
 const region = (outline: Flat) => {
     const corners = ring(outline);
@@ -60,6 +60,7 @@ export const inPixarStands = (x: number, z: number): boolean =>
     PIXAR_STANDS.some(([ax, az, reach]) => Math.hypot(ax - x, az - z) < reach);
 export const CLEARED: readonly Flat[] = [
     CINEMA_GROUND,
+    ...OPEN_GROUND,
     ...[GALAXY, CARSLAND, CAMPUS, BUENAVISTA, MERMAID, TOONRAILWAY, STRUCTURE],
     ...PIXAR_STANDS.map(([x, z, reach]) => circle(x, z, reach)),
 ];

@@ -2,7 +2,7 @@ import { ConeGeometry, CylinderGeometry, SphereGeometry, type Vector3 } from 'th
 
 import { addBox, addPipe } from '../scene/boxes';
 import { addDowntownDisney } from '../scene/downtown-disney';
-import { RING_BAR } from '../scene/downtown-east';
+import { RING_BAR, TOWERS } from '../scene/downtown-east';
 import { addSign } from '../scene/downtown-signs';
 import { DRUM } from '../scene/downtown-west';
 import { contains, ring } from '../scene/outline';
@@ -11,22 +11,21 @@ import { band } from '../scene/shapes';
 import { borrowed } from './borrow';
 import { addCinema, addSportsZone } from './downtown-halls';
 import { addArriba, addBluesHouse } from './downtown-houses';
-import { CINEMA_GROUND, JUNGLE_POOL } from './solid';
+import { CINEMA_GROUND, JUNGLE_POOL, OPEN_GROUND } from './solid';
 import { TENANTS } from './tenants';
 
 // What has been rebuilt since, each to be drawn anew on its own ground.
 const REBUILT = [
     CINEMA_GROUND,
-    // Tables in the yard of the round shop
-    [-50.4, 5, -48.4, 5, -48.4, 12.4, -50.4, 12.4],
+    ...OPEN_GROUND,
     // The sports hall
-    [-64.5, -3.95, -58, -3.95, -58, 0.42, -64.5, 0.42],
+    [-64.5, -3.95, -58, -3.95, -58, 0.52, -64.5, 0.52],
     // The building site, and the bowling alley with its terrace
     [-44.75, -6.15, -41.4, -6.15, -40.9, -4.4, -42.4, -2.1, -42.8, -1.2, -44.75, -1.2],
     [-41.4, -6.7, -36.7, -7.5, -36.95, -3.2, -37.6, -1.7, -39.6, -1.7, -40.5, -4.2],
     // The roof of the monorail's station, and the boards before the jungle restaurant
     [-52.7, -7.4, -50.45, -7.4, -50.45, 0.5, -52.7, 0.5],
-    [-56, -1.1, -52.9, -1.48, -52.9, -1.2, -55, -0.4, -56, -0.4],
+    [-56, -1.37, -52.9, -1.37, -52.9, -0.4, -56, -0.4],
 ].map((outline) => ring(outline));
 // The round shop and the bar in the middle of the square.
 const ROUND = [
@@ -36,8 +35,12 @@ const ROUND = [
 // The beer garden on the roof of the pretzel shop.
 const TERRACE = ring([-34.3, -0.3, -33.2, 0.4, -32.1, -1.6, -33.2, -2.2]);
 
+// The fluted tower that stands against the music club, and was there from the start.
+const [{ x: TOWER_X, z: TOWER_Z }] = TOWERS;
+const isTower = (x: number, z: number) => Math.hypot(TOWER_X - x, TOWER_Z - z) < 0.37;
+
 export const isRebuilt = ({ x, y, z }: Vector3): boolean =>
-    REBUILT.some((outline) => contains(outline, x, z)) ||
+    (!isTower(x, z) && REBUILT.some((outline) => contains(outline, x, z))) ||
     ROUND.some(([ax, az, reach]) => Math.hypot(ax - x, az - z) < reach) ||
     (y > 0.69 && contains(TERRACE, x, z));
 

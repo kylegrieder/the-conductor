@@ -5,7 +5,7 @@ import { isRebuilt } from '../page/2001/downtown';
 import { FACTS } from '../page/2001/facts';
 import { asOf2001, oldRailroad, TIMON } from '../page/2001/map-2001';
 import { momentAt } from '../page/2001/opening-day';
-import { CINEMA, SOLID } from '../page/2001/solid';
+import { CINEMA, OPEN_GROUND, SOLID } from '../page/2001/solid';
 import { SPOTS } from '../page/2001/views';
 import { oldCurve } from '../page/2001/railroad';
 import { inCarsLand, inGalaxy, LATER } from '../page/2001/regions';
@@ -16,7 +16,7 @@ import { airfieldFootprints, HANGAR } from '../page/scene/airfield';
 import { planCrowd } from '../page/scene/crowd-plan';
 import { backlotFootprints } from '../page/scene/hollywood-backlot';
 import { boulevardFootprints } from '../page/scene/hollywood-boulevard';
-import { RING_BAR, SITE } from '../page/scene/downtown-east';
+import { RING_BAR, SITE, TOWERS } from '../page/scene/downtown-east';
 import { DRUM, LAWN, STAGE } from '../page/scene/downtown-west';
 import { landFootprints } from '../page/scene/land-footprints';
 import { roofBays } from '../page/scene/parking-structures';
@@ -131,6 +131,30 @@ describe('Downtown Disney in 2001', () => {
             [-30, 1.3],
         ] as const)
             expect(isLater(x, z)).toBe(false);
+    });
+
+    it('keeps each fluted tower whole', () => {
+        for (const { x, z, wide } of TOWERS)
+            for (let i = 0; i < 16; i++) {
+                const reach = wide * 0.8;
+                const [sin, cos] = [Math.sin(i * 0.4), Math.cos(i * 0.4)];
+                expect(isLater(x + sin * reach, z + cos * reach)).toBe(false);
+            }
+    });
+
+    it('keeps guests from walking through the corner of ESPN Zone', () => {
+        const solid = then.buildings.map(({ outline }) => ring(outline));
+        for (const [x, z] of [
+            [-58.05, 0.1],
+            [-58.55, 0.6],
+        ] as const)
+            expect(solid.some((outline) => contains(outline, x, z))).toBe(true);
+    });
+
+    it('leaves nothing solid where a kiosk or a canopy of today has gone', () => {
+        const left = landFootprints(then).map((outline) => ringCentre(ring(outline)));
+        for (const open of OPEN_GROUND)
+            expect(left.filter(({ x, y }) => contains(ring(open), x, y))).toEqual([]);
     });
 
     it('keeps the cinema clear of the monorail', () => {
