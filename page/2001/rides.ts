@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, type Matrix4 } from 'three';
+import { BoxGeometry, CylinderGeometry, IcosahedronGeometry, Vector3, type Matrix4 } from 'three';
 
 import { sillySwings } from '../scene/silly-swings';
 import { shift, spin, type Part, type Whirl } from '../scene/whirl';
@@ -75,13 +75,37 @@ const [LOWEST, HIGHEST] = [0.3, MALIBOOMER.height - 0.45];
 function addSeats(put: Put): void {
     put(new BoxGeometry(0.5, 0.16, 0.5), '#3f8fbf', [0, 0, 0]);
     // The clear shields that kept the screams from the houses near by
-    put(new BoxGeometry(0.56, 0.1, 0.56), '#cfe6ee', [0, 0.13, 0]);
+    put(new BoxGeometry(0.66, 0.02, 0.66), '#cfe6ee', [0, 0.13, 0]);
+}
+
+const SHIRTS = ['#c8403a', '#e8e4d8', '#e0b040', '#4a8a5a', '#8a5a9a', '#e88a5a'] as const;
+const NOBODY = new Vector3(0, 0, 0);
+
+// Four to a side, with their legs hanging.
+function addRiders(put: Put): void {
+    for (let i = 0; i < 16; i++) {
+        const [side, along] = [Math.floor(i / 4) * (Math.PI / 2), ((i % 4) - 1.5) * 0.11];
+        const at = (out: number, y: number) =>
+            [
+                Math.sin(side) * out + Math.cos(side) * along,
+                y,
+                Math.cos(side) * out - Math.sin(side) * along,
+            ] as const;
+        put(
+            new BoxGeometry(0.05, 0.08, 0.05),
+            SHIRTS[(i * 5) % SHIRTS.length] ?? '#fff',
+            at(0.28, 0.02),
+        );
+        put(new BoxGeometry(0.04, 0.07, 0.03), '#3c4a6a', at(0.3, -0.06));
+        put(new IcosahedronGeometry(0.022, 0), '#c99a78', at(0.28, 0.085));
+    }
 }
 
 function poseSeats(out: Matrix4, i: number, { seconds }: { readonly seconds: number }): void {
     const [x, z] = TOWERS[i] ?? TOWERS[0];
     spin(out, MALIBOOMER.turn);
-    const share = heightAt(seconds + (i * LAP) / TOWERS.length);
+    // At rest every seat is down, whichever tower it is on.
+    const share = seconds === 0 ? 0 : heightAt(seconds + (i * LAP) / TOWERS.length);
     shift(out, x, LOWEST + (HIGHEST - LOWEST) * share, z);
 }
 
@@ -92,5 +116,16 @@ export const MALIBOOMER_RIDE: Whirl = {
     // Each tower keeps its own time, so together they never rest.
     cycle: { run: 1e6, rest: 1, ramp: 1 },
     into: 1,
-    parts: [{ name: 'maliboomer seats', count: TOWERS.length, draw: addSeats, pose: poseSeats }],
+    parts: [
+        { name: 'maliboomer seats', count: TOWERS.length, draw: addSeats, pose: poseSeats },
+        {
+            name: 'maliboomer riders',
+            count: TOWERS.length,
+            draw: addRiders,
+            pose(out, i, beat) {
+                poseSeats(out, i, beat);
+                if (beat.seconds === 0) out.scale(NOBODY);
+            },
+        },
+    ],
 };

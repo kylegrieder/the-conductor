@@ -18,7 +18,7 @@ import { addTimber } from '../scene/timber';
 import { addSunburst } from '../scene/wheel-faces';
 import { addBurger } from './burger';
 import { STINGER, TOWERS } from './rides';
-import { DINOSAUR, MALIBOOMER, ROTUNDA, THEATER } from './solid';
+import { BILLBOARD, DINOSAUR, MALIBOOMER, MARQUEE, ROAD_MAP, ROTUNDA, THEATER } from './solid';
 
 function insideOut(geometry: BufferGeometry): BufferGeometry {
     const index = geometry.getIndex();
@@ -125,7 +125,7 @@ const ROADS = [
 
 // A road map of Los Angeles, and the billboard that Mulholland Madness was named on.
 function addRoadMap(pieces: Pieces): void {
-    const put = pieces.group(-36.25, 32.35, 1, { turn: 0.06 });
+    const put = pieces.group(ROAD_MAP.x, ROAD_MAP.z, 1, { turn: ROAD_MAP.turn });
     put(new BoxGeometry(2.2, 0.95, 0.05), '#9cc07c', [0, 0.78, 0]);
     for (const [x, y, lean] of ROADS) {
         put(new BoxGeometry(0.62, 0.05, 0.06), '#d9603f', [x, y, 0], (road) => {
@@ -135,7 +135,7 @@ function addRoadMap(pieces: Pieces): void {
         put(new BoxGeometry(0.14, 0.12, 0.056), '#6fa9d0', [x - 0.16, y - 0.14, 0]);
     }
     for (const x of [-0.95, 0, 0.95]) put(new BoxGeometry(0.05, 0.4, 0.05), '#39465a', [x, 0.2, 0]);
-    const board = { x: -34.85, z: 32.6, turn: 0.75 } as const;
+    const board = BILLBOARD;
     const front = pieces.group(board.x, board.z, 1, { turn: board.turn });
     front(new BoxGeometry(1, 1.25, 0.06), '#2a3c86', [0, 0.85, 0]);
     front(new BoxGeometry(0.86, 0.1, 0.07), '#6f7f95', [0, 0.72, 0], (road) => {
@@ -154,7 +154,6 @@ function addRoadMap(pieces: Pieces): void {
     });
 }
 
-const MARQUEE = { x: -34.75, z: 42.1, turn: 2.36 } as const;
 function addMaliboomerSign(pieces: Pieces): void {
     const put = pieces.group(MARQUEE.x, MARQUEE.z, 1, { turn: MARQUEE.turn });
     for (const side of [-1, 1])
@@ -188,7 +187,7 @@ function addGoldenDreams(put: Put): void {
 
 // A pink dinosaur in sunglasses, whose feet were a shop.
 function addDinosaur(pieces: Pieces): void {
-    const put = pieces.group(DINOSAUR.x, DINOSAUR.z, 1, { turn: 0.5 });
+    const put = pieces.group(DINOSAUR.x, DINOSAUR.z, 1, { turn: -0.6 });
     const [pink, spot, ink] = ['#e8669a', '#f4d03c', '#1d1b22'];
     put(new SphereGeometry(0.36, 14, 10).scale(1.05, 1, 1.3), pink, [0, 0.36, 0]);
     put(new CylinderGeometry(0.1, 0.22, 0.62, 10), pink, [0, 0.72, 0.24], (neck) => {

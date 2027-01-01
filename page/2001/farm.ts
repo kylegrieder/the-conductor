@@ -11,7 +11,7 @@ import { addBox, addPipe } from '../scene/boxes';
 import type { Pieces, Put } from '../scene/pieces';
 import { slopes } from '../scene/storefronts';
 import { addFence, type Line } from '../scene/timber';
-import { COWS, FARM_SIGN, GROVE, SILO, TRACTORS } from './solid';
+import { COWS, FARM_SHIFT, FARM_SIGN, GROVE, SILO, TRACTORS } from './solid';
 
 const [BARN, TIMBER, YELLOW, BLUE] = ['#7c2a26', '#5b4636', '#f0b323', '#1f5fb8'];
 const CROPS = [
@@ -40,7 +40,8 @@ function addBarn(put: Put): void {
 }
 
 // A stand of crates under a wide brown roof, where the fruit was for sale.
-function addFruitStand(pieces: Pieces, put: Put): void {
+function addFruitStand(pieces: Pieces): void {
+    const put = pieces.group(0, FARM_SHIFT.stand);
     addBox(put, TIMBER, [8.3, 10.1], [0.44, 0.5], [20.9, 22]);
     for (const x of [8.36, 9.2, 10.04])
         for (const z of [20.96, 21.94])
@@ -51,7 +52,12 @@ function addFruitStand(pieces: Pieces, put: Put): void {
     );
     addBox(put, '#e2702a', [8.55, 9.85], [0.5, 0.68], [21.94, 21.97]);
     const words = { gap: 0.108, base: 0.54, height: 0.1, colour: '#fdf3dc', flat: true } as const;
-    addWords(pieces, { x: 9.2, z: 21.97, turn: 0, out: 0.006 }, 'FRESH FRUIT', words);
+    addWords(
+        pieces,
+        { x: 9.2, z: 21.97 + FARM_SHIFT.stand, turn: 0, out: 0.006 },
+        'FRESH FRUIT',
+        words,
+    );
 }
 
 function addCrops(put: Put): void {
@@ -180,8 +186,8 @@ function addFarmSign(pieces: Pieces): void {
 // Bountiful Valley Farm, where real crops grew until 2010.
 export function addFarm(pieces: Pieces): void {
     const put = pieces.group(0, 0);
-    addBarn(put);
-    addFruitStand(pieces, put);
+    addBarn(pieces.group(0, FARM_SHIFT.barn));
+    addFruitStand(pieces);
     addCrops(put);
     addFence(put, FIELD_FENCE, {
         colour: '#8d7a63',

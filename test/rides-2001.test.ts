@@ -1,11 +1,12 @@
-import { Matrix4, Vector3 } from 'three';
+import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { heightAt, MALIBOOMER_RIDE, ORANGE_RIDE, STINGER } from '../page/2001/rides';
 import { MALIBOOMER } from '../page/2001/solid';
 import { TENANTS } from '../page/2001/tenants';
 import { cycleAt } from '../page/scene/ride-cycle';
-import type { Whirl } from '../page/scene/whirl';
+import { createUniforms } from '../page/scene/materials';
+import { createWhirls, type Whirl } from '../page/scene/whirl';
 
 const spotsOf = ({ parts, cycle }: Whirl, name: string, seconds: number, from = new Vector3()) => {
     const part = parts.find((each) => each.name === name);
@@ -37,6 +38,25 @@ describe('Maliboomer', () => {
                 expect(y).toBeGreaterThan(0.1);
                 expect(y).toBeLessThan(MALIBOOMER.height - 0.2);
             }
+    });
+});
+
+describe('the rides of 2001 after closing', () => {
+    it('stand still at the ground with nobody on them', () => {
+        const whirls = createWhirls([ORANGE_RIDE, MALIBOOMER_RIDE], createUniforms());
+        whirls.move(30);
+        whirls.rest(true);
+        const meshes: InstancedMesh[] = [];
+        whirls.object.traverse((each) => each instanceof InstancedMesh && meshes.push(each));
+        const poses = () =>
+            meshes.map(({ name, instanceMatrix }) => [name, Array.from(instanceMatrix.array)]);
+        const resting = poses();
+        whirls.move(47);
+        expect(poses()).toEqual(resting);
+        for (const { name, instanceMatrix } of meshes) {
+            if (name.endsWith('riders')) expect(instanceMatrix.array[0]).toBeCloseTo(0);
+            if (name === 'maliboomer seats') expect(instanceMatrix.array[13 + 32]).toBeCloseTo(0.3);
+        }
     });
 });
 

@@ -6,7 +6,7 @@ import { addBox, addPipe } from '../scene/boxes';
 import { around, type Pieces, type Put } from '../scene/pieces';
 import { band } from '../scene/shapes';
 import { addTimber } from '../scene/timber';
-import { GATES, LETTERS, MIRRORS, TOWER } from './solid';
+import { GATES, LETTERS, MIRRORS, MURALS, TOWER } from './solid';
 
 const ORANGE = '#b93a2e';
 // The monorail still crosses here, over what was then a small Golden Gate Bridge.
@@ -84,14 +84,16 @@ const STRATA = [
 // Tiled pictures of the state's mountains and shore, on both sides of the gates.
 function addMurals(put: Put): void {
     for (const side of [-1, 1]) {
+        const wide = side > 0 ? MURALS.east : MURALS.west;
+        const ridge = side > 0 ? RIDGE : RIDGE.slice(0, 5);
         const across = (from: number, to: number): [number, number] =>
             side > 0 ? [from, to] : [-to, -from];
-        addBox(put, '#d9c7a0', across(2.95, 8.6), [0, 0.5], [7.24, 9.2]);
+        addBox(put, '#d9c7a0', across(2.95, 2.95 + wide), [0, 0.5], [7.24, 8.9]);
         // Each layer rises and falls a little out of step with the one under it
         const line = (share: number, z: number) =>
-            RIDGE.map((high, i): [number, number, number] => {
+            ridge.map((high, i): [number, number, number] => {
                 const wave = share > 0 && share < 1 ? Math.sin(i * 1.9 + share * 9) * 0.07 : 0;
-                return [side * (2.95 + (i / (RIDGE.length - 1)) * 5.65), high * (share + wave), z];
+                return [side * (2.95 + (i / (ridge.length - 1)) * wide), high * (share + wave), z];
             });
         const upright = (low: number, high: number, z: number, colour: string, back = false) => {
             const [under, over] = [line(low, z), line(high, z)];
@@ -169,10 +171,10 @@ function addMirrors(pieces: Pieces): void {
 
 // Shops round the plaza, one of them inside an old streamliner.
 function addPlazaShops(put: Put): void {
-    addBox(put, '#c9a56e', [3.3, 6.2], [0, 0.72], [10.7, 14.4], WALL.glass);
-    addBox(put, '#a5583c', [3.2, 6.3], [0.72, 0.8], [10.6, 14.5]);
-    addBox(put, '#7f9a8a', [-6.6, -3.1], [0, 0.7], [11.2, 14.3], WALL.glass);
-    addBox(put, '#5f6f78', [-6.7, -3], [0.7, 0.78], [11.1, 14.4]);
+    addBox(put, '#c9a56e', [3.3, 4.85], [0, 0.72], [10.7, 14.4], WALL.glass);
+    addBox(put, '#a5583c', [3.2, 4.88], [0.72, 0.8], [10.6, 14.5]);
+    addBox(put, '#7f9a8a', [-5.75, -3.25], [0, 0.7], [11.2, 14.3], WALL.glass);
+    addBox(put, '#5f6f78', [-5.78, -3.2], [0.7, 0.78], [11.1, 14.4]);
     addTrain(put);
 }
 

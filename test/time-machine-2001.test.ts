@@ -11,12 +11,15 @@ import { inCarsLand, inGalaxy, LATER } from '../page/2001/regions';
 import { unpackMap } from '../page/map/packed-map';
 import resort from '../page/map/resort.json';
 import type { Flat, ResortMap } from '../page/map/types';
+import { airfieldFootprints, HANGAR } from '../page/scene/airfield';
 import { planCrowd } from '../page/scene/crowd-plan';
+import { backlotFootprints } from '../page/scene/hollywood-backlot';
+import { boulevardFootprints } from '../page/scene/hollywood-boulevard';
 import { landFootprints } from '../page/scene/land-footprints';
 import { roofBays } from '../page/scene/parking-structures';
 import { railroadCurve } from '../page/scene/railroad-line';
 import { rideBulbs, ridePools } from '../page/scene/ride-lights';
-import { contains, points, ring, ringCentre, segments } from '../page/scene/outline';
+import { contains, extent, points, ring, ringCentre, segments } from '../page/scene/outline';
 import { streetLamps } from '../page/scene/street-furniture';
 import { townLamps } from '../page/scene/town-lamps';
 
@@ -108,6 +111,36 @@ describe('the cards of 2001', () => {
 });
 
 describe('the models of 2001', () => {
+    it('stand clear of every building that is still drawn', () => {
+        const { x, z, w, d } = HANGAR;
+        const [west, east, north, south] = [x - w / 2, x + w / 2, z - d / 2, z + d / 2];
+        const hangar = [west, north, east, north, east, south, west, south];
+        const others = [
+            ...then.buildings.filter((each) => !SOLID.includes(each)).map(({ outline }) => outline),
+            ...boulevardFootprints(),
+            ...backlotFootprints(),
+            ...airfieldFootprints(),
+            hangar,
+        ].map((outline) => points(outline));
+        // Joined on purpose: the limousines' front and the theatre behind the rotunda.
+        const joined = ([ax, az]: readonly [number, number]) =>
+            (ax > 14 && ax < 19 && az > 8.9 && az < 9.5) || (ax > -23.5 && ax < -18.3 && az > 29);
+        const inside = SOLID.flatMap(({ outline }) => {
+            const shape = points(outline);
+            const { x0, x1, z0, z1 } = extent(shape);
+            const grid = Array.from({ length: 21 }, (_, i) => i / 20);
+            return grid
+                .flatMap((a) => grid.map((b) => [x0 + (x1 - x0) * a, z0 + (z1 - z0) * b] as const))
+                .filter(
+                    (at) =>
+                        !joined(at) &&
+                        contains(shape, ...at) &&
+                        others.some((each) => contains(each, ...at)),
+                );
+        });
+        expect(inside.map((at) => at.map((n) => n.toFixed(1)).join())).toEqual([]);
+    });
+
     it('have no tree growing through them', () => {
         const trees = [...points(then.trees), ...points(then.surveyedTrees)];
         for (const { outline } of SOLID) {

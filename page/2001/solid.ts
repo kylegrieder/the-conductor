@@ -7,8 +7,8 @@ const box = (x0: number, x1: number, z0: number, z1: number): Flat => [
 ];
 
 export const PLAZA_SHOPS = {
-    west: [-6.6, -3.1, 11.2, 14.3],
-    east: [3.3, 6.2, 10.7, 14.4],
+    west: [-5.75, -3.25, 11.2, 14.3],
+    east: [3.3, 4.85, 10.7, 14.4],
 } as const;
 export const THEATER = { x: -21.6, z: 30.5, wide: 3.6, deep: 2.9 } as const;
 
@@ -20,7 +20,7 @@ export const MALIBOOMER = { x: -35.66, z: 43.2, height: 5.5, turn: 0.5 } as cons
 // The hall that Monsters, Inc. has today, and the front that the limousines left from.
 export const LIMO = { west: 14.72, front: 9.24, wide: 4.2 } as const;
 // Burger Invasion stood before the kitchen of today's Paradise Garden Grill.
-export const BURGER = { x: -40.3, z: 32.05, turn: Math.PI / 2, radius: 0.72 } as const;
+export const BURGER = { x: -39.85, z: 31.9, turn: Math.PI / 2, radius: 0.72 } as const;
 export const TOWER = { x: -3.3, z: 15.1, half: 0.27 } as const;
 export const MIRRORS = [
     [-2.5, 16.5],
@@ -30,9 +30,16 @@ export const MIRRORS = [
     [2.7, 20],
     [-2.6, 20.1],
 ] as const;
+// How far each side's mountains run from the gates, where Soarin's hangar cuts the west one short.
+export const MURALS = { west: 2.3, east: 5.65 } as const;
+// How far south of the theatres behind them the barn and the fruit stand are.
+export const FARM_SHIFT = { barn: 0.3, stand: 1.05 } as const;
+export const ROAD_MAP = { x: -36.25, z: 32.35, turn: 0.06 } as const;
+export const BILLBOARD = { x: -34.85, z: 32.6, turn: 0.75 } as const;
+export const MARQUEE = { x: -34.75, z: 42.1, turn: 2.36 } as const;
 export const SILO = { x: 6.2, z: 21.4 } as const;
 export const TRACTORS = [
-    [7.15, 21.3, 0.5, 1],
+    [7.15, 21.6, 0.5, 1],
     [7.6, 23, 1.3, 0.72],
 ] as const;
 export const COWS = [
@@ -50,7 +57,7 @@ export const RANCH = { x: -12.4, z: -53.4 } as const;
 const FOOTPRINTS: readonly Flat[] = [
     // The mosaic pictures and the halls behind them
     box(2.95, 8.6, 7.1, 9.2),
-    box(-8.6, -2.95, 7.1, 9.2),
+    box(-2.95 - MURALS.west, -2.95, 7.1, 8.9),
     box(...PLAZA_SHOPS.west),
     box(...PLAZA_SHOPS.east),
     // The letters before the gates, and the gates
@@ -63,13 +70,13 @@ const FOOTPRINTS: readonly Flat[] = [
     box(TOWER.x - TOWER.half, TOWER.x + TOWER.half, TOWER.z - TOWER.half, TOWER.z + TOWER.half),
     ...MIRRORS.map(([x, z]) => circle(x, z, 0.06)),
     box(LIMO.west, LIMO.west + LIMO.wide, LIMO.front - 0.2, LIMO.front + 0.2),
-    circle(BURGER.x, BURGER.z, BURGER.radius * 0.8),
+    circle(BURGER.x, BURGER.z, BURGER.radius * 1.07),
     circle(ROTUNDA.x, ROTUNDA.z, 0.72),
     // The towers of the bridge
     ...[-2.5, 2.5].flatMap((x) => [9.38, 10.06].map((z) => circle(x, z, 0.14))),
     // The farm's barn, silo, stand and crops
-    box(4.1, 6.5, 20.7, 22),
-    box(8.3, 10.1, 20.9, 21.9),
+    box(4.1, 6.5, 20.7 + FARM_SHIFT.barn, 22 + FARM_SHIFT.barn),
+    box(8.3, 10.1, 20.9 + FARM_SHIFT.stand, 22 + FARM_SHIFT.stand),
     box(5.45, 11.35, 23.9, 25.7),
     ...TRACTORS.map(([x, z]) => circle(x, z, 0.36)),
     ...COWS.map(([x, z]) => circle(x, z, 0.2)),
@@ -79,10 +86,19 @@ const FOOTPRINTS: readonly Flat[] = [
     // The dinosaur and the towers
     circle(DINOSAUR.x, DINOSAUR.z, 0.6),
     circle(MALIBOOMER.x, MALIBOOMER.z, 1.15),
+    box(ROAD_MAP.x - 1.12, ROAD_MAP.x + 1.12, ROAD_MAP.z - 0.12, ROAD_MAP.z + 0.12),
+    circle(BILLBOARD.x, BILLBOARD.z, 0.42),
+    ...[-1, 1].map((side) =>
+        circle(
+            MARQUEE.x + side * 0.5 * Math.cos(MARQUEE.turn),
+            MARQUEE.z - side * 0.5 * Math.sin(MARQUEE.turn),
+            0.06,
+        ),
+    ),
     // The ranch's barn and cabin
     box(RANCH.x - 0.9, RANCH.x + 2.7, RANCH.z - 0.85, RANCH.z + 0.85),
     // The insects' theatre
-    circle(15.4, 22.2, 2.35),
+    circle(15.4, 24.25, 2.35),
     box(
         THEATER.x - THEATER.wide / 2,
         THEATER.x + THEATER.wide / 2,

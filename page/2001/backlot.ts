@@ -12,11 +12,11 @@ function addSky(put: Put): void {
     addBox(put, '#8fbfe0', [16.9, 17], [0, 1.9], [12.4, 15.6]);
 }
 
-// "It's Tough to be a Bug!" lay under a low hill, with the backlot's stages north of it.
+// "It's Tough to be a Bug!" lay under a low hill, south of the backlot's stages.
 function addBugTheater(put: Put): void {
-    put(new CylinderGeometry(1.5, 2.3, 0.6, 20), '#6f8a4a', [15.4, 0.3, 22.2]);
-    put(new CylinderGeometry(1.1, 1.5, 0.3, 20), '#7d9a52', [15.4, 0.75, 22.2]);
-    addBox(put, '#a98a5e', [12.9, 13.4], [0, 0.4], [21.7, 22.7]);
+    put(new CylinderGeometry(1.5, 2.3, 0.6, 20), '#6f8a4a', [15.4, 0.3, 24.25]);
+    put(new CylinderGeometry(1.1, 1.5, 0.3, 20), '#7d9a52', [15.4, 0.75, 24.25]);
+    addBox(put, '#a98a5e', [12.9, 13.4], [0, 0.4], [23.75, 24.75]);
 }
 
 // Big Thunder Ranch: a barn and a cabin.
