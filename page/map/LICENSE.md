@@ -1,6 +1,6 @@
 # Licence for the map data
 
-`resort.json` is a database derived from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors. It is available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). This applies to that file only, not to the code around it.
+`resort.json` is a database derived from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors. It is available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). It also covers what is made from that file: `queues.json`, where the queues stand, and `page/mini/park.json`, the tiny park. It does not cover the code around them, which is under the [MIT License](../../LICENSE).
 
 To keep the file small, every outline and line in it is stored as steps from one point to the next, written as text. `page/map/packed-map.ts` turns them back into places.
 

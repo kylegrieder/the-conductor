@@ -68,4 +68,13 @@ Previews and `npm run local` also have developer tools behind a **Dev** button, 
 
 Live waits, shows and crowd levels by [Parky](https://parkypass.com/). Hourly forecasts, history and the backup for the rest are [Powered by ThemeParks.wiki](https://www.themeparks.wiki). Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Freeway speeds by [Caltrans](https://cwwp2.dot.ca.gov/). Hourly traffic shares by the [Federal Highway Administration](https://www.fhwa.dot.gov/policyinformation/pubs/our_nations_highways_2026/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](page/map/LICENSE.md).
 
+## License
+
+The code is under the [MIT License](LICENSE): use it, change it and share it, for anything, as long as you keep the copyright notice. These parts are different:
+
+- **Map data.** `page/map/resort.json`, and `page/map/queues.json` and `page/mini/park.json`, which are made from it, come from OpenStreetMap. They are under the [Open Database License](page/map/LICENSE.md), so credit OpenStreetMap contributors and share changes to the data under the same license.
+- **Live data.** Parky, ThemeParks.wiki and the other services have their own terms. Get your own keys and credit them as they ask.
+- **Logo.** `page/public/kg.svg` is the author's own mark and is not licensed for reuse.
+- **Disney.** The license covers only this project's code. It gives no rights to Disney's names, characters or designs.
+
 Unofficial. Not affiliated with Disney.
