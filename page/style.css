@@ -1211,7 +1211,8 @@ button[aria-disabled='true'] {
     user-select: none;
 }
 
-.park-view :is(input, textarea, #ask-log, #ride, #credits, #calendar, #records, #bubble p) {
+.park-view
+    :is(input, textarea, #ask-log, #ride, #credits, #calendar, #records, #changes, #bubble p) {
     -webkit-user-select: text;
     user-select: text;
 }
@@ -1674,7 +1675,7 @@ button[aria-disabled='true'] {
     border-radius: 4px;
 }
 
-:is(#ask, #hood, #ride, #calendar, #records) {
+:is(#ask, #hood, #ride, #calendar, #records, #changes) {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -1689,7 +1690,7 @@ button[aria-disabled='true'] {
 }
 
 /* Fills the space between the header and the timeline, clear of Mickey on the left. */
-.park-view :is(#ask, #hood, #ride, #calendar, #records) {
+.park-view :is(#ask, #hood, #ride, #calendar, #records, #changes) {
     position: absolute;
     top: 4px;
     right: 0;
@@ -1698,7 +1699,7 @@ button[aria-disabled='true'] {
     width: min(380px, 100%);
 }
 
-.park-view :is(#ask, #hood, #ride, #calendar, #records) p {
+.park-view :is(#ask, #hood, #ride, #calendar, #records, #changes) p {
     margin: 0;
 }
 
@@ -1715,7 +1716,7 @@ button[aria-disabled='true'] {
     background: var(--panel);
 }
 
-:is(#ask, #hood, #ride, #calendar, #records, #credits) h2 {
+:is(#ask, #hood, #ride, #calendar, #records, #changes, #credits) h2 {
     margin: 0;
     color: var(--amber);
     font:
@@ -1724,7 +1725,7 @@ button[aria-disabled='true'] {
         serif;
 }
 
-:is(#ask, #hood, #ride, #calendar, #records) button {
+:is(#ask, #hood, #ride, #calendar, #records, #changes) button {
     border-radius: 4px;
 }
 
@@ -1947,13 +1948,13 @@ button[aria-disabled='true'] {
     outline: 3px solid var(--amber);
 }
 
-.intro :is(#ask, #hood, #ride, #calendar, #records, #credits) {
+.intro :is(#ask, #hood, #ride, #calendar, #records, #changes, #credits) {
     display: none;
 }
 
 /* A sheet along the bottom, raised above the on-screen keyboard when there is one. */
 @media (max-width: 820px) {
-    .park-view :is(#ask, #hood, #ride, #calendar, #records) {
+    .park-view :is(#ask, #hood, #ride, #calendar, #records, #changes) {
         position: fixed;
         top: auto;
         right: 0;
@@ -2103,7 +2104,8 @@ button[aria-disabled='true'] {
     gap: 10px;
 }
 
-#records h3 {
+#records h3,
+#changes h3 {
     margin: 8px 0 0;
     font-size: 1rem;
 }
@@ -2203,6 +2205,20 @@ button[aria-disabled='true'] {
     display: block;
 }
 
+#changes ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#changes li a {
+    padding: 4px 0;
+    color: var(--ink);
+    line-height: 1.35;
+    text-decoration-color: var(--dim);
+    text-underline-offset: 3px;
+}
+
 #hood h3 {
     margin: 8px 0 0;
     font-size: 1rem;
@@ -2215,7 +2231,7 @@ button[aria-disabled='true'] {
     padding-left: 1.25rem;
 }
 
-:is(#hood, #ride, #calendar, #records) a {
+:is(#hood, #ride, #calendar, #records, #changes) a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;

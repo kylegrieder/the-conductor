@@ -30,6 +30,7 @@ export type Button =
     | 'credits'
     | 'calendar'
     | 'records'
+    | 'changes'
     | 'details'
     | 'slim'
     | 'menu'
@@ -109,6 +110,7 @@ export function press(state: AppState, button: Button, calm = false): Partial<Ap
         case 'credits':
         case 'calendar':
         case 'records':
+        case 'changes':
             return {
                 panel: state.panel === button ? undefined : button,
                 route: NO_ROUTE,
@@ -329,7 +331,9 @@ export function showControls(
     const unfold = document.querySelector<HTMLElement>('#unfold');
     const slim = document.querySelector<HTMLElement>('#slim');
     const replay = buttons.find((node) => node.dataset.press === 'intro');
-    const panels = [...document.querySelectorAll('#ask, #hood, #credits, #calendar, #records')];
+    const panels = [
+        ...document.querySelectorAll('#ask, #hood, #credits, #calendar, #records, #changes'),
+    ];
     const menus = findMenus();
 
     // Android's back button closes the card without pressing a key.

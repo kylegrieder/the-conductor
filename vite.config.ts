@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig, type Plugin } from 'vite';
 
+import { changeLog } from './tools/change-log';
 import { sharePages } from './tools/share-pages';
 import { hideYears, yearsIn } from './tools/time-machine';
 
@@ -99,6 +100,7 @@ export default defineConfig(({ mode }) => {
             withSharedWorker(),
             sharePages(),
             hideYears(years),
+            changeLog(years),
             ...(isBoth ? [plugin] : []),
         ],
         build: {

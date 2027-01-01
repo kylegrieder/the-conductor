@@ -3,6 +3,7 @@ import { gzipSync } from 'node:zlib';
 
 import { describe, expect, it } from 'vitest';
 
+import type { Change } from '../page/change-log';
 import { YEARS, yearsIn } from '../tools/time-machine';
 
 const ASSETS = 'dist/assets';
@@ -19,7 +20,7 @@ const SEASONS = [
 const OCCASIONAL_LIMIT = 43_000;
 // What is fetched once a visitor opens or boards a ride, opens the calendar, the record book or the site engineering specs, asks Mickey for a fact or an answer, or turns on the sound.
 const OPENED =
-    /^(ride-facts|ride-panel|mickey-bubble|guide-panel|crowd-panel|crowd-days|record-panel|ride-path|hood-rows|songs|hearing)[-.]/;
+    /^(ride-facts|ride-panel|mickey-bubble|guide-panel|crowd-panel|crowd-days|record-panel|change-log-panel|ride-path|hood-rows|songs|hearing)[-.]/;
 // Each recording is fetched only once something that makes it is near.
 const RECORDING_LIMIT = 130_000;
 const OPENED_LIMIT = 40_000;
@@ -46,7 +47,7 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         const elsewhere = [OCCASIONAL, OPENED, MINI, THEN];
         const always = code.filter((file) => !elsewhere.some((each) => each.test(file)));
         expect(occasional.length).toBeGreaterThan(3);
-        expect(opened.length).toBe(11);
+        expect(opened.length).toBe(12);
         expect(always.length).toBeGreaterThan(1);
         expect(sizeOf(always)).toBeLessThan(LIMIT);
         for (const season of SEASONS) {
@@ -62,6 +63,14 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         const recordings = files.filter((file) => file.endsWith('.mp3'));
         expect(recordings).toHaveLength(8);
         for (const file of recordings) expect(read(file).length).toBeLessThan(RECORDING_LIMIT);
+    });
+
+    it('tells of every public change since the first', () => {
+        const changes = JSON.parse(readFileSync('dist/change-log.json', 'utf8')) as Change[];
+        expect(changes.length).toBeGreaterThan(80);
+        expect(changes.at(-1)?.number).toBe(1);
+        for (const year of HIDDEN)
+            expect(changes.filter(({ title }) => title.includes(year))).toEqual([]);
     });
 
     it('keeps the tiny park tiny', () => {
