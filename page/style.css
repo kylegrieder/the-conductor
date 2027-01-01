@@ -2205,6 +2205,16 @@ button[aria-disabled='true'] {
     display: block;
 }
 
+#changes h3 {
+    color: var(--amber);
+}
+
+#changes ul + h3 {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
 #changes ul {
     margin: 0;
     padding: 0;
