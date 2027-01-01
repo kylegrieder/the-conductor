@@ -30,6 +30,12 @@ export const RECORD_BOOK: Part = {
     load: async () => (await import('./record-panel')).showRecords,
     unwanted: { panel: undefined },
 };
+export const CHANGES: Part = {
+    isWanted: ({ panel }) => panel === 'changes',
+    load: async () => (await import('./change-log-panel')).showChanges,
+    unwanted: { panel: undefined },
+    onlyWhenWanted: true,
+};
 export const MICKEYS_FACTS: Part = {
     isWanted: ({ telling }) => telling,
     load: async () => (await import('./mickey-bubble')).showBubble,

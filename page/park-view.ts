@@ -14,6 +14,7 @@ import type { ResortMap } from './map/types';
 import { openPark } from './open-park';
 import {
     askMickey,
+    CHANGES,
     CROWD_CALENDAR,
     MICKEYS_FACTS,
     RECORD_BOOK,
@@ -118,6 +119,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
     let bubble: { stop(): void } | undefined;
     let calendar: { stop(): void } | undefined;
     let records: { stop(): void } | undefined;
+    let changes: { stop(): void } | undefined;
     let share: { stop(): void } | undefined;
     let visit: { stop(): void } | undefined;
     let devTools: { stop(): void } | undefined;
@@ -145,6 +147,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
         bubble?.stop();
         calendar?.stop();
         records?.stop();
+        changes?.stop();
         hood.stop();
         clips.stop();
         fallBack(wasFocused);
@@ -164,6 +167,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
             bubble = showLater(store, MICKEYS_FACTS, showNote);
             calendar = showLater(store, CROWD_CALENDAR, showNote);
             records = showLater(store, RECORD_BOOK, showNote);
+            changes = showLater(store, CHANGES, showNote);
             const stage = await startPark({
                 canvas: byId('park', HTMLCanvasElement),
                 labels: byId('labels', HTMLElement),

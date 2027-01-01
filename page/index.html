@@ -194,6 +194,14 @@
                         </button>
                         <button
                             type="button"
+                            data-press="changes"
+                            aria-pressed="false"
+                            aria-controls="changes"
+                        >
+                            Change log
+                        </button>
+                        <button
+                            type="button"
                             data-press="hood"
                             aria-pressed="false"
                             aria-controls="hood"
@@ -277,6 +285,15 @@
                 <div id="records-body"></div>
                 <p>These are the waits that the parks post, not how long guests really stood.</p>
                 <p><a href="https://themeparks.wiki">Powered by ThemeParks.wiki</a></p>
+            </section>
+            <section id="changes" aria-label="Change log" hidden>
+                <div class="panel-top">
+                    <h2 tabindex="-1">Change log</h2>
+                    <button type="button" data-press="changes">Close</button>
+                </div>
+                <p>What is new, day by day. Each line opens the code behind it on GitHub.</p>
+                <p role="status"></p>
+                <div id="changes-body"></div>
             </section>
             <section id="ride" aria-labelledby="ride-title" hidden>
                 <div class="panel-top">
