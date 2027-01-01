@@ -7,12 +7,18 @@ import {
     type BufferGeometry,
 } from 'three';
 
+import { WALL } from '../scene/architecture';
+import { addWords } from '../scene/block-letters';
 import { addBox } from '../scene/boxes';
+import { rotunda } from '../scene/california-models';
 import { DISC, DISC_TURN } from '../scene/incredicoaster';
 import { around, type Pieces, type Put } from '../scene/pieces';
 import { SWINGS } from '../scene/silly-swings';
+import { addTimber } from '../scene/timber';
 import { addSunburst } from '../scene/wheel-faces';
-import { DINOSAUR, MALIBOOMER, THEATER } from './solid';
+import { addBurger } from './burger';
+import { STINGER, TOWERS } from './rides';
+import { DINOSAUR, MALIBOOMER, ROTUNDA, THEATER } from './solid';
 
 function insideOut(geometry: BufferGeometry): BufferGeometry {
     const index = geometry.getIndex();
@@ -23,23 +29,16 @@ function insideOut(geometry: BufferGeometry): BufferGeometry {
     return geometry;
 }
 
-const [STEEL, SEAT, CAP] = ['#e8e6dc', '#3f8fbf', '#e2702a'];
+const [STEEL, CAP] = ['#dfe3de', '#d9a531'];
 
 function addMaliboomer(pieces: Pieces): void {
-    const { x, z, height } = MALIBOOMER;
-    const put = pieces.group(x, z, 1, { turn: 0.5 });
-    for (const [tx, tz, seats] of [
-        [0, -0.42, 0.62],
-        [-0.42, 0.34, 1.7],
-        [0.42, 0.34, 3.1],
-    ] as const) {
+    const { x, z, height, turn } = MALIBOOMER;
+    const put = pieces.group(x, z, 1, { turn });
+    for (const [tx, tz] of TOWERS) {
         put(new BoxGeometry(0.17, height, 0.17), STEEL, [tx, height / 2, tz]);
         for (let y = 0.4; y < height; y += 0.42)
             put(new BoxGeometry(0.2, 0.035, 0.2), '#b9c4c8', [tx, y, tz]);
         put(new BoxGeometry(0.42, 0.1, 0.42), CAP, [tx, height + 0.05, tz]);
-        put(new BoxGeometry(0.5, 0.16, 0.5), SEAT, [tx, seats, tz]);
-        // The clear shields that kept the screams from the houses near by
-        put(new BoxGeometry(0.56, 0.1, 0.56), '#cfe6ee', [tx, seats + 0.13, tz]);
     }
     put(new BoxGeometry(1.7, 0.08, 1.6), '#d8b27c', [0, 0.04, 0]);
 }
@@ -55,7 +54,7 @@ const PEEL = [
 // A giant peeled orange, which the swings flew round inside.
 function addOrangeStinger(pieces: Pieces): void {
     const put = pieces.group(SWINGS.x, SWINGS.z);
-    const [reach, rise] = [1.3, 1.25];
+    const { reach, rise, core } = STINGER;
     for (const [from, to] of PEEL) {
         for (const [size, colour] of [
             [reach, '#ee7d1c'],
@@ -70,17 +69,10 @@ function addOrangeStinger(pieces: Pieces): void {
         const rib = new TorusGeometry(reach - 0.015, 0.03, 4, 14, 1.72).rotateZ(-0.46);
         put(rib.rotateY(angle), '#d96a14', [0, rise, 0]);
     });
-    put(new CylinderGeometry(0.2, 0.28, 2.2, 12), '#f2c23e', [0, 1.1, 0]);
+    put(new CylinderGeometry(core, core, 2.2, 12), '#f2c23e', [0, 1.1, 0]);
     put(new CylinderGeometry(0.95, 0.62, 0.22, 20), '#f6a53a', [0, 2.16, 0]);
     put(new ConeGeometry(0.95, 0.3, 20), '#5f9a3c', [0, 2.42, 0]);
     put(new CylinderGeometry(0.03, 0.05, 0.3, 6), '#5b4a2c', [0, 2.66, 0]);
-    around(16, (angle) => {
-        const at = [Math.cos(angle) * 0.86, 0, Math.sin(angle) * 0.86] as const;
-        put(new CylinderGeometry(0.006, 0.006, 1.15, 3), '#d8d8d0', [at[0], 1.5, at[2]]);
-        // Seats like bees, all yellow and black
-        put(new BoxGeometry(0.09, 0.08, 0.09), '#f4cf30', [at[0], 0.93, at[2]]);
-        put(new BoxGeometry(0.095, 0.02, 0.095), '#2b2620', [at[0], 0.94, at[2]]);
-    });
 }
 
 // The silver head with its round ears that stood behind California Screamin's loop.
@@ -95,8 +87,8 @@ function addLoopHead(pieces: Pieces): void {
         ]);
     const [head, ear] = [1.12, 0.66];
     for (const [out, grow, colour] of [
-        [-0.03, 0.05, '#c9a566'],
-        [0, 0, '#b59a4c'],
+        [-0.03, 0.05, '#8f9a9b'],
+        [0, 0, '#b4bebe'],
     ] as const) {
         disc([0, 0], head + grow, colour, out);
         for (const side of [-1, 1]) disc([side * 1.12, 1.14], ear + grow, colour, out);
@@ -108,14 +100,14 @@ export function addSunFaces(put: Put): void {
     // Only the side towards the park had a face
     for (const side of [1]) {
         const out = side * 0.5;
-        put(new CylinderGeometry(0.56, 0.56, 0.05, 26).rotateX(Math.PI / 2), '#f7b52c', [
+        put(new CylinderGeometry(0.56, 0.56, 0.05, 26).rotateX(Math.PI / 2), '#d99a3c', [
             0,
             0,
             out,
         ]);
         const face = out + side * 0.03;
         for (const x of [-0.17, 0.17])
-            put(new SphereGeometry(0.06, 8, 6).scale(1, 1.3, 0.4), '#6b3514', [x, 0.12, face]);
+            put(new SphereGeometry(0.06, 8, 6).scale(1, 1.3, 0.4), '#4a2a16', [x, 0.12, face]);
         put(new TorusGeometry(0.27, 0.035, 5, 16, Math.PI).rotateZ(Math.PI), '#b0401c', [
             0,
             -0.05,
@@ -124,28 +116,59 @@ export function addSunFaces(put: Put): void {
     }
 }
 
-// The folded road map that Mulholland Madness was hidden behind.
+const ROADS = [
+    [-0.75, 0.62, 0.5],
+    [-0.2, 0.9, -0.45],
+    [0.35, 0.6, 0.35],
+    [0.8, 0.86, -0.6],
+] as const;
+
+// A road map of Los Angeles, and the billboard that Mulholland Madness was named on.
 function addRoadMap(pieces: Pieces): void {
-    const put = pieces.group(-36, 32.35, 1, { turn: 0.06 });
-    const folds = 7;
-    for (let i = 0; i < folds; i++) {
-        const lean = i % 2 ? 0.3 : -0.3;
-        const panel = (piece: { rotation: { y: number } }) => {
-            piece.rotation.y = lean;
-        };
-        const x = (i - (folds - 1) / 2) * 0.44;
-        const [road, sky] = [0.5 + ((i * 7) % 5) * 0.11, 1.32 - ((i * 5) % 3) * 0.07];
-        put(new BoxGeometry(0.46, 1.1, 0.04), i % 2 ? '#7fae5c' : '#6f9f50', [x, 0.75, 0], panel);
-        put(new BoxGeometry(0.47, 0.14, 0.05), '#9fcbe6', [x, sky, 0], panel);
-        put(new BoxGeometry(0.47, 0.07, 0.05), '#8b8d90', [x, road, 0], panel);
-        put(new BoxGeometry(0.05, 0.7, 0.05), '#8b8d90', [x + 0.08, 0.62, 0], panel);
+    const put = pieces.group(-36.25, 32.35, 1, { turn: 0.06 });
+    put(new BoxGeometry(2.2, 0.95, 0.05), '#9cc07c', [0, 0.78, 0]);
+    for (const [x, y, lean] of ROADS) {
+        put(new BoxGeometry(0.62, 0.05, 0.06), '#d9603f', [x, y, 0], (road) => {
+            road.rotation.z = lean;
+        });
+        put(new BoxGeometry(0.24, 0.2, 0.055), '#e8dfae', [x + 0.1, y + 0.18, 0]);
+        put(new BoxGeometry(0.14, 0.12, 0.056), '#6fa9d0', [x - 0.16, y - 0.14, 0]);
     }
-    // The shield of Highway 101
-    put(
-        new CylinderGeometry(0.15, 0.15, 0.05, 6).rotateX(Math.PI / 2),
-        '#2d5fa8',
-        [0.9, 0.95, 0.1],
-    );
+    for (const x of [-0.95, 0, 0.95]) put(new BoxGeometry(0.05, 0.4, 0.05), '#39465a', [x, 0.2, 0]);
+    const board = { x: -34.85, z: 32.6, turn: 0.75 } as const;
+    const front = pieces.group(board.x, board.z, 1, { turn: board.turn });
+    front(new BoxGeometry(1, 1.25, 0.06), '#2a3c86', [0, 0.85, 0]);
+    front(new BoxGeometry(0.86, 0.1, 0.07), '#6f7f95', [0, 0.72, 0], (road) => {
+        road.rotation.z = 0.7;
+    });
+    front(new BoxGeometry(0.24, 0.13, 0.09), '#e8722a', [-0.16, 0.5, 0.01]);
+    front(new BoxGeometry(0.92, 0.2, 0.06), '#2f7f4f', [0.06, 1.62, 0]);
+    const look = { flat: true, glow: true } as const;
+    addWords(pieces, { ...board, across: 0.06, out: 0.036 }, 'MULHOLLAND', {
+        ...look,
+        ...{ gap: 0.085, base: 1.57, height: 0.1, colour: '#f4f6f0' },
+    });
+    addWords(pieces, { ...board, out: 0.04 }, 'MADNESS', {
+        ...look,
+        ...{ gap: 0.135, base: 1.18, height: 0.19, colour: '#e8432f' },
+    });
+}
+
+const MARQUEE = { x: -34.75, z: 42.1, turn: 2.36 } as const;
+function addMaliboomerSign(pieces: Pieces): void {
+    const put = pieces.group(MARQUEE.x, MARQUEE.z, 1, { turn: MARQUEE.turn });
+    for (const side of [-1, 1])
+        addTimber(put, '#f2c230', [side * 0.5, 0, 0], [side * 0.3, 0.62, 0], 0.07);
+    put(new BoxGeometry(1.05, 0.2, 0.06), '#2f4fa0', [0, 0.62, 0]);
+    const look = { gap: 0.098, base: 0.56, height: 0.13, colour: '#5fd0d8' } as const;
+    addWords(pieces, { ...MARQUEE, out: 0.036 }, 'MALIBOOMER', { ...look, flat: true, glow: true });
+}
+
+// The same rotunda as today's, in the earthy colours of San Francisco's.
+const CLAY: Readonly<Record<string, string>> = { '#efe4c6': '#b98a62', '#a9b8c8': '#7e949c' };
+function addRotunda(pieces: Pieces): void {
+    const put = pieces.group(ROTUNDA.x, ROTUNDA.z);
+    rotunda((geometry, colour, ...rest) => put(geometry, CLAY[String(colour)] ?? colour, ...rest));
 }
 
 // The theatre of Golden Dreams, behind the rotunda that still stands.
@@ -153,7 +176,7 @@ function addGoldenDreams(put: Put): void {
     const { x, z, wide, deep } = THEATER;
     const across: [number, number] = [x - wide / 2, x + wide / 2];
     const along: [number, number] = [z - deep / 2, z + deep / 2];
-    addBox(put, '#cbb18a', across, [0, 0.95], along);
+    addBox(put, '#c49a72', across, [0, 0.95], along, WALL.arcade);
     addBox(
         put,
         '#b98d68',
@@ -193,4 +216,7 @@ export function addPier2001(pieces: Pieces): void {
     addOrangeStinger(pieces);
     addLoopHead(pieces);
     addRoadMap(pieces);
+    addMaliboomerSign(pieces);
+    addRotunda(pieces);
+    addBurger(pieces);
 }

@@ -50,6 +50,7 @@ import { crowdAt, trafficAt } from './opening-day';
 import { createPeaks } from './peaks';
 import { addSunFaces } from './pier';
 import { oldCurve } from './railroad';
+import { MALIBOOMER_RIDE, ORANGE_RIDE } from './rides';
 import { tintTomorrowland } from './tint';
 
 const LONGEST_STEP = 0.1;
@@ -142,7 +143,7 @@ export async function buildLand(
         createTracks(map, uniforms, { railroad, streets: false, pier: SCREAMIN }),
         // The submarines had been tied up out of sight since 1998
         createRideBoats(uniforms, 'submarines'),
-        createWhirls(OLD_WHIRLS, uniforms),
+        createWhirls([...OLD_WHIRLS, ORANGE_RIDE, MALIBOOMER_RIDE], uniforms),
         createWheel(uniforms),
         createRockets(map, uniforms),
     ];

@@ -1,8 +1,9 @@
-import { ConeGeometry, CylinderGeometry } from 'three';
+import { CylinderGeometry } from 'three';
 
-import { WALL } from '../scene/architecture';
 import { addBox } from '../scene/boxes';
 import type { Pieces, Put } from '../scene/pieces';
+import { addFarm } from './farm';
+import { addLimoFront } from './limo';
 import { RANCH } from './solid';
 import { slopes } from '../scene/storefronts';
 
@@ -18,24 +19,6 @@ function addBugTheater(put: Put): void {
     addBox(put, '#a98a5e', [12.9, 13.4], [0, 0.4], [21.7, 22.7]);
 }
 
-const CROPS = ['#5f8f3c', '#87a245', '#c9a53c', '#4d7a3a', '#a4b45a'] as const;
-
-// Bountiful Valley Farm, with its barn, its silo and rows of real crops.
-function addFarm(put: Put): void {
-    addBox(put, '#a8432f', [4.2, 5.7], [0, 0.55], [20.8, 21.9]);
-    put(slopes(1.7, 0.42, 1.25, 0.25), '#6e6a63', [4.95, 0.55, 21.35]);
-    put(new CylinderGeometry(0.24, 0.24, 1, 14), '#c8c6bb', [6.2, 0.5, 21.4]);
-    put(new ConeGeometry(0.26, 0.2, 14), '#8f9497', [6.2, 1.1, 21.4]);
-    for (let row = 0; row < 14; row++) {
-        const x = 5.7 + row * 0.39;
-        const crop = CROPS[row % CROPS.length] ?? '#5f8f3c';
-        addBox(put, '#6b4c33', [x - 0.03, x + 0.27], [0, 0.05], [24.15, 25.45]);
-        addBox(put, crop, [x, x + 0.24], [0, 0.13], [24.2, 25.4]);
-    }
-    addBox(put, '#e0c26e', [8.4, 10], [0, 0.4], [21, 21.8], WALL.glass);
-    addBox(put, '#4f7f46', [8.3, 10.1], [0.4, 0.46], [20.9, 21.9]);
-}
-
 // Big Thunder Ranch: a barn and a cabin.
 export function addRanch2001(pieces: Pieces): void {
     const put = pieces.group(RANCH.x, RANCH.z);
@@ -49,5 +32,6 @@ export function addBacklot2001(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addSky(put);
     addBugTheater(put);
-    addFarm(put);
+    addFarm(pieces);
+    addLimoFront(pieces);
 }

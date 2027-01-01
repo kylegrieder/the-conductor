@@ -45,7 +45,7 @@ export const SPOTS: Readonly<Record<string, Spot>> = {
     'golden-dreams': { at: [-19.1, 2.4, 31.9], look: { distance: 18, tilt: 0.4 } },
     'sunshine-plaza': { at: [0.2, 2.9, 18.6], look: { distance: 19, turn: 2.85, tilt: 0.3 } },
     'golden-gate': { at: [0, 3, 9.7], look: { distance: 20, turn: 3.1, tilt: 0.3 } },
-    'superstar-limo': { at: [8.2, 2.2, 12.6], look: { distance: 18, tilt: 0.45 } },
+    'superstar-limo': { at: [16.8, 2.3, 9], look: { y: 0.5, distance: 10, turn: -0.3, tilt: 0.3 } },
     'bountiful-valley-farm': { at: [6, 1.6, 23], look: { distance: 17, tilt: 0.5 } },
     soarin: { at: [-7, 2.3, 11.6], look: { distance: 20, turn: -0.4, tilt: 0.45 } },
     'grizzly-river-run': { at: [-14.5, 4.6, 18.5], look: { distance: 28, tilt: 0.45 } },

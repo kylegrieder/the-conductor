@@ -54,6 +54,7 @@ import { borrowed } from './borrow';
 import { BRONZE } from './bronze';
 import { addEntrance2001 } from './entrance';
 import { addPier2001 } from './pier';
+import { TENANTS } from './tenants';
 import { oldCurve } from './railroad';
 import { inGalaxy, inSecondStructure, inToonRailway, inPixarStands } from './regions';
 
@@ -195,6 +196,6 @@ export const createWest2001 = (uniforms: Uniforms): Mesh =>
         addParkingStructures(old);
         addTramStations(old);
         addTollPlazas(old);
-        addDowntownDisney(old);
+        addDowntownDisney(old, TENANTS);
         addGrandCalifornian(old);
     });

@@ -36,7 +36,7 @@ describe('the map of 2001', () => {
             const { x, y } = middle(outline);
             expect(inGalaxy(x, y) || inCarsLand(x, y)).toBe(false);
         }
-        expect(then.buildings.length).toBeLessThan(today.buildings.length);
+        expect(kept.length).toBeLessThan(today.buildings.length);
         const kinds = then.props.map(({ kind }) => kind);
         for (const kind of ['falcon', 'carthay', 'courthouse', 'cone'])
             expect(kinds).not.toContain(kind);
