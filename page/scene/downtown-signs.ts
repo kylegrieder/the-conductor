@@ -68,7 +68,7 @@ const SIGNS: readonly Sign[] = [
     },
 ];
 
-function addSign(pieces: Pieces, sign: Sign): void {
+export function addSign(pieces: Pieces, sign: Sign): void {
     const { words, from, to, across = 0, out, base, gap, height, colour, board, unlit } = sign;
     const { put } = alongWall(pieces, from, to);
     if (board) {

@@ -16,6 +16,7 @@ import { crowdAt, momentAt, OPENING_MINUTE } from './opening-day';
 
 const showEffects = effectsOf({
     ...{ key: 'conductor:2001-filmed', filmedFirst: false, songs: 'MAIN_STREET', crowdAt },
+    loadNoises: async () => (await import('./noises')).NOISES_2001,
 });
 
 openPage({

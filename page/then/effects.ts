@@ -1,11 +1,15 @@
 import type { Effects } from './open-page';
 import { createPlayer } from '../band';
+import type { Ear } from '../listening';
+import { createNoisePlayer, loadHearing } from '../noise-player';
+import type { Noise } from '../noises';
 import { rememberChoice } from '../remembered-settings';
-import { awaitPress, startsWithMusic } from '../sound-start';
+import { awaitPress, startsWithMusic, startsWithNoise } from '../sound-start';
 import { earshot, listenToVolumes, rememberedVolumes } from '../volume';
 
 // What a full park sounds like, where today's page goes by the waits.
 const BUSIEST = 40;
+const LISTEN_MS = 200;
 
 export interface EffectsOfYear {
     // Kept once a visitor has chosen other than the year opens with.
@@ -13,6 +17,8 @@ export interface EffectsOfYear {
     readonly filmedFirst: boolean;
     readonly songs: 'MAIN_STREET' | 'MAIN_STREET_1955';
     crowdAt(ms: number): number;
+    // What could be heard around the parks, where enough is known of it.
+    readonly loadNoises?: () => Promise<readonly Noise[]>;
 }
 type FilmChoice = Pick<EffectsOfYear, 'key' | 'filmedFirst'>;
 
@@ -93,6 +99,68 @@ function createMusic(button: HTMLElement, moment: number, { songs, crowdAt }: Ef
     };
 }
 
+// What the crowd and the rides sound like around the camera, all from fixed places.
+function createNoise(
+    button: HTMLElement,
+    moment: number,
+    { crowdAt, loadNoises }: Required<Pick<EffectsOfYear, 'crowdAt' | 'loadNoises'>>,
+) {
+    const player = createNoisePlayer();
+    const fetchAll = async () => {
+        const [hearing, noises] = await Promise.all([loadHearing(), loadNoises()]);
+        return { hearing, noises };
+    };
+    let all: Awaited<ReturnType<typeof fetchAll>> | undefined;
+    let [isOn, crowd, volume] = [startsWithNoise(), crowdAt(moment), rememberedVolumes().noise];
+    let ear: Ear | undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const awaited = awaitPress(() => {
+        woken = true;
+        void play();
+    });
+    let woken = awaited.pressed;
+    function hear(): void {
+        if (!all || !ear) return;
+        const { hearing, noises } = all;
+        const openShare = crowd > 0 ? 1 : 0;
+        const now = { crowds: { dl: crowd, dca: crowd }, downtown: crowd, openShare, rides: [] };
+        player.set(hearing, hearing.noisesAt(ear, now, [], noises), 0, volume);
+    }
+    async function play(): Promise<void> {
+        press(button, isOn);
+        const playing = isOn && woken && !document.hidden;
+        clearInterval(timer);
+        timer = playing ? setInterval(hear, LISTEN_MS) : undefined;
+        try {
+            await player.play(playing);
+            if (playing) all ??= await fetchAll();
+        } catch (error) {
+            isOn = false;
+            press(button, false);
+            clearInterval(timer);
+            void player.play(false);
+            throw new Error('The park noise could not start', { cause: error });
+        }
+    }
+    return {
+        play,
+        toggle() {
+            isOn = !isOn;
+            rememberChoice('noise', { noise: isOn });
+            void play();
+        },
+        setVolume: (wanted: number) => void (volume = wanted),
+        setEar: (wanted: Ear) => void (ear = wanted),
+        setMoment: (ms: number) => void (crowd = crowdAt(ms)),
+        stop() {
+            awaited.stop();
+            clearInterval(timer);
+            isOn = false;
+            player.stop();
+        },
+    };
+}
+
 function find(selector: string): HTMLElement {
     const found = document.querySelector<HTMLElement>(selector);
     if (!found) throw new Error(`Missing ${selector}`);
@@ -112,6 +180,8 @@ function showEffects(
     const [opener, menu] = [find('#filter-button'), find('#filters')];
     const [filmButton, musicButton] = [find('#film'), find('#music')];
     const music = createMusic(musicButton, moment, year);
+    const { crowdAt, loadNoises } = year;
+    const noise = loadNoises && createNoise(find('#noise'), moment, { crowdAt, loadNoises });
     let film = wantsFilm(year);
     const showFilm = () => {
         press(filmButton, film);
@@ -138,8 +208,12 @@ function showEffects(
         },
         { signal },
     );
-    listenToVolumes((_, volume) => music.setVolume(volume), signal);
+    listenToVolumes(
+        (name, volume) => (name === 'noise' ? noise : music)?.setVolume(volume),
+        signal,
+    );
     musicButton.addEventListener('click', music.toggle, { signal });
+    if (noise) find('#noise').addEventListener('click', noise.toggle, { signal });
     // The map keeps its touches to itself, so these are caught on the way down.
     document.addEventListener(
         'pointerdown',
@@ -149,13 +223,23 @@ function showEffects(
         },
         { signal, capture: true },
     );
-    document.addEventListener('visibilitychange', () => void music.play(), { signal });
+    const playAll = () => {
+        void music.play();
+        void noise?.play();
+    };
+    document.addEventListener('visibilitychange', playAll, { signal });
     showFilm();
-    void music.play();
+    playAll();
     return {
         film: () => film,
-        setMoment: music.setMoment,
-        setDistance: music.setDistance,
+        setMoment(ms) {
+            music.setMoment(ms);
+            noise?.setMoment(ms);
+        },
+        setEar(ear) {
+            music.setDistance(ear.distance);
+            noise?.setEar(ear);
+        },
         close() {
             if (!isOpen()) return false;
             if (menu.contains(document.activeElement)) opener.focus({ preventScroll: true });
@@ -165,6 +249,7 @@ function showEffects(
         stop() {
             listeners.abort();
             music.stop();
+            noise?.stop();
             setOpen(false);
             opener.hidden = true;
             document.body.classList.remove('filmed');

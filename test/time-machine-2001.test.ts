@@ -1,10 +1,11 @@
-import type { Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { isRebuilt } from '../page/2001/downtown';
 import { FACTS } from '../page/2001/facts';
 import { asOf2001, oldRailroad, TIMON } from '../page/2001/map-2001';
 import { momentAt } from '../page/2001/opening-day';
-import { SOLID } from '../page/2001/solid';
+import { CINEMA, SOLID } from '../page/2001/solid';
 import { SPOTS } from '../page/2001/views';
 import { oldCurve } from '../page/2001/railroad';
 import { inCarsLand, inGalaxy, LATER } from '../page/2001/regions';
@@ -15,6 +16,8 @@ import { airfieldFootprints, HANGAR } from '../page/scene/airfield';
 import { planCrowd } from '../page/scene/crowd-plan';
 import { backlotFootprints } from '../page/scene/hollywood-backlot';
 import { boulevardFootprints } from '../page/scene/hollywood-boulevard';
+import { RING_BAR, SITE } from '../page/scene/downtown-east';
+import { DRUM, LAWN, STAGE } from '../page/scene/downtown-west';
 import { landFootprints } from '../page/scene/land-footprints';
 import { roofBays } from '../page/scene/parking-structures';
 import { railroadCurve } from '../page/scene/railroad-line';
@@ -107,6 +110,42 @@ describe('the cards of 2001', () => {
             const last = Number(/\d{4}/.exec(closed)?.[0] ?? 2001);
             expect(last, name).toBeGreaterThanOrEqual(1998);
         }
+    });
+});
+
+describe('Downtown Disney in 2001', () => {
+    const isLater = (x: number, z: number, y = 0.3) => isRebuilt(new Vector3(x, y, z));
+
+    it('leaves out what has been rebuilt since', () => {
+        for (const { x, z } of [STAGE, { x: LAWN.x[0], z: LAWN.z[1] }, RING_BAR, DRUM])
+            expect(isLater(x, z)).toBe(true);
+        for (const [x, z] of SITE) expect(isLater(x, z)).toBe(true);
+    });
+
+    it('keeps the shops, the jungle restaurant and the jazz club', () => {
+        for (const [x, z] of [
+            [-54.3, -4.5],
+            [-42.8, 1.95],
+            [-35.5, -2.4],
+            [-37.5, 3],
+            [-30, 1.3],
+        ] as const)
+            expect(isLater(x, z)).toBe(false);
+    });
+
+    it('keeps the cinema clear of the monorail', () => {
+        const { x, z } = CINEMA;
+        const near = then.monorail
+            .flatMap((line) => segments(line))
+            .flatMap(([from, to]) =>
+                Array.from({ length: 21 }, (_, i) => from.clone().lerp(to, i / 20)),
+            )
+            .filter(
+                (at) =>
+                    Math.max(x[0] - at.x, at.x - x[1]) < 0.3 &&
+                    Math.max(z[0] - at.y, at.y - z[1]) < 0.3,
+            );
+        expect(near).toEqual([]);
     });
 });
 

@@ -1,6 +1,7 @@
 import type { Flat } from '../map/types';
 import { WHIRLWIND } from '../scene/pier-midway';
 import { circle, contains, ring } from '../scene/outline';
+import { CINEMA_GROUND } from './solid';
 
 const region = (outline: Flat) => {
     const corners = ring(outline);
@@ -37,7 +38,18 @@ export const inToonRailway = region(TOONRAILWAY);
 const STRUCTURE: Flat = [-84.5, -57.4, -56, -57.4, -56, -41, -84.5, -41];
 export const inSecondStructure = region(STRUCTURE);
 
-export const LATER = [inGalaxy, inCarsLand, inCampus, inBuenaVista, inMermaid, inToonRailway];
+// Where the cinema stood until 2022, with a lawn, a stage and a food hall on its site today.
+export const inCinema = region(CINEMA_GROUND);
+
+export const LATER = [
+    inCinema,
+    inGalaxy,
+    inCarsLand,
+    inCampus,
+    inBuenaVista,
+    inMermaid,
+    inToonRailway,
+];
 // Inside Out's whirl, and the two stands that came with Pixar Pier.
 const PIXAR_STANDS = [
     [WHIRLWIND.x, WHIRLWIND.z, 0.95],
@@ -47,6 +59,7 @@ const PIXAR_STANDS = [
 export const inPixarStands = (x: number, z: number): boolean =>
     PIXAR_STANDS.some(([ax, az, reach]) => Math.hypot(ax - x, az - z) < reach);
 export const CLEARED: readonly Flat[] = [
+    CINEMA_GROUND,
     ...[GALAXY, CARSLAND, CAMPUS, BUENAVISTA, MERMAID, TOONRAILWAY, STRUCTURE],
     ...PIXAR_STANDS.map(([x, z, reach]) => circle(x, z, reach)),
 ];

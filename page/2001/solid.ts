@@ -37,6 +37,12 @@ export const FARM_SHIFT = { barn: 0.3, stand: 1.05 } as const;
 export const ROAD_MAP = { x: -36.25, z: 32.35, turn: 0.06 } as const;
 export const BILLBOARD = { x: -34.85, z: 32.6, turn: 0.75 } as const;
 export const MARQUEE = { x: -34.75, z: 42.1, turn: 2.36 } as const;
+// The cinema at the west end of Downtown Disney, and the ground that later came free again.
+export const CINEMA = { x: [-60.9, -51.8], z: [3.75, 11.9], foyer: 5.1 } as const;
+export const CINEMA_GROUND: Flat = [
+    -61.3, 2.05, -51.4, 2.05, -51.4, 5.3, -50.3, 5.3, -50.3, 12.4, -61.3, 12.4,
+];
+export const JUNGLE_POOL = { x: [-56.15, -55.66], z: [-6.3, -3] } as const;
 export const SILO = { x: 6.2, z: 21.4 } as const;
 export const TRACTORS = [
     [7.15, 21.6, 0.5, 1],
@@ -55,6 +61,9 @@ export const RANCH = { x: -12.4, z: -53.4 } as const;
 
 // What the models of this year stand on, so that guests and trees keep off it.
 const FOOTPRINTS: readonly Flat[] = [
+    box(CINEMA.x[0] + 0.5, CINEMA.x[1], CINEMA.z[0], CINEMA.foyer),
+    box(...CINEMA.x, CINEMA.foyer, CINEMA.z[1]),
+    box(...JUNGLE_POOL.x, ...JUNGLE_POOL.z),
     // The mosaic pictures and the halls behind them
     box(2.95, 8.6, 7.1, 9.2),
     box(-2.95 - MURALS.west, -2.95, 7.1, 8.9),

@@ -1,3 +1,4 @@
+import type { Ear } from '../listening';
 import type { Era } from './era';
 import type { OldScene } from './old-scene';
 
@@ -23,7 +24,7 @@ export interface Effects {
     close(): boolean;
     stop(): void;
     setMoment(ms: number): void;
-    setDistance(distance: number): void;
+    setEar(ear: Ear): void;
 }
 
 export interface OldPage {
@@ -100,7 +101,7 @@ async function openPark(page: OldPage, parts: Parts, onLost: (effects?: Effects)
                 page.fillCard(card, id);
                 scene?.flyTo(id);
             },
-            onDistance: (distance) => effects?.setDistance(distance),
+            onLook: (ear) => effects?.setEar(ear),
             onOpen: () => loading.classList.add('done'),
             onLost: () => onLost(effects),
         });

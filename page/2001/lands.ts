@@ -5,7 +5,6 @@ import { addAirfield } from '../scene/airfield';
 import { addBayouCountry } from '../scene/bayou-country';
 import { addBigThunder } from '../scene/big-thunder';
 import { addDisneylandHotel } from '../scene/disneyland-hotel';
-import { addDowntownDisney } from '../scene/downtown-disney';
 import { addEsplanade } from '../scene/esplanade';
 import { addFrontierland } from '../scene/frontierland';
 import { addGadgetStation } from '../scene/gadget-coaster';
@@ -52,9 +51,9 @@ import { addWinery } from '../scene/winery';
 import { addBacklot2001, addRanch2001 } from './backlot';
 import { borrowed } from './borrow';
 import { BRONZE } from './bronze';
+import { addDowntown2001 } from './downtown';
 import { addEntrance2001 } from './entrance';
 import { addPier2001 } from './pier';
-import { TENANTS } from './tenants';
 import { oldCurve } from './railroad';
 import { inGalaxy, inSecondStructure, inToonRailway, inPixarStands } from './regions';
 
@@ -196,6 +195,6 @@ export const createWest2001 = (uniforms: Uniforms): Mesh =>
         addParkingStructures(old);
         addTramStations(old);
         addTollPlazas(old);
-        addDowntownDisney(old, TENANTS);
+        addDowntown2001(pieces, old);
         addGrandCalifornian(old);
     });

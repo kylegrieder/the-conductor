@@ -107,11 +107,16 @@ function isMade({ ride }: Noise, now: Busyness): boolean {
 }
 
 // The loudest few of the sounds around the camera.
-export function noisesAt(ear: Ear, now: Busyness, rides: readonly RideSpot[]): readonly Heard[] {
+export function noisesAt(
+    ear: Ear,
+    now: Busyness,
+    rides: readonly RideSpot[],
+    noises = NOISES,
+): readonly Heard[] {
     const near = closeness(ear.distance);
     const crowd = { key: 'crowd', recording: 'crowd', pan: 0 } as const;
     const heard: Heard[] = [{ ...crowd, loudness: near * crowdAt(ear, now) }];
-    NOISES.forEach((noise, index) => {
+    noises.forEach((noise, index) => {
         const spot = rides.find(({ id }) => id === noise.ride);
         const [x, z] = noise.at ?? [spot?.x ?? Infinity, spot?.z ?? Infinity];
         const [east, south] = [x - ear.x, z - ear.z];
