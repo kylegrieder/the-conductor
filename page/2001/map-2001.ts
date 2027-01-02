@@ -100,7 +100,7 @@ export function oldRiver(outline: Flat): Flat {
 }
 
 const LATER_PROPS: ReadonlySet<PropKind> = new Set([
-    ...(['falcon', 'xwing', 'awing', 'echelon', 'courthouse', 'cone', 'tirestack'] as const),
+    ...(['falcon', 'xwing', 'orangexwing', 'echelon', 'courthouse', 'cone', 'tirestack'] as const),
     ...(['quonset', 'geodesic', 'carthay', 'swings', 'rotunda'] as const),
 ]);
 

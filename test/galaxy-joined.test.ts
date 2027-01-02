@@ -8,12 +8,12 @@ import type { Pieces } from '../page/scene/pieces';
 import { addResistanceForest } from '../page/scene/resistance-forest';
 import { addSpireYard } from '../page/scene/spire-yard';
 import { echelon } from '../page/scene/first-order-shuttle';
-import { awing, falcon, xwing } from '../page/scene/starships';
+import { awing, falcon, orangexwing, xwing } from '../page/scene/starships';
 import { RESORT } from './map-fixture';
 import { flickering, floating, mappedParts, partsOf } from './parts';
 
 // The map draws the plain buildings that vents, parapets and banners are fixed to.
-const mapped = mappedParts([-42, -9.5], [-70, -54]);
+const mapped = mappedParts([-42, -9.5], [-70, -48]);
 
 // Neighbours on the map share walls that no camera sees.
 const onTheMap = flickering(mapped, 0.02);
@@ -31,6 +31,7 @@ const MODELS: readonly (readonly [string, (pieces: Pieces) => void])[] = [
     ['containers and roofs backstage', addSpireYard],
     ['Millennium Falcon', (pieces) => falcon(pieces.group(0, 0))],
     ['blue fighter', (pieces) => xwing(pieces.group(0, 0))],
+    ['orange fighter', (pieces) => orangexwing(pieces.group(0, 0))],
     ['red fighter', (pieces) => awing(pieces.group(0, 0))],
     ['shuttle', (pieces) => echelon(pieces.group(0, 0))],
 ];
