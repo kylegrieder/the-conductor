@@ -8,8 +8,8 @@ import type { Uniforms } from './materials';
 import { circle, placed } from './outline';
 import { createPieces, type Pieces } from './pieces';
 import { QUEUE_BRIDGE } from './raised-ways';
+import { addAdventurelandRoofs } from './adventureland-roofs';
 import { addRideHallRoofs } from './ride-hall-roofs';
-import { slopes } from './shapes';
 import { addRow, rowFootprint, type Front, type Row } from './storefronts';
 import { addUmbrella } from './umbrellas';
 
@@ -169,21 +169,39 @@ export function adventurelandFootprints(): readonly Flat[] {
 }
 
 const UMBRELLAS: readonly (readonly [x: number, z: number, colour: string])[] = [
-    [-13.45, -30.5, '#edeadf'],
-    [-13.15, -30.75, '#edeadf'],
-    [-13.75, -30.2, '#edeadf'],
-    [-13.95, -29.85, '#edeadf'],
-    [-13.5, -30, '#edeadf'],
-    [-14.55, -28.75, '#edeadf'],
-    [-14.2, -28.95, '#edeadf'],
-    [-14.6, -28.4, '#edeadf'],
-    [-14.95, -28.65, '#edeadf'],
-    [-15.3, -27.75, '#edeadf'],
-    [-15.55, -27.4, '#edeadf'],
-    [-15.25, -27.3, '#edeadf'],
-    [-15.5, -27.05, '#edeadf'],
-    [-15.3, -26.8, '#edeadf'],
-    [-15.42, -26.45, '#edeadf'],
+    [-13.35, -30.4, '#edeadf'],
+    [-13.44, -30.12, '#edeadf'],
+    [-13.72, -29.93, '#edeadf'],
+    [-13.88, -29.65, '#edeadf'],
+    [-13.54, -29.69, '#edeadf'],
+    [-13.95, -29.37, '#edeadf'],
+    [-13.61, -29.37, '#edeadf'],
+    [-13.31, -29.37, '#edeadf'],
+    [-13.35, -29.07, '#edeadf'],
+    [-13.65, -29.05, '#edeadf'],
+    [-12.74, -30.22, '#edeadf'],
+    [-12.55, -29.93, '#edeadf'],
+    [-12.67, -29.63, '#edeadf'],
+    [-12.97, -29.46, '#edeadf'],
+    [-12.44, -29.69, '#edeadf'],
+    [-14.39, -28.52, '#cfe6da'],
+    [-14.1, -28.71, '#cfe6da'],
+    [-13.84, -28.75, '#cfe6da'],
+    [-13.82, -28.46, '#cfe6da'],
+    [-14.12, -28.41, '#cfe6da'],
+    [-15.42, -27.58, '#cfe6da'],
+    [-15.12, -27.58, '#cfe6da'],
+    [-15.52, -27.3, '#cfe6da'],
+    [-15.23, -27.3, '#cfe6da'],
+    [-14.93, -27.3, '#cfe6da'],
+    [-15.57, -27.01, '#cfe6da'],
+    [-15.31, -27, '#cfe6da'],
+    [-15.03, -27.01, '#cfe6da'],
+    [-15.42, -26.73, '#cfe6da'],
+    [-15.12, -26.71, '#cfe6da'],
+    [-15.23, -26.45, '#cfe6da'],
+    [-14.97, -26.43, '#cfe6da'],
+    [-15.14, -26.15, '#cfe6da'],
     [-12.75, -26.15, '#c99a45'],
     [-12.35, -26.25, '#c99a45'],
     [-6.1, -26.2, '#b9743c'],
@@ -203,15 +221,7 @@ function addEntrance(pieces: Pieces): void {
 }
 
 function addBazaar(pieces: Pieces): void {
-    const roof = 0.75;
-    for (const [x, z, size] of [
-        [-8.15, -29.2, 0.2],
-        [-9, -28.75, 0.15],
-        [-8.85, -29.85, 0.17],
-    ] as const) {
-        models.bazaarDome(pieces.group(x, z, 1, { base: roof }), size);
-    }
-    models.bazaarGate(pieces.group(-7.72, -29.15, 1, { turn: Math.PI / 2 + 0.2 }));
+    models.bazaarGate(pieces.group(-8.6, -28.2, 1, { turn: 0.2 }));
 }
 
 function addOutpost(pieces: Pieces): void {
@@ -226,12 +236,7 @@ function addOutpost(pieces: Pieces): void {
 export function createAdventureland(uniforms: Uniforms): Mesh {
     const pieces = createPieces({ windowed: true, rooted: true });
     SHOPS.forEach((row) => addRow(pieces, row));
-    // One roof over the middle of the River Belle's block, behind its fronts
-    pieces.group(-13.6, -27.5, 1, { turn: -0.75 })(
-        slopes(1.7, 0.42, 1.5, 0.15),
-        '#7a6058',
-        [0, 0.9, 0],
-    );
+    addAdventurelandRoofs(pieces);
     addEntrance(pieces);
     addBazaar(pieces);
     addJungleCruise(pieces);
