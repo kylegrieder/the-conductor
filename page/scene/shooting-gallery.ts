@@ -14,7 +14,16 @@ const at = (along: number, back: number): readonly [x: number, z: number] => [
     CORNER[0] + along * COS - back * SIN,
     CORNER[1] - along * SIN - back * COS,
 ];
-const HALL = [at(0.05, VERANDA), at(LONG, VERANDA), at(LONG, DEEP), at(0.05, DEEP)];
+// Set back at the gallery's end, whose desert town stands open to the street.
+const OPEN = { to: 1.24, back: 0.54 } as const;
+const HALL = [
+    at(0.05, OPEN.back),
+    at(OPEN.to, OPEN.back),
+    at(OPEN.to, VERANDA),
+    at(LONG, VERANDA),
+    at(LONG, DEEP),
+    at(0.05, DEEP),
+];
 
 export const shootingFootprint = (): Flat => HALL.flat();
 
@@ -29,6 +38,12 @@ export function addShootingBlock(pieces: Pieces): void {
     front(new BoxGeometry(LONG + 0.1, 0.02, VERANDA + 0.12), '#a9adae', [0, 0.5, 0], (roof) => {
         roof.rotation.x = 0.3;
     });
+    const [openX, openZ] = at((0.05 + OPEN.to) / 2, (VERANDA + OPEN.back) / 2);
+    pieces.group(openX, openZ, 1, { turn: TURN })(
+        new BoxGeometry(OPEN.to - 0.05, 0.05, OPEN.back - VERANDA),
+        '#7f858b',
+        [0, 0.57, 0],
+    );
     const [sideX, sideZ] = at(-0.08, DEEP / 2);
     const side = pieces.group(sideX, sideZ, 1, { turn: TURN });
     side(new BoxGeometry(0.34, 0.02, DEEP + 0.1), '#a9adae', [0, 0.5, 0], (roof) => {

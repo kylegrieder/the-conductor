@@ -2,7 +2,7 @@ import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { FRONTIER_TREES } from '../page/scene/frontier-trees';
-import { frontierlandFootprints } from '../page/scene/frontierland';
+import { frontierlandFootprints, SHOOTING } from '../page/scene/frontierland';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
 import { createPieces } from '../page/scene/pieces';
@@ -47,6 +47,21 @@ describe('the Shootin’ Exposition', () => {
         const { max } = new Box3().setFromObject(built(addShootingBlock));
         expect(max.y).toBeLessThan(0.75);
         expect(frontierlandFootprints()).toContainEqual(shootingFootprint());
+    });
+
+    it('is open to the street in front of its targets', () => {
+        const hall = ring(shootingFootprint());
+        const [sin, cos] = [Math.sin(SHOOTING.turn), Math.cos(SHOOTING.turn)];
+        for (const along of [-0.5, -0.25, 0, 0.25, 0.5])
+            for (const out of [0.28, 0.35, 0.44]) {
+                const x = SHOOTING.x + along * cos + out * sin;
+                const z = SHOOTING.z - along * sin + out * cos;
+                expect({ along, out, walled: contains(hall, x, z) }).toEqual({
+                    along,
+                    out,
+                    walled: false,
+                });
+            }
     });
 });
 
