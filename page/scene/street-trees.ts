@@ -5,6 +5,7 @@ import type { Flat } from '../map/types';
 import { POOL } from './circle-fountain';
 import { FRONTIER_TREES } from './frontier-trees';
 import { circle } from './outline';
+import { TOMORROWLAND_TREES } from './tomorrowland-trees';
 import type { Pieces } from './pieces';
 import { BACKSTAGE_TREES, inTownSquare, SQUARE_TREES } from './town-square';
 
@@ -91,6 +92,9 @@ export const STREET_TREES: readonly StreetTree[] = [
     ...ISLAND,
     ...SHADE,
     ...PAIRS,
+    ...TOMORROWLAND_TREES.map(
+        ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.5 + size * 0.5 }) as const,
+    ),
     ...PALMS,
     ...FRONTIER_TREES.map(
         ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.5 + size * 0.5 }) as const,
