@@ -17,6 +17,7 @@ export type Button =
     | 'towers'
     | 'labels'
     | 'clips'
+    | 'flat'
     | 'saver'
     | 'mickey'
     | 'fact'
@@ -71,6 +72,8 @@ export function press(state: AppState, button: Button, calm = false): Partial<Ap
             return { labels: !state.labels };
         case 'clips':
             return { clips: !state.clips };
+        case 'flat':
+            return { flat: !state.flat };
         case 'saver':
             return { saver: !state.saver };
         case 'mickey':
@@ -152,7 +155,9 @@ export const board = (state: AppState, riding: RideAlongKey): Partial<AppState> 
 });
 
 export const keepsMenu = (button: Button): boolean =>
-    ['film', 'music', 'noise', 'towers', 'labels', 'clips', 'mickey', 'saver'].includes(button);
+    ['film', 'music', 'noise', 'towers', 'labels', 'clips', 'mickey', 'flat', 'saver'].includes(
+        button,
+    );
 
 export function chooseRide(state: AppState, ride: string): Partial<AppState> {
     if (state.panel === 'ride' && state.ride === ride) return press(state, 'ride');
@@ -209,6 +214,7 @@ const isOn = (state: AppState, button: Button): boolean =>
     (button === 'towers' && state.towers) ||
     (button === 'labels' && state.labels) ||
     (button === 'clips' && state.clips) ||
+    (button === 'flat' && state.flat) ||
     (button === 'saver' && state.saver) ||
     (button === 'mickey' && state.mickey);
 
@@ -412,6 +418,7 @@ export function showControls(
                 towers: true,
                 labels: true,
                 clips: true,
+                flat: false,
                 mickey: true,
                 telling: false,
                 at: undefined,

@@ -1421,6 +1421,41 @@ button[aria-disabled='true'] {
         serif;
 }
 
+/* On the one-hand map each wait is a small plate, with the ride's name beneath where it fits. */
+#labels.flat button {
+    max-width: 112px;
+    font-size: 0.75rem;
+}
+
+#labels.flat b {
+    display: inline-block;
+    padding: 4px 7px;
+    border-radius: 12px;
+    background: #101a44;
+    box-shadow: 0 0 0 1.5px #fffdf4;
+    font:
+        600 0.8125rem/16px 'Josefin Sans',
+        sans-serif;
+    text-shadow: none;
+}
+
+/* Hidden this way, a name is still read aloud. */
+#labels.flat span {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: max-content;
+    max-width: 112px;
+    line-height: 13px;
+    white-space: normal;
+    opacity: 0;
+    transform: translateX(-50%);
+}
+
+#labels.flat .named span {
+    opacity: 1;
+}
+
 #labels .down b {
     color: #ff8a78;
     font-size: 1rem;

@@ -144,7 +144,12 @@ function wheelZoom({ deltaY, ctrlKey }: WheelEvent): number {
     return Math.exp(Math.min(Math.max(amount, -LARGEST_ZOOM_STEP), LARGEST_ZOOM_STEP));
 }
 
-export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void): () => void {
+export function listenForMoves(
+    target: HTMLElement,
+    onMove: (move: Move) => void,
+    // Whether one finger slides the map, as two do otherwise.
+    slides: () => boolean = () => false,
+): () => void {
     const fingers = new Map<number, Finger>();
     let panning = false;
     const stop = new AbortController();
@@ -169,7 +174,8 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
             const gapBefore = gap(fingers);
             fingers.set(pointerId, { x, y });
             const [dx, dy] = [x - before.x, y - before.y];
-            if (fingers.size === 1 && !panning) return onMove({ kind: 'drag', dx, dy });
+            if (fingers.size === 1 && !panning && !slides())
+                return onMove({ kind: 'drag', dx, dy });
             // Each finger moves the middle of the touch by only its share.
             const share = 1 / (fingers.size * target.clientHeight);
             onMove({ kind: 'pan', dx: dx * share, dy: dy * share });
@@ -199,7 +205,7 @@ export function listenForMoves(target: HTMLElement, onMove: (move: Move) => void
             const move = KEY_MOVES[event.key];
             if (!move || event.ctrlKey || event.metaKey || event.altKey) return;
             event.preventDefault();
-            const pans = event.shiftKey && move.kind === 'drag';
+            const pans = (event.shiftKey || slides()) && move.kind === 'drag';
             onMove(pans ? keyPan(move.dx, move.dy) : move);
         },
         { signal },

@@ -14,8 +14,11 @@ import {
     pullBackFor,
     WHOLE_RESORT,
 } from './camera';
+import { flattened, unflattened } from './flat-map';
 
 const CAMERA_SPEED = 2.3;
+// Fast enough that the one-hand map feels stuck to the finger.
+const SLIDE_SPEED = 16;
 // Where motion is reduced the camera changes place now and then instead of gliding along.
 const CALM_STRIDE = 7;
 
@@ -36,6 +39,8 @@ export interface Viewer {
     follow(spot: Spot | undefined): void;
     // Leaves the view where it was going, whatever the visitor does, while the camera is elsewhere.
     rest(resting: boolean): void;
+    // Lays the map flat with north up, for one hand.
+    setFlat(flat: boolean): void;
     // Starts low and close, so the opening shot rises over the park.
     swoop(): void;
     stop(): void;
@@ -56,19 +61,28 @@ export function createViewer(
     let untouchedFor = 0;
     let followed: Spot | undefined;
     let resting = false;
-    const stop = listenForMoves(canvas, (change) => {
-        if (resting) return;
-        goal = moved(goal, change, pullBack());
-        untouchedFor = 0;
-        onMove(change);
-    });
+    let flat = false;
+    let sliding = false;
+    const settled = (view: Orbit) => (flat ? flattened(view) : view);
+    const stop = listenForMoves(
+        canvas,
+        (change) => {
+            if (resting) return;
+            goal = settled(moved(goal, change, pullBack()));
+            untouchedFor = 0;
+            sliding = flat;
+            onMove(change);
+        },
+        () => flat,
+    );
     return {
         camera,
         pullBack,
         orbit: () => shown,
         stop,
         flyTo(view) {
-            goal = view;
+            goal = settled(view);
+            sliding = false;
             untouchedFor = 0;
             followed = undefined;
         },
@@ -87,9 +101,15 @@ export function createViewer(
             resting = now;
             untouchedFor = 0;
         },
+        setFlat(next) {
+            if (next === flat) return;
+            flat = next;
+            goal = flat ? flattened(goal) : unflattened(goal);
+            sliding = false;
+        },
         swoop() {
-            goal = WHOLE_RESORT;
-            shown = { ...goal, distance: goal.distance * 0.5, tilt: 0.24 };
+            goal = settled(WHOLE_RESORT);
+            shown = { ...WHOLE_RESORT, distance: WHOLE_RESORT.distance * 0.5, tilt: 0.24 };
         },
         resize(aspect) {
             camera.aspect = aspect;
@@ -97,8 +117,9 @@ export function createViewer(
         },
         move(step) {
             untouchedFor = held() || resting ? 0 : untouchedFor + step;
-            if (!calm) goal = drifted(goal, untouchedFor, step);
-            shown = eased(shown, goal, calm ? 1 : 1 - Math.exp(-step * CAMERA_SPEED));
+            if (!calm && !flat) goal = drifted(goal, untouchedFor, step);
+            const speed = sliding ? SLIDE_SPEED : CAMERA_SPEED;
+            shown = eased(shown, goal, calm ? 1 : 1 - Math.exp(-step * speed));
             const view = fitted(shown, camera.aspect, small());
             camera.position.set(...eyeOf(view));
             camera.lookAt(view.x, view.y, view.z);

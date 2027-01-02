@@ -635,6 +635,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             meter.reset();
         }
         if (state.saver !== before.saver) restart();
+        if (state.flat !== before.flat) layFlat(state.flat);
         const resized =
             state.panel !== before.panel ||
             state.ride !== before.ride ||
@@ -660,11 +661,17 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         stillness.wake();
     }
 
+    function layFlat(flat: boolean): void {
+        viewer.setFlat(flat);
+        labels.setFlat(flat);
+    }
+
     function showParts(state: AppState): void {
         // The towers and names would stand in the way of a show.
         const clear = state.bare || isFollowing(state);
         const level = namesShown(state) === 'rides' ? 'rides' : 'lands';
-        columns.setShown(state.towers && !clear ? level : undefined);
+        // The flat map posts every wait, and its towers would only be seen from above.
+        columns.setShown(state.towers && !clear && !state.flat ? level : undefined);
         const named = state.labels && !clear;
         labels.setShown(named && namesShown(state) === 'rides');
         names.setTier(named ? namesShown(state) : undefined);
@@ -762,6 +769,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     void document.fonts.ready.then(() => signal.aborted || measure());
     showWaits(shown);
     showParts(shown);
+    layFlat(shown.flat);
     viewer.flyTo(viewOf(shown.park));
     // Whoever opened the park before it had loaded still gets the flight.
     if (shown.intro === 'opening') viewer.swoop();

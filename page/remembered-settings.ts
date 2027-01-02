@@ -11,6 +11,7 @@ const NAMES = [
     'film',
     'music',
     'noise',
+    'flat',
     'saver',
     'slim',
 ] as const;
