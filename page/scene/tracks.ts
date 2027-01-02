@@ -10,7 +10,6 @@ import {
     Vector3,
 } from 'three';
 
-import { RIDE_ALONGS, type RideAlongKey } from '../ride-alongs';
 import type { Flat, ResortMap } from '../map/types';
 import { evenPace } from './even-pace';
 import {
@@ -290,9 +289,7 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     return { mesh, free, hours };
 }
 
-export interface Tracks extends Omit<Whirls, 'board' | 'rest'> {
-    board(key: RideAlongKey | undefined): void;
-}
+export type Tracks = Omit<Whirls, 'rest'>;
 
 interface Lines {
     readonly railroad: CatmullRomCurve3;
@@ -372,9 +369,9 @@ export function createTracks(
             hours.show(looks);
             skySchool.show(looks);
         },
-        board(key) {
-            hours.board(key && RIDE_ALONGS[key].ride);
-            skySchool.board(key === 'sky');
+        board(ride) {
+            hours.board(ride);
+            skySchool.board(ride);
         },
     };
 }

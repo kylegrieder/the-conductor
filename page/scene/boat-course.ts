@@ -19,6 +19,7 @@ export interface Route {
 }
 
 export interface Course {
+    readonly curve: CatmullRomCurve3;
     readonly length: number;
     readonly lap: number;
     // How long a boat stands at each halt.
@@ -52,7 +53,7 @@ function measured(line: readonly Buoy[]) {
     const buoyAt = Array.from({ length: count }, (_, i) =>
         Math.floor(curve.getUtoTmapping(i / count, 0) * line.length + 1e-6),
     );
-    return { length: curve.getLength(), count, points, buoyAt };
+    return { curve, length: curve.getLength(), count, points, buoyAt };
 }
 
 function pacesOf(line: readonly Buoy[], pace: number, buoyAt: readonly number[]): number[] {
@@ -82,7 +83,7 @@ function speedsOf(points: readonly Vector3[], paces: readonly number[], halts: r
 
 // Works out a whole lap beforehand, so that finding a boat's place later takes a lookup.
 export function chartCourse({ line, pace, lap, halts = [0] }: Route): Course {
-    const { length, count, points, buoyAt } = measured(line);
+    const { curve, length, count, points, buoyAt } = measured(line);
     const stops = halts.map((halt) => buoyAt.findIndex((buoy) => buoy >= halt));
     const speeds = speedsOf(points, pacesOf(line, pace, buoyAt), stops);
     const each = length / count;
@@ -104,6 +105,7 @@ export function chartCourse({ line, pace, lap, halts = [0] }: Route): Course {
     });
     alongs.fill(length, tick);
     return {
+        curve,
         length,
         lap,
         wait,

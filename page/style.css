@@ -2539,6 +2539,11 @@ button[aria-disabled='true'] {
     opacity: 0.8;
 }
 
+/* Aboard a ride there is another button to get off with, once it has arrived. */
+body:has(#aboard:not([hidden])) #unbare {
+    display: none;
+}
+
 /* The inside of a tunnel, over the park and under the way off. */
 #tunnel {
     position: fixed;

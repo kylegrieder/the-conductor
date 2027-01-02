@@ -1,3 +1,4 @@
+import type { Park } from '../shared/contract';
 import { aboard, isRideAlong, rideAlongs } from './ride-alongs';
 import type { AppState, Store } from './store';
 
@@ -9,6 +10,15 @@ function find<T extends Element>(selector: string): T {
     return found;
 }
 
+function groupOf(label: string, park: Park): HTMLOptGroupElement {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    const rides = rideAlongs().filter(([, along]) => along.park === park);
+    const options = rides.map(([key, { name }]) => new Option(name, key));
+    group.append(...options.sort((a, b) => a.text.localeCompare(b.text)));
+    return group;
+}
+
 // What stays on the screen aboard a ride: another ride to choose, and the way off.
 export function showRideHud(store: Store<AppState>): { stop(): void } {
     const hud = find<HTMLElement>('#aboard');
@@ -16,7 +26,7 @@ export function showRideHud(store: Store<AppState>): { stop(): void } {
     const leave = find<HTMLButtonElement>('#aboard-leave');
     const listeners = new AbortController();
     const { signal } = listeners;
-    choice.replaceChildren(...rideAlongs().map(([key, { name }]) => new Option(name, key)));
+    choice.replaceChildren(groupOf('Disneyland', 'dl'), groupOf('California Adventure', 'dca'));
     choice.addEventListener(
         'change',
         () => {

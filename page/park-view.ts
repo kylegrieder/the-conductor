@@ -1,7 +1,6 @@
 import type { PerspectiveCamera } from 'three';
 
 import { createClipCard } from './clip-card';
-import { showRideHud } from './ride-hud';
 import { showControls } from './controls';
 import { showFlyMenu } from './fly-menu';
 import { startGreeting } from './greeting';
@@ -19,6 +18,7 @@ import {
     MICKEYS_FACTS,
     RECORD_BOOK,
     RIDE_DETAILS,
+    RIDING_BAR,
     showLater,
 } from './show-later';
 import { momentFrom } from './moment';
@@ -107,7 +107,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
     const moment = momentFrom(window.location.search);
     const controls = showControls(store, calm, moment !== undefined);
     const flyMenu = showFlyMenu(store);
-    const rideHud = showRideHud(store);
+    const ridingBar = showLater(store, RIDING_BAR, showNote);
     const sound = startSound(store);
     const hood = showHood(store, calm);
     const clips = createClipCard(calm);
@@ -137,7 +137,7 @@ function openParkOver(store: Store<AppState>, parts: Parts): Promise<void> {
         visit?.stop();
         controls.stop();
         flyMenu.stop();
-        rideHud.stop();
+        ridingBar.stop();
         sound.stop();
         timeline?.stop();
         stopDoor?.();

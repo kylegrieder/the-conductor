@@ -14,7 +14,7 @@ import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../../shared/park-now';
 import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
-import { aboard } from '../ride-alongs';
+import { aboard, rideOf } from '../ride-alongs';
 import type { AppState, Store } from '../store';
 import { isFollowing, isWatching } from '../shows';
 import { replayRate } from '../timeline';
@@ -257,7 +257,11 @@ async function buildPark(
             parkedCars.setShare(parked);
         },
         stage: boats.stage,
-        board: tracks.board,
+        board(ride: string | undefined) {
+            landmarks.board(ride);
+            tracks.board(ride);
+            boats.board(ride);
+        },
         move(seconds: number, steady: boolean) {
             landmarks.move(seconds, steady);
             tracks.move(seconds);
@@ -351,9 +355,11 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const opacity = dark.toFixed(2);
         if (options.tunnel.style.opacity !== opacity) options.tunnel.style.opacity = opacity;
     };
-    const rideAlong = createRideAlong(options.map, viewer, canvas, dim, () =>
-        store.set({ bare: false, riding: undefined }),
-    );
+    const rideAlong = createRideAlong(options.map, scene, viewer, canvas, {
+        dim,
+        onRoom: lighting.setIndoors,
+        onMissing: () => store.set({ bare: false, riding: undefined }),
+    });
     const mickey = createMickey(options.spot, stillness.wake);
     const film = createFilm(calm);
     const choose = (ride: string) => {
@@ -554,6 +560,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             paceOf(calm, hurried),
             watched ? shown.watching : undefined,
             quick,
+            aboard(shown) !== 'twain',
         );
         const castle = castleNight(shows, now);
         castleShow.move(castle, paceOf(calm, hurried), watched ? shown.watching : undefined);
@@ -619,7 +626,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             viewer.flyTo(goalFor(options.map, park.feet, state));
         }
         if (aboard(state) !== aboard(before)) {
-            park.board(aboard(state));
+            park.board(rideOf(aboard(state)));
             rideAlong.board(aboard(state));
         }
         showParts(state);

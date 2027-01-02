@@ -18,7 +18,7 @@ export const SLED = { long: 0.31, high: 0.15, apart: 0.35, trains: 8 } as const;
 // In map units a second: past the platform, up the lift, and down the mountain.
 const PACE = { station: 0.55, lift: 0.75, slow: 1.1, fast: 1.75 } as const;
 
-function paceOf(climb: number, along: number, long: number): number {
+export function sledPace(climb: number, along: number, long: number): number {
     if (along < 5.5 || along > long - 1.2) return PACE.station;
     if (climb > 0.12 && along < long * 0.25) return PACE.lift;
     return along < long * 0.25 ? PACE.slow : PACE.fast;
@@ -40,7 +40,7 @@ function placeAll(beat: Beat): void {
     const moment = isClosed(beat) ? -1 : beat.turned;
     if (moment === placedFor) return;
     placedFor = moment;
-    circuits ??= MATTERHORN_SIDES.map((side) => circuitOf(matterhornCurve(side), paceOf));
+    circuits ??= MATTERHORN_SIDES.map((side) => circuitOf(matterhornCurve(side), sledPace));
     MATTERHORN_SIDES.forEach((side, k) => {
         const circuit = circuits?.[k];
         if (!circuit) return;
@@ -142,6 +142,7 @@ export const MATTERHORN_SLEDS: Whirl = {
         {
             name: 'bobsleds',
             count: sledCount,
+            indoors: trains * 2,
             draw: (put) => put(tub(0.46, 1), '#ffffff', [0, 0, 0]),
             colours: Array.from(
                 { length: sledCount },
@@ -149,7 +150,19 @@ export const MATTERHORN_SLEDS: Whirl = {
             ),
             pose: poseSled,
         },
-        { name: 'bobsled seats', count: sledCount, draw: fittings, pose: poseSled },
-        { name: 'bobsled riders', count: sledCount, draw: riders, pose: poseRiders },
+        {
+            name: 'bobsled seats',
+            count: sledCount,
+            indoors: trains * 2,
+            draw: fittings,
+            pose: poseSled,
+        },
+        {
+            name: 'bobsled riders',
+            count: sledCount,
+            indoors: trains * 2,
+            draw: riders,
+            pose: poseRiders,
+        },
     ],
 };

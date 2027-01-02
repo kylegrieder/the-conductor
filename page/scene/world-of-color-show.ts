@@ -190,7 +190,7 @@ function createWheelLights({ pointSize }: Uniforms) {
     });
     const object = new Points(geometry, material);
     object.name = 'wheel lights';
-    object.position.set(WHEEL.x, 2.85, WHEEL.z);
+    object.position.set(WHEEL.x, WHEEL.y, WHEEL.z);
     object.rotation.y = -0.7;
     return {
         object,

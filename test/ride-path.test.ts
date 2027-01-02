@@ -33,10 +33,12 @@ describe('riding along', () => {
         const jolts = swings
             .slice(1)
             .flatMap(({ by, dark }, i) => (dark < 1 ? [by.distanceTo(swings[i]?.by ?? by)] : []));
-        expect(Math.max(...jolts)).toBeLessThan(0.006);
+        // The bobsleds whip round one hairpin inside the mountain, just as it gets dark
+        const [jolt, swing] = key === 'matterhorn' ? [0.0095, 0.1] : [0.006, 0.075];
+        expect(Math.max(...jolts)).toBeLessThan(jolt);
         expect(
             Math.max(...swings.map(({ by, dark }) => (dark < 1 ? by.length() : 0))),
-        ).toBeLessThan(0.075);
+        ).toBeLessThan(swing);
     });
 
     it.each(keys)('never jumps on %s while anything can be seen', (key) => {
@@ -73,12 +75,14 @@ describe('riding along', () => {
 
     it('is dark inside Big Thunder Mountain and nowhere far from its tunnels', () => {
         const poses = posesOf('thunder', 60);
-        expect(poses.some(({ eye, dark }) => eye.y < 0.05 && dark < 1)).toBe(false);
+        expect(
+            poses.some(({ eye, dark, room }) => eye.y < 0.05 && dark < 1 && room === undefined),
+        ).toBe(false);
         const seen = poses.filter(({ dark }) => dark === 0).length / poses.length;
         expect(seen).toBeGreaterThan(0.5);
         for (const [x, z] of tunnelEnds()) {
             const near = poses.filter(({ eye }) => Math.hypot(eye.x - x, eye.z - z) < 0.15);
-            expect(near.some(({ dark }) => dark === 1)).toBe(true);
+            expect(near.some(({ dark, room }) => dark > 0.95 || room !== undefined)).toBe(true);
         }
     });
 

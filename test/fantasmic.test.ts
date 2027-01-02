@@ -42,6 +42,26 @@ const times = Array.from(
     (_, i) => RIVER_CLOSES + i * 5,
 );
 
+describe('a night when a guest rides along on the big ships', () => {
+    it('leaves out their casts and lights, and keeps the rest', () => {
+        const show = buildFantasmic(RESORT, uniforms);
+        const visible = (ships: boolean) => {
+            show.move({
+                ...{ seconds: 1300, gathered: 1, holidays: false, pace: 'live', quick: false },
+                ...{ time: 0, ships },
+            });
+            const [, company, lights] = show.object.children;
+            const count = (group?: Object3D) =>
+                group?.children.filter((child) => child.visible).length ?? 0;
+            return { cast: count(company), lights: count(lights) };
+        };
+        const [all, without] = [visible(true), visible(false)];
+        expect(all.lights).toBeGreaterThan(0);
+        expect(without.lights).toBe(0);
+        expect(without.cast).toBeLessThan(all.cast);
+    });
+});
+
 describe('the ships of Fantasmic!', () => {
     it.each(SHIPS)('start and finish at their own berth: %s', (ship) => {
         const fleet = FLEETS.find(({ name }) => name === ship);
@@ -177,6 +197,7 @@ describe('when Fantasmic! is on', () => {
     const show = buildFantasmic(RESORT, uniforms);
     const now = (change: Partial<Now>): Now => ({
         ...{ seconds: 0, gathered: 1, holidays: false, pace: 'live', quick: false, time: 0 },
+        ships: true,
         ...change,
     });
     const shown = () => {

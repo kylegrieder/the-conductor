@@ -1,6 +1,7 @@
 import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { rideOf } from '../page/ride-alongs';
 import { RIDES } from '../shared/rides';
 import { createUniforms } from '../page/scene/materials';
 import { pierCoasters } from '../page/scene/pier-coaster';
@@ -104,7 +105,7 @@ describe("the cars of Goofy's Sky School", () => {
         const closed = boarded();
         closed.show([{ id, kind: 'closed' }]);
         const waiting = closed.cars(20);
-        closed.board('sky');
+        closed.board(rideOf('sky'));
         const { eye } = ridePath('sky', RESORT).poseAt(20, freshPose());
         expect(closed.cars(20)[0]?.at.distanceTo(eye)).toBeLessThan(0.24);
         closed.board(undefined);

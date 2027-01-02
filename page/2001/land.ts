@@ -75,7 +75,7 @@ const breathe = () => new Promise((resolve) => setTimeout(resolve));
 
 function createWheel(uniforms: Uniforms) {
     const wheel = createPalARound(uniforms, addSunFaces);
-    wheel.object.position.set(WHEEL.x, 2.85, WHEEL.z);
+    wheel.object.position.set(WHEEL.x, WHEEL.y, WHEEL.z);
     wheel.object.rotation.y = -0.7;
     return wheel;
 }

@@ -229,9 +229,9 @@ function createCompany(uniforms: Uniforms) {
     });
     return {
         object: new Group().add(...parts.map(({ object }) => object)),
-        move(at: number, seconds: number, held: boolean) {
+        move(at: number, seconds: number, without: boolean) {
             for (const { act, object } of parts)
-                object.visible = !(held && act.aboard) && pose(act, object, at, seconds) > 0.001;
+                object.visible = !(without && act.aboard) && pose(act, object, at, seconds) > 0.001;
         },
     };
 }
@@ -253,11 +253,11 @@ function createShipLights(uniforms: Uniforms) {
     });
     return {
         object: new Group().add(...lit.map(({ object }) => object)),
-        move(seconds: number, held: boolean) {
+        move(seconds: number, without: boolean) {
             for (const { ship, object, strength, bright, from, to } of lit) {
                 const up = Math.min(seconds - from, to - seconds) / LIGHTS_UP;
                 strength.value = MathUtils.clamp(up, 0, 1) * bright;
-                object.visible = !held && up > 0 && sailPlace(ship, seconds, place);
+                object.visible = !without && up > 0 && sailPlace(ship, seconds, place);
                 if (!object.visible) continue;
                 object.position.copy(place.at);
                 object.quaternion.copy(place.rotation);
@@ -307,13 +307,14 @@ export function buildFantasmic(map: ResortMap, uniforms: Uniforms): Production {
     );
     return {
         object: new Group().add(playing, company.object, shipLights.object, watchers.object),
-        move({ seconds, gathered, pace, quick, time }) {
+        move({ seconds, gathered, pace, quick, time, ships }) {
             const over = FANTASMIC_SCENES.at(-1)?.from ?? FANTASMIC_SECONDS;
             const left = Math.max((seconds - over) / (FANTASMIC_SECONDS - over), 0);
             watchers.show(left * 2 - 1, gathered * 1.5 - 0.5);
             const at = heldAt(seconds, pace);
-            company.move(at, seconds, pace === 'held');
-            shipLights.move(seconds, pace === 'held');
+            const without = pace === 'held' || !ships;
+            company.move(at, seconds, without);
+            shipLights.move(seconds, without);
             const change = quick && pace === 'live' ? QUICK_CHANGE : undefined;
             const moment = momentOf(FANTASMIC_SCENES, at, change);
             playing.visible = moment !== undefined;
