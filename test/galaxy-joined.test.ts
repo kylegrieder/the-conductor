@@ -13,7 +13,7 @@ import { RESORT } from './map-fixture';
 import { flickering, floating, mappedParts, partsOf } from './parts';
 
 // The map draws the plain buildings that vents, parapets and banners are fixed to.
-const mapped = mappedParts([-42, -9.5], [-70, -54]);
+const mapped = mappedParts([-42, -9.5], [-70, -48]);
 
 // Neighbours on the map share walls that no camera sees.
 const onTheMap = flickering(mapped, 0.02);

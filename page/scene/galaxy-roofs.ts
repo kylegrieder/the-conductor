@@ -68,49 +68,98 @@ export const GALAXY_ROOFS: readonly RoofPlan[] = [
     },
 ];
 
-// The shed by the Resistance's forest, whose roof arches gently from its front to its back.
-const SHED = { x: -32.68, z: -57.57, turn: 0.51, west: -1.3, east: 1.6 } as const;
-const [BACK, BACK_EAST, FRONT] = [-1.16, -0.51, 0.69];
-export const shedRoofAt = (share: number): number => 0.866 + 0.16 * 4 * share * (1 - share);
+interface Arch {
+    readonly low: number;
+    readonly rise: number;
+    readonly west: number;
+    readonly east: number;
+    readonly front: number;
+    // Where the roof's far edge lies at its west and east ends.
+    readonly back: readonly [west: number, east: number];
+}
 
-function addShedRoof(pieces: Pieces): void {
-    const { x, z, turn, west, east } = SHED;
-    const put = pieces.group(x, z, 1, { turn });
-    const along = (share: number, back: number) => back + (FRONT - back) * share;
-    const steps = 10;
+// The shed at the far end of the Resistance's forest, whose roof arches from its front to its back.
+const SHED = { x: -32.68, z: -57.57, turn: 0.51 } as const;
+export const SHED_ROOF: Arch = {
+    low: 0.866,
+    rise: 0.16,
+    west: -1.3,
+    east: 1.6,
+    front: 0.69,
+    back: [-1.16, -0.51],
+};
+// The shed beside the A-wing, ribbed towards its front and walled on its other three sides.
+export const HUT = { x: -36.8, z: -49.425, turn: 1.064 } as const;
+export const HUT_ROOF: Arch = {
+    low: 0.63,
+    rise: 0.09,
+    west: -0.43,
+    east: 0.43,
+    front: 0.35,
+    back: [-0.33, -0.33],
+};
+
+export const archAt = ({ low, rise }: Arch, share: number): number =>
+    low + rise * 4 * share * (1 - share);
+
+function archShape(arch: Arch, steps = 10): BufferGeometry {
+    const { west, east, front, back } = arch;
     const corners: number[] = [];
+    const spot = (x: number, far: number, share: number) =>
+        [x, archAt(arch, share), far + (front - far) * share] as const;
     for (let i = 0; i < steps; i++) {
         const [near, far] = [i / steps, (i + 1) / steps];
-        const [a, b] = [near, far].map((s) => [west, shedRoofAt(s), along(s, BACK)] as const);
-        const [d, c] = [near, far].map((s) => [east, shedRoofAt(s), along(s, BACK_EAST)] as const);
-        if (!a || !b || !c || !d) continue;
-        const [footWest, footEast] = [
-            [west, 0.86, along(0.5, BACK)],
-            [east, 0.86, along(0.5, BACK_EAST)],
-        ] as const;
+        const [a, b] = [spot(west, back[0], near), spot(west, back[0], far)];
+        const [d, c] = [spot(east, back[1], near), spot(east, back[1], far)];
+        const footWest = [west, arch.low - 0.006, (front + back[0]) / 2] as const;
+        const footEast = [east, arch.low - 0.006, (front + back[1]) / 2] as const;
         corners.push(...[a, b, c, a, c, d, a, footWest, b, d, c, footEast].flat());
     }
     const shape = new BufferGeometry();
     shape.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
     shape.computeVertexNormals();
-    put(shape, '#c9cac7', [0, 0, 0]);
-    const middle = (west + east) / 2;
-    const reach = (share: number) => (along(share, BACK) + along(share, BACK_EAST)) / 2;
-    const slant = (share: number) => Math.atan2(along(share, BACK) - along(share, BACK_EAST), 2.9);
+    return shape;
+}
+
+function addShed(pieces: Pieces): void {
+    const put = pieces.group(SHED.x, SHED.z, 1, { turn: SHED.turn });
+    const { west, east, front, back } = SHED_ROOF;
+    put(archShape(SHED_ROOF), '#c9cac7', [0, 0, 0]);
+    const reach = (share: number) => {
+        const far = (back[0] + back[1]) / 2;
+        return far + (front - far) * share;
+    };
     for (const share of [0.14, 0.32, 0.5, 0.68, 0.86]) {
-        const at = [middle, shedRoofAt(share), reach(share)] as const;
+        const at = [(west + east) / 2, archAt(SHED_ROOF, share), reach(share)] as const;
         put(new BoxGeometry(2.8, 0.03, 0.04), '#eceeec', at, (rib) => {
-            rib.rotation.y = slant(share);
+            rib.rotation.y = Math.atan2((back[0] - back[1]) * (1 - share), east - west);
         });
     }
     for (let i = 0; i < 6; i++) {
-        const at = [west + 0.35 + i * 0.42, shedRoofAt(0.6) + 0.01, reach(0.59)] as const;
+        const at = [west + 0.35 + i * 0.42, archAt(SHED_ROOF, 0.6) + 0.01, reach(0.59)] as const;
         put(new BoxGeometry(0.07, 0.06, 0.05), '#4c4f50', at);
     }
+}
+
+function addHut(pieces: Pieces): void {
+    const put = pieces.group(HUT.x, HUT.z, 1, { turn: HUT.turn });
+    const { low, rise, west, east } = HUT_ROOF;
+    put(archShape(HUT_ROOF), '#a9b0b3', [0, 0, 0]);
+    for (let i = 0; i < 7; i++) {
+        const x = west + 0.065 + i * 0.122;
+        const rib = { ...HUT_ROOF, low: low + 0.012, west: x - 0.014, east: x + 0.014 };
+        put(archShape(rib), '#cfd4d5', [0, 0, 0]);
+    }
+    const [wall, tall] = ['#b7a88c', rise + 0.06];
+    const middle = low + tall / 2 - 0.01;
+    for (const x of [west - 0.02, east + 0.02])
+        put(new BoxGeometry(0.06, tall, 0.72), wall, [x, middle, 0.01]);
+    put(new BoxGeometry(0.82, tall, 0.06), wall, [0, middle, -0.35]);
 }
 
 export function addGalaxyRoofs(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     GALAXY_ROOFS.forEach((plan) => addRoofPlan(put, plan));
-    addShedRoof(pieces);
+    addShed(pieces);
+    addHut(pieces);
 }

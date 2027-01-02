@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GALAXY_ROOFS, shedRoofAt } from '../page/scene/galaxy-roofs';
+import { archAt, GALAXY_ROOFS, HUT, HUT_ROOF, SHED_ROOF } from '../page/scene/galaxy-roofs';
 import { contains, ring } from '../page/scene/outline';
 import { isRedrawn } from '../page/scene/redrawn';
 import { RESORT } from './map-fixture';
@@ -24,11 +24,25 @@ describe('the roofs of Galaxy’s Edge', () => {
             }
     });
 
-    it('arch gently over the shed by the Resistance’s forest', () => {
-        const [edge, crest] = [shedRoofAt(0), shedRoofAt(0.5)];
+    it.each([
+        ['at the far end of the forest', SHED_ROOF],
+        ['beside the A-wing', HUT_ROOF],
+    ])('arch gently over the shed %s', (_, arch) => {
+        const [edge, crest] = [archAt(arch, 0), archAt(arch, 0.5)];
         expect(crest - edge).toBeGreaterThan(0.08);
         expect(crest - edge).toBeLessThan(0.25);
-        expect(shedRoofAt(1)).toBeCloseTo(edge, 5);
+        expect(archAt(arch, 1)).toBeCloseTo(edge, 5);
+    });
+
+    it('keep the shed beside the A-wing within its walls', () => {
+        const walls = RESORT.buildings.map(({ outline }) => ring(outline));
+        const own = walls.find((corners) => contains(corners, HUT.x, HUT.z)) ?? [];
+        const [cos, sin] = [Math.cos(HUT.turn), Math.sin(HUT.turn)];
+        for (const x of [HUT_ROOF.west, HUT_ROOF.east])
+            for (const z of [HUT_ROOF.back[0], HUT_ROOF.front])
+                expect(contains(own, HUT.x + x * cos + z * sin, HUT.z - x * sin + z * cos)).toBe(
+                    true,
+                );
     });
 
     it('leave out the block that lies over the woods, and no other', () => {
