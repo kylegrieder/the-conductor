@@ -4,6 +4,7 @@ import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../../shared/park-now';
+import { columnPixels } from './columns';
 import { areaOf, placeLabels, type Area } from './label-places';
 import { createLabelWatch } from './label-watch';
 import { pickRide, type Point, type Spot } from './pick';
@@ -20,7 +21,6 @@ const CLOSED_PRIORITY = -10;
 const STAYING_BONUS = 4;
 // A label the keyboard is on must not vanish while the camera sways.
 const FOCUS_BONUS = 1000;
-const COLUMN_RADIUS = 0.62;
 
 const IDLE: ReadonlySet<RideLook['kind']> = new Set(['closed', 'unknown', 'no-forecast']);
 // A park with no more than this share of its rides running is closing or closed.
@@ -203,11 +203,10 @@ export function createLabels(
                 at.copy(foot).setY(y).project(camera);
                 return { x: ((at.x + 1) * width) / 2, y: ((1 - at.y) * height) / 2 };
             };
-            const scale = (camera.projectionMatrix.elements[5] * height) / 2;
             const spots = labels.flatMap(({ id, foot, node, shown, standing }): Spot[] => {
                 const base = screen(0, foot);
                 if (at.z >= 1) return [];
-                const radius = (COLUMN_RADIUS * scale) / foot.distanceTo(camera.position);
+                const radius = columnPixels(camera, foot, height);
                 const label = shown ? node.getBoundingClientRect() : undefined;
                 const top = screen(topOf(id), foot);
                 return [{ id, foot: base, top, radius, standing, ...(label && { label }) }];
