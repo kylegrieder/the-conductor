@@ -3,6 +3,7 @@ import { CylinderGeometry } from 'three';
 import type { Flat } from '../map/types';
 import { POOL } from './circle-fountain';
 import { circle } from './outline';
+import { TOMORROWLAND_TREES } from './tomorrowland-trees';
 import type { Pieces } from './pieces';
 
 interface StreetTree {
@@ -71,6 +72,9 @@ const BOULEVARD: readonly StreetTree[] = [
 export const STREET_TREES: readonly StreetTree[] = [
     ...ISLAND,
     ...PAIRS,
+    ...TOMORROWLAND_TREES.map(
+        ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.5 + size * 0.5 }) as const,
+    ),
     ...PALMS,
     ...BOULEVARD,
     ...MAIN_STREET,

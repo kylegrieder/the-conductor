@@ -6,6 +6,7 @@ import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { standingOn } from './cleared';
 import { decorFootprints } from './decor/places';
+import { grillFootprints } from './galactic-grill';
 import { mansionFootprint } from './haunted-mansion';
 import { HUB } from './hub-paving';
 import { onHollywood } from './hollywood-ground';
@@ -42,6 +43,7 @@ const allFootprints = (map: ResortMap): readonly Flat[] => [
     ...autopiaFootprints(),
     ...storybookFootprints(),
     ...spaceFootprints(),
+    ...grillFootprints(),
     ...waterfrontFootprints(map),
     ...carsFootprints(map),
     ...buenaFootprints(),

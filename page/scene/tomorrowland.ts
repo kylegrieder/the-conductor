@@ -7,15 +7,14 @@ import {
     Shape,
     SphereGeometry,
     TorusGeometry,
-    Vector2,
     Vector3,
-    type BufferGeometry,
     type Mesh,
     type Object3D,
 } from 'three';
 
 import type { Flat, ResortMap } from '../map/types';
 import { addAutopia } from './autopia';
+import { addGalacticGrill } from './galactic-grill';
 import type { Uniforms } from './materials';
 import { BEAM_HEIGHT } from './monorail-line';
 import { points } from './outline';
@@ -32,7 +31,6 @@ const WHITE = '#f1efe8';
 const NAVY = '#232f5e';
 const PURPLE = '#7e4c9e';
 const TEAL = '#4fb3cb';
-const ROOF_GREY = '#aaaeab';
 const ORANGE = '#db6a22';
 const DECK_HEIGHT = 0.7;
 const SIDES = [-1, 1] as const;
@@ -43,12 +41,6 @@ const turned =
         piece.rotation.order = 'YXZ';
         piece.rotation.set(tip, angle, 0);
     };
-
-function slab(outline: Flat, thickness: number): BufferGeometry {
-    const shape = new Shape(points(outline).map(({ x, y }) => new Vector2(x, -y)));
-    const plate = new ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
-    return plate.rotateX(-Math.PI / 2);
-}
 
 const trackCurve = (line: Flat): CatmullRomCurve3 =>
     new CatmullRomCurve3(
@@ -230,53 +222,9 @@ function addEntrance(pieces: Pieces): void {
     }
 }
 
-const GRILL_ROOFS: readonly Flat[] = [
-    [
-        15.6, -37.4, 16, -37.4, 16.4, -37.8, 15.1, -38.9, 14.7, -38.6, 14.3, -39, 13.3, -39, 13.9,
-        -38.8,
-    ],
-    [16, -37.4, 17.9, -37.3, 17.6, -36.5, 17.8, -35.6, 16, -35.6],
-];
-
 function addUmbrella(put: Put, x: number, z: number, colour: string): void {
     put(new CylinderGeometry(0.008, 0.008, 0.26, 4), '#d8d8d4', [x, 0.13, z]);
     put(new ConeGeometry(0.15, 0.07, 8), colour, [x, 0.28, z]);
-}
-
-// The Galactic Grill's wavy roofs, and the stage that rises out of its terrace.
-function addGrill(put: Put): void {
-    for (const roof of GRILL_ROOFS) put(slab(roof, 0.07), ROOF_GREY, [0, 0.78, 0]);
-    for (const [x, z] of [
-        [16.3, -37],
-        [16.9, -37],
-        [16.3, -36.1],
-        [16.9, -36.1],
-        [15.3, -38.2],
-        [14.6, -38.75],
-    ] as const) {
-        put(new CylinderGeometry(0.03, 0.03, 0.78, 6), WHITE, [x, 0.39, z]);
-        put(new SphereGeometry(0.16, 10, 6).scale(1, 0.6, 1), WHITE, [x, 0.85, z]);
-    }
-    put(new CylinderGeometry(0.5, 0.54, 0.12, 20), WHITE, [18.4, 0.06, -36.4]);
-    put(new CylinderGeometry(0.34, 0.5, 0.08, 20), '#dfe3e6', [18.4, 0.62, -36.4]);
-    for (const [x, z] of [
-        [18.15, -36.75],
-        [18.65, -36.75],
-        [18.4, -36.02],
-    ] as const) {
-        put(new ConeGeometry(0.045, 1.05, 4), WHITE, [x, 0.52, z]);
-    }
-    for (const [x, z] of [
-        [17.2, -38],
-        [17.7, -38.3],
-        [18.3, -37.9],
-        [18.8, -38.2],
-        [17.5, -37.7],
-        [19.3, -37.7],
-        [19.2, -37.1],
-    ] as const) {
-        addUmbrella(put, x, z, '#2f6fc0');
-    }
 }
 
 // Alien Pizza Planet has the painted prow of a spaceship over its door.
@@ -400,7 +348,7 @@ export function addTomorrowland(pieces: Pieces, map: ResortMap): void {
     addPeopleMover(put, map);
     addAutopia(pieces);
     addEntrance(pieces);
-    addGrill(put);
+    addGalacticGrill(put);
     // Low enough for the PeopleMover's track to pass over it
     addPizzaPlanet(pieces.group(19.52, -28.82, 0.55, { turn: Math.PI + 0.89, base: -0.1 }));
     addUmbrella(put, 21.15, -29.62, ORANGE);
