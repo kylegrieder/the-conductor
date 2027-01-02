@@ -1,6 +1,7 @@
 import { BoxGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { addGalaxyRoofs } from './galaxy-roofs';
 import { placed } from './outline';
 import type { Pieces, Put } from './pieces';
 
@@ -65,6 +66,7 @@ export function addSpireYard(pieces: Pieces): void {
             box.rotation.y = turn;
         });
     addRiseRoof(put);
+    addGalaxyRoofs(put);
 }
 
 export const yardFootprints = (): readonly Flat[] =>

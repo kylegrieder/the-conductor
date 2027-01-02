@@ -60,8 +60,8 @@ describe('Downtown Disney', () => {
     it('replaces only the blocks that it draws again', () => {
         const gone = [...RESORT.buildings, ...RESORT.surroundings.buildings].filter(
             ({ outline }) =>
-                // The park's own redrawn blocks lie further south
-                isRedrawn(outline) && (outline[0] ?? 0) < -26 && (outline[1] ?? 0) < 20,
+                // The parks' own redrawn blocks lie further north and south
+                isRedrawn(outline) && (outline[0] ?? 0) < -26 && Math.abs(outline[1] ?? 0) < 20,
         );
         expect(gone.length).toBe(24);
         for (const { outline } of gone) {

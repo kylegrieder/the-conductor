@@ -18,6 +18,8 @@ const REDRAWN = [
     [-60.5, -1.5],
     [-63.7, -1.7],
     [-50, -1.2],
+    // A block over the woods below Black Spire Outpost, where the aerial photograph has only trees
+    [-26.7, -54.7],
     [-49.6, 2.4],
     [-44, 2],
     [-43.3, 1.3],
