@@ -5,6 +5,7 @@ import { circle, placed } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { band, wedge } from './shapes';
 import { addTimber, type Line, type Point } from './timber';
+import { addMuralHills } from './toontown-mural';
 
 // The south wall of Runaway Railway's building, painted as hills under far mountains.
 const WALL = { z: -73.57, west: -6.15, east: 10.75 } as const;
@@ -53,14 +54,15 @@ function addPaintedWall(put: Put): void {
             put(band(behind, back), '#dcdad3', [0, 0, 0]);
         }
     });
+    addMuralHills(put, WALL.z);
     for (const [x, y, colour, roof] of [
         [1.05, 0.95, '#f3d9a0', '#c0573a'],
-        [2.35, 1.12, '#e8c8d8', '#7a62b0'],
+        [2.1, 0.98, '#e8c8d8', '#7a62b0'],
         [8.9, 0.98, '#b7a8d8', '#8a4f9a'],
         [9.5, 0.86, '#f4e6b0', '#c8403a'],
     ] as const) {
-        put(new BoxGeometry(0.17, 0.15, 0.03), colour, [x, y, WALL.z + 0.12]);
-        put(wedge(0.23, 0.12, 0.03), roof, [x, y + 0.07, WALL.z + 0.12]);
+        put(new BoxGeometry(0.17, 0.15, 0.14), colour, [x, y, WALL.z + 0.175]);
+        put(wedge(0.23, 0.12, 0.15), roof, [x, y + 0.07, WALL.z + 0.175]);
     }
 }
 
@@ -141,6 +143,16 @@ const BOULDERS = [
     [-0.35, -72.7, 0.13],
     [-5.05, -69.35, 0.15],
     [-5.22, -67.75, 0.14],
+    [-5.15, -70.12, 0.27],
+    [-4.55, -70.12, 0.25],
+    [-3.72, -70.14, 0.22],
+    [-3.3, -70.26, 0.2],
+    [-5.2, -68.9, 0.22],
+    [-5.24, -68.35, 0.19],
+    [-1.95, -72.72, 0.24],
+    [-0.9, -72.85, 0.24],
+    [-0.1, -72.85, 0.2],
+    [0.25, -72.75, 0.17],
 ] as const;
 
 function addRidge(put: Put): void {

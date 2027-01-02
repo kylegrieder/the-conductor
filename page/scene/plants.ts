@@ -10,6 +10,7 @@ import { MALL_BEDS } from './mall-gardens';
 import { FOOT } from './matterhorn-rock';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
+import { toontownWoods } from './toontown-woods';
 import { between, createRandom, type Random } from './random';
 import { STREET_TREES, takenByStreetTree, underShadeTree } from './street-trees';
 import { createZones, type Zone, type Zones } from './zones';
@@ -480,7 +481,10 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         });
     // Rolled apart from the rest, so that a new survey changes no tree that already stands
     const dice = createRandom(71);
-    const surveyed = points(map.surveyedTrees).map((at) => planted(at, dice));
+    const surveyed = [
+        ...points(map.surveyedTrees).map((at) => planted(at, dice)),
+        ...toontownWoods(map, createRandom(1993)),
+    ];
     const pines = PINES.map(([x, z, metres]): Plant => ({
         kind: 'conifer',
         x,
