@@ -19,6 +19,8 @@ export interface AppState {
     readonly labels: boolean;
     // Whether the little windows onto videos of the park are showing.
     readonly clips: boolean;
+    // Whether the map lies flat with north up, and one finger slides it.
+    readonly flat: boolean;
     // Whether the park is drawn more plainly and less often, to spare the battery.
     readonly saver: boolean;
     readonly mickey: boolean;
@@ -80,6 +82,7 @@ export const freshState = (now: number, status = ''): AppState => ({
     towers: true,
     labels: true,
     clips: true,
+    flat: false,
     saver: false,
     mickey: true,
     shy: false,

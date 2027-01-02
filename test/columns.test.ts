@@ -2,7 +2,7 @@ import { InstancedMesh, Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { RideLook } from '../shared/park-now';
-import { columnShape, createColumns } from '../page/scene/columns';
+import { columnScale, columnShape, createColumns } from '../page/scene/columns';
 import { createUniforms } from '../page/scene/materials';
 import { landColour } from '../page/scene/zones';
 import { RIDES } from '../shared/rides';
@@ -56,13 +56,13 @@ describe('createColumns', () => {
         columns.move(1);
         const tall = columns.topOf(id);
         expect(tall).toBeGreaterThan(4);
-        columns.setShown(false);
+        columns.setShown(undefined);
         columns.move(1);
         expect(columns.topOf(id)).toBe(0);
         columns.show(waiting(60));
         columns.move(1);
         expect(columns.topOf(id)).toBe(0);
-        columns.setShown(true);
+        columns.setShown('rides');
         columns.move(1);
         expect(columns.topOf(id)).toBeGreaterThan(tall);
     });
@@ -116,6 +116,30 @@ describe('createColumns', () => {
         if (core instanceof InstancedMesh) core.getMatrixAt(0, matrix);
         expect(core).toBeInstanceOf(InstancedMesh);
         expect(matrix.elements[0]).toBe(0);
+    });
+
+    it('trades the rides for one tower for each land from further away', () => {
+        const columns = createColumns(RESORT, createUniforms(), true);
+        columns.show([...waiting(60), { id: 'Fantasyland', kind: 'wait', minutes: 20 }]);
+        columns.setShown('lands');
+        columns.move(0);
+        expect(columns.topOf(id)).toBe(0);
+        expect(columns.topOf('Fantasyland')).toBeCloseTo(2.45);
+        columns.setShown('rides');
+        columns.move(0);
+        expect(columns.topOf(id)).toBeCloseTo(6.65);
+        expect(columns.topOf('Fantasyland')).toBe(0);
+    });
+
+    it('grows and shrinks with the distance, so towers stay about as big on the screen', () => {
+        const columns = createColumns(RESORT, createUniforms(), true);
+        columns.show(waiting(60));
+        columns.move(0, 1, 2);
+        expect(columns.topOf(id)).toBeCloseTo(13.3);
+        const onScreen = (distance: number) => columnScale(distance) / distance;
+        for (const distance of [15, 36, 75, 237])
+            expect(onScreen(distance) / onScreen(34), `${distance}`).toBeGreaterThan(0.7);
+        expect(onScreen(15) / onScreen(34)).toBeLessThan(1.2);
     });
 
     it('takes the column away when the wait is no longer known', () => {

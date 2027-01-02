@@ -4,7 +4,9 @@ import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../../shared/park-now';
-import { areaOf, placeLabels, type Area } from './label-places';
+import { columnPixels } from './columns';
+import { chipAreas, chipAt, placeChips, type PlacedChip } from './flat-map';
+import { areaOf, placeLabels, type Area, type LabelBox } from './label-places';
 import { createLabelWatch } from './label-watch';
 import { pickRide, type Point, type Spot } from './pick';
 
@@ -13,6 +15,8 @@ export * from './label-places';
 const LETTER_WIDTH = 7.8;
 const WAIT_LETTER_WIDTH = 12;
 const NARROWEST = 64;
+const CHIP_LETTER = 7;
+const CHIP_SIDES = 14;
 const PHONE = 600;
 const DOWN_PRIORITY = 38;
 const CLOSED_PRIORITY = -10;
@@ -20,7 +24,6 @@ const CLOSED_PRIORITY = -10;
 const STAYING_BONUS = 4;
 // A label the keyboard is on must not vanish while the camera sways.
 const FOCUS_BONUS = 1000;
-const COLUMN_RADIUS = 0.62;
 
 const IDLE: ReadonlySet<RideLook['kind']> = new Set(['closed', 'unknown', 'no-forecast']);
 // A park with no more than this share of its rides running is closing or closed.
@@ -69,6 +72,8 @@ interface Label {
 export interface Labels {
     show(looks: readonly RideLook[]): void;
     setShown(shown: boolean): void;
+    // On the one-hand map every ride shows its wait, and its name where there is room.
+    setFlat(flat: boolean): void;
     // Gives back everything on the screen that nothing else should cover.
     place(camera: PerspectiveCamera, topOf: (id: string) => number): readonly Area[];
     // The ride under a point on the screen, by its label, its column or the ground below.
@@ -87,7 +92,9 @@ function createLabel(id: string, x: number, z: number, onChoose: (id: string) =>
     const node = document.createElement('button');
     const wait = document.createElement('b');
     node.type = 'button';
-    node.append(wait, ' ', name);
+    const words = document.createElement('span');
+    words.textContent = name;
+    node.append(wait, ' ', words);
     // The pointer goes to the park below, so only the keyboard and screen readers press these.
     node.addEventListener('click', () => onChoose(id));
     return {
@@ -134,9 +141,28 @@ export function createLabels(
     const at = new Vector3();
     let keepClear: readonly Area[] = [];
     let visible = true;
+    let flat = false;
+    const asides = new Map<string, number>();
     const watch = createLabelWatch();
     let covered: readonly Area[] = [];
+    let chips: ReadonlyMap<string, PlacedChip> | undefined;
     host.replaceChildren(...labels.map(({ node }) => node));
+
+    function chipsFor(
+        boxes: readonly LabelBox[],
+        screen: { readonly width: number; readonly height: number },
+    ): ReadonlyMap<string, PlacedChip> {
+        const known = new Map(labels.map((label) => [label.id, label]));
+        const chips = boxes.map((box) => {
+            const { name = '', wait } = known.get(box.id) ?? {};
+            const width = (wait?.textContent?.length ?? 0) * CHIP_LETTER + CHIP_SIDES;
+            return { ...box, name, width };
+        });
+        const placed = placeChips(chips, screen, asides, keepClear);
+        for (const [id, { aside }] of placed) asides.set(id, aside);
+        return placed;
+    }
+
     return {
         measure() {
             watch.reset();
@@ -160,6 +186,12 @@ export function createLabels(
                 );
             }
         },
+        setFlat(next) {
+            flat = next;
+            asides.clear();
+            host.classList.toggle('flat', flat);
+            watch.reset();
+        },
         setShown(next) {
             visible = next;
             watch.reset();
@@ -179,35 +211,41 @@ export function createLabels(
                 const staying = shown ? STAYING_BONUS : 0;
                 return [{ id, x, y, width: wide, priority: priority + staying + focused }];
             });
+            chips = flat ? chipsFor(boxes, { width, height }) : undefined;
             const chosen = new Set(
-                placeLabels(boxes, { width, height }, labelLimit(width), keepClear),
+                chips?.keys() ??
+                    placeLabels(boxes, { width, height }, labelLimit(width), keepClear),
             );
-            const places = new Map(boxes.map((box) => [box.id, box]));
+            const places = new Map<string, Point>(chips ?? boxes.map((box) => [box.id, box]));
             for (const label of labels) {
                 label.shown = chosen.has(label.id);
                 if (!label.shown && document.activeElement === label.node) onHidden();
                 label.node.classList.toggle('shown', label.shown);
+                label.node.classList.toggle('named', chips?.get(label.id)?.name !== undefined);
                 const box = places.get(label.id);
                 if (!label.shown || !box) continue;
                 label.node.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
             }
             covered = [
                 ...keepClear,
-                ...boxes.filter(({ id }) => chosen.has(id)).map((box) => areaOf(box)),
+                ...(chips
+                    ? chipAreas(chips)
+                    : boxes.filter(({ id }) => chosen.has(id)).map((box) => areaOf(box))),
             ];
             return covered;
         },
         pick(point, camera, topOf, exactly) {
+            const chip = flat && chips ? chipAt(point, chips) : undefined;
+            if (chip) return chip;
             const { clientWidth: width, clientHeight: height } = host;
             const screen = (y: number, foot: Vector3) => {
                 at.copy(foot).setY(y).project(camera);
                 return { x: ((at.x + 1) * width) / 2, y: ((1 - at.y) * height) / 2 };
             };
-            const scale = (camera.projectionMatrix.elements[5] * height) / 2;
             const spots = labels.flatMap(({ id, foot, node, shown, standing }): Spot[] => {
                 const base = screen(0, foot);
                 if (at.z >= 1) return [];
-                const radius = (COLUMN_RADIUS * scale) / foot.distanceTo(camera.position);
+                const radius = columnPixels(camera, foot, height);
                 const label = shown ? node.getBoundingClientRect() : undefined;
                 const top = screen(topOf(id), foot);
                 return [{ id, foot: base, top, radius, standing, ...(label && { label }) }];
