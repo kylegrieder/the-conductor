@@ -7,7 +7,7 @@ import { contains, ring } from '../page/scene/outline';
 import { createPieces } from '../page/scene/pieces';
 import { roadPoints } from '../page/scene/racers-road';
 import { LITTLE_LINE } from '../page/scene/storybook';
-import { addQuilt, NAME_BEDS, QUILT_STRIPS } from '../page/scene/storybook-beds';
+import { addNameBeds, addQuilt, NAME_BEDS, QUILT_STRIPS } from '../page/scene/storybook-beds';
 import { RESORT } from './map-fixture';
 
 const line = roadPoints(LITTLE_LINE, 0.1).map(({ at }) => at);
@@ -36,6 +36,13 @@ describe('the quilt of Storybook Land', () => {
 });
 
 describe('the names planted in flowers', () => {
+    it('lie flat on their beds', () => {
+        const pieces = createPieces({ windowed: true, rooted: true });
+        addNameBeds(pieces);
+        const { max } = new Box3().setFromObject(pieces.build(createUniforms()));
+        expect(max.y).toBeLessThan(0.09);
+    });
+
     it('lie on the banks, off the low track', () => {
         for (const spot of NAME_BEDS.flatMap(({ line: spots }) => spots)) {
             const low = line.filter(({ y }) => y < 0.3);

@@ -1,6 +1,6 @@
-import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Object3D } from 'three';
 
-import { addWords } from './block-letters';
+import { addLetter } from './block-letters';
 import type { Pieces, Put } from './pieces';
 import { between, createRandom } from './random';
 
@@ -112,6 +112,20 @@ function along(line: readonly Spot[], share: number): { readonly at: Spot; reado
 }
 
 const BED = 0.07;
+const LOOK = { colour: '#e3cfa0', height: 0.17, thick: 0.034, flat: true } as const;
+
+// Lays an upright letter on its back, to be read from the path.
+const lying =
+    (put: Put): Put =>
+    (geometry, colour, at, adjust) => {
+        const stroke = new Object3D();
+        stroke.position.set(...at);
+        adjust?.(stroke);
+        stroke.updateMatrix();
+        geometry.applyMatrix4(stroke.matrix).translate(0, -LOOK.height / 2, 0);
+        put(geometry.rotateX(-Math.PI / 2), colour, [0, 0, 0]);
+    };
+
 export function addNameBeds(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     for (const { name, line } of NAME_BEDS) {
@@ -126,17 +140,11 @@ export function addNameBeds(pieces: Pieces): void {
             return a && c && d ? slab([a, b, c, d], () => 0) : [];
         });
         put(facets(bed), '#6e2a2c', [0, 0, 0]);
-        const gap = 1.9 / name.length;
+        const size = Math.min(1, 12 / name.length);
         [...name].forEach((letter, i) => {
             const { at, turn } = along(line, (i + 0.5) / name.length);
-            const look = {
-                gap,
-                base: BED - 0.005,
-                colour: '#e3cfa0',
-                height: 0.17,
-                flat: true,
-            } as const;
-            addWords(pieces, { x: at[0], z: at[1], turn, out: 0.06 }, letter, look);
+            const put = pieces.group(at[0], at[1], size, { turn, base: BED + 0.006 });
+            addLetter(lying(put), letter, 0, LOOK);
         });
     }
 }
