@@ -11,7 +11,7 @@ import { FOOT } from './matterhorn-rock';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
 import { between, createRandom, type Random } from './random';
-import { STREET_TREES, takenByStreetTree } from './street-trees';
+import { STREET_TREES, takenByStreetTree, underShadeTree } from './street-trees';
 import { createZones, type Zone, type Zones } from './zones';
 
 export interface Plant {
@@ -444,6 +444,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const clear = ({ x, z }: Plant) =>
         !onBank(x, z) &&
         !takenByStreetTree(x, z) &&
+        !underShadeTree(x, z) &&
         !onHubBrick(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
         !inside(x, z);

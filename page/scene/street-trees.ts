@@ -79,22 +79,24 @@ const SHADE: readonly StreetTree[] = [
     [-24.8, -21.4, 1],
 ].map(([x = 0, z = 0, size = 0]) => ({ kind: 'round', x, z, size, up: 0.55 + size * 0.5 }));
 
+// Whether a plant would grow inside the crown of one of them.
+export const underShadeTree = (x: number, z: number): boolean =>
+    SHADE.some((tree) => Math.hypot(x - tree.x, z - tree.z) < tree.size * 0.7);
+
 // Trees that photographs show but the map leaves out.
 export const STREET_TREES: readonly StreetTree[] = [
     ...ISLAND,
+    ...SHADE,
     ...PAIRS,
     ...PALMS,
     ...BOULEVARD,
     ...MAIN_STREET,
-    ...SHADE,
 ];
 
 // Whether one of them already grows where the map has a tree.
 export const takenByStreetTree = (x: number, z: number): boolean =>
     Math.hypot(x - POOL.x, z - POOL.z) < 1.15 ||
-    STREET_TREES.some(
-        (tree) => Math.hypot(x - tree.x, z - tree.z) < Math.max(0.5, tree.size * 0.7),
-    );
+    STREET_TREES.some((tree) => Math.hypot(x - tree.x, z - tree.z) < 0.5);
 
 export function addTrunks(pieces: Pieces): void {
     const put = pieces.group(0, 0);
