@@ -35,6 +35,7 @@ import { buildFleet } from '../page/scene/street-fleet';
 import { FADES_AT, MOVES_AT, ROOMS } from '../page/scene/step-aside';
 import { createStreetVehicles } from '../page/scene/street-vehicles';
 import { toGeometry } from '../page/scene/triangle-list';
+import { SQUARE_TREES } from '../page/scene/town-square';
 import { RESORT } from './map-fixture';
 import { plantedOnPage } from './page-planting';
 import { sceneryOf, strikes } from './sweep';
@@ -92,6 +93,17 @@ describe("Main Street's vehicles", () => {
             expect([...new Set(struck.map(({ kind, x, z }) => `${kind} ${x},${z}`))]).toEqual([]);
         },
     );
+
+    it('pass beside the crowns of Town Square’s trees', () => {
+        const brushed = SQUARE_TREES.filter(([x, z, size]) =>
+            STREET_VEHICLES.some(({ curve, width }) =>
+                curve
+                    .getSpacedPoints(500)
+                    .some((at) => Math.hypot(at.x - x, at.z - z) < 0.66 * size + width / 2),
+            ),
+        );
+        expect(brushed).toEqual([]);
+    });
 
     it('drive through nothing that is drawn', async () => {
         const mapped = new Mesh(

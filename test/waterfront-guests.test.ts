@@ -74,6 +74,12 @@ describe('guests on the waterfront', () => {
         expect([...new Set(caught)]).toEqual([]);
     });
 
+    it('keep their heads out from under both awnings of the shop on the pier', () => {
+        const clear = clearWalks(RESORT);
+        expect(clear([-15.95, 43.12], [-15.5, 43.25])).toBe(false);
+        expect(clear([-15.16, 43.35], [-14.8, 43.45])).toBe(false);
+    });
+
     it.each([...PAVILIONS.map(([x, z]) => [x, z] as const), [DINER.x, DINER.z] as const])(
         'find no way through the dining rooms at %f, %f',
         (x, z) => {

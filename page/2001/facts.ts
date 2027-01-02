@@ -27,7 +27,7 @@ export const LANDS: readonly Fact[] = [
         id: 'downtown-disney',
         name: 'Downtown Disney',
         kind: 'land',
-        was: 'A street of shops and restaurants between the parks and the hotels, four weeks old.',
+        was: 'A street of shops and restaurants between the parks and the hotels, four weeks old, with a cinema of twelve screens, ESPN Zone, House of Blues and Y Arriba Y Arriba.',
         opened: '2001-01-12',
         closed: STILL,
         now: 'The Downtown Disney District, with most of its first tenants gone.',

@@ -269,6 +269,12 @@ export const shopFootprints = (): readonly Flat[] => [
     ]),
     // The awnings hang as low as a guest's head
     placed(FRONT, [
+        [-0.84, 0],
+        [-0.46, 0],
+        [-0.46, 0.13],
+        [-0.84, 0.13],
+    ]),
+    placed(FRONT, [
         [-0.02, 0],
         [0.97, 0],
         [0.97, 0.13],

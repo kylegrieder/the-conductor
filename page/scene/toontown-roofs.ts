@@ -1,7 +1,8 @@
 import { BoxGeometry } from 'three';
 
-import type { Pieces } from './pieces';
-import { addTimber } from './timber';
+import type { Pieces, Put } from './pieces';
+import { band } from './shapes';
+import { addTimber, type Line, type Point } from './timber';
 
 // How high the roofs of Runaway Railway's hall and of the shops' halls are drawn.
 const [HALL, SHOPS] = [1.75, 0.9];
@@ -82,6 +83,26 @@ const FALSE_FRONTS: readonly {
         ],
     },
 ];
+// The painted purple mountains that stand on the roofs behind Downtown.
+const PEAKS = [
+    [7.35, -72.6, 0.35],
+    [7.7, -72.45, 0.62],
+    [8.05, -72.3, 0.4],
+    [8.4, -72.1, 0.7],
+    [8.75, -71.85, 0.45],
+    [9.1, -71.6, 0.6],
+    [9.45, -71.25, 0.36],
+    [9.75, -70.95, 0.5],
+    [10.05, -70.6, 0.25],
+] as const;
+function addPeaks(put: Put): void {
+    const at = (rise: number, back: number): Line =>
+        PEAKS.map(([x, z, tall]): Point => [x + back, SHOPS - 0.02 + tall * rise, z - back]);
+    put(band(at(0, 0), at(0.55, 0.02)), '#8f7fb0', [0, 0, 0]);
+    put(band(at(0.55, 0.02), at(1, 0.04)), '#a99ac8', [0, 0, 0]);
+    put(band(at(1, 0.04), at(0, 0.08)), '#8d8799', [0, 0, 0]);
+}
+
 const MACHINES = [
     [9.45, -71.9, 0.34, 1.1],
     [10.62, -71.4, 0.2, 2.9],
@@ -104,6 +125,7 @@ export function addToontownRoofs(pieces: Pieces): void {
             const y = SHOPS + tall / 2 - 0.01;
             addTimber(put, colour, [x0, y, z0], [x1, y, z1], 0.07, tall);
         });
+    addPeaks(put);
     for (const [x, z, wide, deep] of MACHINES)
         put(new BoxGeometry(wide, 0.18, deep), '#b3b6b2', [x, SHOPS + 0.09, z]);
 }

@@ -8,6 +8,7 @@ import { addMainStreetRoofs } from './main-street-roofs';
 import { addRow, SHOP_DEPTH, slopes, wedge, type Front, type Row } from './storefronts';
 import { addTerraces } from './street-terraces';
 import { addStreetRails } from './street-rails';
+import { addTownSquare } from './town-square';
 
 const CREAM = '#efe2c4';
 const WHITE = '#faf7ef';
@@ -838,6 +839,7 @@ export function createMainStreet(uniforms: Uniforms): Mesh {
     addJollyHoliday(pieces.group(-3.35, -27.4, 1, { turn: Math.PI / 2 }));
     addFlagpole(pieces.group(0.35, -13.6));
     addStreetRails(pieces.group(0, 0));
+    addTownSquare(pieces);
     GATES.forEach((gate) => addGate(pieces, gate));
     addStatue(pieces.group(HUB.x, HUB.z));
     addTerraces(pieces.group(0, 0));

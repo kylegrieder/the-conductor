@@ -66,6 +66,8 @@ export interface Whirls {
     show(looks: readonly RideLook[]): void;
     // Keeps the rides going, even closed ones, so that someone can ride along.
     board(someone: boolean): void;
+    // Stops every ride, as at night in a year whose opening hours nobody publishes now.
+    rest(resting: boolean): void;
 }
 
 export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whirls {
@@ -83,6 +85,7 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
     let now = 0;
     let latest: readonly RideLook[] = [];
     let boarded = false;
+    let resting = false;
     function set(ride: (typeof rides)[number]): void {
         const { whirl, parts, idle } = ride;
         beat.seconds = idle ? 0 : now + whirl.into;
@@ -102,7 +105,7 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
     }
     function settle(): void {
         for (const ride of rides) {
-            const idle = !boarded && isIdle(latest.find(({ id }) => id === ride.id));
+            const idle = resting || (!boarded && isIdle(latest.find(({ id }) => id === ride.id)));
             if (idle === ride.idle) continue;
             ride.idle = idle;
             ride.restedAt = NaN;
@@ -122,6 +125,10 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
         },
         board(someone) {
             boarded = someone;
+            settle();
+        },
+        rest(wanted) {
+            resting = wanted;
             settle();
         },
     };

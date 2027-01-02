@@ -1,8 +1,9 @@
-import { CylinderGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry } from 'three';
 
 import { addBlockHouse } from './flat-roofs';
 import type { Pieces, Put } from './pieces';
 import { addRoofPlan, type RoofPlan } from './roof-units';
+import { slopes } from './shapes';
 
 type Spot = readonly [x: number, z: number];
 
@@ -107,6 +108,14 @@ function addBuzzDome(pieces: Pieces): void {
     put(new CylinderGeometry(0.02, 1.52, 0.26, 24), '#f4f4f0', [0, 0.23, 0]);
 }
 
+// The long ribbed skylight on the Star Trader's southern roof.
+function addSkylight(pieces: Pieces): void {
+    const put = pieces.group(12.6, -26.7, 1, { base: 1.1, turn: -0.71 });
+    put(slopes(0.52, 0.12, 1.7, 0.3), '#c3d3d6', [0, 0.06, 0]);
+    for (const z of [-0.6, -0.3, 0, 0.3, 0.6])
+        put(new BoxGeometry(0.2, 0.02, 0.025), WHITE, [0, 0.122, z]);
+}
+
 const MACHINES: readonly RoofPlan[] = [
     {
         high: 1.25,
@@ -115,7 +124,11 @@ const MACHINES: readonly RoofPlan[] = [
             tan: [[14.15, -36.35, 0.9, 0.26, 0.09]],
             white: [[14.95, -35.75, 0.95, 0.3, 0.12]],
             plant: [
-                [14.3, -38, 0.36, 0.2, 0.1],
+                [14, -38.1, 0.5, 0.14, 0.09],
+                [14.55, -37.7, 0.5, 0.14, 0.09],
+                [13.75, -37.75, 0.3, 0.1, 0.07],
+                [15.2, -36.95, 0.5, 0.14, 0.08],
+                [14.3, -38.4, 0.36, 0.2, 0.1],
                 [12.35, -31.75, 0.45, 0.35, 0.08],
                 [15, -37.35, 0.3, 0.2, 0.1],
             ],
@@ -126,7 +139,10 @@ const MACHINES: readonly RoofPlan[] = [
         turn: 0.3,
         units: {
             plant: [[13.1, -35.2, 0.6, 0.3, 0.08]],
-            dark: [[11.6, -35.3, 0.7, 0.04, 0.05]],
+            dark: [
+                [11.6, -35.3, 0.7, 0.04, 0.05],
+                [9.6, -36.6, 0.14, 0.3, 0.07],
+            ],
         },
     },
     {
@@ -134,6 +150,11 @@ const MACHINES: readonly RoofPlan[] = [
         turn: 1.1,
         units: {
             dark: [[10.35, -26.95, 0.55, 0.5, 0.1]],
+            tan: [
+                [11.95, -30.2, 0.08, 0.08, 0.16],
+                [12.25, -29.75, 0.08, 0.08, 0.16],
+            ],
+            white: [[11.9, -28.95, 0.16, 0.12, 0.07]],
             patch: [
                 [12.4, -30.35, 0.2, 0.16, 0.06],
                 [12.6, -29.7, 0.2, 0.16, 0.06],
@@ -219,6 +240,7 @@ function addPizzaHall(put: Put): void {
 }
 
 export function addTomorrowlandRoofs(pieces: Pieces): void {
+    addSkylight(pieces);
     const put = pieces.group(0, 0);
     for (const { on, colour, rim, outline } of COATS) {
         const [from, high] = [on - LIFT, on + LIFT];

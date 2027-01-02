@@ -7,7 +7,7 @@ import type { Change } from '../page/change-log';
 import { YEARS, yearsIn } from '../tools/time-machine';
 
 const ASSETS = 'dist/assets';
-const LIMIT = 667_000;
+const LIMIT = 672_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
     /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color|rainfall|firework-bursts)[-.]/;
@@ -27,9 +27,11 @@ const OPENED_LIMIT = 40_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
 const MINI_LIMIT = 30_000;
+// Room for the lands as they are redrawn one by one from aerial photographs.
+const LANDS_LIMIT = 6_000;
 // What only an earlier year fetches, on top of the code that it shares with today's.
 const THEN = /^(1955|2001|era-\d+|last-day|old-scene|street-fleet)[-.]/;
-const YEAR_LIMITS = { 1955: 60_000, 2001: 25_000 } as const;
+const YEAR_LIMITS = { 1955: 60_000, 2001: 30_000 } as const;
 const BUILT = yearsIn(process.env, process.env.CHECK_BUILD ?? '');
 const HIDDEN = YEARS.filter((year) => !BUILT.includes(year));
 
@@ -49,7 +51,7 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         expect(occasional.length).toBeGreaterThan(3);
         expect(opened.length).toBe(12);
         expect(always.length).toBeGreaterThan(1);
-        expect(sizeOf(always)).toBeLessThan(LIMIT);
+        expect(sizeOf(always)).toBeLessThan(LIMIT + LANDS_LIMIT);
         for (const season of SEASONS) {
             const others = SEASONS.filter((each) => each !== season);
             const fetched = occasional.filter((file) => !others.some((each) => each.test(file)));

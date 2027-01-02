@@ -3,7 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeome
 import { WALL } from './architecture';
 import { addRailing } from './front-details';
 import { around, type Put } from './pieces';
-import { slopes, wedge } from './shapes';
+import { wedge } from './shapes';
 
 const GOLD = '#d7a93a';
 const SIDES = [-1, 1] as const;
@@ -42,26 +42,20 @@ function addWheelhouse(put: Put): void {
     }
 }
 
+// Striped cloth that fans out from the corner of the palace, over the tables.
 function addPatio(put: Put): void {
-    const roofs = [
-        [-0.92, 0.1, 0.4, 0.42],
-        [-0.62, 0.42, 0.5, 0.5],
-        [-0.1, 0.5, 0.5, 0.56],
-        [0.42, 0.44, 0.5, 0.52],
-        [0.86, 0.2, 0.42, 0.5],
-        [1.02, -0.24, 0.4, 0.46],
-    ] as const;
-    for (const [x, z, wide, deep] of roofs) {
-        put(slopes(wide, 0.09, deep, 0.35), '#1596ad', [x, 0.45, z]);
-        put(new BoxGeometry(wide, 0.03, deep), '#107f93', [x, 0.395, z]);
-        for (const side of SIDES) {
-            const post = [x + side * (wide / 2 - 0.03), 0.19, z + deep / 2 - 0.03] as const;
-            put(new BoxGeometry(0.018, 0.38, 0.018), '#23282a', post);
-        }
+    const [stripes, from, span] = [14, -1.45, 2.9];
+    for (let i = 0; i < stripes; i++) {
+        const start = from + (span * i) / stripes;
+        const cloth = new CylinderGeometry(0.2, 1.2, 0.16, 1, 1, true, start, span / stripes);
+        put(cloth, i % 2 ? '#dcdcd0' : '#7f97b8', [0, 0.47, 0.1]);
+        if (i % 2) continue;
+        const at = [Math.sin(start) * 1.15, 0.2, 0.1 + Math.cos(start) * 1.15] as const;
+        put(new BoxGeometry(0.018, 0.4, 0.018), '#23282a', at);
     }
 }
 
-// Tiana's Palace: mustard walls behind a brick parapet, a gold gallery and a turquoise patio.
+// Tiana's Palace: mustard walls behind a brick parapet, a gold gallery and a striped awning.
 export function palace(put: Put): void {
     const [mustard, brick, teal] = ['#d89a3a', '#a95f62', '#1f6f66'];
     put(new BoxGeometry(1.44, 0.96, 0.86), mustard, [0, 0.48, -0.43], undefined, WALL.arcade);
@@ -89,8 +83,8 @@ export function palace(put: Put): void {
     addPatio(put);
 }
 
-// The rounded gallery of teal iron at the corner of Royal Street, and the cupola behind it.
-export function cafeCorner(put: Put): void {
+// The Royal Street Veranda: a rounded gallery of teal iron, with a cupola on its roof.
+export function veranda(put: Put): void {
     const [iron, wall, tin] = ['#3f8796', '#e3d098', '#c2b184'];
     const [floor, top, reach] = [0.46, 1.04, 0.5];
     put(new CylinderGeometry(0.34, 0.34, 1.1, 10), wall, [0, 0.55, 0], undefined, WALL.arcade);

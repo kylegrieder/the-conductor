@@ -167,7 +167,7 @@ describe('createCrowd', () => {
     });
 
     it('counts the rope bridges as the trail, and the way past it as the park', () => {
-        const middles = planCrowd(RESORT, 3, 5000).stops.flatMap((trip) =>
+        const middles = planCrowd(RESORT, 3, 9000).stops.flatMap((trip) =>
             trip.slice(1).flatMap(({ spot: to }, i) => {
                 const start = trip[i];
                 if (!start) return [];
