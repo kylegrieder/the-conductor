@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GALAXY_ROOFS } from '../page/scene/galaxy-roofs';
+import { GALAXY_ROOFS, shedRoofAt } from '../page/scene/galaxy-roofs';
 import { contains, ring } from '../page/scene/outline';
 import { isRedrawn } from '../page/scene/redrawn';
 import { RESORT } from './map-fixture';
@@ -22,6 +22,13 @@ describe('the roofs of Galaxy’s Edge', () => {
                 const off = corners.filter(([cx, cz]) => !blocks.some((b) => contains(b, cx, cz)));
                 expect({ x, z, off }).toEqual({ x, z, off: [] });
             }
+    });
+
+    it('arch gently over the shed by the Resistance’s forest', () => {
+        const [edge, crest] = [shedRoofAt(0), shedRoofAt(0.5)];
+        expect(crest - edge).toBeGreaterThan(0.08);
+        expect(crest - edge).toBeLessThan(0.25);
+        expect(shedRoofAt(1)).toBeCloseTo(edge, 5);
     });
 
     it('leave out the block that lies over the woods, and no other', () => {

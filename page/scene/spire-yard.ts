@@ -66,7 +66,7 @@ export function addSpireYard(pieces: Pieces): void {
             box.rotation.y = turn;
         });
     addRiseRoof(put);
-    addGalaxyRoofs(put);
+    addGalaxyRoofs(pieces);
 }
 
 export const yardFootprints = (): readonly Flat[] =>

@@ -4,6 +4,7 @@ import { FANTASYLAND_TREES } from './fantasyland-trees';
 import type { Flat } from '../map/types';
 import { POOL } from './circle-fountain';
 import { FRONTIER_TREES } from './frontier-trees';
+import { RESISTANCE_TREES } from './resistance-trees';
 import { circle } from './outline';
 import { TOMORROWLAND_TREES } from './tomorrowland-trees';
 import type { Pieces } from './pieces';
@@ -100,6 +101,9 @@ export const STREET_TREES: readonly StreetTree[] = [
         ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.5 + size * 0.5 }) as const,
     ),
     ...BOULEVARD,
+    ...RESISTANCE_TREES.map(
+        ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.5 + size * 0.5 }) as const,
+    ),
     ...FANTASYLAND_TREES.map(
         ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.5 + size * 0.5 }) as const,
     ),

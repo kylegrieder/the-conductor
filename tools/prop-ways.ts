@@ -14,9 +14,9 @@ interface PropWay {
 export const PROP_WAYS: ReadonlyMap<number, PropWay> = new Map<number, PropWay>([
     // Millennium Falcon
     [1329137052, { kind: 'falcon', turn: 0.72 }],
-    // The Resistance's X-wing and A-wing
+    // The Resistance's two X-wings, of which Poe Dameron flies the second
     [1469383331, { kind: 'xwing', turn: -1.57 }],
-    [1469383332, { kind: 'awing', turn: 2.21 }],
+    [1469383332, { kind: 'orangexwing', turn: 2.28 }],
     // First Order TIE Echelon
     [700981542, { kind: 'echelon', turn: -Math.PI / 2 }],
     // Plane at Grizzly Peak Airfield

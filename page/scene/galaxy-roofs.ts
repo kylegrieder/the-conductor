@@ -1,5 +1,7 @@
-import type { Put } from './pieces';
-import { addRoofPlan, type RoofPlan, type Unit } from './roof-units';
+import { BoxGeometry, BufferAttribute, BufferGeometry } from 'three';
+
+import type { Pieces } from './pieces';
+import { addRoofPlan, type RoofPlan } from './roof-units';
 
 // Smugglers Run's hall runs square in the east and slantwise along the road in the west.
 const SLANT = 0.53;
@@ -64,25 +66,51 @@ export const GALAXY_ROOFS: readonly RoofPlan[] = [
             ],
         },
     },
-    // The shed by the Resistance's forest, ribbed and dotted with vents
-    {
-        high: 0.875,
-        turn: 0.51,
-        units: {
-            white: [-0.42, 0, 0.42].map((out): Unit => [
-                -32.68 + out * 0.49,
-                -57.57 + out * 0.87,
-                2.5,
-                0.1,
-                0.05,
-            ]),
-            dark: Array.from({ length: 8 }, (_, i): Unit => {
-                const along = (i - 3.5) * 0.26;
-                return [-32.73 + along * 0.87, -57.81 - along * 0.49, 0.07, 0.07, 0.06];
-            }),
-        },
-    },
 ];
 
-export const addGalaxyRoofs = (put: Put): void =>
+// The shed by the Resistance's forest, whose roof arches gently from its front to its back.
+const SHED = { x: -32.68, z: -57.57, turn: 0.51, west: -1.3, east: 1.6 } as const;
+const [BACK, BACK_EAST, FRONT] = [-1.16, -0.51, 0.69];
+export const shedRoofAt = (share: number): number => 0.866 + 0.16 * 4 * share * (1 - share);
+
+function addShedRoof(pieces: Pieces): void {
+    const { x, z, turn, west, east } = SHED;
+    const put = pieces.group(x, z, 1, { turn });
+    const along = (share: number, back: number) => back + (FRONT - back) * share;
+    const steps = 10;
+    const corners: number[] = [];
+    for (let i = 0; i < steps; i++) {
+        const [near, far] = [i / steps, (i + 1) / steps];
+        const [a, b] = [near, far].map((s) => [west, shedRoofAt(s), along(s, BACK)] as const);
+        const [d, c] = [near, far].map((s) => [east, shedRoofAt(s), along(s, BACK_EAST)] as const);
+        if (!a || !b || !c || !d) continue;
+        const [footWest, footEast] = [
+            [west, 0.86, along(0.5, BACK)],
+            [east, 0.86, along(0.5, BACK_EAST)],
+        ] as const;
+        corners.push(...[a, b, c, a, c, d, a, footWest, b, d, c, footEast].flat());
+    }
+    const shape = new BufferGeometry();
+    shape.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
+    shape.computeVertexNormals();
+    put(shape, '#c9cac7', [0, 0, 0]);
+    const middle = (west + east) / 2;
+    const reach = (share: number) => (along(share, BACK) + along(share, BACK_EAST)) / 2;
+    const slant = (share: number) => Math.atan2(along(share, BACK) - along(share, BACK_EAST), 2.9);
+    for (const share of [0.14, 0.32, 0.5, 0.68, 0.86]) {
+        const at = [middle, shedRoofAt(share), reach(share)] as const;
+        put(new BoxGeometry(2.8, 0.03, 0.04), '#eceeec', at, (rib) => {
+            rib.rotation.y = slant(share);
+        });
+    }
+    for (let i = 0; i < 6; i++) {
+        const at = [west + 0.35 + i * 0.42, shedRoofAt(0.6) + 0.01, reach(0.59)] as const;
+        put(new BoxGeometry(0.07, 0.06, 0.05), '#4c4f50', at);
+    }
+}
+
+export function addGalaxyRoofs(pieces: Pieces): void {
+    const put = pieces.group(0, 0);
     GALAXY_ROOFS.forEach((plan) => addRoofPlan(put, plan));
+    addShedRoof(pieces);
+}
