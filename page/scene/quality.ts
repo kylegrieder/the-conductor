@@ -10,6 +10,8 @@ export interface LevelSettings {
     readonly plantShare: number;
     readonly cars: number;
     readonly glow: boolean;
+    // Soft shade in corners, leafy trees and weathered walls, which cost too much for weak devices.
+    readonly fine: boolean;
 }
 
 export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
@@ -21,6 +23,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         plantShare: 1,
         cars: 900,
         glow: true,
+        fine: true,
     },
     medium: {
         pixelRatio: 1.25,
@@ -30,6 +33,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         plantShare: 0.7,
         cars: 600,
         glow: true,
+        fine: false,
     },
     low: {
         pixelRatio: 1,
@@ -39,6 +43,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         plantShare: 0.35,
         cars: 250,
         glow: false,
+        fine: false,
     },
     lowest: {
         pixelRatio: 0.7,
@@ -48,6 +53,7 @@ export const LEVELS: Readonly<Record<Level, LevelSettings>> = {
         plantShare: 0.15,
         cars: 80,
         glow: false,
+        fine: false,
     },
 };
 

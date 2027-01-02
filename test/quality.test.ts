@@ -120,6 +120,11 @@ describe('governorFor', () => {
 });
 
 describe('LEVELS', () => {
+    it('keeps the fine shading of corners, leaves and walls to the highest', () => {
+        const fine = Object.entries(LEVELS).filter(([, { fine }]) => fine);
+        expect(fine.map(([level]) => level)).toEqual(['high']);
+    });
+
     it('asks less of the computer at each step down', () => {
         const { high, medium, low } = LEVELS;
         for (const key of [

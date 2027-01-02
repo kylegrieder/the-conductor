@@ -1,15 +1,18 @@
 import {
     Camera,
+    DepthTexture,
     HalfFloatType,
     LinearSRGBColorSpace,
     Mesh,
     PCFShadowMap,
     PlaneGeometry,
+    RedFormat,
     RGBAFormat,
     RGBFormat,
     Scene,
     ShaderMaterial,
     UnsignedInt101111Type,
+    UnsignedIntType,
     Vector2,
     Vector4,
     WebGLRenderer,
@@ -19,6 +22,7 @@ import {
     type Texture,
 } from 'three';
 
+import { CONTACT_SHADE } from './contact-shade';
 import type { FilmFrame } from './film';
 import { FINISH, SOFT_FINISH, TONED } from './finish';
 import type { LevelSettings } from './quality';
@@ -48,7 +52,7 @@ void main() {
     gl_FragColor = vec4(sum / total, 1.);
 }`;
 
-type Detail = Pick<LevelSettings, 'smoothing' | 'glow'>;
+type Detail = Pick<LevelSettings, 'smoothing' | 'glow' | 'fine'>;
 
 // In canvas pixels before scaling, measured from the top left.
 export interface Box {
@@ -92,6 +96,9 @@ function createPasses() {
     const finishing = {
         source: { value: null as Texture | null },
         glow: { value: null as Texture | null },
+        shade: { value: null as Texture | null },
+        shadeTexel: { value: new Vector2() },
+        shaded: { value: false },
         exposure: { value: 1 },
         night: { value: 0 },
         texel: { value: new Vector2() },
@@ -105,10 +112,28 @@ function createPasses() {
     };
     const drawn = (fragmentShader: string, uniforms: ShaderMaterial['uniforms'] = finishing) =>
         new ShaderMaterial({ ...shared, uniforms, fragmentShader });
+    const contact = {
+        depths: { value: null as Texture | null },
+        slope: { value: new Vector2() },
+        clip: { value: new Vector2() },
+    };
+    const shade = drawn(CONTACT_SHADE, contact);
     const blur = drawn(BLUR, { source, stride, threshold });
     const [tone, finish, softFinish] = [drawn(TONED), drawn(FINISH), drawn(SOFT_FINISH)];
-    const all = [blur, tone, finish, softFinish];
-    return { source, stride, threshold, finishing, blur, tone, finish, softFinish, all };
+    const all = [shade, blur, tone, finish, softFinish];
+    return {
+        source,
+        stride,
+        threshold,
+        finishing,
+        contact,
+        shade,
+        blur,
+        tone,
+        finish,
+        softFinish,
+        all,
+    };
 }
 
 const HALF_FLOATS = { type: HalfFloatType, format: RGBAFormat } as const;
@@ -118,9 +143,15 @@ const PACKED = { type: UnsignedInt101111Type, format: RGBFormat } as const;
 type Attachments = Readonly<Record<'COLOR_ATTACHMENT0' | 'DEPTH_ATTACHMENT', number>>;
 
 // Where samples go straight into the picture's texture, their colour is the picture itself.
-export function spentBuffers(names: Attachments, samples: number, direct: boolean): number[] {
+export function spentBuffers(
+    names: Attachments,
+    samples: number,
+    direct: boolean,
+    keepsDepth = false,
+): number[] {
     const { COLOR_ATTACHMENT0, DEPTH_ATTACHMENT } = names;
-    return samples > 0 && !direct ? [DEPTH_ATTACHMENT, COLOR_ATTACHMENT0] : [DEPTH_ATTACHMENT];
+    const depth = keepsDepth ? [] : [DEPTH_ATTACHMENT];
+    return samples > 0 && !direct ? [...depth, COLOR_ATTACHMENT0] : depth;
 }
 
 export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
@@ -150,6 +181,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     });
     const across = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
     const glow = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
+    const shade = new WebGLRenderTarget(4, 4, { format: RedFormat, depthBuffer: false });
     const toned = new WebGLRenderTarget(4, 4, { depthBuffer: false });
     const passes = createPasses();
     const quad = new Mesh(new PlaneGeometry(2, 2), passes.blur);
@@ -158,6 +190,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
     const flat = new Camera();
     const standIns = createShadowStandIns();
     let glowing = true;
+    let shading = false;
     let softening = false;
 
     for (const material of passes.all) {
@@ -174,7 +207,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         gl.setRenderTarget(target);
         gl.render(scene, camera);
         const direct = gl.extensions.has('WEBGL_multisampled_render_to_texture');
-        forget(...spentBuffers(context, target.samples, direct));
+        forget(...spentBuffers(context, target.samples, direct, shading));
     }
 
     // Paints over every pixel, so wiping them first would only waste time.
@@ -185,6 +218,15 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         gl.autoClear = false;
         gl.render(screen, flat);
         gl.autoClear = true;
+    }
+
+    // Worked out at half the size, as shade this soft has no edges to lose.
+    function shadeCorners({ near, far, fov, aspect }: PerspectiveCamera): void {
+        const tall = Math.tan((fov * Math.PI) / 360);
+        passes.contact.depths.value = light.depthTexture;
+        passes.contact.slope.value.set(tall * aspect, tall);
+        passes.contact.clip.value.set(near, far);
+        draw(passes.shade, shade);
     }
 
     // Blurs the brightest parts at a quarter of the size.
@@ -217,6 +259,13 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         },
         resize(width, height, pixelRatio, detail) {
             glowing = detail.glow;
+            if (shading !== detail.fine) {
+                shading = detail.fine;
+                light.dispose();
+                light.depthTexture?.dispose();
+                light.depthTexture = shading ? new DepthTexture(4, 4, UnsignedIntType) : null;
+                light.resolveDepthBuffer = shading;
+            }
             if (light.samples !== detail.smoothing) {
                 const packed = !detail.smoothing && gl.extensions.has('EXT_color_buffer_float');
                 Object.assign(light.texture, packed ? PACKED : HALF_FLOATS);
@@ -233,6 +282,13 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             if (softening) toned.setSize(w, h);
             else toned.dispose();
             passes.finishing.toned.value = toned.texture;
+            const half = shading
+                ? ([Math.max(w >> 1, 1), Math.max(h >> 1, 1)] as const)
+                : ([4, 4] as const);
+            shade.setSize(...half);
+            passes.finishing.shadeTexel.value.set(1 / half[0], 1 / half[1]);
+            passes.finishing.shade.value = shade.texture;
+            passes.finishing.shaded.value = shading;
             across.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
             glow.setSize(Math.max(w >> 2, 1), Math.max(h >> 2, 1));
             return light.texture.type === PACKED.type;
@@ -256,6 +312,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
             gl.info.reset();
             passes.finishing.staged.value = picture.staged;
             drawScene(scene, camera, light);
+            if (shading) shadeCorners(camera);
             if (glowing) spread(night);
             passes.finishing.source.value = light.texture;
             passes.finishing.glow.value = glowing ? glow.texture : null;
@@ -273,7 +330,7 @@ export function createRenderer(canvas: HTMLCanvasElement): SceneRenderer {
         },
         lost: () => lost || context.isContextLost(),
         dispose() {
-            [light, across, glow, toned].forEach((target) => target.dispose());
+            [light, across, glow, shade, toned].forEach((target) => target.dispose());
             gl.dispose();
         },
     };

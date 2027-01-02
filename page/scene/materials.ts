@@ -55,6 +55,8 @@ export function createUniforms() {
         sunDirection: { value: new Vector3(0, 1, 0) },
         zenith: { value: new Color() },
         horizon: { value: new Color() },
+        // 1 where the device can spare the sums for leafy trees and weathered walls
+        fine: { value: 0 },
         // 1 while the picture is kept in packed floats, which have no negatives and coarser steps.
         coarse: { value: 0 },
         groundMap: { value: new Texture() },
@@ -90,9 +92,24 @@ const GROUND = `
 vec3 beyond = mix(vec3(.17, .17, .12), vec3(.10, .15, .07), noise(vWorld.xz * .09)) * (.8 + .4 * noise(vWorld.xz * .6));
 vec3 painted = texture2D(groundMap, mapUv).rgb * (.86 + .28 * noise(vWorld.xz * 9.) * noise(vWorld.xz * 3.1));
 diffuseColor.rgb = mix(beyond, painted, inside);
-diffuseColor.rgb *= mix(1., .45 + .55 * texture2D(shadeMap, mapUv).r, inside);`;
+diffuseColor.rgb *= mix(1., .45 + .55 * texture2D(shadeMap, mapUv).r, inside);
+if (fine > 0.)
+    diffuseColor.rgb *= 1. + (noise(vWorld.xz * 38.) - .5) * .3 * (1. - smoothstep(.2, .8, length(fwidth(vWorld.xz * 38.))));`;
 
+// Clumps of leaves that catch the light, for as long as they are big enough to see.
 const LEAF = `
+// Turned, as the grid that noise is made on would show on a flat side
+vec3 twig = mat3(.36, .48, -.8, -.8, .6, 0., .48, .64, .6) * vWorld * 17.;
+float leafy = fine * (1. - smoothstep(.3, 1.1, length(fwidth(twig))));
+if (leafy > 0.) {
+    vec3 tuft = vec3(noise(twig.xy), noise(twig.yz + 7.), noise(twig.zx + 3.));
+    tuft = tuft + tuft.yzx - 1.;
+    vec3 leaf = twig.zxy * 2.3;
+    vec3 blade = vec3(noise(leaf.yx), noise(leaf.zy + 5.), noise(leaf.xz + 9.));
+    tuft += (blade + blade.zxy - 1.) * .7;
+    normal = normalize(normal + (viewMatrix * vec4(tuft, 0.)).xyz * .6 * leafy);
+    diffuseColor.rgb *= 1. + leafy * tuft.z * .42;
+}
 diffuseColor.rgb *= .6 + .85 * noise(vWorld.xz * 7. + vWorld.y * 5.) * (.55 + .6 * clamp(vWorld.y, 0., 1.));`;
 
 // Hotel rooms are counted in bays, with the height of a storey kept in the fraction of their seed.
@@ -272,12 +289,19 @@ if (vWall.x > .5) {
     totalEmissiveRadiance += (vWall.x < 1.5 ? vec3(1., .86, .6) : vec3(1., .04, .02)) * night * 6.;
 }`;
 
+// Weather and wear, so that no wall or roof is one even colour.
+const GRAIN = `
+if (fine > 0.) {
+diffuseColor.rgb *= .88 + .24 * noise(vWorld.xz * 2.3 + vWorld.y * 1.7)
+    + (noise(vec2(vWorld.x + vWorld.z, vWorld.y) * 26.) - .5) * .16 * (1. - smoothstep(.2, .8, length(fwidth(vWorld * 26.))));
+}`;
+
 export type Surface = 'ground' | 'leaf' | 'wall' | 'plain' | 'road' | 'car';
 const SURFACES: Readonly<Record<Surface, string>> = {
     ground: GROUND,
     leaf: LEAF,
-    wall: WALL,
-    plain: '',
+    wall: WALL + GRAIN,
+    plain: GRAIN,
     road: ROAD,
     car: CAR,
 };
@@ -313,7 +337,7 @@ function fragmentShader(source: string, surface: Surface): string {
             varying vec3 vWorld;
             ${DETAILED.has(surface) ? 'varying vec3 vWall;' : ''}
             uniform sampler2D groundMap, lampMap, homeMap, shadeMap, lateMap;
-            uniform float night, lamps, wet;
+            uniform float night, lamps, wet, fine;
             uniform vec3 horizon;
             ${NOISE}
             ${LIGHT_HOURS}`,
@@ -353,6 +377,7 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
         awake,
         open,
         wet,
+        fine,
         horizon,
     } = uniforms;
     material.onBeforeCompile = (shader) => {
@@ -368,6 +393,7 @@ export function litMaterial(uniforms: Uniforms, options: LitOptions): MeshLamber
                 awake,
                 open,
                 wet,
+                fine,
                 horizon,
             },
         });

@@ -16,4 +16,9 @@ describe('buffers that nobody reads after a scene is drawn', () => {
         expect(spentBuffers(NAMES, 0, false)).toEqual([2]);
         expect(spentBuffers(NAMES, 0, true)).toEqual([2]);
     });
+
+    it('leave out the depth where the corners are about to be shaded by it', () => {
+        expect(spentBuffers(NAMES, 4, false, true)).toEqual([1]);
+        expect(spentBuffers(NAMES, 4, true, true)).toEqual([]);
+    });
 });

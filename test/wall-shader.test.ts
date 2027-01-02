@@ -4,6 +4,19 @@ import { describe, expect, it } from 'vitest';
 import { WALL } from '../page/scene/architecture';
 import { createUniforms, litMaterial } from '../page/scene/materials';
 
+describe('the fine look of leaves', () => {
+    it('cuts nothing away, as phones would pay for that even while it is off', () => {
+        const { vertexShader, fragmentShader } = ShaderLib.lambert;
+        const shader = { uniforms: {}, vertexShader, fragmentShader };
+        litMaterial(createUniforms(), { surface: 'leaf' }).onBeforeCompile(
+            shader as WebGLProgramParametersWithUniforms,
+            {} as WebGLRenderer,
+        );
+        expect(shader.fragmentShader).toContain('fine * ');
+        expect(shader.fragmentShader).not.toContain('discard');
+    });
+});
+
 describe('the walls after dark', () => {
     it('glow in the colour of their tubes where they are neon', () => {
         const { vertexShader, fragmentShader } = ShaderLib.lambert;
