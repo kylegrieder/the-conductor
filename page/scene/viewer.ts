@@ -63,7 +63,8 @@ export function createViewer(
     let resting = false;
     let flat = false;
     let sliding = false;
-    const settled = (view: Orbit) => (flat ? flattened(view) : view);
+    // North is kept on the turn that the camera is on, or the map would spin on the way.
+    const settled = (view: Orbit) => (flat ? flattened(view, goal.turn) : view);
     const stop = listenForMoves(
         canvas,
         (change) => {
@@ -108,7 +109,7 @@ export function createViewer(
             sliding = false;
         },
         swoop() {
-            goal = settled(WHOLE_RESORT);
+            goal = flat ? flattened(WHOLE_RESORT) : WHOLE_RESORT;
             shown = { ...WHOLE_RESORT, distance: WHOLE_RESORT.distance * 0.5, tilt: 0.24 };
         },
         resize(aspect) {

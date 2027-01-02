@@ -1,5 +1,6 @@
 import type { Orbit } from './camera';
-import { overlaps, type Area } from './label-places';
+import { overlaps, touched, type Area } from './label-places';
+import type { Point } from './pick';
 
 // How near and far the one-hand map goes, in which every ride keeps its wait.
 export const FLAT_ZOOM = { nearest: 18, furthest: 42 } as const;
@@ -11,12 +12,12 @@ const MIDDLE = { x: 0, z: -36 } as const;
 const FULL_TURN = 2 * Math.PI;
 
 // The same place seen from nearly overhead, with north up.
-export const flattened = (orbit: Orbit): Orbit => ({
+export const flattened = (orbit: Orbit, from = orbit.turn): Orbit => ({
     ...orbit,
     ...(orbit.distance > WHOLE && MIDDLE),
     y: 0,
     // The nearest north, so that the camera never spins around to get there.
-    turn: Math.round(orbit.turn / FULL_TURN) * FULL_TURN,
+    turn: Math.round(from / FULL_TURN) * FULL_TURN,
     tilt: FLAT_TILT,
     distance: Math.min(FLAT_ZOOM.furthest, Math.max(FLAT_ZOOM.nearest, orbit.distance)),
 });
@@ -39,7 +40,8 @@ export interface PlacedChip {
     // Which of the places around its ride it took.
     readonly aside: number;
     readonly area: Area;
-    readonly named: boolean;
+    // Where its ride's name stands, if there was room for one.
+    readonly name: Area | undefined;
 }
 
 const HIGH = 24;
@@ -115,7 +117,24 @@ export function placeChips(
             const name = nameArea(chip, x, y);
             const named = isSeen(name) && isClear(name, taken);
             if (named) taken.push(name);
-            return [id, { x, y, aside, area, named }];
+            return [id, { x, y, aside, area, name: named ? name : undefined }];
         }),
     );
+}
+
+const areasOf = ({ area, name }: PlacedChip): readonly Area[] => (name ? [area, name] : [area]);
+
+// All the room that the waits and the names take up.
+export const chipAreas = (placed: ReadonlyMap<string, PlacedChip>): readonly Area[] =>
+    [...placed.values()].flatMap(areasOf);
+
+// The ride whose wait or name is under a tap.
+export function chipAt(point: Point, placed: ReadonlyMap<string, PlacedChip>): string | undefined {
+    const spots = [...placed].flatMap(([id, chip]) => areasOf(chip).map((area) => ({ id, area })));
+    return spots[
+        touched(
+            point,
+            spots.map(({ area }) => area),
+        )
+    ]?.id;
 }

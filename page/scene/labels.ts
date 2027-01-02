@@ -5,8 +5,8 @@ import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../../shared/park-now';
 import { columnScale } from './columns';
-import { placeChips, type PlacedChip } from './flat-map';
-import { areaOf, placeLabels, touched, type Area, type LabelBox } from './label-places';
+import { chipAreas, chipAt, placeChips, type PlacedChip } from './flat-map';
+import { areaOf, placeLabels, type Area, type LabelBox } from './label-places';
 import { createLabelWatch } from './label-watch';
 import { pickRide, type Point, type Spot } from './pick';
 
@@ -146,6 +146,7 @@ export function createLabels(
     const asides = new Map<string, number>();
     const watch = createLabelWatch();
     let covered: readonly Area[] = [];
+    let chips: ReadonlyMap<string, PlacedChip> | undefined;
     host.replaceChildren(...labels.map(({ node }) => node));
 
     function chipsFor(
@@ -211,7 +212,7 @@ export function createLabels(
                 const staying = shown ? STAYING_BONUS : 0;
                 return [{ id, x, y, width: wide, priority: priority + staying + focused }];
             });
-            const chips = flat ? chipsFor(boxes, { width, height }) : undefined;
+            chips = flat ? chipsFor(boxes, { width, height }) : undefined;
             const chosen = new Set(
                 chips?.keys() ??
                     placeLabels(boxes, { width, height }, labelLimit(width), keepClear),
@@ -221,7 +222,7 @@ export function createLabels(
                 label.shown = chosen.has(label.id);
                 if (!label.shown && document.activeElement === label.node) onHidden();
                 label.node.classList.toggle('shown', label.shown);
-                label.node.classList.toggle('named', chips?.get(label.id)?.named === true);
+                label.node.classList.toggle('named', chips?.get(label.id)?.name !== undefined);
                 const box = places.get(label.id);
                 if (!label.shown || !box) continue;
                 label.node.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
@@ -229,18 +230,14 @@ export function createLabels(
             covered = [
                 ...keepClear,
                 ...(chips
-                    ? [...chips.values()].map(({ area }) => area)
+                    ? chipAreas(chips)
                     : boxes.filter(({ id }) => chosen.has(id)).map((box) => areaOf(box))),
             ];
             return covered;
         },
         pick(point, camera, topOf, exactly) {
-            if (flat) {
-                const shown = labels.filter((label) => label.shown);
-                const areas = shown.map(({ wait }) => wait.getBoundingClientRect());
-                const chip = shown[touched(point, areas)];
-                if (chip) return chip.id;
-            }
+            const chip = flat && chips ? chipAt(point, chips) : undefined;
+            if (chip) return chip;
             const { clientWidth: width, clientHeight: height } = host;
             const screen = (y: number, foot: Vector3) => {
                 at.copy(foot).setY(y).project(camera);
