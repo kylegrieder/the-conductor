@@ -2,6 +2,7 @@ import { Vector3, type Object3D, type Scene } from 'three';
 
 import type { ResortMap } from '../map/types';
 import type { RideAlongKey } from '../ride-alongs';
+import { EMPTY_LAYER, INDOOR_LAYER } from './ride-layers';
 import { createRideLook } from './ride-look';
 import type { Pose, RidePath } from './ride-path';
 import type { Rooms } from './ride-rooms';
@@ -11,8 +12,6 @@ import type { Viewer } from './viewer';
 const [NEAR, WIDE, TALL] = [0.05, 64, 80];
 const BLINK_S = 0.7;
 const UP = new Vector3(0, 1, 0);
-// What is drawn in the rooms of a ride, which is its vehicles and the room alone.
-export const INDOORS = 1;
 const LOAD = async () => {
     const [{ ridePath }, { createRooms }] = await Promise.all([
         import('./ride-path'),
@@ -38,7 +37,14 @@ interface Calls {
     onMissing(): void;
 }
 
-const showIndoors = (part: Object3D) => part.layers.enable(INDOORS);
+function lightRooms(scene: Scene): void {
+    scene.traverse((part: Object3D) => {
+        if (part.name === 'trains') part.traverse(({ layers }) => layers.enable(INDOOR_LAYER));
+        if (!('isLight' in part)) return;
+        part.layers.enable(INDOOR_LAYER);
+        part.layers.enable(EMPTY_LAYER);
+    });
+}
 
 export function createRideAlong(
     map: ResortMap,
@@ -56,6 +62,7 @@ export function createRideAlong(
     let rooms: Rooms | undefined;
     let inside = false;
     let wanted: RideAlongKey | undefined;
+    let boardings = 0;
     let blink = 0;
     const look = createRideLook(canvas, () => path !== undefined, signal);
 
@@ -65,15 +72,15 @@ export function createRideAlong(
         camera.updateProjectionMatrix();
     }
 
-    function enter(into: boolean): void {
-        if (inside === into) return;
-        inside = into;
-        camera.layers.set(into ? INDOORS : 0);
-        onRoom(into);
+    function enter(layer: number): void {
+        camera.layers.set(layer);
+        if (inside === layer > 0) return;
+        inside = layer > 0;
+        onRoom(inside);
     }
 
     function leaveRooms(): void {
-        enter(false);
+        enter(0);
         if (rooms) scene.remove(rooms.object);
         rooms?.dispose();
         rooms = undefined;
@@ -90,18 +97,15 @@ export function createRideAlong(
     }
 
     async function getOn(key: RideAlongKey): Promise<void> {
+        const boarding = ++boardings;
         const { ridePath, createRooms } = await LOAD();
         // The visitor may have got off or changed rides while this was fetched.
-        if (wanted !== key || signal.aborted) return;
+        if (!wanted || boarding !== boardings || signal.aborted) return;
         path = ridePath(key, map);
         leaveRooms();
         rooms = createRooms(path.rooms);
         scene.add(rooms.object);
-        rooms.object.traverse((part) => part.layers.set(INDOORS));
-        scene.traverse((part) => {
-            const lights = 'isLight' in part;
-            if (lights || part.name === 'trains') part.traverse(showIndoors);
-        });
+        lightRooms(scene);
         look.face(path.turn);
         blink = 1;
     }
@@ -122,7 +126,9 @@ export function createRideAlong(
             setLens({ near: NEAR, fov: camera.aspect < 1 ? TALL : WIDE });
             const { turn, tilt } = look.move(step);
             const { eye, ahead, up, dark, room } = path.poseAt(seconds, pose);
-            enter(room !== undefined);
+            // One in each frame, so that a slow phone never stands still for all of them.
+            const ready = rooms?.build() ?? true;
+            enter(rooms?.layerOf(room) ?? 0);
             rooms?.show(pose);
             side.crossVectors(ahead, up).normalize().applyAxisAngle(up, turn);
             facing.copy(ahead).applyAxisAngle(up, turn).applyAxisAngle(side, tilt);
@@ -130,7 +136,7 @@ export function createRideAlong(
             camera.up.copy(up);
             camera.lookAt(target.copy(eye).add(facing));
             camera.updateMatrixWorld();
-            blink = Math.max(0, blink - step / BLINK_S);
+            if (ready) blink = Math.max(0, blink - step / BLINK_S);
             dim(Math.max(dark, blink));
         },
         stop() {

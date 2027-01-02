@@ -1,4 +1,4 @@
-import { Scene } from 'three';
+import { Mesh, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RideAlongKey } from '../page/ride-alongs';
@@ -135,6 +135,91 @@ describe('boarding a ride', () => {
         ride.wheel();
         ride.move(30);
         expect(ride.viewer.orbit().distance).toBeGreaterThan(VIEW.distance);
+    });
+
+    // In the cavern of the bats, and out on the mountain.
+    const [BATS, OUTSIDE] = [3, 45];
+    const roomsIn = (scene: Scene) => scene.children.filter(({ name }) => name === 'rooms');
+    const inTheBats = async () => {
+        await ride.board('thunder');
+        ride.move(30, BATS);
+    };
+
+    it('shows nothing but the room while the guest is in it', async () => {
+        await inTheBats();
+        expect(ride.viewer.camera.layers.mask).toBe(1 << 1);
+        expect(ride.onRoom).toHaveBeenLastCalledWith(true);
+        ride.move(1, OUTSIDE);
+        expect(ride.viewer.camera.layers.mask).toBe(1);
+        expect(ride.onRoom).toHaveBeenLastCalledWith(false);
+    });
+
+    it.each([
+        ['getting off', () => ride.along.board(undefined)],
+        ['the park stopping', () => ride.along.stop()],
+    ])('clears the rooms away after %s', async (_, leave) => {
+        await inTheBats();
+        const gone = vi.fn();
+        const meshes: Mesh[] = [];
+        roomsIn(ride.scene)[0]?.traverse((part) => part instanceof Mesh && meshes.push(part));
+        for (const { geometry } of meshes) geometry.addEventListener('dispose', gone);
+        leave();
+        expect(meshes.length).toBeGreaterThan(0);
+        expect(gone).toHaveBeenCalledTimes(meshes.length);
+        expect(roomsIn(ride.scene)).toEqual([]);
+        expect(ride.viewer.camera.layers.mask).toBe(1);
+        expect(ride.onRoom).toHaveBeenLastCalledWith(false);
+    });
+
+    it('leaves the old rooms behind when the guest changes rides', async () => {
+        await inTheBats();
+        ride.along.board('incredicoaster');
+        await vi.waitFor(() => {
+            ride.move(1);
+            expect(ride.onRoom).toHaveBeenLastCalledWith(false);
+        });
+        expect(roomsIn(ride.scene)).toHaveLength(1);
+    });
+
+    it('boards once for a guest who gets off and straight back on', async () => {
+        const add = vi.spyOn(ride.scene, 'add');
+        ride.along.board('thunder');
+        ride.along.board(undefined);
+        await ride.board('thunder');
+        expect(add).toHaveBeenCalledTimes(1);
+    });
+
+    it('hides the cars of the park in a room that none of them goes through', async () => {
+        await ride.board('racers');
+        const masks = new Set<number>();
+        for (let at = 0; at < 200; at++) {
+            ride.move(1, at);
+            masks.add(ride.viewer.camera.layers.mask);
+        }
+        expect([...masks].sort()).toEqual([1, 1 << 1, 1 << 2]);
+    });
+
+    it('says nothing in the console about a ride without rooms', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        await ride.board('gadget');
+        expect(error).not.toHaveBeenCalled();
+        error.mockRestore();
+    });
+
+    it('stays dark until every room is built, one in each frame', async () => {
+        ride.along.board('thunder');
+        await vi.waitFor(() => {
+            ride.move(1);
+            expect(roomsIn(ride.scene)).toHaveLength(1);
+        });
+        const built = () => roomsIn(ride.scene)[0]?.children.length ?? 0;
+        const first = built();
+        expect(ride.dim).toHaveBeenLastCalledWith(1);
+        ride.move(1);
+        expect(built()).toBe(first + 1);
+        ride.move(60);
+        expect(built()).toBe(5);
+        expect(ride.dim).toHaveBeenLastCalledWith(0);
     });
 
     it('never leaves the page dark when the park stops', async () => {

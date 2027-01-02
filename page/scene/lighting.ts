@@ -17,6 +17,7 @@ import type { Weather } from '../../shared/weather';
 import { skyAt, type Sky, type Vec3 } from './astronomy';
 import { lightAt, type Light } from './light';
 import type { Uniforms } from './materials';
+import { INDOOR_LAYER } from './ride-layers';
 import { createSkyDome } from './sky-dome';
 
 const MOONLIGHT = '#8fb0ff';
@@ -70,6 +71,8 @@ function createSun(): DirectionalLight {
     sun.shadow.autoUpdate = false;
     const { camera } = sun.shadow;
     Object.assign(camera, { left: -72, right: 72, top: 84, bottom: -84, near: 1, far: 420 });
+    // Otherwise a redraw while the viewing camera is in a room would leave the whole park out.
+    camera.layers.enable(INDOOR_LAYER);
     // Three.js does this only for a shadow map that it makes itself.
     camera.updateProjectionMatrix();
     sun.target.position.set(-16, 0, -8);

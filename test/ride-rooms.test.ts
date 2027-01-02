@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { rideAlongs } from '../page/ride-alongs';
 import { lapAt } from '../page/scene/racers-lap';
 import { RACE, RACE_SPEED, ROAD_CARS, SCENIC, SCENIC_SPEED } from '../page/scene/racers-road';
+import { INDOOR_LAYER } from '../page/scene/ride-layers';
 import { freshPose, ridePath, type Pose } from '../page/scene/ride-path';
 import { createRooms } from '../page/scene/ride-rooms';
 import { RESORT } from './map-fixture';
@@ -11,6 +12,12 @@ import { RESORT } from './map-fixture';
 const keys = rideAlongs().map(([key]) => key);
 const indoors = keys.filter((key) => ridePath(key, RESORT).rooms.length > 0);
 const SECONDS = 400;
+
+function roomsOf(key: (typeof keys)[number]) {
+    const built = createRooms(ridePath(key, RESORT).rooms);
+    while (!built.build());
+    return built;
+}
 
 function posesIn(key: (typeof keys)[number], gap: number): Pose[] {
     const path = ridePath(key, RESORT);
@@ -37,12 +44,22 @@ describe('the rooms of a ride', () => {
         });
     });
 
+    it.each(indoors)('never flash on %s more than three times in a second', (key) => {
+        const darks = posesIn(key, 1 / 30).map(({ dark }) => dark > 0.5);
+        const falls = darks.map((dark, i) => (dark && !darks[i - 1] ? 1 : 0));
+        const most = Math.max(
+            ...falls.map((_, i) => falls.slice(i, i + 30).reduce<number>((sum, n) => sum + n, 0)),
+        );
+        expect(most).toBeLessThanOrEqual(3);
+    });
+
     it.each(indoors)(
         'close in all round on %s and keep clear of the guest',
         (key) => {
-            const built = createRooms(ridePath(key, RESORT).rooms);
+            const built = roomsOf(key);
             built.object.updateMatrixWorld(true);
             const caster = new Raycaster();
+            caster.layers.set(INDOOR_LAYER);
             const away = new Vector3();
             for (const pose of posesIn(key, key === 'railroad' ? 2.3 : 0.7)) {
                 if (pose.room === undefined || pose.dark > 0.5) continue;
@@ -64,8 +81,7 @@ describe('the rooms of a ride', () => {
     );
 
     it('shows the room that the guest is in and no other', () => {
-        const path = ridePath('thunder', RESORT);
-        const rooms = createRooms(path.rooms);
+        const rooms = roomsOf('thunder');
         for (const pose of posesIn('thunder', 0.5)) {
             rooms.show(pose);
             const seen = rooms.object.children.flatMap(({ visible }, i) => (visible ? [i] : []));
