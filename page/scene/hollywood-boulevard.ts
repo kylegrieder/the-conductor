@@ -1,6 +1,7 @@
 import { CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { ANIMATION_MACHINES, ANIMATION_ROOF } from './animation-roof';
 import { WALL } from './architecture';
 import { addBox, rectangle } from './boxes';
 import { addShops, CREAM, shopsFootprint, shopsOverhang, TILE, type ShopRow } from './buena-fronts';
@@ -11,7 +12,6 @@ import { addRoofPlan, type RoofPlan } from './roof-units';
 import { slopes } from './shapes';
 
 const TEAL = '#5f9a92';
-const ANIMATION_ROOF = 1.32;
 
 // The fronts along both pavements of the boulevard, and round the corner towards the campus.
 const ROWS: readonly ShopRow[] = [
@@ -146,7 +146,7 @@ const BLOCKS: readonly Block[] = [
         outline: rectangle([9.4, 16.68], [17.55, 21.78]),
         high: ANIMATION_ROOF,
         wall: '#e6d6b0',
-        roof: '#e6e7e3',
+        roof: '#bcbdb8',
         windows: WALL.deco,
         rim: '#c9b48c',
     },
@@ -215,31 +215,7 @@ function addRibs(put: Put): void {
 
 // Ducts and air units on the flat roofs, as they lie in the aerial photograph and the height survey.
 const MACHINES: readonly RoofPlan[] = [
-    {
-        high: ANIMATION_ROOF,
-        units: {
-            patch: [
-                [11.45, 19.65, 1.2, 0.42, 0.14],
-                [12.2, 21.28, 2.2, 0.36, 0.14],
-                [13.6, 20.45, 1.5, 0.36, 0.14],
-                [15.4, 19.65, 1.4, 0.26, 0.12],
-                [15.2, 20.72, 1.6, 0.34, 0.13],
-            ],
-            tan: [
-                [10.72, 19.2, 0.12, 1.4, 0.15],
-                [12.32, 19, 0.12, 1.2, 0.15],
-                [14.42, 18.95, 0.12, 1, 0.15],
-                [16.3, 18.85, 0.12, 1, 0.15],
-                [13.05, 21, 0.12, 0.7, 0.15],
-                [9.8, 21, 0.12, 1, 0.15],
-            ],
-            plant: [
-                [11.55, 18.5, 1.1, 0.13, 0.08],
-                [15, 18.5, 0.9, 0.13, 0.08],
-                [14.6, 21.42, 1.5, 0.14, 0.09],
-            ],
-        },
-    },
+    ANIMATION_MACHINES,
     {
         high: 0.85,
         units: {
@@ -264,7 +240,7 @@ const MACHINES: readonly RoofPlan[] = [
 
 function addRoofworks(put: Put): void {
     for (const plan of MACHINES) addRoofPlan(put, plan);
-    put(new CylinderGeometry(0.2, 0.2, 0.2, 12), '#eceae4', [13.45, ANIMATION_ROOF + 0.09, 19.8]);
+    put(new CylinderGeometry(0.2, 0.2, 0.2, 12), '#eceae4', [13.2, ANIMATION_ROOF + 0.09, 19.85]);
     for (const x of [9.75, 10.1, 10.45]) {
         put(new CylinderGeometry(0.14, 0.14, 0.5, 10), '#d9dcda', [x, 0.61, 11.45]);
         put(new CylinderGeometry(0.03, 0.13, 0.05, 10), '#c5c9c8', [x, 0.885, 11.45]);
