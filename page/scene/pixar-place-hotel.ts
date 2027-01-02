@@ -2,6 +2,7 @@ import { CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { addBox, type Span } from './boxes';
+import { addPlaceRoof, type FannedRoof, NORTH_ROOF, SOUTH_ROOF } from './hotel-roofs';
 import { circle, placed, points } from './outline';
 import type { Parked } from './parking-structures';
 import type { Pieces, Put } from './pieces';
@@ -22,12 +23,13 @@ interface Slab {
     readonly depth: number;
     readonly length: number;
     readonly stripe: string;
+    readonly top: FannedRoof;
 }
 export const PLACE_TOWER = { height: 6.1, floors: 15 } as const;
 // The two halves stand a little out of line with each other.
 export const PLACE_SLABS: readonly Slab[] = [
-    { x: -50.28, z: 29.6, depth: 1.9, length: 5.5, stripe: '#e2b33a' },
-    { x: -51.45, z: 34.8, depth: 1.9, length: 4.7, stripe: '#c8503c' },
+    { x: -50.28, z: 29.6, depth: 1.9, length: 5.5, stripe: '#e2b33a', top: NORTH_ROOF },
+    { x: -51.45, z: 34.8, depth: 1.9, length: 4.7, stripe: '#c8503c', top: SOUTH_ROOF },
 ];
 const FLARE = { from: 0.8, out: 0.3 } as const;
 
@@ -88,7 +90,7 @@ function addSlab(pieces: Pieces, slab: Slab): void {
     addBox(put, stripe, [-face + 0.42, -face + 0.54], [0.4, height - 0.5], [near, far]);
     const crown = face + FLARE.out + 0.05;
     addBox(put, '#dddbd3', [-crown, crown], [height, height + 0.16], [-half - 0.03, half + 0.03]);
-    addBox(put, '#c9c5ba', [-0.6, 0.5], [height + 0.16, height + 0.42], [-1.2, 0.9]);
+    addPlaceRoof(put, slab.top, height + 0.16);
 }
 
 // The podium with its restaurants, in three parts of nearly the same height.
