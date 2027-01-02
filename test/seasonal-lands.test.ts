@@ -6,6 +6,7 @@ import { PLANTER } from '../page/scene/buena-furniture';
 import { dressForHalloween } from '../page/scene/decor/halloween';
 import { entranceHeads } from '../page/scene/decor/halloween-lands';
 import { BULBS_FOR, PICTURES_FOR, screenAt } from '../page/scene/decor/projections';
+import { dressForLunarNewYear, POLES, STALLS } from '../page/scene/decor/lunar-new-year';
 import { dressSmallWorld } from '../page/scene/decor/small-world';
 import { createSnowfall } from '../page/scene/decor/snowfall';
 import { dressForWinter } from '../page/scene/decor/winter';
@@ -13,6 +14,7 @@ import { createLampDress, hauntedLamplight } from '../page/scene/lamp-dress';
 import { planLamplight } from '../page/scene/lamplight';
 import { createLandmarks } from '../page/scene/landmarks';
 import { createUniforms } from '../page/scene/materials';
+import { PROGRAMMES } from '../page/scene/parade-route';
 import { createRandom } from '../page/scene/random';
 import { buildFleet } from '../page/scene/street-fleet';
 import { createStreetVehicles } from '../page/scene/street-vehicles';
@@ -140,6 +142,7 @@ describe('what the seasons add to the lands', () => {
         const site = { map: RESORT, uniforms, sources };
         built.set('winter', await dressForWinter(site));
         built.set('halloween', dressForHalloween(site));
+        built.set('lunar new year', dressForLunarNewYear(site));
     }, 30_000);
 
     it('leaves room for guests to walk', () => {
@@ -167,6 +170,16 @@ describe('what the seasons add to the lands', () => {
             expect([...struck], name).toEqual([]);
         }
     }, 30_000);
+
+    it('keeps the stalls and banners of Lunar New Year out of the way of the parades', () => {
+        const spots = [...STALLS.map(({ x, z }) => [x, z] as const), ...POLES];
+        const near = spots.filter(([x, z]) =>
+            PROGRAMMES.some(({ curve }) =>
+                curve.getSpacedPoints(300).some((at) => Math.hypot(at.x - x, at.z - z) < 0.45),
+            ),
+        );
+        expect(near).toEqual([]);
+    });
 
     it('puts a pumpkin on each of the four turnstile roofs, and not in the air', () => {
         const roofs = sceneryOf(...sources);

@@ -102,7 +102,8 @@ const ARCADE: readonly { readonly west: readonly Spot[]; readonly east: readonly
         ],
     },
 ];
-const [ARCADE_EAVES, ARCADE_RIDGE] = [3.7 * METRE, 4.7 * METRE];
+export const ARCADE_EAVES = 3.7 * METRE;
+const ARCADE_RIDGE = 4.7 * METRE;
 
 function addArcade(put: Put): void {
     for (const { west, east } of ARCADE) {
@@ -118,7 +119,7 @@ function addArcade(put: Put): void {
         // The same roof from below
         put(band(far, eaves), TRIM, [0, 0, 0]);
     }
-    for (const [x, z] of columns())
+    for (const [x, z] of arcadeColumns())
         put(new CylinderGeometry(0.022, 0.028, ARCADE_EAVES, 4, 1, true), TRIM, [
             x,
             ARCADE_EAVES / 2,
@@ -128,7 +129,7 @@ function addArcade(put: Put): void {
     addBox(put, '#b98a72', [-38.02, -37.6], [ARCADE_EAVES, ARCADE_EAVES + 0.05], [36.54, 36.74]);
 }
 
-const columns = (): readonly Spot[] =>
+export const arcadeColumns = (): readonly Spot[] =>
     ARCADE.flatMap(({ west, east }) =>
         west.flatMap(([x, z], i): readonly Spot[] => {
             const [ex, ez] = east[i] ?? [x, z];
@@ -158,7 +159,7 @@ export const diningFootprints = (): readonly Flat[] => [
         KITCHEN,
     ].map((part) => placed(DINER, part)),
     ...PAVILIONS.map(([x, z]) => placed({ x, z, turn: DINER.turn }, box(-HALF, HALF, -HALF, HALF))),
-    ...columns().map(([x, z]) => circle(x, z, 0.03)),
+    ...arcadeColumns().map(([x, z]) => circle(x, z, 0.03)),
 ];
 
 export const diningRoofs = (): readonly Flat[] =>

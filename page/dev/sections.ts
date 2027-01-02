@@ -130,6 +130,7 @@ export function parkSection(panel: Panel, body: HTMLElement): void {
         ['', 'By the date'],
         ['winter', 'Winter holidays'],
         ['halloween', 'Halloween'],
+        ['lunar', 'Lunar New Year'],
         ['none', 'None'],
     ];
     controls.select(

@@ -6,6 +6,7 @@ import { walkers } from '../page/scene/crowd-plan';
 import { createDecorations, outfitsFor, type Builders } from '../page/scene/decor';
 import { dressForHalloween } from '../page/scene/decor/halloween';
 import { createDecor } from '../page/scene/decor/kit';
+import { dressForLunarNewYear } from '../page/scene/decor/lunar-new-year';
 import { dressMansion } from '../page/scene/decor/mansion';
 import {
     BUNTING_ALONG,
@@ -104,6 +105,7 @@ describe('dressing the resort', () => {
         const builders: Builders = {
             winter: load,
             halloween: load,
+            lunar: load,
             mansion: load,
             smallWorld: load,
         };
@@ -172,6 +174,7 @@ describe('what the seasons put up', () => {
     beforeAll(async () => {
         built.set('winter', await dressForWinter(site));
         built.set('halloween', dressForHalloween(site));
+        built.set('lunar new year', dressForLunarNewYear(site));
         built.set('mansion', dressMansion(site));
         built.set('small world', dressSmallWorld(site));
     }, 30_000);

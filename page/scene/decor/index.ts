@@ -3,7 +3,7 @@ import { Group, Mesh, Points, type Object3D } from 'three';
 import type { Dress } from '../../../shared/seasons';
 import type { Site } from './kit';
 
-export type Outfit = 'winter' | 'halloween' | 'mansion' | 'smallWorld';
+export type Outfit = 'winter' | 'halloween' | 'lunar' | 'mansion' | 'smallWorld';
 
 // Each is a download of its own, so that nobody fetches a season they will not see.
 type Builder = (site: Site) => Object3D | Promise<Object3D>;
@@ -11,6 +11,7 @@ export type Builders = Readonly<Record<Outfit, () => Promise<Builder>>>;
 const BUILDERS: Builders = {
     winter: async () => (await import('./winter')).dressForWinter,
     halloween: async () => (await import('./halloween')).dressForHalloween,
+    lunar: async () => (await import('./lunar-new-year')).dressForLunarNewYear,
     mansion: async () => (await import('./mansion')).dressMansion,
     smallWorld: async () => (await import('./small-world')).dressSmallWorld,
 };
