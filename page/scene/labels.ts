@@ -4,6 +4,7 @@ import type { Park } from '../../shared/contract';
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import { lookLabel, type RideLook } from '../../shared/park-now';
+import { columnScale } from './columns';
 import { areaOf, placeLabels, type Area } from './label-places';
 import { createLabelWatch } from './label-watch';
 import { pickRide, type Point, type Spot } from './pick';
@@ -207,7 +208,8 @@ export function createLabels(
             const spots = labels.flatMap(({ id, foot, node, shown, standing }): Spot[] => {
                 const base = screen(0, foot);
                 if (at.z >= 1) return [];
-                const radius = (COLUMN_RADIUS * scale) / foot.distanceTo(camera.position);
+                const away = foot.distanceTo(camera.position);
+                const radius = (COLUMN_RADIUS * columnScale(away) * scale) / away;
                 const label = shown ? node.getBoundingClientRect() : undefined;
                 const top = screen(topOf(id), foot);
                 return [{ id, foot: base, top, radius, standing, ...(label && { label }) }];

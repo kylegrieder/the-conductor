@@ -20,6 +20,8 @@ import {
 import { RIDES } from '../../shared/rides';
 import type { ResortMap } from '../map/types';
 import type { RideLook } from '../../shared/park-now';
+import type { Tier } from './areas';
+import { LAND_SPOTS } from './land-waits';
 import type { Uniforms } from './materials';
 import { landColour } from './zones';
 
@@ -40,8 +42,14 @@ const DOWN_RED = '#ff2413';
 const UNMAPPED_LAND = '#ffffff';
 const EASE_SPEED = 6;
 const GONE = 0.01;
+// How far away the camera is when a tower is drawn at its own size.
+const USUAL_DISTANCE = 34;
+// Less than one, so that towers still look a little further away from further away.
+const KEEPS_SIZE = 0.85;
 
 const heightOf = (minutes: number) => minutes * 0.105 + 0.35;
+
+export const columnScale = (distance: number): number => (distance / USUAL_DISTANCE) ** KEEPS_SIZE;
 
 export function columnShape(look: RideLook, land: string): ColumnShape | null {
     const colour = landColour(land) ?? UNMAPPED_LAND;
@@ -129,12 +137,16 @@ function beam(
     });
 }
 
+// Towers stand for rides, or from further away for whole lands.
+export type TowerLevel = Exclude<Tier, 'parks'>;
+
 interface Column {
     readonly id: string;
     readonly x: number;
     readonly z: number;
     readonly land: string;
     readonly foot: number;
+    readonly level: TowerLevel;
     shape: ColumnShape | null;
     standing: boolean;
     height: number;
@@ -144,9 +156,9 @@ interface Column {
 export interface Columns {
     readonly object: Object3D;
     show(looks: readonly RideLook[]): void;
-    setShown(shown: boolean): void;
+    setShown(level: TowerLevel | undefined): void;
     // The intro grows every column from the ground by raising its share from 0 to 1.
-    move(step: number, grown?: number): void;
+    move(step: number, grown?: number, scale?: number): void;
     topOf(id: string): number;
 }
 
@@ -177,11 +189,16 @@ export function createColumns(
     feet: ReadonlyMap<string, number> = new Map(),
 ): Columns {
     const lands = new Map(RIDES.map(({ id, land }) => [id, land]));
-    const columns = map.rides.map(({ id, x, z }): Column => ({
+    const spots = [
+        ...map.rides.map(({ id, x, z }) => ({
+            ...{ id, x, z, land: lands.get(id) ?? '' },
+            level: 'rides' as const,
+        })),
+        ...LAND_SPOTS.map((spot) => ({ ...spot, level: 'lands' as const })),
+    ];
+    const columns = spots.map(({ id, ...spot }): Column => ({
         id,
-        x,
-        z,
-        land: lands.get(id) ?? '',
+        ...spot,
         foot: feet.get(id) ?? 0,
         shape: null,
         standing: false,
@@ -191,7 +208,8 @@ export function createColumns(
     const byId = new Map(columns.map((column) => [column.id, column]));
     const { hollow, flat, outer, core, ring } = meshesFor(columns.length, uniforms);
     let share = 1;
-    let shown = true;
+    let size = 1;
+    let shown: TowerLevel | undefined = 'rides';
     const matrix = new Matrix4();
     const colour = new Color();
 
@@ -208,11 +226,11 @@ export function createColumns(
         const pulse = down && !calm ? 0.6 + 0.4 * Math.sin(uniforms.time.value * 3 + i) : 1;
         const put = (mesh: InstancedMesh, width: number, tall: number) =>
             mesh.setMatrixAt(i, matrix.makeScale(width, tall, width).setPosition(x, foot + 0.1, z));
-        const tall = Math.max(height * share, 0.001);
+        const tall = Math.max(height * share * size, 0.001);
         const inner = shape?.hollow ? 0 : down ? 0.3 * pulse : 0.27;
-        put(outer, radius, tall);
-        put(core, radius * inner, tall);
-        put(ring, radius * (down ? 2.6 * pulse : RING_SHARE), 1);
+        put(outer, radius * size, tall);
+        put(core, radius * size * inner, tall);
+        put(ring, radius * size * (down ? 2.6 * pulse : RING_SHARE), 1);
     }
 
     columns.forEach((_, i) => [outer, core, ring].forEach((mesh) => mesh.setColorAt(i, colour)));
@@ -220,7 +238,7 @@ export function createColumns(
         object: new Group().add(outer, core, ring),
         topOf(id) {
             const column = byId.get(id);
-            return column ? column.foot + column.height : 0;
+            return column ? column.foot + column.height * size : 0;
         },
         show(looks) {
             const known = new Map(looks.map((look) => [look.id, look]));
@@ -237,14 +255,15 @@ export function createColumns(
                 if (instanceColor) instanceColor.needsUpdate = true;
             }
         },
-        setShown(next) {
-            shown = next;
+        setShown(level) {
+            shown = level;
         },
-        move(step, grown = 1) {
+        move(step, grown = 1, scale = 1) {
             share = grown;
+            size = scale;
             const eased = calm ? 1 : 1 - Math.exp(-step * EASE_SPEED);
             columns.forEach((column, i) => {
-                const goal = shown && column.standing ? column.shape : null;
+                const goal = shown === column.level && column.standing ? column.shape : null;
                 const { height, radius } = goal ?? { height: 0, radius: 0 };
                 column.height += (height - column.height) * eased;
                 column.radius += (radius - column.radius) * eased;

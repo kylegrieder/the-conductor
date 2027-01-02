@@ -11,7 +11,7 @@ import {
 
 import { STEP_MS } from '../../shared/contract';
 import type { ResortMap } from '../map/types';
-import { parkNow, type ParkNow } from '../../shared/park-now';
+import { parkNow, type ParkNow, type RideLook } from '../../shared/park-now';
 import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
 import { aboard } from '../ride-alongs';
@@ -28,7 +28,7 @@ import { rideView, viewOf, type Move } from './camera';
 import { createBusHours } from './bus-hours';
 import { createBuses } from './buses';
 import { createCars } from './cars';
-import { createColumns } from './columns';
+import { columnScale, createColumns } from './columns';
 import { createCrowd, createCrowdMaterial } from './crowd';
 import { GUESTS, openShare } from './crowd-plan';
 import { planInBackground } from './crowd-planner';
@@ -44,6 +44,7 @@ import { createFilm, type FilmFrame } from './film';
 import { createClipMarkers, type ClipEvents } from './clip-markers';
 import { createLabels } from './labels';
 import { createLandmarks } from './landmarks';
+import { landLooks } from './land-waits';
 import { createLighting } from './lighting';
 import { createLoop } from './loop';
 import { createUniforms } from './materials';
@@ -243,8 +244,11 @@ async function buildPark(
             surroundings.setShare(plantShare);
             cars.setLimit(most);
         },
-        show({ rides, crowds, downtown, traffic, parked }: ParkNow) {
-            columns.show(rides);
+        show(
+            { rides, crowds, downtown, traffic, parked }: ParkNow,
+            lands: readonly RideLook[] = [],
+        ) {
+            columns.show([...rides, ...lands]);
             queues.show(rides);
             landmarks.show(rides);
             tracks.show(rides);
@@ -368,17 +372,14 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     const names = createAreaNames(options.places, flyToArea, toPark);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
     const rideAt = (point: Point) =>
-        labels.pick(
-            point,
-            viewer.camera,
-            columns.topOf,
-            store.get().panel === 'ask' || namesShown(store.get()) !== 'rides',
-        );
+        labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask');
     const stopTaps = listenForTaps(canvas, (point) => {
         // Until the first picture the camera is nowhere, and any ride could seem to be hit.
         if (!frames) return;
         const area = names.pick(point);
-        const ride = area ? undefined : rideAt(point);
+        // From further away only the lands and their towers are there to be touched.
+        const near = namesShown(store.get()) === 'rides';
+        const ride = area || !near ? undefined : rideAt(point);
         if (area) flyToArea(area);
         else if (ride) choose(ride);
     });
@@ -566,7 +567,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         viewer.move(step);
         rideAlong.move(step, uniforms.moving.value);
         sizePoints();
-        columns.move(step, frame.grow);
+        columns.move(step, frame.grow, columnScale(viewer.orbit().distance * viewer.pullBack()));
         if (frame.intro === 'opening' && frame.wave > 0.3 && !celebrated) celebrate();
         uniforms.lamps.value = current.lamps;
         keepHours(uniforms, now);
@@ -604,7 +605,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         }
         const taken = labels.place(viewer.camera, columns.topOf);
         const reach = clipsNear ? distance * viewer.pullBack() * CLIP_REACH : 0;
-        markers.place(viewer.camera, names.place(viewer.camera, taken), reach);
+        markers.place(viewer.camera, names.place(viewer.camera, taken, columns.topOf), reach);
     }
 
     function update(state: AppState): void {
@@ -662,7 +663,8 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     function showParts(state: AppState): void {
         // The towers and names would stand in the way of a show.
         const clear = state.bare || isFollowing(state);
-        columns.setShown(state.towers && !clear);
+        const level = namesShown(state) === 'rides' ? 'rides' : 'lands';
+        columns.setShown(state.towers && !clear ? level : undefined);
         const named = state.labels && !clear;
         labels.setShown(named && namesShown(state) === 'rides');
         names.setTier(named ? namesShown(state) : undefined);
@@ -672,8 +674,10 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     function showWaits({ snapshot, now, at }: AppState): void {
         const real = parkNow(snapshot, now, at);
         current = overrides.park?.(real) ?? real;
-        park.show(current);
+        const lands = landLooks(current.rides);
+        park.show(current, lands);
         labels.show(current.rides);
+        names.show(lands);
     }
 
     function stop(): void {
