@@ -11,8 +11,9 @@ import {
     type Area,
     type LabelBox,
 } from './label-places';
-import { averageLabel } from './land-waits';
-import type { Point } from './pick';
+import { columnPixels } from './columns';
+import { averageLabel, LAND_SPOTS } from './land-waits';
+import { pickRide, type Point, type Spot } from './pick';
 
 export { touched };
 
@@ -54,26 +55,32 @@ export function placeAside(
     return clear ? { box: clear, aside: clear.aside } : { box, aside: undefined };
 }
 
-// The part of the screen that a land's tower takes up, as thin as a line.
-export function towerOn(
+// The land whose tower is under a point, whether or not its name is showing.
+export function landTouched(
+    point: Point,
     camera: PerspectiveCamera,
     screen: { readonly width: number; readonly height: number },
-    stand: Vector3,
-    height: number,
-): Area | undefined {
-    if (!height) return undefined;
-    const foot = stand.clone().setY(0).project(camera);
-    const head = stand.clone().setY(height).project(camera);
-    if (foot.z >= 1 || head.z >= 1) return undefined;
-    const x = ((foot.x + 1) * screen.width) / 2;
-    const [top, bottom] = [head, foot].map(({ y }) => ((1 - y) * screen.height) / 2);
-    return { left: x, right: x, top: top ?? 0, bottom: bottom ?? 0 };
-}
-
-// A tower is there to be tapped even where its name had no room to show.
-export function nameOrTower(name: Area | undefined, tower: Area | undefined): Area | undefined {
-    if (!name || !tower) return name ?? tower;
-    return { ...name, bottom: Math.max(name.bottom, tower.bottom) };
+    topOf: (id: string) => number,
+    exactly: boolean,
+): AreaName | undefined {
+    const at = new Vector3();
+    const spots = LAND_SPOTS.flatMap(({ id, x, z }): Spot[] => {
+        const height = topOf(id);
+        if (!height) return [];
+        const [foot, top] = [0, height].map((y) => {
+            at.set(x, y, z).project(camera);
+            return {
+                x: ((at.x + 1) * screen.width) / 2,
+                y: ((1 - at.y) * screen.height) / 2,
+                behind: at.z >= 1,
+            };
+        });
+        if (!foot || !top || foot.behind || top.behind) return [];
+        const radius = columnPixels(camera, at.set(x, 0, z), screen.height);
+        return [{ id, foot, top, radius, standing: true }];
+    });
+    const id = pickRide(point, spots, exactly);
+    return AREAS.find(({ name }) => name === id);
 }
 
 export interface AreaNames {
@@ -87,7 +94,13 @@ export interface AreaNames {
         taken: readonly Area[],
         topOf: (id: string) => number,
     ): readonly Area[];
-    pick(point: Point): AreaName | undefined;
+    // The land or park under a point on the screen, by its name or its tower.
+    pick(
+        point: Point,
+        camera: PerspectiveCamera,
+        topOf: (id: string) => number,
+        exactly: boolean,
+    ): AreaName | undefined;
     // Reads the size of each name, which changes with the screen and with the font.
     measure(): void;
     stop(): void;
@@ -115,7 +128,6 @@ export function createAreaNames(
         ...createName(area, onChoose),
         ...{ width: 0, height: LABEL_HEIGHT },
         aside: undefined as Aside | undefined,
-        tower: undefined as Area | undefined,
     }));
     const at = new Vector3();
     let tier: Tier | undefined;
@@ -130,10 +142,8 @@ export function createAreaNames(
         const screen = { width: clientWidth, height: clientHeight };
         return names.flatMap((name) => {
             const { area, node, at: stand, width, height, shown } = name;
-            name.tower = undefined;
             if (!tier || !area.tiers.includes(tier)) return [];
             const top = tier === 'lands' ? topOf(area.name) : 0;
-            name.tower = towerOn(camera, screen, stand, top);
             at.copy(stand)
                 .setY(Math.max(stand.y, top + 0.7))
                 .project(camera);
@@ -192,13 +202,15 @@ export function createAreaNames(
             }
             return [...taken, ...boxes.filter(({ id }) => chosen.has(id)).map(areaOf)];
         },
-        pick(point) {
-            const areas = names.map(({ node, shown, tower }) => {
-                if (!shown) return nameOrTower(undefined, tower);
-                const { left, right, top, bottom } = node.getBoundingClientRect();
-                return nameOrTower({ left, right, top, bottom }, tower);
-            });
-            return names[touched(point, areas)]?.area;
+        pick(point, camera, topOf, exactly) {
+            const areas = names.map(({ node, shown }) =>
+                shown ? node.getBoundingClientRect() : undefined,
+            );
+            const screen = { width: host.clientWidth, height: host.clientHeight };
+            return (
+                names[touched(point, areas)]?.area ??
+                landTouched(point, camera, screen, topOf, exactly)
+            );
         },
         stop() {
             if (host.contains(document.activeElement)) onHidden();
