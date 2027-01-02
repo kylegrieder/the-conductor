@@ -281,6 +281,18 @@ const OFFICES: readonly Block[] = [
         ],
         ...{ high: 0.92, wall: CREAM, roof: '#b98c64', rim: STONE },
     },
+    // The conference centre's eastern rooms, up against the hotel
+    {
+        outline: [
+            [-37.35, 3.8],
+            [-34.75, 3.8],
+            [-34.75, 5.85],
+            [-36.3, 5.85],
+            [-36.3, 8.4],
+            [-37.35, 8.4],
+        ],
+        ...{ from: 0.74, high: 1.1, wall: CREAM, roof: ROOF, rim: FASCIA },
+    },
     // The corner tower towards the parks
     {
         outline: [

@@ -5,6 +5,7 @@ import { addBox, type Span } from './boxes';
 import { circle, points } from './outline';
 import type { Parked } from './parking-structures';
 import { addTimber, type Line, type Point } from './timber';
+import { addFantasyRoof } from './hotel-roofs';
 import { addTower, type Tower } from './hotel-tower';
 import { around, type Pieces } from './pieces';
 import {
@@ -45,6 +46,7 @@ export const HOTEL_TOWERS: readonly (Tower & { readonly name: string })[] = [
         name: 'Fantasy',
         ...{ x: -73.35, z: -0.2, turn: 0 },
         ...{ length: 7.8, height: 4.7, depth: 2.2, floors: 11, bays: 12 },
+        top: addFantasyRoof,
     },
     {
         ...BLUE_TOWER,
