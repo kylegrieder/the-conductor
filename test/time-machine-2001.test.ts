@@ -50,6 +50,23 @@ describe('the map of 2001', () => {
             expect(kinds).toContain(kind);
     });
 
+    it('has Toontown’s Downtown, but not the hall of Runaway Railway behind it', () => {
+        const covers = (map: ResortMap, x: number, z: number) =>
+            map.buildings.some(({ outline }) => contains(ring(outline), x, z));
+        const [shops, hall] = [
+            [9.5, -69],
+            [2, -76],
+        ] as const;
+        expect([covers(today, ...shops), covers(today, ...hall)]).toEqual([true, true]);
+        expect([covers(then, ...shops), covers(then, ...hall)]).toEqual([true, false]);
+        const known = today.rides.length - then.rides.length;
+        expect(known).toBeGreaterThan(0);
+        // Roger Rabbit's taxi ride opened in 1994
+        expect(then.rides.some(({ x, z }) => Math.hypot(x - 8.5, z + 67.5) < 1.6)).toBe(
+            today.rides.some(({ x, z }) => Math.hypot(x - 8.5, z + 67.5) < 1.6),
+        );
+    });
+
     it('parks cars where Cars Land is', () => {
         expect(then.parking).toContain(TIMON);
         expect(inCarsLand(8, 38)).toBe(true);

@@ -1,6 +1,7 @@
 import type { Flat } from '../map/types';
 import { WHIRLWIND } from '../scene/pier-midway';
 import { circle, contains, ring } from '../scene/outline';
+import { THEATER } from '../scene/toontown-theater';
 import { CINEMA_GROUND, OPEN_GROUND } from './solid';
 
 const region = (outline: Flat) => {
@@ -31,8 +32,12 @@ export const inBuenaVista = region(BUENAVISTA);
 // The Little Mermaid's palace, on and behind the site of Golden Dreams.
 const MERMAID: Flat = [-27.2, 28.2, -19.2, 28.2, -19.2, 33.4, -27.2, 33.4];
 export const inMermaid = region(MERMAID);
-const TOONRAILWAY: Flat = [2.6, -73.2, 11.2, -73.2, 11.2, -65.2, 7.2, -65.4, 6.4, -70.6];
-export const inToonRailway = region(TOONRAILWAY);
+// Runaway Railway's hall with its painted wall, and the cinema front that leads into it, from 2023.
+const TOONRAILWAY: Flat = [-6.6, -78.6, 11.4, -78.6, 11.4, -73.25, -6.6, -73.25];
+const TOONCINEMA = circle(THEATER.x, THEATER.z, 0.95);
+const inHall = region(TOONRAILWAY);
+const inFront = region(TOONCINEMA);
+export const inToonRailway = (x: number, z: number): boolean => inHall(x, z) || inFront(x, z);
 
 // The parking structure next to the first one, which opened in 2019.
 const STRUCTURE: Flat = [-84.5, -57.4, -56, -57.4, -56, -41, -84.5, -41];
@@ -61,6 +66,6 @@ export const inPixarStands = (x: number, z: number): boolean =>
 export const CLEARED: readonly Flat[] = [
     CINEMA_GROUND,
     ...OPEN_GROUND,
-    ...[GALAXY, CARSLAND, CAMPUS, BUENAVISTA, MERMAID, TOONRAILWAY, STRUCTURE],
+    ...[GALAXY, CARSLAND, CAMPUS, BUENAVISTA, MERMAID, TOONRAILWAY, TOONCINEMA, STRUCTURE],
     ...PIXAR_STANDS.map(([x, z, reach]) => circle(x, z, reach)),
 ];
