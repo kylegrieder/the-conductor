@@ -1,4 +1,4 @@
-import { Vector3, type Object3D, type Scene } from 'three';
+import { InstancedMesh, Vector3, type Object3D, type Scene } from 'three';
 
 import type { ResortMap } from '../map/types';
 import type { RideAlongKey } from '../ride-alongs';
@@ -48,6 +48,15 @@ function lightRooms(scene: Scene): void {
     });
 }
 
+// Two tracks cross inside the Matterhorn, where the rock would hide one from the other.
+function hideOtherTrack(scene: Scene, inside: boolean): void {
+    scene.getObjectByName('whirls')?.traverse((part) => {
+        const own: unknown = part.userData.indoors;
+        if (!(part instanceof InstancedMesh) || typeof own !== 'number') return;
+        part.count = inside ? own : part.instanceMatrix.count;
+    });
+}
+
 export function createRideAlong(
     map: ResortMap,
     scene: Scene,
@@ -78,6 +87,7 @@ export function createRideAlong(
         camera.layers.set(layer);
         if (inside === layer > 0) return;
         inside = layer > 0;
+        hideOtherTrack(scene, inside);
         onRoom(inside);
     }
 

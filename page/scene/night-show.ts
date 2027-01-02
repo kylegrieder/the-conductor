@@ -62,6 +62,8 @@ export interface Now {
     readonly quick: boolean;
     // The clock that the lights keep, whatever pace the day is played at.
     readonly time: number;
+    // Whether the ships that play in it are there, and not away with someone who rides along.
+    readonly ships: boolean;
 }
 export interface Production {
     readonly object: Object3D;
@@ -78,6 +80,7 @@ export interface NightShow {
         pace: Pace,
         watched?: Show,
         quick?: boolean,
+        ships?: boolean,
     ): void;
     stop(): void;
 }
@@ -104,7 +107,7 @@ export function createNightShow(
     let show: Production | undefined;
     return {
         object,
-        move(shows, now, holidays, pace, watched, quick = watched !== undefined) {
+        move(shows, now, holidays, pace, watched, quick = watched !== undefined, ships = true) {
             const seconds = secondsInto(shows, now, name, lasts);
             object.visible = seconds !== undefined;
             if (seconds === undefined) return;
@@ -124,6 +127,7 @@ export function createNightShow(
                 pace: dragged ? 'held' : pace,
                 quick,
                 time: uniforms.time.value,
+                ships,
             });
         },
         stop: later.stop,

@@ -560,6 +560,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             paceOf(calm, hurried),
             watched ? shown.watching : undefined,
             quick,
+            aboard(shown) !== 'twain',
         );
         const castle = castleNight(shows, now);
         castleShow.move(castle, paceOf(calm, hurried), watched ? shown.watching : undefined);

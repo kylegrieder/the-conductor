@@ -86,7 +86,8 @@ const SEATS: Readonly<Partial<Record<RideAlongKey, () => Carried>>> = {
             out.makeTranslation(WHEEL.x, WHEEL.y, WHEEL.z);
             roll(shift(spin(out, WHEEL.turn), x, y, 0), swing);
         },
-        eye: [0, -0.14, -0.1],
+        // In front of the rim, which would otherwise fill the view twice in every turn
+        eye: [0, -0.14, -0.3],
         // Over the water and the park beyond it
         ahead: [0, 0, -1],
     }),

@@ -14,6 +14,8 @@ export interface Beat extends Clock {
 export interface Part {
     readonly name: string;
     readonly count: number;
+    // How many of them, from the first, are on the track of whoever rides along through its rooms.
+    readonly indoors?: number;
     readonly draw: (put: Put) => void;
     // One for each copy, over whatever is drawn in white.
     readonly colours?: readonly string[];
@@ -51,6 +53,7 @@ function meshOf(part: Part, reach: number, uniforms: Uniforms): InstancedMesh {
     const { geometry, material } = pieces.build(uniforms);
     const mesh = new InstancedMesh(geometry, material, part.count);
     mesh.name = part.name;
+    mesh.userData.indoors = part.indoors;
     mesh.boundingSphere = new Sphere(new Vector3(0, reach / 2, 0), reach * 1.2);
     // The shadows are drawn less often than the rides move.
     mesh.receiveShadow = true;

@@ -142,6 +142,7 @@ export const MATTERHORN_SLEDS: Whirl = {
         {
             name: 'bobsleds',
             count: sledCount,
+            indoors: trains * 2,
             draw: (put) => put(tub(0.46, 1), '#ffffff', [0, 0, 0]),
             colours: Array.from(
                 { length: sledCount },
@@ -149,7 +150,19 @@ export const MATTERHORN_SLEDS: Whirl = {
             ),
             pose: poseSled,
         },
-        { name: 'bobsled seats', count: sledCount, draw: fittings, pose: poseSled },
-        { name: 'bobsled riders', count: sledCount, draw: riders, pose: poseRiders },
+        {
+            name: 'bobsled seats',
+            count: sledCount,
+            indoors: trains * 2,
+            draw: fittings,
+            pose: poseSled,
+        },
+        {
+            name: 'bobsled riders',
+            count: sledCount,
+            indoors: trains * 2,
+            draw: riders,
+            pose: poseRiders,
+        },
     ],
 };

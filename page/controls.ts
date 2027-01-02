@@ -1,6 +1,6 @@
 import { isCurrent } from '../shared/ride-rows';
 import { rememberChoice, restoredState } from './remembered-settings';
-import { aboard, type RideAlongKey } from './ride-alongs';
+import type { RideAlongKey } from './ride-alongs';
 import { DOWNTOWN, stationOf, type AreaName } from './scene/areas';
 import { startsWithMusic, startsWithNoise } from './sound-start';
 import { NO_ROUTE, PHONE_START, seesMickey, type AppState, type Store } from './store';
@@ -298,8 +298,7 @@ function showBare(state: AppState): void {
     const back = document.querySelector<HTMLElement>('#unbare');
     const wasFocused = document.activeElement === back;
     classList.toggle('bare', bare);
-    // Aboard a ride there is another button, which gets off.
-    if (back) back.hidden = !bare || aboard(state) !== undefined;
+    if (back) back.hidden = !bare;
     // Whatever was pressed has just been hidden, and would take the focus with it.
     if (bare) back?.focus(QUIETLY);
     else if (wasFocused) document.querySelector<HTMLElement>('#filter-button')?.focus(QUIETLY);

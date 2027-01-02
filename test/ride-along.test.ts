@@ -1,4 +1,4 @@
-import { Mesh, Scene } from 'three';
+import { Group, InstancedMesh, Mesh, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RideAlongKey } from '../page/ride-alongs';
@@ -135,6 +135,26 @@ describe('boarding a ride', () => {
         ride.wheel();
         ride.move(30);
         expect(ride.viewer.orbit().distance).toBeGreaterThan(VIEW.distance);
+    });
+
+    it('hides the vehicles of another track while inside, and shows them again outside', async () => {
+        const sleds = new InstancedMesh(undefined, undefined, 32);
+        sleds.userData.indoors = 16;
+        const whirls = new Group().add(sleds);
+        whirls.name = 'whirls';
+        ride.scene.add(whirls);
+        await ride.board('matterhorn');
+        const seen = new Map<boolean, number>();
+        for (let at = 0; at < 60; at += 0.5) {
+            ride.move(1, at);
+            seen.set(ride.onRoom.mock.lastCall?.[0] === true, sleds.count);
+        }
+        expect([...seen].sort()).toEqual([
+            [false, 32],
+            [true, 16],
+        ]);
+        ride.along.board(undefined);
+        expect(sleds.count).toBe(32);
     });
 
     // In the cavern of the bats, and out on the mountain.

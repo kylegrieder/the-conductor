@@ -18,8 +18,6 @@ import { keepHours, together } from './ride-hours';
 import { createWhirls } from './whirl';
 import { WHIRLS } from './whirling-rides';
 
-// Its middle, away from where its queue starts.
-
 export interface Landmarks {
     // Keeps a ride going, even while it is closed, for someone who rides along on it.
     board(ride: string | undefined): void;

@@ -15,6 +15,7 @@ import { createRideBoats } from '../page/scene/ride-boats';
 import { createStreets } from '../page/scene/streets';
 import { createSurroundings } from '../page/scene/surroundings';
 import { createTracks } from '../page/scene/tracks';
+import { WHEEL } from '../page/scene/pal-a-round';
 import { RESORT } from './map-fixture';
 
 const keys = rideAlongs().map(([key]) => key);
@@ -121,6 +122,18 @@ function stepsByCell(): ReadonlyMap<string, readonly Step[]> {
 
 const REACH = 0.2;
 const SAMPLE_REACH = 3;
+
+describe('a seat on the Pixar Pal-A-Round', () => {
+    it('looks out from in front of the rim, all the way round', () => {
+        const path = ridePath('wheel', RESORT);
+        const [sin, cos] = [Math.sin(WHEEL.turn), Math.cos(WHEEL.turn)];
+        for (let seconds = 0; seconds < 60; seconds += 0.5) {
+            const { eye } = path.poseAt(seconds, freshPose());
+            const forward = (eye.x - WHEEL.x) * sin + (eye.z - WHEEL.z) * cos;
+            expect(forward, `${seconds}`).toBeLessThan(-0.27);
+        }
+    });
+});
 
 describe('the way that rides go', () => {
     const cells = stepsByCell();

@@ -130,6 +130,7 @@ describe('the show as it is drawn', () => {
             pace: 'live',
             quick: false,
             time: seconds,
+            ships: true,
             ...over,
         });
         const flat = (value: unknown): number[] => {
