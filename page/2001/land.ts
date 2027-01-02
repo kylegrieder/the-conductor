@@ -51,6 +51,7 @@ import { crowdAt, trafficAt } from './opening-day';
 import { createPeaks } from './peaks';
 import { addSunFaces } from './pier';
 import { oldCurve } from './railroad';
+import { MALIBOOMER_RIDE, ORANGE_RIDE } from './rides';
 import { tintTomorrowland } from './tint';
 
 const LONGEST_STEP = 0.1;
@@ -139,11 +140,12 @@ export async function buildLand(
     const cars = createCars(map, uniforms, createRandom(23));
     await add(cars.object);
     const railroad = oldCurve(map);
+    const whirls = createWhirls([...OLD_WHIRLS, ORANGE_RIDE, MALIBOOMER_RIDE], uniforms);
     const moving = [
         createTracks(map, uniforms, { railroad, streets: false, pier: SCREAMIN }),
         // The submarines had been tied up out of sight since 1998
         createRideBoats(uniforms, 'submarines'),
-        createWhirls(OLD_WHIRLS, uniforms),
+        whirls,
         createWheel(uniforms),
         createRockets(map, uniforms),
     ];
@@ -164,6 +166,7 @@ export async function buildLand(
         },
         setMoment(ms) {
             const share = crowdAt(ms);
+            whirls.rest(share === 0);
             const downtown = share * 0.5;
             const parks = { dl: share, dca: share, gates: share, island: share, redwood: share };
             crowd.setAmount({ ...parks, downtown });

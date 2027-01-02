@@ -1,3 +1,4 @@
+import type { Ear } from '../listening';
 import { IN_COLOUR, nextWave } from '../scene/film';
 import { createLoop } from '../scene/loop';
 import { NEAREST_GUEST } from '../scene/people';
@@ -18,8 +19,8 @@ export interface SceneOptions {
     readonly moment: number;
     readonly film: boolean;
     onChoose(id: string): void;
-    // Told again and again how far away the camera is.
-    onDistance(distance: number): void;
+    // Told again and again what the camera looks at, and from where.
+    onLook(ear: Ear): void;
     // Called once there is a picture of the park to look at.
     onOpen(): void;
     onLost(): void;
@@ -96,8 +97,9 @@ function createView(options: SceneOptions, land: OldLand) {
             return { ...light, film: { ...FILM, wave } };
         },
         placeNames() {
-            const { distance } = viewer.orbit();
-            options.onDistance(distance);
+            const ear = viewer.orbit();
+            const { distance } = ear;
+            options.onLook(ear);
             tier = era.tierAt(distance, tier);
             names.place(viewer.camera, tier);
         },

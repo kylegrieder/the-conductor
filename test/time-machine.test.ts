@@ -4,7 +4,7 @@ import { FrontSide, InstancedMesh, Mesh, type BufferGeometry, type Material } fr
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import hosting from '../firebase.json';
-import { rememberFilm, wantsFilm } from '../page/1955/effects';
+import { rememberFilm, wantsFilm } from '../page/then/effects';
 import { OLD_COLOURS } from '../page/1955/fantasyland';
 import { FACTS } from '../page/1955/facts';
 import { createGroves } from '../page/1955/groves';
@@ -25,6 +25,8 @@ import { park1955 } from '../tools/park-1955';
 
 const park = unpackMap<OldPark>(packed);
 const read = (path: string) => readFileSync(path, 'utf8');
+
+const OLD_FILM = { key: 'conductor:1955-in-colour', filmedFirst: true } as const;
 
 describe('the map of 1955', () => {
     it('matches its sources, or needs `npm run 1955`', () => {
@@ -156,11 +158,11 @@ describe('the 1928 film over 1955', () => {
             setItem: (key: string, value: string) => kept.set(key, value),
             removeItem: (key: string) => kept.delete(key),
         });
-        expect(wantsFilm()).toBe(true);
-        rememberFilm(false);
-        expect(wantsFilm()).toBe(false);
-        rememberFilm(true);
-        expect(wantsFilm()).toBe(true);
+        expect(wantsFilm(OLD_FILM)).toBe(true);
+        rememberFilm(OLD_FILM, false);
+        expect(wantsFilm(OLD_FILM)).toBe(false);
+        rememberFilm(OLD_FILM, true);
+        expect(wantsFilm(OLD_FILM)).toBe(true);
     });
 
     it('is on where the browser keeps nothing', () => {
@@ -168,8 +170,22 @@ describe('the 1928 film over 1955', () => {
             throw new Error('Storage is blocked');
         };
         vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse, removeItem: refuse });
-        expect(wantsFilm()).toBe(true);
-        expect(() => rememberFilm(false)).not.toThrow();
+        expect(wantsFilm(OLD_FILM)).toBe(true);
+        expect(() => rememberFilm(OLD_FILM, false)).not.toThrow();
+    });
+
+    it('opens 2001 in color until a visitor asks for the film', () => {
+        const kept = new Map<string, string>();
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => kept.get(key) ?? null,
+            setItem: (key: string, value: string) => kept.set(key, value),
+            removeItem: (key: string) => kept.delete(key),
+        });
+        const year = { key: 'conductor:2001-filmed', filmedFirst: false } as const;
+        expect(wantsFilm(year)).toBe(false);
+        rememberFilm(year, true);
+        expect(wantsFilm(year)).toBe(true);
+        expect(wantsFilm(OLD_FILM)).toBe(true);
     });
 });
 

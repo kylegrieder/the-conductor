@@ -1,22 +1,28 @@
-import type { Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { isRebuilt } from '../page/2001/downtown';
 import { FACTS } from '../page/2001/facts';
 import { asOf2001, oldRailroad, TIMON } from '../page/2001/map-2001';
 import { momentAt } from '../page/2001/opening-day';
-import { SOLID } from '../page/2001/solid';
+import { CINEMA, OPEN_GROUND, SOLID } from '../page/2001/solid';
 import { SPOTS } from '../page/2001/views';
 import { oldCurve } from '../page/2001/railroad';
 import { inCarsLand, inGalaxy, LATER } from '../page/2001/regions';
 import { unpackMap } from '../page/map/packed-map';
 import resort from '../page/map/resort.json';
 import type { Flat, ResortMap } from '../page/map/types';
+import { airfieldFootprints, HANGAR } from '../page/scene/airfield';
 import { planCrowd } from '../page/scene/crowd-plan';
+import { backlotFootprints } from '../page/scene/hollywood-backlot';
+import { boulevardFootprints } from '../page/scene/hollywood-boulevard';
+import { RING_BAR, SITE, TOWERS } from '../page/scene/downtown-east';
+import { DRUM, LAWN, STAGE } from '../page/scene/downtown-west';
 import { landFootprints } from '../page/scene/land-footprints';
 import { roofBays } from '../page/scene/parking-structures';
 import { railroadCurve } from '../page/scene/railroad-line';
 import { rideBulbs, ridePools } from '../page/scene/ride-lights';
-import { contains, points, ring, ringCentre, segments } from '../page/scene/outline';
+import { contains, extent, points, ring, ringCentre, segments } from '../page/scene/outline';
 import { streetLamps } from '../page/scene/street-furniture';
 import { townLamps } from '../page/scene/town-lamps';
 
@@ -36,12 +42,29 @@ describe('the map of 2001', () => {
             const { x, y } = middle(outline);
             expect(inGalaxy(x, y) || inCarsLand(x, y)).toBe(false);
         }
-        expect(then.buildings.length).toBeLessThan(today.buildings.length);
+        expect(kept.length).toBeLessThan(today.buildings.length);
         const kinds = then.props.map(({ kind }) => kind);
         for (const kind of ['falcon', 'carthay', 'courthouse', 'cone'])
             expect(kinds).not.toContain(kind);
         for (const kind of ['zephyr', 'observatron', 'carrousel', 'mansion'])
             expect(kinds).toContain(kind);
+    });
+
+    it('has Toontown’s Downtown, but not the hall of Runaway Railway behind it', () => {
+        const covers = (map: ResortMap, x: number, z: number) =>
+            map.buildings.some(({ outline }) => contains(ring(outline), x, z));
+        const [shops, hall] = [
+            [9.5, -69],
+            [2, -76],
+        ] as const;
+        expect([covers(today, ...shops), covers(today, ...hall)]).toEqual([true, true]);
+        expect([covers(then, ...shops), covers(then, ...hall)]).toEqual([true, false]);
+        const known = today.rides.length - then.rides.length;
+        expect(known).toBeGreaterThan(0);
+        // Roger Rabbit's taxi ride opened in 1994
+        expect(then.rides.some(({ x, z }) => Math.hypot(x - 8.5, z + 67.5) < 1.6)).toBe(
+            today.rides.some(({ x, z }) => Math.hypot(x - 8.5, z + 67.5) < 1.6),
+        );
     });
 
     it('parks cars where Cars Land is', () => {
@@ -107,7 +130,97 @@ describe('the cards of 2001', () => {
     });
 });
 
+describe('Downtown Disney in 2001', () => {
+    const isLater = (x: number, z: number, y = 0.3) => isRebuilt(new Vector3(x, y, z));
+
+    it('leaves out what has been rebuilt since', () => {
+        for (const { x, z } of [STAGE, { x: LAWN.x[0], z: LAWN.z[1] }, RING_BAR, DRUM])
+            expect(isLater(x, z)).toBe(true);
+        for (const [x, z] of SITE) expect(isLater(x, z)).toBe(true);
+    });
+
+    it('keeps the shops, the jungle restaurant and the jazz club', () => {
+        for (const [x, z] of [
+            [-54.3, -4.5],
+            [-42.8, 1.95],
+            [-35.5, -2.4],
+            [-37.5, 3],
+            [-30, 1.3],
+        ] as const)
+            expect(isLater(x, z)).toBe(false);
+    });
+
+    it('keeps each fluted tower whole', () => {
+        for (const { x, z, wide } of TOWERS)
+            for (let i = 0; i < 16; i++) {
+                const reach = wide * 0.8;
+                const [sin, cos] = [Math.sin(i * 0.4), Math.cos(i * 0.4)];
+                expect(isLater(x + sin * reach, z + cos * reach)).toBe(false);
+            }
+    });
+
+    it('keeps guests from walking through the corner of ESPN Zone', () => {
+        const solid = then.buildings.map(({ outline }) => ring(outline));
+        for (const [x, z] of [
+            [-58.05, 0.1],
+            [-58.55, 0.6],
+        ] as const)
+            expect(solid.some((outline) => contains(outline, x, z))).toBe(true);
+    });
+
+    it('leaves nothing solid where a kiosk or a canopy of today has gone', () => {
+        const left = landFootprints(then).map((outline) => ringCentre(ring(outline)));
+        for (const open of OPEN_GROUND)
+            expect(left.filter(({ x, y }) => contains(ring(open), x, y))).toEqual([]);
+    });
+
+    it('keeps the cinema clear of the monorail', () => {
+        const { x, z } = CINEMA;
+        const near = then.monorail
+            .flatMap((line) => segments(line))
+            .flatMap(([from, to]) =>
+                Array.from({ length: 21 }, (_, i) => from.clone().lerp(to, i / 20)),
+            )
+            .filter(
+                (at) =>
+                    Math.max(x[0] - at.x, at.x - x[1]) < 0.3 &&
+                    Math.max(z[0] - at.y, at.y - z[1]) < 0.3,
+            );
+        expect(near).toEqual([]);
+    });
+});
+
 describe('the models of 2001', () => {
+    it('stand clear of every building that is still drawn', () => {
+        const { x, z, w, d } = HANGAR;
+        const [west, east, north, south] = [x - w / 2, x + w / 2, z - d / 2, z + d / 2];
+        const hangar = [west, north, east, north, east, south, west, south];
+        const others = [
+            ...then.buildings.filter((each) => !SOLID.includes(each)).map(({ outline }) => outline),
+            ...boulevardFootprints(),
+            ...backlotFootprints(),
+            ...airfieldFootprints(),
+            hangar,
+        ].map((outline) => points(outline));
+        // Joined on purpose: the limousines' front and the theatre behind the rotunda.
+        const joined = ([ax, az]: readonly [number, number]) =>
+            (ax > 14 && ax < 19 && az > 8.9 && az < 9.5) || (ax > -23.5 && ax < -18.3 && az > 29);
+        const inside = SOLID.flatMap(({ outline }) => {
+            const shape = points(outline);
+            const { x0, x1, z0, z1 } = extent(shape);
+            const grid = Array.from({ length: 21 }, (_, i) => i / 20);
+            return grid
+                .flatMap((a) => grid.map((b) => [x0 + (x1 - x0) * a, z0 + (z1 - z0) * b] as const))
+                .filter(
+                    (at) =>
+                        !joined(at) &&
+                        contains(shape, ...at) &&
+                        others.some((each) => contains(each, ...at)),
+                );
+        });
+        expect(inside.map((at) => at.map((n) => n.toFixed(1)).join())).toEqual([]);
+    });
+
     it('have no tree growing through them', () => {
         const trees = [...points(then.trees), ...points(then.surveyedTrees)];
         for (const { outline } of SOLID) {

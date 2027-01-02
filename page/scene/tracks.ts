@@ -290,7 +290,7 @@ function createTrains(cars: readonly Car[], uniforms: Uniforms) {
     return { mesh, free, hours };
 }
 
-export interface Tracks extends Omit<Whirls, 'board'> {
+export interface Tracks extends Omit<Whirls, 'board' | 'rest'> {
     board(key: RideAlongKey | undefined): void;
 }
 

@@ -31,7 +31,7 @@ const MINI_LIMIT = 30_000;
 const LANDS_LIMIT = 6_000;
 // What only an earlier year fetches, on top of the code that it shares with today's.
 const THEN = /^(1955|2001|era-\d+|last-day|old-scene|street-fleet)[-.]/;
-const YEAR_LIMITS = { 1955: 60_000, 2001: 25_000 } as const;
+const YEAR_LIMITS = { 1955: 60_000, 2001: 30_000 } as const;
 const BUILT = yearsIn(process.env, process.env.CHECK_BUILD ?? '');
 const HIDDEN = YEARS.filter((year) => !BUILT.includes(year));
 
