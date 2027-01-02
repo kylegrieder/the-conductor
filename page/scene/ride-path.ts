@@ -6,10 +6,20 @@ import { thunderCurve, thunderHides } from './big-thunder-track';
 import { evenPace } from './even-pace';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
 import { SPEED as MONORAIL_SPEED } from './monorail';
+import { TUBES, tubeSpan } from './incredicoaster';
 import { monorailCurve } from './monorail-line';
 import { contains, points } from './outline';
 import { pierCoasters, upright } from './pier-coaster';
-import { RACE, RACE_SPEED, RACE_TUNNELS, ROAD_CARS } from './racers-road';
+import { HOME, lapAt, TOWN, type Leg } from './racers-lap';
+import {
+    RACE,
+    RACE_SPEED,
+    RACE_TUNNELS,
+    ROAD_CARS,
+    SCENIC,
+    SCENIC_SPEED,
+    SCENIC_TUNNELS,
+} from './racers-road';
 import { railroadCurve } from './railroad-line';
 import { FIRST_CAR, railroadStops, timetable } from './railroad-timetable';
 import { inTunnel } from './railroad-tunnel';
@@ -25,26 +35,60 @@ const LEAST_LOOK = 0.3;
 // The track is mapped as points, and this takes the kink out of each.
 const EASED = 0.12;
 const DUSK = 0.25;
+// How long the blink lasts where one part of a ride gives way to another.
+const CHANGE_S = 0.5;
 
 export interface Pose {
     readonly eye: Vector3;
     readonly ahead: Vector3;
     readonly up: Vector3;
-    // From 0 in the open to 1 inside a tunnel, where there is nothing to see.
+    // From 0 where a guest can see to 1 in the blink at the mouth of a tunnel.
     dark: number;
+    // Which of the ride's rooms the guest is in, or none in the open.
+    room?: number | undefined;
 }
 export const freshPose = (): Pose => ({
     eye: new Vector3(),
     ahead: new Vector3(0, 0, -1),
     up: UP.clone(),
     dark: 0,
+    room: undefined,
 });
 
+// A stretch of a ride that goes indoors, measured along its curve, which may start before its first point.
+export interface Room {
+    readonly name: RoomName;
+    readonly curve: CatmullRomCurve3;
+    readonly length: number;
+    readonly from: number;
+    readonly to: number;
+}
+
 export interface RidePath {
+    readonly rooms: readonly Room[];
     // Which way guests face to begin with, turned to the left of the way they travel.
     readonly turn: number;
     poseAt(seconds: number, pose: Pose): Pose;
 }
+
+export type RoomName =
+    | 'boardwalk'
+    | 'dash'
+    | 'stretch'
+    | 'flames'
+    | 'bats'
+    | 'pools'
+    | 'mine'
+    | 'blast'
+    | 'hollow'
+    | 'canyon'
+    | 'primeval'
+    | 'bayou'
+    | 'passage'
+    | 'cave'
+    | 'town'
+    | 'launch'
+    | 'caverns';
 
 interface Seat {
     readonly curve: CatmullRomCurve3;
@@ -53,9 +97,11 @@ interface Seat {
     readonly high: number;
     readonly aside?: number;
     readonly turn?: number;
+    // Whether the ride changes from this curve to another at both its ends.
+    readonly part?: true;
     distanceAt(seconds: number, length: number): number;
     upAt?(at: Vector3, ahead: Vector3): Vector3;
-    isDark?(at: Vector3, share: number, along: number): boolean;
+    roomAt?(at: Vector3, share: number, along: number): RoomName | undefined;
 }
 
 // Each value becomes the average of those around it, the nearest ones counting most.
@@ -91,7 +137,7 @@ function softenedLine(line: readonly Vector3[], reach: number, closed: boolean):
 
 // What a guest would see at even steps along the track, before any of it is smoothed.
 function stopsOf(
-    { high, aside = 0, upAt = () => UP, isDark }: Seat,
+    { high, aside = 0, upAt = () => UP, roomAt }: Seat,
     curve: CatmullRomCurve3,
     length: number,
     count: number,
@@ -101,14 +147,57 @@ function stopsOf(
         const [at, ahead] = [curve.getPointAt(share), curve.getTangentAt(share)];
         const up = upAt(at, ahead).clone();
         const right = new Vector3().crossVectors(ahead, up).normalize();
-        const dark = isDark?.(at, share, share * length) ? 1 : 0;
+        const room = roomAt?.(at, share, share * length);
         const eye = at.clone().addScaledVector(up, high).addScaledVector(right, aside);
-        return { eye, ahead, up, dark };
+        return { eye, ahead, up, room };
     });
 }
 
-function pathOf(seat: Seat): RidePath {
-    const { speed, turn = 0, distanceAt } = seat;
+// Each run of stops in the same room, the last of which may carry on past the start of a closed curve.
+function roomsOf(
+    names: readonly (RoomName | undefined)[],
+    curve: CatmullRomCurve3,
+    length: number,
+    count: number,
+): { rooms: readonly Room[]; roomOf: readonly (number | undefined)[] } {
+    const runs: { name: RoomName; from: number; to: number }[] = [];
+    names.forEach((name, i) => {
+        const last = runs.at(-1);
+        if (!name) return;
+        if (last && last.name === name && last.to === i - 1) last.to = i;
+        else runs.push({ name, from: i, to: i });
+    });
+    const [first, last] = [runs[0], runs.at(-1)];
+    const wraps = curve.closed && first && last && first !== last && first.name === last.name;
+    if (wraps && first.from === 0 && last.to === names.length - 1) {
+        first.from = last.from - names.length;
+        runs.pop();
+    }
+    const roomOf = names.map((_, i) => {
+        const at = runs.findIndex(
+            ({ from, to }) => (i >= from && i <= to) || i - names.length >= from,
+        );
+        return at < 0 ? undefined : at;
+    });
+    const toLength = (stop: number) => (stop / count) * length;
+    const rooms = runs.map(({ name, from, to }) => ({
+        name,
+        curve,
+        length,
+        from: toLength(from),
+        to: toLength(to),
+    }));
+    return { rooms, roomOf };
+}
+
+interface Way {
+    readonly rooms: readonly Room[];
+    readonly length: number;
+    poseOn(distance: number, pose: Pose): Pose;
+}
+
+function wayOf(seat: Seat): Way {
+    const { speed, part = false } = seat;
     const curve = evenPace(seat.curve);
     const [length, { closed }] = [curve.getLength(), curve];
     const count = Math.ceil(length / GAP);
@@ -129,17 +218,25 @@ function pathOf(seat: Seat): RidePath {
         reach,
         closed,
     );
-    const darks = softened(
-        stops.map(({ dark }) => dark),
+    const { rooms, roomOf } = roomsOf(
+        stops.map(({ room }) => room),
+        curve,
+        length,
+        count,
+    );
+    const insides = softened(
+        stops.map(({ room }) => (room ? 1 : 0)),
         DUSK,
         closed,
     );
     const blend = (out: Vector3, line: readonly Vector3[], from: number, to: number, by: number) =>
         out.lerpVectors(line[from] ?? UP, line[to] ?? UP, by);
     return {
-        turn,
-        poseAt(seconds, pose) {
-            const along = (((distanceAt(seconds, length) / length) % 1) + 1) % 1;
+        rooms,
+        length,
+        poseOn(distance, pose) {
+            const turns = distance / length;
+            const along = part ? Math.min(1, Math.max(0, turns)) : ((turns % 1) + 1) % 1;
             const from = Math.min(Math.floor(along * count), stops.length - 1);
             const to = closed ? (from + 1) % stops.length : Math.min(from + 1, stops.length - 1);
             const by = along * count - from;
@@ -147,11 +244,24 @@ function pathOf(seat: Seat): RidePath {
             blend(pose.ahead, aheads, from, to, by).normalize();
             blend(pose.up, ups, from, to, by);
             pose.up.addScaledVector(pose.ahead, -pose.up.dot(pose.ahead)).normalize();
-            const dark = (darks[from] ?? 0) * (1 - by) + (darks[to] ?? 0) * by;
-            // Full well before the rock closes in, and until after it has opened again.
-            pose.dark = Math.min(1, dark * 2);
+            const inside = (insides[from] ?? 0) * (1 - by) + (insides[to] ?? 0) * by;
+            // Darkest on the threshold, and for a moment to both sides of it.
+            const mouth = 1.3 * (1 - Math.abs(2 * inside - 1));
+            const end = part ? Math.min(along, 1 - along) * length : Infinity;
+            const change = 1.3 - end / (speed * CHANGE_S);
+            pose.dark = Math.min(1, Math.max(0, mouth < 0.02 ? 0 : mouth, change));
+            pose.room = roomOf[by < 0.5 ? from : to];
             return pose;
         },
+    };
+}
+
+function pathOf(seat: Seat): RidePath {
+    const { rooms, length, poseOn } = wayOf(seat);
+    return {
+        rooms,
+        turn: seat.turn ?? 0,
+        poseAt: (seconds, pose) => poseOn(seat.distanceAt(seconds, length), pose),
     };
 }
 
@@ -160,24 +270,62 @@ const atSpeed = (speed: number, front = 0) => ({
     distanceAt: (seconds: number) => seconds * speed + front,
 });
 
-function racer(): Seat {
+const within = ([from, to]: readonly [number, number], along: number) =>
+    along >= from && along <= to;
+
+const CAR_SEAT = { high: 0.155, part: true } as const;
+
+// The whole ride, aboard a car on each road in turn and through the rooms between them.
+function racersPath(): RidePath {
     const { out, home } = RACE_TUNNELS;
+    const { cave, block, exit } = SCENIC_TUNNELS;
+    const legs: readonly (readonly [Leg, Seat])[] = [
+        [
+            'scenic',
+            {
+                ...atSpeed(SCENIC_SPEED),
+                ...CAR_SEAT,
+                curve: SCENIC.curve,
+                roomAt: (_, __, along) =>
+                    [cave, block, exit].some((span) => within(span, along)) ? 'cave' : undefined,
+            },
+        ],
+        ['town', { ...atSpeed(SCENIC_SPEED), ...CAR_SEAT, curve: TOWN, roomAt: () => 'town' }],
+        [
+            'race',
+            {
+                ...atSpeed(RACE_SPEED),
+                ...CAR_SEAT,
+                curve: RACE.curve,
+                aside: ROAD_CARS[0]?.aside ?? 0,
+                roomAt: (_, __, along) =>
+                    within(out, along) ? 'launch' : within(home, along) ? 'launch' : undefined,
+            },
+        ],
+        ['home', { ...atSpeed(SCENIC_SPEED), ...CAR_SEAT, curve: HOME, roomAt: () => 'caverns' }],
+    ];
+    const ways = new Map(legs.map(([leg, seat]) => [leg, wayOf(seat)] as const));
+    const rooms = [...ways.values()].flatMap((way) => way.rooms);
     return {
-        ...atSpeed(RACE_SPEED, -0.03),
-        curve: RACE.curve,
-        high: 0.155,
-        aside: ROAD_CARS[0]?.aside ?? 0,
-        isDark: (_, __, along) => along < out[1] || along > home[0],
+        rooms,
+        turn: 0,
+        poseAt(seconds, pose) {
+            const { leg, share } = lapAt(seconds);
+            const way = ways.get(leg);
+            if (!way) return pose;
+            way.poseOn(share * way.length, pose);
+            const room = pose.room === undefined ? undefined : way.rooms[pose.room];
+            pose.room = room && rooms.indexOf(room);
+            return pose;
+        },
     };
 }
 
-// Where the railroad goes through the walls of buildings between Tomorrowland and Main Street.
-const WALLS = [
-    [27.88, -30.61, 0.35],
-    [26.73, -28.19, 0.4],
-    [21.6, -18.85, 1.5],
-    [9.4, -9.52, 0.45],
-] as const;
+// The buildings between Tomorrowland and Main Street that hold the two dioramas.
+function dioramaAt(x: number, z: number): RoomName | undefined {
+    if (x > 22.2 && x < 27.95 && z > -30.7 && z < -19.9) return 'canyon';
+    return x > 9.35 && x < 20.95 && z > -17.85 && z < -9.5 ? 'primeval' : undefined;
+}
 // Under the planted hill beside Mickey's Toontown, whose mouths stand a little way out.
 const underHill = (x: number, z: number) => z < -58 && x > MOUND.west - 0.2 && x < MOUND.east + 0.2;
 // The low show buildings behind Adventureland and New Orleans Square, which hide the whole train.
@@ -185,9 +333,7 @@ function indoorsOn({ buildings }: ResortMap): (x: number, z: number) => boolean 
     const low = buildings
         .map(({ outline }) => points(outline))
         .filter((corners) => corners.some(({ x, y }) => x < -18 && x > -25 && y > -20 && y < -12));
-    return (x, z) =>
-        WALLS.some(([wx, wz, reach]) => Math.hypot(x - wx, z - wz) < reach) ||
-        (x < -18 && z > -20 && low.some((corners) => contains(corners, x, z)));
+    return (x, z) => x < -18 && z > -20 && low.some((corners) => contains(corners, x, z));
 }
 
 function railroad(map: ResortMap): Seat {
@@ -202,26 +348,45 @@ function railroad(map: ResortMap): Seat {
         aside: -0.045,
         turn: -0.9,
         distanceAt: (seconds) => frontOf(0, seconds) - FIRST_CAR,
-        isDark: ({ x, z }) => inTunnel(x, z) || underHill(x, z) || indoors(x, z),
+        roomAt({ x, z }) {
+            if (inTunnel(x, z)) return 'bayou';
+            return underHill(x, z) || indoors(x, z) ? 'passage' : dioramaAt(x, z);
+        },
     };
 }
 
-const SEATS: Readonly<Record<RideAlongKey, (map: ResortMap) => Seat>> = {
-    incredicoaster: (map) => ({
-        ...atSpeed(TRAIN_SPEEDS.incredicoaster, 0.07),
-        curve: pierCoasters(map).pier,
-        high: 0.21,
-        upAt: upright,
-        // Under the boardwalk, on the way to the launch
-        isDark: ({ x, y, z }) => x > -14.85 && x < -12.8 && z > 46 && z < 47 && y < 0.4,
-    }),
-    racers: racer,
+// Each tunnel of Big Thunder Mountain, told apart by where it is.
+function thunderRoom(x: number, y: number, z: number): RoomName {
+    if (x < -12.95 && z > -42.35) return 'bats';
+    if (x < -14 && z < -44.5 && z > -46) return 'hollow';
+    if (x > -9.5) return 'mine';
+    return z < -46.6 || (x < -12.05 && y < 0.63) ? 'blast' : 'pools';
+}
+
+const SEATS: Readonly<Record<Exclude<RideAlongKey, 'racers'>, (map: ResortMap) => Seat>> = {
+    incredicoaster(map) {
+        const curve = pierCoasters(map).pier;
+        const [climb, bend, hill] = TUBES.map((tube) => tubeSpan(evenPace(curve), tube));
+        return {
+            ...atSpeed(TRAIN_SPEEDS.incredicoaster, 0.07),
+            curve,
+            high: 0.21,
+            upAt: upright,
+            roomAt({ x, y, z }, _, along) {
+                if (climb && within(climb, along)) return 'dash';
+                if (hill && within(hill, along)) return 'stretch';
+                if (bend && within(bend, along)) return 'flames';
+                const under = x > -14.85 && x < -12.8 && z > 46 && z < 47 && y < 0.4;
+                return under ? 'boardwalk' : undefined;
+            },
+        };
+    },
     thunder: () => ({
         // Just ahead of the engine, whose cab hides the view from the cars behind it
         ...atSpeed(TRAIN_SPEEDS.thunder, 0.2),
         curve: thunderCurve(),
         high: 0.16,
-        isDark: (_, share) => thunderHides(share),
+        roomAt: ({ x, y, z }, share) => (thunderHides(share) ? thunderRoom(x, y, z) : undefined),
     }),
     sky(map) {
         const circuit = skyCircuit(map);
@@ -247,4 +412,5 @@ const SEATS: Readonly<Record<RideAlongKey, (map: ResortMap) => Seat>> = {
 };
 
 // Where a guest on each ride sits and looks, aboard the very train that is drawn in the park.
-export const ridePath = (key: RideAlongKey, map: ResortMap): RidePath => pathOf(SEATS[key](map));
+export const ridePath = (key: RideAlongKey, map: ResortMap): RidePath =>
+    key === 'racers' ? racersPath() : pathOf(SEATS[key](map));

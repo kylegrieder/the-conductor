@@ -46,9 +46,9 @@ describe('a seat', () => {
             for (let i = 0; i < 40; i++) {
                 const seconds = since + i * 5.3;
                 tracks.move(seconds);
-                const { eye, dark } = path.poseAt(seconds, freshPose());
-                // The racers start their lap again in the dark of a tunnel
-                if (dark === 1) continue;
+                const { eye, dark, room } = path.poseAt(seconds, freshPose());
+                // The racers' own cars wait outside while guests go through the show building
+                if (dark === 1 || (key === 'racers' && room !== undefined)) continue;
                 expect(nearestCar(eye)).toBeLessThan(key === 'monorail' ? 0.8 : 0.4);
             }
         }
@@ -72,7 +72,12 @@ function stepsByCell(): ReadonlyMap<string, readonly Step[]> {
         for (let seconds = 0.05; seconds < (LAPS[key] ?? 120); seconds += 0.05) {
             const pose = path.poseAt(seconds, freshPose());
             const far = pose.eye.distanceTo(last.eye);
-            if (Math.min(pose.dark, last.dark) < 0.7 && far > 0 && far < 0.5) {
+            if (
+                pose.room === undefined &&
+                Math.min(pose.dark, last.dark) < 0.7 &&
+                far > 0 &&
+                far < 0.5
+            ) {
                 const cell = cellOf(pose.eye.x, pose.eye.z);
                 const steps = cells.get(cell) ?? [];
                 steps.push({ key, from: last.eye, to: pose.eye });

@@ -73,12 +73,14 @@ describe('riding along', () => {
 
     it('is dark inside Big Thunder Mountain and nowhere far from its tunnels', () => {
         const poses = posesOf('thunder', 60);
-        expect(poses.some(({ eye, dark }) => eye.y < 0.05 && dark < 1)).toBe(false);
+        expect(
+            poses.some(({ eye, dark, room }) => eye.y < 0.05 && dark < 1 && room === undefined),
+        ).toBe(false);
         const seen = poses.filter(({ dark }) => dark === 0).length / poses.length;
         expect(seen).toBeGreaterThan(0.5);
         for (const [x, z] of tunnelEnds()) {
             const near = poses.filter(({ eye }) => Math.hypot(eye.x - x, eye.z - z) < 0.15);
-            expect(near.some(({ dark }) => dark === 1)).toBe(true);
+            expect(near.some(({ dark, room }) => dark > 0.95 || room !== undefined)).toBe(true);
         }
     });
 
