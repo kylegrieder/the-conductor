@@ -2,6 +2,7 @@ import type { Vector2 } from 'three';
 
 import type { GreenKind, ResortMap } from '../map/types';
 import { crownRoom } from './crown-room';
+import { HOLLYWOOD_TREES, inBacklotGrove } from './hollywood-trees';
 import { onHubBrick } from './hub-paving';
 import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
@@ -162,7 +163,7 @@ const inPalmRow = (x: number, z: number) =>
 // The leafy western side of Paradise Gardens and the forest of Grizzly Peak, where the aerial
 // photograph shows hardly a palm.
 const inGroves = (x: number, z: number) =>
-    x > -45 && z < 40 && (x < -26 ? z > 24.4 : x < -5 && z > 8 && z < 28);
+    x > -45 && z < 40 && (x < -26 ? z > 24.4 : inBacklotGrove(x, z) || (x < -5 && z > 8 && z < 28));
 // The north and the middle of Tom Sawyer Island and the jungle, which are unbroken canopies.
 const THICK = [
     { west: -13.1, east: -3.9, north: -31, south: -17, times: 1.4 },
@@ -491,7 +492,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         z,
         size: metres * PINE_SIZE,
     }));
-    const hand = MALL_TREES.flatMap(([x, z, size]): readonly Plant[] => {
+    const hand = [...MALL_TREES, ...HOLLYWOOD_TREES].flatMap(([x, z, size]): readonly Plant[] => {
         const planter = MALL_BEDS.some((bed) => contains(points(bed), x, z));
         const fits = inside(x, z) && !planter ? undefined : fitted({ kind: 'round', x, z, size });
         const passed = fits && besideParade(fits);
