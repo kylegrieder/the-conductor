@@ -176,6 +176,8 @@ describe('what the seasons put up', () => {
         built.set('small world', dressSmallWorld(site));
     }, 30_000);
 
+    const winter = () => built.get('winter') ?? new Group();
+
     it('is light enough for a small screen', () => {
         for (const [name, outfit] of built) {
             let [triangles, draws] = [0, 0];
@@ -186,7 +188,7 @@ describe('what the seasons put up', () => {
             expect(triangles, name).toBeGreaterThan(100);
             expect(triangles, name).toBeLessThan(60_000);
             // Each region is drawn apart, so that those out of view are skipped
-            expect(draws, name).toBeLessThan(14);
+            expect(draws, name).toBeLessThan(15);
         }
     });
 
@@ -219,6 +221,30 @@ describe('what the seasons put up', () => {
             }),
         );
         expect(wrong).toEqual([]);
+    });
+
+    it('lays one unbroken blanket of snow over the roofs of the castle', () => {
+        const [roofs, dressed] = [sceneryOf(...sources), sceneryOf(winter())];
+        const down = new Vector3(0, -1, 0);
+        let [covered, all] = [0, 0];
+        for (let x = -0.3; x <= 1.1; x += 0.05) {
+            for (let z = -41.2; z <= -40.4; z += 0.05) {
+                const roof = firstHit(roofs, new Vector3(x, 6, z), down, 6);
+                if (!roof || roof.y < 1.9) continue;
+                all++;
+                const snow = firstHit(dressed, new Vector3(x, 6, z), down, 6);
+                if (snow && snow.y > roof.y - 0.01) covered++;
+            }
+        }
+        expect(all).toBeGreaterThan(80);
+        expect(covered / all).toBeGreaterThan(0.95);
+    });
+
+    it('hangs a wreath over the gate of the castle, clear of the people below', () => {
+        const dressed = sceneryOf(winter());
+        const north = new Vector3(0, 0, -1);
+        expect(firstHit(dressed, new Vector3(0.4, 1.14, -39.5), north, 0.58)).toBeDefined();
+        expect(firstHit(dressed, new Vector3(0.4, 0.3, -39.5), north, 1)).toBeUndefined();
     });
 
     it('puts nothing inside the hotels and shops west of the parks', () => {

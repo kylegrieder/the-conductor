@@ -1,10 +1,12 @@
-import { Box3, Raycaster, Vector3 } from 'three';
+import { Box3, CylinderGeometry, Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { WALL } from '../page/scene/architecture';
 import { createCastle } from '../page/scene/castle';
 import { createFantasyland } from '../page/scene/fantasyland';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
+import { alongRound, createPieces } from '../page/scene/pieces';
 import { RESORT } from './map-fixture';
 import { firstHit, sceneryOf } from './sweep';
 
@@ -37,6 +39,32 @@ describe('Sleeping Beauty Castle', () => {
         }
         expect(highest.x).toBeGreaterThan(0.5);
         expect(highest.x).toBeLessThan(1);
+    });
+
+    it('is laid in blocks of stone under roofs of tiles', () => {
+        const { wall, color } = castle.geometry.attributes;
+        const [blue, patterns] = [new Set<number>(), new Set<number>()];
+        for (let i = 0; i < (wall?.count ?? 0); i++) {
+            const pattern = wall?.getY(i) ?? 0;
+            patterns.add(pattern);
+            const [red = 0, strong = 0] = [color?.getX(i), color?.getZ(i)];
+            if (strong > 0.25 && red < 0.05) blue.add(pattern);
+        }
+        expect([...blue]).toEqual([WALL.tiles]);
+        expect(patterns).toContain(WALL.stone);
+    });
+
+    it('runs its courses of stone unbroken round each tower', () => {
+        const tower = new CylinderGeometry(1, 1, 1, 12, 1, true);
+        const pieces = createPieces({ windowed: true });
+        pieces.group(0, 0)(alongRound(tower, 1), '#888888', [0, 0, 0], undefined, WALL.stone);
+        const { geometry } = pieces.build(createUniforms());
+        const { wall, position } = geometry.attributes;
+        for (let i = 0; i < (wall?.count ?? 0); i++) {
+            const [x = 0, z = 0] = [position?.getX(i), position?.getZ(i)];
+            const round = (wall?.getX(i) ?? 0) - Math.atan2(x, z);
+            expect(Math.abs(Math.sin(round / 2))).toBeLessThan(0.01);
+        }
     });
 
     it('lets people walk from the drawbridge through the gate', () => {

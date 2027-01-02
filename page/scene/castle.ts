@@ -7,8 +7,9 @@ import {
     type Mesh,
 } from 'three';
 
+import { WALL } from './architecture';
 import type { Uniforms } from './materials';
-import { around, createPieces, type Put } from './pieces';
+import { alongRound, around, createPieces, type Put } from './pieces';
 import { slopes, wedge } from './storefronts';
 
 // Where the drawbridge meets the gate, from which everything below is measured in metres.
@@ -17,15 +18,23 @@ const ACROSS = 0.1;
 // The castle is drawn about half as tall again as life, like the other buildings nearby.
 const UP = 0.15;
 
-const STONE = '#6a7d94';
-const DARK_STONE = '#5a6c84';
+const STONE = '#788291';
+const DARK_STONE = '#687382';
+const BATTLEMENT = '#8c9097';
+const SANDSTONE = '#b9ab97';
 const PINK = '#e3a3a2';
 const PALE = '#ebcfd0';
 const LILAC = '#c9b8d4';
 const CREAM = '#cfc6b4';
-const BLUE = '#2450a8';
-const SKY = '#7f9fce';
+const BLUE = '#2a51a3';
+const SKY = '#5d82c4';
 const GOLD = '#d4af37';
+const GLASS = '#33405a';
+const LAID_IN: ReadonlyMap<unknown, number> = new Map([
+    ...[STONE, DARK_STONE, BATTLEMENT, SANDSTONE].map((colour) => [colour, WALL.stone] as const),
+    [BLUE, WALL.tiles],
+]);
+const ROUND = 18;
 
 type Spot = readonly [x: number, back: number];
 
@@ -49,8 +58,8 @@ function createMason(put: Put) {
         [x * ACROSS, height * UP, -back * ACROSS] as const;
     const round = ({ at, radius, from = 0, to, wall }: Round, top = radius) => {
         const height = (to - from) * UP;
-        const shape = new CylinderGeometry(top * ACROSS, radius * ACROSS, height, 14);
-        put(shape, wall, place(at, (from + to) / 2));
+        const shape = new CylinderGeometry(top * ACROSS, radius * ACROSS, height, ROUND);
+        put(alongRound(shape, radius * ACROSS), wall, place(at, (from + to) / 2));
     };
     const block = ({ at, size: [width, depth], from = 0, to, wall }: Block) => {
         const shape = new BoxGeometry(width * ACROSS, (to - from) * UP, depth * ACROSS);
@@ -59,8 +68,10 @@ function createMason(put: Put) {
     const finial = (at: Spot, height: number, tall = 1.5) =>
         put(new ConeGeometry(0.018, tall * UP, 5), GOLD, place(at, height + tall / 2));
     const cone = (at: Spot, radius: number, from: number, to: number, colour = BLUE) => {
-        const shape = new ConeGeometry(radius * ACROSS, (to - from) * UP, 14);
-        put(shape, colour, place(at, (from + to) / 2));
+        const shape = new ConeGeometry(radius * ACROSS, (to - from) * UP, ROUND);
+        put(alongRound(shape, radius * ACROSS), colour, place(at, (from + to) / 2));
+        const rim = new CylinderGeometry(radius * ACROSS, radius * 0.96 * ACROSS, 0.16 * UP, ROUND);
+        put(rim, SANDSTONE, place(at, from - 0.08));
         finial(at, to - 0.2);
     };
     const hip = (at: Spot, [width, depth]: Spot, from: number, to: number, share = 0.02) => {
@@ -68,14 +79,15 @@ function createMason(put: Put) {
         put(shape, BLUE, place(at, (from + to) / 2));
     };
     // A ring of battlements that juts out on corbels.
-    const crown = (at: Spot, radius: number, height: number) => {
-        const ledge = new CylinderGeometry(radius * 1.24 * ACROSS, radius * ACROSS, 0.9 * UP, 14);
-        put(ledge, CREAM, place(at, height - 0.45));
+    const crown = (at: Spot, radius: number, height: number, colour = BATTLEMENT) => {
+        const [wide, narrow] = [radius * 1.24 * ACROSS, radius * ACROSS];
+        const ledge = new CylinderGeometry(wide, narrow, 0.9 * UP, ROUND);
+        put(alongRound(ledge, wide), colour, place(at, height - 0.45));
         around(8, (angle) => {
             const reach = radius * 1.12;
             const [x, back] = [at[0] + Math.sin(angle) * reach, at[1] + Math.cos(angle) * reach];
             const tooth = new BoxGeometry(radius * 0.5 * ACROSS, 0.9 * UP, 0.045);
-            put(tooth, CREAM, place([x, back], height + 0.45), (piece) => {
+            put(tooth, colour, place([x, back], height + 0.45), (piece) => {
                 piece.rotation.y = -angle;
             });
         });
@@ -88,15 +100,25 @@ function createMason(put: Put) {
         };
         const middle: Spot = [(x0 + x1) / 2, (back0 + back1) / 2];
         put(new BoxGeometry(length, height * UP, 0.09), colour, place(middle, height / 2), turn);
-        put(new BoxGeometry(length, 0.04, 0.12), CREAM, place(middle, height - 0.9), turn);
+        put(new BoxGeometry(length, 0.04, 0.12), BATTLEMENT, place(middle, height - 0.9), turn);
         const teeth = Math.round(length / 0.2);
         for (let i = 0; i < teeth; i++) {
             const share = (i + 0.5) / teeth;
             const at: Spot = [x0 + (x1 - x0) * share, back0 + (back1 - back0) * share];
-            put(new BoxGeometry(0.1, 0.8 * UP, 0.09), CREAM, place(at, height + 0.4), turn);
+            put(new BoxGeometry(0.1, 0.8 * UP, 0.09), BATTLEMENT, place(at, height + 0.4), turn);
         }
     };
-    return { place, round, block, finial, cone, hip, crown, wall };
+    // Narrow windows that look out from a round tower, towards the hub and to either side.
+    const slits = ([x, back]: Spot, radius: number, height: number, tall = 1) => {
+        for (const angle of [-1.2, 0, 1.2]) {
+            const at: Spot = [x + Math.sin(angle) * radius, back - Math.cos(angle) * radius];
+            const pane = new BoxGeometry(0.035, tall * UP, 0.02);
+            put(pane, GLASS, place(at, height), (piece) => {
+                piece.rotation.y = angle;
+            });
+        }
+    };
+    return { place, round, block, finial, cone, hip, crown, wall, slits };
 }
 type Mason = ReturnType<typeof createMason>;
 
@@ -111,7 +133,7 @@ function addGatehouse(put: Put, { place, block, round }: Mason): void {
     const wall = new ExtrudeGeometry(front, { depth: 1, bevelEnabled: false, curveSegments: 8 });
     put(wall, STONE, [0, 0, -1]);
     const surround = new Shape();
-    surround.absarc(0, spring, reach + 0.075, 0, Math.PI, false);
+    surround.absarc(0, spring, reach + 0.05, 0, Math.PI, false);
     surround.absarc(0, spring, reach, Math.PI, 0, true);
     const gold = new ExtrudeGeometry(surround, { depth: 0.04, bevelEnabled: false });
     put(gold, '#c9a052', [0, 0, 0]);
@@ -120,7 +142,7 @@ function addGatehouse(put: Put, { place, block, round }: Mason): void {
     for (const side of [-1, 1]) {
         put(new BoxGeometry(0.035, 3.6 * UP, 0.02), '#1c1f2a', place([side * 2.4, -0.1], 6.6));
         round({ at: [side * 3.4, -0.2], radius: 0.8, from: 6, to: 8.8, wall: DARK_STONE });
-        block({ at: [side * 3.4, 0], size: [2, 1], from: 8.4, to: 9.1, wall: CREAM });
+        block({ at: [side * 3.4, 0], size: [2, 1], from: 8.4, to: 9.1, wall: BATTLEMENT });
     }
 }
 
@@ -133,8 +155,18 @@ function addFrontTowers({ round, block, cone, hip, crown, wall }: Mason): void {
     }
     const corner: Spot = [-11.4, 3.5];
     block({ at: corner, size: [4.2, 4.2], to: 8.4, wall: STONE });
-    block({ at: corner, size: [5, 5], from: 7.8, to: 8.8, wall: CREAM });
-    block({ at: corner, size: [4.6, 4.6], from: 8.8, to: 9.1, wall: '#b97a68' });
+    block({ at: corner, size: [5, 5], from: 7.8, to: 8.8, wall: BATTLEMENT });
+    for (const along of [-2, -0.7, 0.7, 2]) {
+        for (const [x, back] of [
+            [along, -2.25],
+            [along, 2.25],
+            [-2.25, along],
+            [2.25, along],
+        ] as const) {
+            const at: Spot = [corner[0] + x, corner[1] + back];
+            block({ at, size: [0.7, 0.7], from: 8.8, to: 9.5, wall: BATTLEMENT });
+        }
+    }
     for (const [at, radius] of [
         [corner, 1.5],
         [[-11, 7.5], 1.3],
@@ -177,7 +209,8 @@ function addFrontTowers({ round, block, cone, hip, crown, wall }: Mason): void {
 }
 
 // The pink and lilac towers that rise behind the walls.
-function addKeep(put: Put, { place, round, block, cone, hip, crown, finial }: Mason): void {
+function addKeep(put: Put, mason: Mason): void {
+    const { place, round, block, cone, hip, crown, finial, slits } = mason;
     const keep: Spot = [0, 5.8];
     block({ at: keep, size: [6.8, 7.6], from: 6.2, to: 10.2, wall: PINK });
     block({ at: keep, size: [7.4, 8.2], from: 10.2, to: 10.8, wall: CREAM });
@@ -200,13 +233,17 @@ function addKeep(put: Put, { place, round, block, cone, hip, crown, finial }: Ma
     block({ at: west, size: [3.7, 3.7], from: 12, to: 14, wall: PALE });
     block({ at: west, size: [3.9, 3.9], from: 11.6, to: 12.1, wall: CREAM });
     hip(west, [4.4, 4.4], 14, 17.8);
+    for (const side of [-1, 0, 1]) {
+        put(new BoxGeometry(0.05, 0.9 * UP, 0.02), GLASS, place([west[0] + side, 4.5], 13));
+    }
     finial(west, 17.6, 1.8);
 
     const tall: Spot = [3.4, 8.4];
     round({ at: tall, radius: 1.75, to: 16, wall: LILAC }, 1.6);
-    crown(tall, 1.75, 16.6);
+    crown(tall, 1.75, 16.6, SANDSTONE);
+    slits(tall, 1.42, 18);
     round({ at: tall, radius: 1.4, from: 16, to: 19.4, wall: PALE });
-    crown(tall, 1.4, 19.8);
+    crown(tall, 1.4, 19.8, SANDSTONE);
     round({ at: tall, radius: 1.15, from: 19.4, to: 21, wall: PALE });
     cone(tall, 1.4, 21, 25);
     round({ at: [4.7, 8.8], radius: 0.5, from: 19, to: 21, wall: PALE });
@@ -214,7 +251,7 @@ function addKeep(put: Put, { place, round, block, cone, hip, crown, finial }: Ma
 
     const rear: Spot = [-1.2, 11.5];
     round({ at: rear, radius: 1, to: 15.4, wall: LILAC });
-    crown(rear, 0.9, 15.6);
+    crown(rear, 0.9, 15.6, SANDSTONE);
     cone(rear, 0.8, 15.4, 18.4);
 }
 
@@ -222,13 +259,18 @@ function addRoofs(put: Put, { place, block, hip, finial }: Mason): void {
     const chapel: Spot = [7.4, 6];
     block({ at: chapel, size: [5.6, 6], to: 10, wall: PALE });
     hip(chapel, [6.4, 6.8], 10, 13, 0.5);
+    // Pointed windows between gilded pinnacles, along the side that faces the hub.
+    for (const along of [-2.1, -0.7, 0.7, 2.1]) {
+        put(new BoxGeometry(0.06, 1.7 * UP, 0.02), GLASS, place([7.4 + along, 2.98], 8.9));
+    }
+    for (const along of [-2.8, -1.4, 0, 1.4, 2.8]) finial([7.4 + along, 2.8], 9.9, 1.6);
     // Rows of pale tiles stripe the chapel's roof.
     for (const [height, share] of [
         [10.6, 0.93],
         [11.6, 0.77],
         [12.5, 0.62],
     ] as const) {
-        const stripe = slopes(0.66 * share, 0.045, 0.7 * share, 0.93);
+        const stripe = slopes(0.65 * share, 0.03, 0.69 * share, 0.95);
         put(stripe, SKY, place(chapel, height));
     }
     put(new BoxGeometry(0.32, 0.05, 0.02), GOLD, place(chapel, 13.2));
@@ -247,8 +289,10 @@ function addRoofs(put: Put, { place, block, hip, finial }: Mason): void {
 }
 
 export function createCastle(uniforms: Uniforms): Mesh {
-    const pieces = createPieces();
-    const put = pieces.group(...GATE);
+    const pieces = createPieces({ windowed: true });
+    const lay = pieces.group(...GATE);
+    const put: Put = (shape, colour, at, adjust, windows = LAID_IN.get(colour)) =>
+        lay(shape, colour, at, adjust, windows);
     const mason = createMason(put);
     addGatehouse(put, mason);
     addFrontTowers(mason);
