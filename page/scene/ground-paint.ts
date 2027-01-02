@@ -17,7 +17,7 @@ import { paintMainStreet } from './street-paving';
 import { paintTomorrowPlaza } from './tomorrow-paving';
 import { paintLagoon } from './waterfront-paving';
 import { CANAL_BEDS, YELLOW_COURT } from './small-world-grounds';
-import { FOUNTAIN } from './toontown-park';
+import { paintToontown } from './toontown-ground';
 import type { Zone, Zones } from './zones';
 
 const PAVING: Readonly<Record<Zone, string>> = {
@@ -92,27 +92,12 @@ const SPIRE_COURTS: Flat = [
     -62.2, -12.4, -60.6, -11.4, -58.8, -12.5, -56.8, -14.2, -56, -19.5, -54.6, -23.5, -55, -28,
     -56.6,
 ];
-// The brick streets of Mickey's Toontown, on the aerial photograph.
-const TOON_BRICK: readonly Flat[] = [
-    [3, -71.9, 5, -71.9, 5.3, -71.3, 5, -70, 4.2, -69.7, 3.1, -69.2, 2.8, -69.7, 2.9, -71],
-    [3.3, -68.7, 4, -69.1, 4.05, -68.4, 4.9, -67.9, 4.4, -67.8, 3.8, -68.2],
-    [5.6, -69.9, 6.3, -70.3, 7, -70.2, 7.2, -69.6, 6.9, -69.5, 6.2, -69.7],
-    [
-        5.8, -67.6, 6.6, -67.75, 7.1, -68.2, 7.8, -68.1, 8.2, -67.5, 9.1, -66.9, 8.7, -66.5, 7.6,
-        -67.4, 6.4, -67.5,
-    ],
-];
 // The planted banks of Storybook Land, inside and between Casey Jr.'s tracks.
 const STORYBOOK_BANKS: Flat = [
     -4.75, -53.9, -3.9, -54.85, -2, -55.35, 2.2, -55.4, 4.4, -55.35, 5.6, -54.7, 6.1, -53.6, 6,
     -52.4, 5.2, -51.5, 3.9, -51.8, 3.2, -53, 2.6, -53.8, -1.9, -53.85, -2.3, -52.9, -3.3, -52.4,
     -4.6, -52.8,
 ];
-const FOUNTAIN_RINGS = [
-    [1.42, '#a7a39b'],
-    [0.86, '#a8583f'],
-    [0.76, '#b9a88e'],
-] as const;
 // The desert floor under Big Thunder Mountain's track.
 const THUNDER_DESERT: Flat = [
     -15.5, -50.5, -10, -51, -7.3, -49.3, -7.6, -42, -12, -41.5, -15.8, -43, -16.5, -46.5,
@@ -143,16 +128,6 @@ function paintSpeckles(brush: Brush, count: number, random: Random): void {
         const size = between(random, 0.05, 0.5);
         const [left, top] = [between(random, x, x + width), between(random, z, z + depth)];
         brush.fillRect(left, top, size, size * between(random, 0.5, 1.6));
-    }
-}
-
-function paintToontown(brush: Brush): void {
-    for (const outline of TOON_BRICK) fill(brush, outline, '#a86f62');
-    for (const [radius, colour] of FOUNTAIN_RINGS) {
-        brush.beginPath();
-        brush.arc(FOUNTAIN.x, FOUNTAIN.z, radius, 0, Math.PI * 2);
-        brush.fillStyle = colour;
-        brush.fill();
     }
 }
 
