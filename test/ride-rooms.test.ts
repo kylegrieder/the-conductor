@@ -26,7 +26,15 @@ function posesIn(key: (typeof keys)[number], gap: number): Pose[] {
 
 describe('the rooms of a ride', () => {
     it('are on every ride that goes indoors', () => {
-        expect(indoors).toEqual(['incredicoaster', 'racers', 'thunder', 'railroad']);
+        expect(indoors).toEqual([
+            'incredicoaster',
+            'racers',
+            'thunder',
+            'railroad',
+            'matterhorn',
+            'storybook',
+            'grizzly',
+        ]);
     });
 
     it.each(indoors)('can be seen on %s, and change only in the dark', (key) => {
@@ -69,8 +77,11 @@ describe('the rooms of a ride', () => {
                 caster.set(pose.eye, pose.ahead);
                 const [ahead] = caster.intersectObject(mesh);
                 if (ahead) expect(ahead.distance, name).toBeGreaterThan(0.09);
+                // A raft spins round, so its guests may be facing along the tunnel or across it
+                const spins = key === 'grizzly';
                 for (const turn of [-Math.PI / 2, Math.PI / 2]) {
-                    away.copy(pose.ahead).applyAxisAngle(pose.up, turn);
+                    if (spins) away.copy(pose.up);
+                    else away.copy(pose.ahead).applyAxisAngle(pose.up, turn);
                     caster.set(pose.eye, away);
                     expect(caster.intersectObject(mesh).length, name).toBeGreaterThan(0);
                 }

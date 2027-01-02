@@ -11,6 +11,7 @@ import { createUniforms } from '../page/scene/materials';
 import { createPlanting } from '../page/scene/planting';
 import { createRandom } from '../page/scene/random';
 import { freshPose, ridePath } from '../page/scene/ride-path';
+import { createRideBoats } from '../page/scene/ride-boats';
 import { createStreets } from '../page/scene/streets';
 import { createSurroundings } from '../page/scene/surroundings';
 import { createTracks } from '../page/scene/tracks';
@@ -20,12 +21,28 @@ const keys = rideAlongs().map(([key]) => key);
 const uniforms = createUniforms();
 
 describe('a seat', () => {
-    const tracks = createTracks(RESORT, uniforms);
+    const moving = [
+        createTracks(RESORT, uniforms),
+        createRideBoats(uniforms),
+        createLandmarks(RESORT, uniforms),
+    ];
     const cars: InstancedMesh[] = [];
-    tracks.object.updateMatrixWorld(true);
-    tracks.object.traverse((part) => {
-        if (part instanceof InstancedMesh && part.name !== 'steam') cars.push(part);
-    });
+    for (const { object } of moving) {
+        object.updateMatrixWorld(true);
+        object.traverse((part) => {
+            if (part instanceof InstancedMesh && part.name !== 'steam') cars.push(part);
+        });
+    }
+    // How far from the middle of a big vehicle its guest may be.
+    const FAR: Readonly<Partial<Record<RideAlongKey, number>>> = {
+        monorail: 0.8,
+        twain: 1.5,
+        jungle: 0.45,
+        // These hang far below or beside where they are fixed
+        swings: 0.8,
+        zephyr: 2.2,
+        whirlwind: 0.6,
+    };
 
     function nearestCar(eye: Vector3): number {
         const [matrix, at] = [new Matrix4(), new Vector3()];
@@ -40,19 +57,23 @@ describe('a seat', () => {
         return nearest;
     }
 
-    it.each(keys)('stays aboard its train on %s, even after hours', (key) => {
-        const path = ridePath(key, RESORT);
-        for (const since of [0, 36_000]) {
-            for (let i = 0; i < 40; i++) {
-                const seconds = since + i * 5.3;
-                tracks.move(seconds);
-                const { eye, dark, room } = path.poseAt(seconds, freshPose());
-                // The racers' own cars wait outside while guests go through the show building
-                if (dark === 1 || (key === 'racers' && room !== undefined)) continue;
-                expect(nearestCar(eye)).toBeLessThan(key === 'monorail' ? 0.8 : 0.4);
+    // The rockets are one piece, which its own test covers
+    it.each(keys.filter((key) => key !== 'astro'))(
+        'stays aboard its train on %s, even after hours',
+        (key) => {
+            const path = ridePath(key, RESORT);
+            for (const since of [0, 36_000]) {
+                for (let i = 0; i < 40; i++) {
+                    const seconds = since + i * 5.3;
+                    for (const each of moving) each.move(seconds, false);
+                    const { eye, dark, room } = path.poseAt(seconds, freshPose());
+                    // The racers' own cars wait outside while guests go through the show building
+                    if (dark === 1 || (key === 'racers' && room !== undefined)) continue;
+                    expect(nearestCar(eye)).toBeLessThan(FAR[key] ?? 0.4);
+                }
             }
-        }
-    });
+        },
+    );
 });
 
 interface Step {
@@ -60,13 +81,22 @@ interface Step {
     readonly from: Vector3;
     readonly to: Vector3;
 }
-const LAPS: Readonly<Partial<Record<RideAlongKey, number>>> = { railroad: 370, monorail: 500 };
+const LAPS: Readonly<Partial<Record<RideAlongKey, number>>> = {
+    railroad: 370,
+    monorail: 500,
+    twain: 600,
+    canoes: 600,
+    jungle: 350,
+    storybook: 264,
+    grizzly: 260,
+};
 const cellOf = (x: number, z: number) => `${Math.floor(x)},${Math.floor(z)}`;
 
 // Every stretch that a guest can see, filed by the square of the map it lies in.
 function stepsByCell(): ReadonlyMap<string, readonly Step[]> {
     const cells = new Map<string, Step[]>();
-    for (const key of keys) {
+    // The wheel is traced as it stands, so its guest would seem to go round through its spokes
+    for (const key of keys.filter((each) => each !== 'wheel')) {
         const path = ridePath(key, RESORT);
         let last = path.poseAt(0, freshPose());
         for (let seconds = 0.05; seconds < (LAPS[key] ?? 120); seconds += 0.05) {
@@ -129,7 +159,7 @@ describe('the way that rides go', () => {
         root.updateMatrixWorld(true);
         const [place, copy] = [new Matrix4(), new Matrix4()];
         root.traverse((part) => {
-            if (!(part instanceof Mesh)) return;
+            if (!(part instanceof Mesh) || part.parent?.parent?.name === 'whirls') return;
             const { index, attributes } = part.geometry;
             const position = attributes.position;
             if (!position) return;

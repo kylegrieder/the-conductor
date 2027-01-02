@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { chooseRide, press } from '../page/controls';
 import { toldAlready } from '../page/mickey-bubble';
-import { askMickey, MICKEYS_FACTS, RIDE_DETAILS, showLater } from '../page/show-later';
+import { askMickey, MICKEYS_FACTS, RIDE_DETAILS, RIDING_BAR, showLater } from '../page/show-later';
 import { freshState, type AppState, type Store } from '../page/store';
 
 function fakeStore(first: Partial<AppState> = {}) {
@@ -45,6 +45,16 @@ describe('a part of the page that is shown later', () => {
         const unasked = setUp();
         await vi.advanceTimersByTimeAsync(10_000);
         expect(unasked.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a guest off again if the bar with the way off does not arrive', async () => {
+        const { store } = fakeStore({ bare: false });
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const load = vi.fn(async () => Promise.reject(new Error('offline')));
+        showLater(store, { ...RIDING_BAR, load }, vi.fn());
+        store.set({ bare: true, riding: 'monorail' });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(store.get()).toMatchObject({ bare: false, riding: undefined });
     });
 
     it('waits to be opened, however long that takes, if most visitors never open it', async () => {

@@ -1,4 +1,4 @@
-import { Box3, InstancedMesh, Quaternion, Vector3 } from 'three';
+import { Box3, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { WATER } from '../page/scene/boat-course';
@@ -300,5 +300,30 @@ describe('the model of the boats', () => {
         expect(jungle()).toEqual(resting);
         model.show([]);
         expect(jungle()).not.toEqual(resting);
+    });
+});
+
+describe('riding along on a boat', () => {
+    const river = RIDES.find(({ name }) => name === 'Mark Twain Riverboat')?.id ?? '';
+    const spotOf = (boats: ReturnType<typeof createRideBoats>) => {
+        const ship = boats.object.getObjectByName('Mark Twain');
+        if (!(ship instanceof InstancedMesh)) throw new Error('The ship is missing');
+        const matrix = new Matrix4();
+        ship.getMatrixAt(0, matrix);
+        return new Vector3().setFromMatrixPosition(matrix);
+    };
+
+    it.each(['while the ride is closed', 'during Fantasmic!'])('keeps it sailing %s', (when) => {
+        const boats = createRideBoats(createUniforms());
+        boats.move(60);
+        const sailing = spotOf(boats);
+        if (when === 'during Fantasmic!') boats.stage(5);
+        else boats.show([{ id: river, kind: 'closed' } as unknown as RideLook]);
+        expect(spotOf(boats).distanceTo(sailing)).toBeGreaterThan(0.5);
+        boats.board(river);
+        boats.move(60);
+        expect(spotOf(boats).distanceTo(sailing)).toBeLessThan(1e-6);
+        boats.board(undefined);
+        expect(spotOf(boats).distanceTo(sailing)).toBeGreaterThan(0.5);
     });
 });

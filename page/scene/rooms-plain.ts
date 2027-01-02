@@ -72,4 +72,38 @@ export const PASSAGES = {
             );
         },
     },
+    // Where a river runs through the rock
+    grotto: {
+        ambient: '#2a2c30',
+        build(stage) {
+            addCave(stage, { half: 0.34, high: 0.56 }, grain('#9c7a5c', '#6f5544'));
+            stage.wall({ section: floor(0.3, 0.005), paint: grain('#2f6f86', '#3c8298') });
+            alternate(stage, 0.9, (along, side) =>
+                addLantern(stage, along, side * 0.27, 0.34, 1.1),
+            );
+            alternate(stage, 0.5, (along, side, i) =>
+                addDrip(
+                    stage.place(along, side * 0.2, 0.52),
+                    '#7d6350',
+                    0.06 + 0.07 * noise(i, 5),
+                    0.03,
+                ),
+            );
+        },
+    },
+    // Down the throat of Monstro, between his ribs
+    whale: {
+        ambient: '#3a1c24',
+        build(stage) {
+            stage.wall({
+                section: arch(0.3, 0.5),
+                paint: (along) => (Math.sin(along * 21) > 0.55 ? '#c98a86' : '#8a3440'),
+                rough: 0.08,
+            });
+            stage.wall({ section: floor(0.3, 0.005), paint: grain('#22506a', '#2c6480') });
+            for (let along = 0.3; along < stage.length; along += 0.8) {
+                stage.lamp(along, 0, 0.36, { colour: '#ff8a7a', reach: 0.9, power: 0.9 });
+            }
+        },
+    },
 } as const satisfies Record<string, Dress>;

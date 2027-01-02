@@ -64,8 +64,8 @@ export interface Whirls {
     readonly object: Object3D;
     move(seconds: number): void;
     show(looks: readonly RideLook[]): void;
-    // Keeps the rides going, even closed ones, so that someone can ride along.
-    board(someone: boolean): void;
+    // Keeps a ride going, even while it is closed, for someone who rides along on it.
+    board(ride: string | undefined): void;
     // Stops every ride, as at night in a year whose opening hours nobody publishes now.
     rest(resting: boolean): void;
 }
@@ -84,7 +84,7 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
     const [beat, matrix] = [{ ...RESTING }, new Matrix4()];
     let now = 0;
     let latest: readonly RideLook[] = [];
-    let boarded = false;
+    let boarded: string | undefined;
     let resting = false;
     function set(ride: (typeof rides)[number]): void {
         const { whirl, parts, idle } = ride;
@@ -105,7 +105,8 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
     }
     function settle(): void {
         for (const ride of rides) {
-            const idle = resting || (!boarded && isIdle(latest.find(({ id }) => id === ride.id)));
+            const idle =
+                resting || (ride.id !== boarded && isIdle(latest.find(({ id }) => id === ride.id)));
             if (idle === ride.idle) continue;
             ride.idle = idle;
             ride.restedAt = NaN;
@@ -113,8 +114,10 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
         }
     }
     rides.forEach(set);
+    const object = new Group().add(...rides.map((ride) => ride.object));
+    object.name = 'whirls';
     return {
-        object: new Group().add(...rides.map(({ object }) => object)),
+        object,
         move(seconds) {
             now = seconds;
             for (const ride of rides) if (!ride.idle) set(ride);
@@ -123,8 +126,8 @@ export function createWhirls(whirls: readonly Whirl[], uniforms: Uniforms): Whir
             latest = looks;
             settle();
         },
-        board(someone) {
-            boarded = someone;
+        board(ride) {
+            boarded = ride;
             settle();
         },
         rest(wanted) {

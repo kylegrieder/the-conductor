@@ -37,9 +37,11 @@ interface Calls {
     onMissing(): void;
 }
 
+// What guests ride in, which they can also see from inside a room.
+const RIDING: ReadonlySet<string> = new Set(['trains', 'boats', 'whirls']);
 function lightRooms(scene: Scene): void {
     scene.traverse((part: Object3D) => {
-        if (part.name === 'trains') part.traverse(({ layers }) => layers.enable(INDOOR_LAYER));
+        if (RIDING.has(part.name)) part.traverse(({ layers }) => layers.enable(INDOOR_LAYER));
         if (!('isLight' in part)) return;
         part.layers.enable(INDOOR_LAYER);
         part.layers.enable(EMPTY_LAYER);

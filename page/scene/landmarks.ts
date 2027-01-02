@@ -2,7 +2,7 @@ import { Group, type Object3D } from 'three';
 
 import type { ResortMap } from '../map/types';
 import type { RideLook } from '../../shared/park-now';
-import { createAstroRockets } from './astro-orbitor';
+import { createAstroRockets, ORBITOR } from './astro-orbitor';
 import { addGrizzlyPeak, FACING } from './grizzly-peak';
 import { createGuardiansRide } from './guardians-ride';
 import type { Uniforms } from './materials';
@@ -19,9 +19,10 @@ import { createWhirls } from './whirl';
 import { WHIRLS } from './whirling-rides';
 
 // Its middle, away from where its queue starts.
-const ORBITOR = { x: 6.6, z: -33.2 } as const;
 
 export interface Landmarks {
+    // Keeps a ride going, even while it is closed, for someone who rides along on it.
+    board(ride: string | undefined): void;
     readonly object: Object3D;
     readonly solid: Object3D;
     show(looks: readonly RideLook[]): void;
@@ -39,9 +40,9 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
 
     const solid = new Group().add(pieces.build(uniforms), createProps(map, uniforms));
     const { object: pier, move: turnWheel } = createPalARound(uniforms);
-    pier.position.set(WHEEL.x, 2.85, WHEEL.z);
+    pier.position.set(WHEEL.x, WHEEL.y, WHEEL.z);
     // The mapped wheel runs from north-west to south-east.
-    pier.rotation.y = -0.7;
+    pier.rotation.y = WHEEL.turn;
     const rockets = createAstroRockets(uniforms);
     rockets.object.position.set(ORBITOR.x, 0, ORBITOR.z);
     const guardians = createGuardiansRide(uniforms);
@@ -61,6 +62,10 @@ export function createLandmarks(map: ResortMap, uniforms: Uniforms): Landmarks {
             whirls.object,
         ),
         solid,
+        board(ride) {
+            hours.board(ride);
+            whirls.board(ride);
+        },
         show(looks) {
             guardians.show(looks);
             hours.show(looks);

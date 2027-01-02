@@ -14,7 +14,7 @@ import type { ResortMap } from '../map/types';
 import { parkNow, type ParkNow } from '../../shared/park-now';
 import { dressAt } from '../../shared/seasons';
 import { chooseArea, chooseRide } from '../controls';
-import { aboard } from '../ride-alongs';
+import { aboard, rideOf } from '../ride-alongs';
 import type { AppState, Store } from '../store';
 import { isFollowing, isWatching } from '../shows';
 import { replayRate } from '../timeline';
@@ -257,7 +257,11 @@ async function buildPark(
             parkedCars.setShare(parked);
         },
         stage: boats.stage,
-        board: tracks.board,
+        board(ride: string | undefined) {
+            landmarks.board(ride);
+            tracks.board(ride);
+            boats.board(ride);
+        },
         move(seconds: number, steady: boolean) {
             landmarks.move(seconds, steady);
             tracks.move(seconds);
@@ -621,7 +625,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             viewer.flyTo(goalFor(options.map, park.feet, state));
         }
         if (aboard(state) !== aboard(before)) {
-            park.board(aboard(state));
+            park.board(rideOf(aboard(state)));
             rideAlong.board(aboard(state));
         }
         showParts(state);

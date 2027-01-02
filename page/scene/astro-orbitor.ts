@@ -14,6 +14,15 @@ import { around, createPieces, type Put } from './pieces';
 const [SILVER, GOLD, BLUE, POST] = ['#b9bcc2', '#d39a2c', '#2e3f9a', '#8e2030'];
 const ROCKETS = 12;
 const SPIN = 0.35;
+export const ORBITOR = { x: 6.6, z: -33.2 } as const;
+
+// How far the whole ride has turned, and where a rocket is on its arm.
+export const orbitorTurn = (seconds: number): number => -seconds * SPIN;
+export const rocketAt = (i: number) => ({
+    angle: (i / ROCKETS) * Math.PI * 2,
+    high: 0.32 + 0.1 * Math.sin(i * 2.1),
+    out: 0.7,
+});
 
 function planet(put: Put, x: number, y: number, z: number, size: number, lean = 0.4): void {
     put(new SphereGeometry(size, 12, 9), SILVER, [x, y, z]);
@@ -64,7 +73,7 @@ export interface AstroRockets {
 export function createAstroRockets(uniforms: Uniforms): AstroRockets {
     const pieces = createPieces();
     around(ROCKETS, (angle, i) => {
-        const put = pieces.group(0, 0, 1, { turn: angle, base: 0.32 + 0.1 * Math.sin(i * 2.1) });
+        const put = pieces.group(0, 0, 1, { turn: angle, base: rocketAt(i).high });
         put(new BoxGeometry(0.02, 0.02, 0.42), '#4a2f28', [0, -0.03, 0.44]);
         const lengthways = (piece: Object3D) => {
             piece.rotation.z = Math.PI / 2;
@@ -77,7 +86,7 @@ export function createAstroRockets(uniforms: Uniforms): AstroRockets {
     // The shadows are drawn less often than the rockets move.
     object.castShadow = false;
     const move = (seconds: number) => {
-        object.rotation.y = -seconds * SPIN;
+        object.rotation.y = orbitorTurn(seconds);
     };
     return { object, move };
 }

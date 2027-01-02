@@ -5,6 +5,7 @@ import type { Pose, Room, RoomName } from './ride-path';
 import { buildRoom, type Dress } from './room';
 import { createRoomCar } from './room-car';
 import { ROOMS_OF_THE_INCREDICOASTER } from './rooms-incredicoaster';
+import { ROOMS_OF_THE_MATTERHORN } from './rooms-matterhorn';
 import { ROOMS_OF_THE_RACE } from './rooms-racers';
 import { ROOMS_OF_THE_RAILROAD } from './rooms-railroad';
 import { ROOMS_OF_THUNDER } from './rooms-thunder';
@@ -16,6 +17,7 @@ const DRESSES: Readonly<Record<RoomName, Dress>> = {
     ...ROOMS_OF_THUNDER,
     ...ROOMS_OF_THE_INCREDICOASTER,
     ...ROOMS_OF_THE_RACE,
+    ...ROOMS_OF_THE_MATTERHORN,
 };
 // Where no car of the park's own goes.
 const NEEDS_CAR: ReadonlySet<RoomName> = new Set(['town', 'caverns']);

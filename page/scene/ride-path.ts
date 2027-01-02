@@ -2,8 +2,11 @@ import { Vector3, type CatmullRomCurve3 } from 'three';
 
 import type { ResortMap } from '../map/types';
 import type { RideAlongKey } from '../ride-alongs';
+import { BOAT_SEATS } from './boat-seats';
+import { carriedPath } from './carried-seats';
 import { thunderCurve, thunderHides } from './big-thunder-track';
 import { evenPace } from './even-pace';
+import { GENTLE_SEATS } from './road-seats';
 import { gadgetCurve, isGadgetLoop } from './gadget-coaster';
 import { SPEED as MONORAIL_SPEED } from './monorail';
 import { TUBES, tubeSpan } from './incredicoaster';
@@ -88,9 +91,14 @@ export type RoomName =
     | 'cave'
     | 'town'
     | 'launch'
-    | 'caverns';
+    | 'caverns'
+    | 'frost'
+    | 'ice'
+    | 'glacier'
+    | 'grotto'
+    | 'whale';
 
-interface Seat {
+export interface Seat {
     readonly curve: CatmullRomCurve3;
     readonly speed: number;
     // The eyes of a guest, above the track and to the right of it.
@@ -102,6 +110,8 @@ interface Seat {
     distanceAt(seconds: number, length: number): number;
     upAt?(at: Vector3, ahead: Vector3): Vector3;
     roomAt?(at: Vector3, share: number, along: number): RoomName | undefined;
+    // How far the vehicle has turned round on the spot.
+    spinAt?(seconds: number): number;
 }
 
 // Each value becomes the average of those around it, the nearest ones counting most.
@@ -261,11 +271,15 @@ function pathOf(seat: Seat): RidePath {
     return {
         rooms,
         turn: seat.turn ?? 0,
-        poseAt: (seconds, pose) => poseOn(seat.distanceAt(seconds, length), pose),
+        poseAt(seconds, pose) {
+            poseOn(seat.distanceAt(seconds, length), pose);
+            if (seat.spinAt) pose.ahead.applyAxisAngle(pose.up, seat.spinAt(seconds));
+            return pose;
+        },
     };
 }
 
-const atSpeed = (speed: number, front = 0) => ({
+export const atSpeed = (speed: number, front = 0) => ({
     speed,
     distanceAt: (seconds: number) => seconds * speed + front,
 });
@@ -363,7 +377,9 @@ function thunderRoom(x: number, y: number, z: number): RoomName {
     return z < -46.6 || (x < -12.05 && y < 0.63) ? 'blast' : 'pools';
 }
 
-const SEATS: Readonly<Record<Exclude<RideAlongKey, 'racers'>, (map: ResortMap) => Seat>> = {
+const SEATS: Readonly<Partial<Record<RideAlongKey, (map: ResortMap) => Seat>>> = {
+    ...GENTLE_SEATS,
+    ...BOAT_SEATS,
     incredicoaster(map) {
         const curve = pierCoasters(map).pier;
         const [climb, bend, hill] = TUBES.map((tube) => tubeSpan(evenPace(curve), tube));
@@ -412,5 +428,8 @@ const SEATS: Readonly<Record<Exclude<RideAlongKey, 'racers'>, (map: ResortMap) =
 };
 
 // Where a guest on each ride sits and looks, aboard the very train that is drawn in the park.
-export const ridePath = (key: RideAlongKey, map: ResortMap): RidePath =>
-    key === 'racers' ? racersPath() : pathOf(SEATS[key](map));
+export function ridePath(key: RideAlongKey, map: ResortMap): RidePath {
+    if (key === 'racers') return racersPath();
+    const seat = SEATS[key];
+    return seat ? pathOf(seat(map)) : carriedPath(key);
+}

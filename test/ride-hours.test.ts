@@ -1,7 +1,7 @@
 import { InstancedMesh, Matrix4, Points, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { RIDE_ALONGS } from '../page/ride-alongs';
+import { rideAlongs } from '../page/ride-alongs';
 import { createLandmarks } from '../page/scene/landmarks';
 import { createUniforms } from '../page/scene/materials';
 import { createTracks } from '../page/scene/tracks';
@@ -116,12 +116,13 @@ describe('a ride that is not running', () => {
     });
 
     it('goes on for someone who rides along, and stops when they get off', () => {
-        for (const [key, { name }] of Object.entries(RIDE_ALONGS)) {
-            const ride = RIDES.find(({ id }) => id === RIDE_ALONGS[key as 'sky'].ride);
+        const onTracks = rideAlongs().filter(([, { name }]) => ON_TRACKS.includes(name));
+        expect(onTracks.length).toBeGreaterThan(6);
+        for (const [, { name, ride }] of onTracks) {
             tracks.show(looksOf('down', ...ON_TRACKS));
             const still = countOf(movers(tracks));
-            tracks.board(key as keyof typeof RIDE_ALONGS);
-            expect(countOf(movers(tracks)), ride?.name ?? name).toBeGreaterThan(still);
+            tracks.board(ride);
+            expect(countOf(movers(tracks)), name).toBeGreaterThan(still);
             tracks.board(undefined);
             expect(countOf(movers(tracks))).toBe(still);
         }

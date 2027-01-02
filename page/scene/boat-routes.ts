@@ -317,7 +317,8 @@ const RAPIDS: readonly Buoy[] = [
     [-10.7, 25.01, 1.375],
     [-10.35, 25.03, 1.43, 0.26],
     ...along(HIGH_RIVER),
-    ...along(LOW_RIVER),
+    // It starts where the upper one ends, and a place given twice would have no direction.
+    ...along(LOW_RIVER.slice(1)),
     ...along(AQUEDUCT.slice(1, 3).map(([x, y, z]) => [x, y + 0.035, z])),
     ...along(FROG_JUMP),
     [-13.1, 15.36, WATER, 0.24],

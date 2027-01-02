@@ -1,29 +1,58 @@
+import type { Park } from '../shared/contract';
+import { RIDES } from '../shared/rides';
 import type { AppState } from './store';
+
+const NAMES = {
+    incredicoaster: 'Incredicoaster',
+    racers: 'Radiator Springs Racers',
+    thunder: 'Big Thunder Mountain',
+    sky: "Goofy's Sky School",
+    gadget: 'Gadgetcoaster',
+    monorail: 'Disneyland Monorail',
+    railroad: 'Disneyland Railroad',
+    matterhorn: 'Matterhorn Bobsleds',
+    casey: 'Casey Jr. Circus Train',
+    autopia: 'Autopia',
+    twain: 'Mark Twain Riverboat',
+    canoes: 'Canoes',
+    raft: 'Tom Sawyer Island',
+    jungle: 'Jungle Cruise',
+    storybook: 'Storybook Land Canal Boats',
+    grizzly: 'Grizzly River Run',
+    carrousel: 'King Arthur Carrousel',
+    dumbo: 'Dumbo the Flying Elephant',
+    tea: 'Mad Tea Party',
+    astro: 'Astro Orbitor',
+    wheel: 'Pixar Pal-A-Round',
+    swings: 'Silly Symphony Swings',
+    zephyr: 'Golden Zephyr',
+    jellyfish: "Jumpin' Jellyfish",
+    whirlwind: 'Inside Out',
+    critters: "Jessie's Critter Carousel",
+    mater: "Mater's Jingle Jamboree",
+    luigi: "Luigi's Joy to the Whirl",
+} as const;
+export type RideAlongKey = keyof typeof NAMES;
 
 interface RideAlong {
     readonly name: string;
+    readonly park: Park;
     // The ride whose card offers it.
     readonly ride: string;
 }
 
-export const RIDE_ALONGS = {
-    incredicoaster: { name: 'Incredicoaster', ride: '5d07a2b1-49ca-4de7-9d32-6d08edf69b08' },
-    racers: { name: 'Radiator Springs Racers', ride: 'c60c768b-3461-465c-8f4f-b44b087506fc' },
-    thunder: { name: 'Big Thunder Mountain', ride: '0de1413a-73ee-46cf-af2e-c491cc7c7d3b' },
-    sky: { name: 'Goofy’s Sky School', ride: 'f44a5072-3cda-4c7c-8574-33ad09d16cca' },
-    gadget: { name: 'Gadgetcoaster', ride: '59647168-d239-4161-8b24-92eb128e96fb' },
-    monorail: { name: 'Disneyland Monorail', ride: '56d0bd6d-5106-4420-8f60-0005475c04c3' },
-    railroad: { name: 'Disneyland Railroad', ride: 'e2d460e9-2bef-4613-b126-092ab7cb37e5' },
-} as const satisfies Record<string, RideAlong>;
-export type RideAlongKey = keyof typeof RIDE_ALONGS;
+const isKey = (key: string): key is RideAlongKey => Object.hasOwn(NAMES, key);
+const ALL = Object.entries(NAMES).flatMap(([key, name]): (readonly [RideAlongKey, RideAlong])[] => {
+    const ride = RIDES.find((each) => each.name === name);
+    return ride && isKey(key) ? [[key, { name, park: ride.park, ride: ride.id }]] : [];
+});
 
-export const isRideAlong = (key: string): key is RideAlongKey => Object.hasOwn(RIDE_ALONGS, key);
-
-export const rideAlongs = (): readonly (readonly [RideAlongKey, RideAlong])[] =>
-    Object.entries(RIDE_ALONGS).flatMap(([key, along]) => (isRideAlong(key) ? [[key, along]] : []));
-
+export const isRideAlong = isKey;
+export const rideAlongs = () => ALL;
+export const rideOf = (key: RideAlongKey | undefined): string | undefined =>
+    ALL.find(([each]) => each === key)?.[1].ride;
 export const rideAlongOf = (ride: string | undefined): RideAlongKey | undefined =>
-    rideAlongs().find(([, along]) => ride !== undefined && along.ride === ride)?.[0];
+    ALL.find(([, along]) => ride !== undefined && along.ride === ride)?.[0];
 
 // Showing the controls again is what ends a ride, however that came about.
 export const aboard = ({

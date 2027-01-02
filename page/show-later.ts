@@ -1,4 +1,5 @@
 import type { GuideStatus } from '../shared/guide';
+import { aboard } from './ride-alongs';
 import type { AppState, Store } from './store';
 
 interface Shown {
@@ -19,6 +20,13 @@ export const RIDE_DETAILS: Part = {
     isWanted: ({ panel }) => panel === 'ride',
     load: async () => (await import('./ride-panel')).showRide,
     unwanted: { panel: undefined },
+};
+export const RIDING_BAR: Part = {
+    isWanted: (state) => aboard(state) !== undefined,
+    load: async () => (await import('./ride-hud')).showRideHud,
+    // Without the bar there would be no way off.
+    unwanted: { bare: false, riding: undefined },
+    onlyWhenWanted: true,
 };
 export const CROWD_CALENDAR: Part = {
     isWanted: ({ panel }) => panel === 'calendar',

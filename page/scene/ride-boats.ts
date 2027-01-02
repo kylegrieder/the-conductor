@@ -309,6 +309,8 @@ export interface RideBoats {
     // Clears the river for Fantasmic!, by the seconds since it began, or opens it again.
     stage(seconds: number | undefined): void;
     show(looks: readonly RideLook[]): void;
+    // Keeps the boats of a ride going, whatever else is on, for someone who rides along.
+    board(ride: string | undefined): void;
 }
 
 export function createRideBoats(uniforms: Uniforms, without: readonly string[] = []): RideBoats {
@@ -321,34 +323,56 @@ export function createRideBoats(uniforms: Uniforms, without: readonly string[] =
     const [matrix, whole, turning] = [new Matrix4(), new Vector3(1, 1, 1), new Matrix4()];
     let now = UNDER_WAY;
     let staged: number | undefined;
-    const cleared = (fleet: Fleet) => staged !== undefined && ON_THE_RIVER.has(fleet.name);
-    function turn(wheel: InstancedMesh, { name, course, phase = 0 }: Fleet, idle: boolean): void {
-        const cruise = staged === undefined ? undefined : cruiseAt(name, staged, course.length);
+    let boarded: string | undefined;
+    let latest: readonly RideLook[] = [];
+    const isStaged = ({ fleet, id }: { readonly fleet: Fleet; readonly id?: string | undefined }) =>
+        staged !== undefined && ON_THE_RIVER.has(fleet.name) && (!id || id !== boarded);
+    function turn(wheel: InstancedMesh, one: (typeof fleets)[number]): void {
+        const { idle } = one;
+        const { name, course, phase = 0 } = one.fleet;
+        const cruise =
+            staged !== undefined && isStaged(one)
+                ? cruiseAt(name, staged, course.length)
+                : undefined;
         const along = cruise?.along ?? (idle ? 0 : course.alongAt(now + phase * course.lap));
         turning.makeRotationX(along / AXLE.radius).setPosition(0, AXLE.y, AXLE.z);
         wheel.setMatrixAt(0, matrix.multiply(turning));
         wheel.instanceMatrix.needsUpdate = true;
     }
-    function set({ fleet, meshes, wheel, idle }: (typeof fleets)[number]): void {
+    function set(one: (typeof fleets)[number]): void {
+        const { fleet, meshes, wheel, idle } = one;
+        const onShow = isStaged(one);
         for (let boat = 0; boat < fleet.boats; boat++) {
-            if (staged !== undefined && sailPlace(fleet.name, staged, place)) {
+            if (onShow && staged !== undefined && sailPlace(fleet.name, staged, place)) {
                 // The show has said where it is
-            } else if (idle || cleared(fleet)) berthOf(fleet, boat, place);
+            } else if (idle || onShow) berthOf(fleet, boat, place);
             else boatPlace(fleet, boat, now, place);
             matrix.compose(place.at, place.rotation, whole);
             for (const mesh of meshes) mesh.setMatrixAt(boat, matrix);
         }
         for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
-        if (wheel) turn(wheel, fleet, idle);
+        if (wheel) turn(wheel, one);
     }
     fleets.forEach(set);
+    function settle(): void {
+        for (const one of fleets) {
+            const { id } = one;
+            const aboard = id !== undefined && id === boarded;
+            const idle = !aboard && isIdle(latest.find((look) => look.id === id));
+            if (idle === one.idle) continue;
+            one.idle = idle;
+            set(one);
+        }
+    }
+    const object = new Group().add(
+        ...fleets.flatMap(({ meshes, wheel }) => (wheel ? [...meshes, wheel] : meshes)),
+    );
+    object.name = 'boats';
     return {
-        object: new Group().add(
-            ...fleets.flatMap(({ meshes, wheel }) => (wheel ? [...meshes, wheel] : meshes)),
-        ),
+        object,
         move(seconds) {
             now = UNDER_WAY + seconds;
-            for (const one of fleets) if (!one.idle && !cleared(one.fleet)) set(one);
+            for (const one of fleets) if (!one.idle && !isStaged(one)) set(one);
         },
         stage(seconds) {
             if (seconds === undefined && staged === undefined) return;
@@ -356,12 +380,14 @@ export function createRideBoats(uniforms: Uniforms, without: readonly string[] =
             for (const one of fleets) if (ON_THE_RIVER.has(one.fleet.name)) set(one);
         },
         show(looks) {
-            for (const one of fleets) {
-                const idle = isIdle(looks.find(({ id }) => id === one.id));
-                if (idle === one.idle) continue;
-                one.idle = idle;
-                set(one);
-            }
+            latest = looks;
+            settle();
+        },
+        board(ride) {
+            boarded = ride;
+            settle();
+            if (staged === undefined) return;
+            for (const one of fleets) if (ON_THE_RIVER.has(one.fleet.name)) set(one);
         },
     };
 }
