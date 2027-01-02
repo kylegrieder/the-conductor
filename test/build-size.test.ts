@@ -7,7 +7,7 @@ import type { Change } from '../page/change-log';
 import { YEARS, yearsIn } from '../tools/time-machine';
 
 const ASSETS = 'dist/assets';
-const LIMIT = 667_000;
+const LIMIT = 672_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
     /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color|rainfall|firework-bursts)[-.]/;

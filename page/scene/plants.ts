@@ -168,6 +168,21 @@ const THICK = [
     { west: -30.5, east: -25, north: -48.4, south: -41, times: 1.5 },
     { west: -23, east: -18, north: -38, south: -33.6, times: 1.4 },
 ] as const;
+// The jungle of the Jungle Cruise, whose crowns all but meet over its river.
+const JUNGLE = { west: -13, east: -3.8, north: -24.6, south: -12.5, gap: 0.62 } as const;
+
+function jungleTrees(map: ResortMap, dice: Random): readonly Plant[] {
+    const { west, east, north, south, gap } = JUNGLE;
+    const banks = map.green.map(({ outline }) => points(outline));
+    const [wide, deep] = [Math.ceil((east - west) / gap), Math.ceil((south - north) / gap)];
+    return Array.from({ length: wide * deep }, (_, i): Plant => {
+        const x = west + ((i % wide) + between(dice, 0.1, 0.9)) * gap;
+        const z = north + (Math.floor(i / wide) + between(dice, 0.1, 0.9)) * gap;
+        const kind = dice() < 0.14 ? 'palm' : 'round';
+        return { kind, x, z, size: between(dice, 0.8, 1.2) };
+    }).filter(({ x, z }) => banks.some((bank) => contains(bank, x, z)));
+}
+
 // Half the width that a parade needs, and how much of a tree's size its crown reaches out.
 const [FLOAT_ROOM, CROWN] = [0.24, 0.66];
 // Trees beside the parades' ways are kept small enough for the floats to pass, or left out.
@@ -473,6 +488,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
             ...growing(surveyed),
             ...growing(pines),
+            ...growing(jungleTrees(map, createRandom(23))),
         ],
         hand,
     );
