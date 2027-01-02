@@ -5,6 +5,8 @@ import { WALL } from './architecture';
 import { circle, placed } from './outline';
 import type { Pieces, Put } from './pieces';
 import { addFrontierRoofs } from './frontier-roofs';
+import { addRancho, ranchoFootprints, ranchoRoofs } from './rancho-zocalo';
+import { addShootingBlock, shootingFootprint } from './shooting-gallery';
 import { addFlag } from './river-boats';
 import { rockStack } from './rock-shapes';
 import { slopes, wedge } from './shapes';
@@ -198,8 +200,6 @@ export const SHOOTING: Site = { x: -7.45, z: -35.16, turn: -0.604 };
 
 function addWestwardHo(put: Put): void {
     put(new BoxGeometry(0.68, 0.46, 0.7), '#8a6a4a', [0, 0.23, 0], undefined, WALL.planks);
-    put(wedge(0.82, 0.24, 0.8), '#6f6050', [0, 0.46, 0]);
-    put(wedge(0.68, 0.2, 0.02), '#8a6a4a', [0, 0.46, 0.36], undefined, WALL.planks);
     put(new BoxGeometry(0.4, 0.08, 0.02), '#3a2a1e', [0, 0.44, 0.375]);
     put(new BoxGeometry(0.3, 0.03, 0.02), '#efe6cc', [0, 0.44, 0.381]);
     addPorch(shifted(put, 0.35), [-0.38, 0.38], 0.34, 0.16);
@@ -219,7 +219,6 @@ function addShooting(put: Put): void {
         put(new BoxGeometry(0.12, tall, 0.03), colour, [x, 0.15 + tall / 2, 0.29]);
     }
     put(new BoxGeometry(wide, 0.15, 0.06), '#5e4230', [0, 0.075, 0.42]);
-    put(wedge(deep + 0.14, 0.32, wide + 0.12).rotateY(Math.PI / 2), SHINGLE, [0, 0.46, 0]);
     for (const x of [-0.48, 0, 0.48]) put(new BoxGeometry(0.04, 0.46, 0.04), DARK, [x, 0.23, 0.44]);
 }
 
@@ -395,10 +394,7 @@ function addZocalo(pieces: Pieces): void {
     ] as const) {
         put(new IcosahedronGeometry(0.13, 0).scale(1.2, 0.7, 1), colour, [x, 0.07, z]);
     }
-    const strings = [
-        [-11.7, -34.98, -10.3, -35.75],
-        [-9.35, -36.3, -8.3, -37.35],
-    ] as const;
+    const strings = [[-11.7, -34.98, -10.3, -35.75]] as const;
     const paper = ['#e0503c', '#f0b63a', '#3f9a8a', '#d8537e', '#5a7ac0'] as const;
     for (const [x0, z0, x1, z1] of strings) {
         for (const [x, z] of [
@@ -419,15 +415,14 @@ function addZocalo(pieces: Pieces): void {
         }
     }
     for (const [x, z] of [
-        [-8.95, -36.6],
-        [-8.55, -36.4],
-        [-8.75, -37.05],
-        [-8.35, -36.9],
-        [-8.2, -37.3],
+        [-8.95, -35.95],
+        [-8.72, -35.75],
+        [-8.55, -35.98],
+        [-9.25, -35.72],
         [-12.45, -34.05],
         [-11.75, -34.1],
     ] as const) {
-        addUmbrella(put, x, z, x > -9 ? '#d9743c' : '#e8d9b0');
+        addUmbrella(put, x, z, x > -10 ? '#e2bda4' : '#e8d9b0');
     }
     // The restaurant's stucco arches, under a terracotta edge
     for (const [x, z, wide, turn] of [
@@ -450,6 +445,8 @@ export function addFrontierland(pieces: Pieces): void {
     addLanding(pieces);
     addPetrifiedTree(pieces);
     addZocalo(pieces);
+    addRancho(pieces);
+    addShootingBlock(pieces);
 }
 
 export function frontierlandFootprints(): readonly Flat[] {
@@ -457,6 +454,8 @@ export function frontierlandFootprints(): readonly Flat[] {
     return [
         block(WESTWARD_HO, 0.72, 0.74),
         block(SHOOTING, 1.06, 0.98),
+        shootingFootprint(),
+        ...ranchoFootprints(),
         block(BOOTH, 0.3, 0.42),
         block(KIOSK, 0.26, 0.22),
         circle(...PETRIFIED_TREE, 0.3),
@@ -479,6 +478,7 @@ export function frontierlandFootprints(): readonly Flat[] {
 // Roofs on posts, which guests walk under but nothing grows through.
 export const frontierlandRoofs = (): readonly Flat[] => [
     block(PAVILION, 2.26, 0.6),
+    ...ranchoRoofs(),
     ...HORSESHOE.map(([[ax, az], [bx, bz]]) =>
         block({ x: (ax + bx) / 2, z: (az + bz) / 2, turn: Math.atan2(az - bz, bx - ax) }, 1.3, 0.5),
     ),
