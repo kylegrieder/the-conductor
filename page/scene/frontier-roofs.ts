@@ -10,7 +10,7 @@ type Spot = readonly [x: number, z: number];
 // Separate weathered roofs over the one block that the Golden Horseshoe and its neighbours share.
 const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[] = [
     [
-        '#d3d6d1',
+        '#e6e7e3',
         [
             [-9.5, -32.95],
             [-8.15, -32.95],
@@ -20,7 +20,7 @@ const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[]
         ],
     ],
     [
-        '#c3c7c2',
+        '#d9dbd6',
         [
             [-9.5, -31.65],
             [-7.5, -31.65],
@@ -29,7 +29,7 @@ const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[]
         ],
     ],
     [
-        '#cdd0cb',
+        '#e2e3df',
         [
             [-10.38, -32.88],
             [-9.62, -32.88],
@@ -39,7 +39,7 @@ const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[]
         ],
     ],
     [
-        '#dfe1dd',
+        '#f0f0ec',
         [
             [-11.8, -32.85],
             [-10.8, -32.85],
@@ -50,7 +50,7 @@ const SURFACES: readonly (readonly [colour: string, outline: readonly Spot[]])[]
         ],
     ],
     [
-        '#c3c7c2',
+        '#d9dbd6',
         [
             [-10.68, -32.25],
             [-10.15, -31.42],
