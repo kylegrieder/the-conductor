@@ -4,6 +4,7 @@ import type { Flat } from '../map/types';
 import { POOL } from './circle-fountain';
 import { circle } from './outline';
 import type { Pieces } from './pieces';
+import { BACKSTAGE_TREES, inTownSquare, SQUARE_TREES } from './town-square';
 
 interface StreetTree {
     readonly kind: 'round' | 'palm';
@@ -74,11 +75,15 @@ export const STREET_TREES: readonly StreetTree[] = [
     ...PALMS,
     ...BOULEVARD,
     ...MAIN_STREET,
+    ...[...SQUARE_TREES, ...BACKSTAGE_TREES].map(
+        ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.36 + size * 0.42 }) as const,
+    ),
 ];
 
 // Whether one of them already grows where the map has a tree.
 export const takenByStreetTree = (x: number, z: number): boolean =>
     Math.hypot(x - POOL.x, z - POOL.z) < 1.15 ||
+    inTownSquare(x, z) ||
     STREET_TREES.some((tree) => Math.hypot(x - tree.x, z - tree.z) < 0.5);
 
 export function addTrunks(pieces: Pieces): void {

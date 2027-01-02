@@ -30,6 +30,7 @@ import { createRandom } from '../scene/random';
 import { releaseCopies } from '../scene/release-copies';
 import { createRideBoats } from '../scene/ride-boats';
 import { paintMainStreet } from '../scene/street-paving';
+import { paintSquareIsland } from '../scene/town-square';
 import { createStreets } from '../scene/streets';
 import { createSurroundings } from '../scene/surroundings';
 import { createTracks } from '../scene/tracks';
@@ -66,7 +67,7 @@ const LAYERS: Layers = {
         paintHubBrick(brush);
         paintMainStreet(brush);
     },
-    lawns: none,
+    lawns: paintSquareIsland,
 };
 
 const breathe = () => new Promise((resolve) => setTimeout(resolve));

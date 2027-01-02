@@ -22,6 +22,7 @@ import { TIANA } from '../page/scene/tiana';
 import type { Line } from '../page/scene/timber';
 import { TREEHOUSE } from '../page/scene/tom-sawyer-island';
 import { createZones } from '../page/scene/zones';
+import { SQUARE_BEDS } from '../page/scene/town-square';
 import { RESORT } from './map-fixture';
 import { covers, firstHit, insideAny, sceneryOf } from './sweep';
 
@@ -248,9 +249,9 @@ describe('what stands in these lands', () => {
     });
 
     it('has no plant growing through it', () => {
-        // The planters of the mall are there for trees
+        // The planters of the mall and of Town Square are there for trees
         const covered = coveredGround(RESORT)
-            .filter((bed) => !MALL_BEDS.includes(bed))
+            .filter((bed) => !MALL_BEDS.includes(bed) && !SQUARE_BEDS.includes(bed))
             .map(points);
         const growing = plants(RESORT, createRandom(7)).filter(({ x, z }) =>
             covered.some((solid) => contains(solid, x, z)),

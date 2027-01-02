@@ -22,6 +22,7 @@ import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
 import { smallWorldFootprints } from './small-world-grounds';
 import { spaceFootprints } from './space-entrance';
 import { storybookFootprints } from './storybook';
+import { SQUARE_BEDS } from './town-square';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 
 // The posts of the monorail's beam where guests walk among them.
@@ -33,6 +34,7 @@ const beamFootprints = (map: ResortMap): readonly Flat[] =>
 const allFootprints = (map: ResortMap): readonly Flat[] => [
     ...decorFootprints(),
     circle(HUB.x, HUB.z, 0.2),
+    ...SQUARE_BEDS,
     ...newOrleansFootprints(),
     ...adventurelandFootprints(),
     ...riverFootprints(map),
