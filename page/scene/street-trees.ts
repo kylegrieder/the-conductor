@@ -69,9 +69,26 @@ const BOULEVARD: readonly StreetTree[] = [
     [15.64, 16.7],
 ].map(([x = 0, z = 0]) => ({ kind: 'palm', x, z, size: 0.85 }));
 
+// The old shade trees of New Orleans Square, with room below them to walk and sit.
+const SHADE: readonly StreetTree[] = [
+    [-16.3, -26.35, 1.45],
+    [-21.45, -24.2, 0.95],
+    [-19.72, -24, 0.95],
+    [-22.24, -26.1, 0.75],
+    [-22.05, -25.15, 0.7],
+    [-23.66, -26.85, 0.72],
+    [-25.5, -24.17, 0.85],
+    [-24.8, -21.4, 1],
+].map(([x = 0, z = 0, size = 0]) => ({ kind: 'round', x, z, size, up: 0.55 + size * 0.5 }));
+
+// Whether a plant would grow inside the crown of one of them.
+export const underShadeTree = (x: number, z: number): boolean =>
+    SHADE.some((tree) => Math.hypot(x - tree.x, z - tree.z) < tree.size * 0.7);
+
 // Trees that photographs show but the map leaves out.
 export const STREET_TREES: readonly StreetTree[] = [
     ...ISLAND,
+    ...SHADE,
     ...PAIRS,
     ...PALMS,
     ...BOULEVARD,
@@ -95,7 +112,12 @@ export function addTrunks(pieces: Pieces): void {
     for (const { x, z, size, up } of STREET_TREES) {
         if (up === undefined) continue;
         const tall = up - size * 0.45;
-        put(new CylinderGeometry(0.014, 0.022, tall, 5, 1, true), '#6b5236', [x, tall / 2, z]);
+        const thick = Math.max(0.022, size * 0.07);
+        put(new CylinderGeometry(thick * 0.64, thick, tall, 6, 1, true), '#6b5236', [
+            x,
+            tall / 2,
+            z,
+        ]);
     }
 }
 
@@ -104,6 +126,6 @@ const SEASONAL_OAK = circle(-8.6, -33.5, 0.08);
 
 // The trunks alone, which people walk round while other things may stand below the crowns.
 export const trunkFootprints = (): readonly Flat[] => [
-    ...STREET_TREES.map(({ x, z }) => circle(x, z, 0.035)),
+    ...STREET_TREES.map(({ x, z, size }) => circle(x, z, Math.max(0.035, size * 0.08))),
     SEASONAL_OAK,
 ];

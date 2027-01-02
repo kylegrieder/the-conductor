@@ -12,6 +12,7 @@ import { PAINTED } from './materials';
 import { contains, extent, points, ring } from './outline';
 import { between, type Random } from './random';
 import { ARCH_ROAD, ROUTE_66, ROUTE_WIDTH } from './route-66';
+import { paintRiverWalk } from './river-walk';
 import { BEACH_SHORE } from './waterside';
 import { paintMainStreet } from './street-paving';
 import { paintTomorrowPlaza } from './tomorrow-paving';
@@ -189,6 +190,7 @@ const TODAY: Layers = {
     streets(brush) {
         paintBusBays(brush);
         paintRoute66(brush);
+        paintRiverWalk(brush);
         paintDowntown(brush);
         paintEsplanade(brush);
         paintHubBrick(brush);

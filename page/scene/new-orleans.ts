@@ -3,7 +3,8 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, type 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
 import type { Uniforms } from './materials';
-import { cafeCorner, carriageHouse, palace } from './new-orleans-models';
+import { addCafeHall, CAFE_HALL } from './cafe-orleans';
+import { carriageHouse, palace, veranda } from './new-orleans-models';
 import { segments } from './outline';
 import { createPieces, type Pieces, type Put } from './pieces';
 import { addPirates, pirateFootprints } from './pirates';
@@ -133,18 +134,16 @@ export const HOUSES: readonly Row[] = [
     {
         from: [-20.65, -22.15],
         to: [-19.98, -22.98],
-        depth: 0.55,
+        depth: 0.25,
         fronts: [
             {
-                name: 'The Blue Bayou’s corner',
+                name: 'The Café Orleans on Royal Street',
                 width: 1,
-                storeys: 2.5,
+                storeys: 2,
                 wall: '#e6d7ae',
                 trim: '#8a9c82',
                 pattern: WALL.lace,
                 gallery: { iron: '#55688c', roof: '#55688c' },
-                roof: hip(SHINGLE),
-                dormers: 2,
             },
         ],
     },
@@ -185,7 +184,7 @@ export const HOUSES: readonly Row[] = [
     },
 ];
 
-const CAFE = [-20.12, -23.36] as const;
+const VERANDA = [-18.5, -23.72] as const;
 export const PALACE = { x: -24.13, z: -23.58, turn: Math.atan2(-0.55, -0.83) } as const;
 const FIG = [-22.55, -24.35] as const;
 
@@ -196,10 +195,11 @@ const box = (x0: number, z0: number, x1: number, z1: number): Flat => [
 
 // Where the new houses stand, so that no guest or tree stands inside one.
 export function newOrleansFootprints(): readonly Flat[] {
-    const [x, z] = CAFE;
+    const [x, z] = VERANDA;
     return [
         ...HOUSES.map(rowFootprint),
         box(x - 0.4, z - 0.4, x + 0.4, z + 0.4),
+        CAFE_HALL.flat(),
         // Tiana's Palace and Madame Leota's carriage house
         [-23.5, -24, -24.75, -23.17, -24.25, -22.4, -23, -23.25],
         [-29.1, -32.3, -29.8, -31.9, -29.1, -30.95, -28.5, -31.4],
@@ -225,11 +225,14 @@ function addFig(put: Put): void {
 function addTables(put: Put): void {
     for (const [x, z, colour] of [
         // The Cafe Orleans, the French Market and the Mint Julep Bar
-        [-20.35, -24.12, '#3f9fa8'],
-        [-20.7, -24.18, '#3f9fa8'],
-        [-21, -24.02, '#3f9fa8'],
-        [-21.3, -24.15, '#7a2f38'],
-        [-21.65, -24.1, '#7a2f38'],
+        [-20.3, -24.1, '#8f9fc4'],
+        [-20.55, -24.25, '#8f9fc4'],
+        [-20.8, -24.1, '#8f9fc4'],
+        [-21.05, -24.22, '#8f9fc4'],
+        [-18.95, -24.35, '#4f86b8'],
+        [-18.7, -24.55, '#4f86b8'],
+        [-18.55, -24.25, '#4f86b8'],
+        [-18.3, -24.45, '#4f86b8'],
         [-23.05, -24.05, '#5f82b8'],
         [-22.75, -23.75, '#eef0f2'],
         [-22.98, -24.35, '#eef0f2'],
@@ -258,7 +261,8 @@ function addRiverRail(put: Put): void {
 function addModels(pieces: Pieces): void {
     const group = (x: number, z: number, turn = 0) => pieces.group(x, z, 1, { turn });
     palace(group(PALACE.x, PALACE.z, PALACE.turn));
-    cafeCorner(group(...CAFE, Math.atan2(0.5, -0.86)));
+    veranda(group(...VERANDA));
+    addCafeHall(pieces);
     carriageHouse(group(-29.2, -31.68, 2.1));
     depot(trackside(pieces));
     addFig(group(...FIG));
