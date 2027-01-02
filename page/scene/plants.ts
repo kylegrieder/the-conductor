@@ -9,6 +9,7 @@ import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
 import { MALL_BEDS } from './mall-gardens';
+import { crowdsLoop, LOOP_PLANTS } from './pier-plants';
 import { FOOT } from './matterhorn-rock';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
@@ -437,7 +438,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         }
         return tree(x, z, between(dice, 0.6, 1.15) * (trim?.share ?? 1), dice);
     };
-    const mapped = points(map.trees).map((at) => planted(at, random));
+    const mapped = [...points(map.trees).map((at) => planted(at, random)), ...LOOP_PLANTS];
     const scattered = map.green.flatMap(({ kind, outline }) => {
         const corners = points(outline);
         const { x0, x1, z0, z1 } = extent(corners);
@@ -475,6 +476,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         !underShadeTree(x, z) &&
         !onHubBrick(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
+        !crowdsLoop(x, z) &&
         !inside(x, z);
     const fitted = crownRoom(map);
     const growing = (all: readonly Plant[]) =>

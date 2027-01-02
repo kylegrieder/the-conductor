@@ -16,6 +16,7 @@ import { addLamplightLounge, loungeFootprints } from './lamplight-lounge';
 import { addPierCanopy, canopyFootprints, canopyRoofs } from './pier-canopy';
 import { addPierGateway, gatewayFootprints, gatewayRoofs } from './pier-gateway';
 import { addPierMidway, midwayFootprints, midwayRoofs } from './pier-midway';
+import { addPierRoofs } from './pier-roofs';
 import { addPierShops, shopFootprints } from './pier-shops';
 import { createPieces } from './pieces';
 import { addRedwoodCreek, redwoodFootprints, redwoodRoofs } from './redwood-creek';
@@ -34,6 +35,7 @@ export function createWaterfront(map: ResortMap, uniforms: Uniforms): Mesh {
     addLamplightLounge(pieces);
     addPierShops(pieces);
     addPierMidway(pieces);
+    addPierRoofs(pieces.group(0, 0));
     addParadiseGardens(pieces);
     addSanFransokyo(pieces);
     addGrizzlyRiver(pieces, map);
