@@ -14,12 +14,13 @@ import {
 } from 'three';
 
 import type { ResortMap } from '../../map/types';
+import { WALL } from '../architecture';
 import { createGlow } from '../glow';
 import type { Uniforms } from '../materials';
-import { around, createPieces, type Put } from '../pieces';
+import { around, createPieces, type Pieces, type Put } from '../pieces';
 import { createRandom } from '../random';
 import { addTimber, type Point } from '../timber';
-import type { Corners } from './surfaces';
+import type { Corners, Tile } from './surfaces';
 
 export interface Site {
     readonly map: ResortMap;
@@ -43,28 +44,33 @@ export interface Tree {
     readonly spiral?: string;
 }
 
-// Halves the longest side of a triangle until none is longer than asked.
-function split(roof: Corners, longest: number): Corners[] {
-    const [a, b, c] = roof;
-    const sides = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)] as const;
-    const most = Math.max(...sides);
-    if (most <= longest) return [roof];
-    const [from, to, far]: Corners =
-        most === sides[0] ? [a, b, c] : most === sides[1] ? [b, c, a] : [c, a, b];
-    const middle = from.clone().lerp(to, 0.5);
-    return [...split([from, middle, far], longest), ...split([middle, to, far], longest)];
-}
-// Neighbours overlap a little, because each is lifted its own way and would leave a crack.
+// Every side is moved out a little, so that neighbours overlap where they are lifted apart.
+const LAP = 0.016;
 function swollen([a, b, c]: Corners): Corners {
-    const middle = a.clone().add(b).add(c).divideScalar(3);
-    const out = (corner: Vector3) => {
-        const away = corner.clone().sub(middle);
-        return corner.clone().add(away.setLength(Math.min(away.length() * 0.2, 0.02)));
-    };
+    const [afar, bfar, cfar] = [b.distanceTo(c), c.distanceTo(a), a.distanceTo(b)];
+    const round = afar + bfar + cfar;
+    const middle = a.clone().multiplyScalar(afar).addScaledVector(b, bfar).addScaledVector(c, cfar);
+    middle.divideScalar(round);
+    const area = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2;
+    const grow = (LAP * round) / (2 * area);
+    // A sharp corner would otherwise stretch into a spike
+    const out = (corner: Vector3) =>
+        corner
+            .clone()
+            .sub(middle)
+            .multiplyScalar(grow)
+            .clampLength(0, LAP * 2)
+            .add(corner);
     return [out(a), out(b), out(c)];
 }
-const patchy = (x: number, y: number, z: number): boolean =>
-    Math.sin(x * 9 + y * 5) + Math.sin(y * 11 - z * 8 + 1) + Math.sin(z * 9 + x * 6 + 2) > 1.1;
+// Snow lies thick on whatever faces up as squarely as this.
+const LEVEL = 0.93;
+const floats = (values: readonly number[]) => new BufferAttribute(new Float32Array(values), 3);
+function skin(positions: readonly number[]): BufferGeometry {
+    const geometry = new BufferGeometry().setAttribute('position', floats(positions));
+    geometry.computeVertexNormals();
+    return geometry;
+}
 
 export type Decor = ReturnType<typeof createDecor>;
 
@@ -92,6 +98,7 @@ export function createDecor({ uniforms }: Pick<Site, 'uniforms'>, seed: number, 
     const random = createRandom(seed);
     const [places, tints]: [number[], number[]] = [[], []];
     let pieceCount = 0;
+    let drifts: Pieces | undefined;
     const add: Put = (...piece) => {
         pieceCount++;
         put(...piece);
@@ -216,26 +223,27 @@ export function createDecor({ uniforms }: Pick<Site, 'uniforms'>, seed: number, 
         bow([x, base + size * 0.88, z], size * 0.24, ribbon);
     }
 
-    // A skin of snow just above some roofs, left off in patches so that the tiles show through.
-    function snow(roofs: readonly Corners[], lift = 0.014): void {
-        const positions: number[] = [];
+    // One unbroken skin of snow just above some roofs, thin enough on the steep ones to show tiles.
+    function snow(roofs: readonly Tile[], lift = 0.014, level = LEVEL): void {
+        const [flat, steep]: [number[], number[]] = [[], []];
+        const tiles: number[] = [];
         const up = new Vector3();
         for (const roof of roofs) {
             const [a, b, c] = roof;
             up.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
+            const thick = Math.abs(up.y) > level;
             up.multiplyScalar(up.y < 0 ? -lift : lift);
-            for (const part of split(swollen(roof), 0.15)) {
-                const { x, y, z } = part[0].clone().add(part[1]).add(part[2]).divideScalar(3);
-                if (patchy(x, y, z)) continue;
-                for (const corner of part)
-                    positions.push(corner.x + up.x, corner.y + up.y, corner.z + up.z);
+            for (const corner of swollen(roof)) {
+                (thick ? flat : steep).push(corner.x + up.x, corner.y + up.y, corner.z + up.z);
+                if (!thick) tiles.push(roof.tint.r, roof.tint.g, roof.tint.b);
             }
         }
-        if (!positions.length) return;
-        const geometry = new BufferGeometry();
-        geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-        geometry.computeVertexNormals();
-        add(geometry, '#eef4fb', [0, 0, 0]);
+        if (flat.length) add(skin(flat), '#eef4fb', [0, 0, 0]);
+        if (!steep.length) return;
+        const geometry = skin(steep).setAttribute('color', floats(tiles));
+        drifts ??= createPieces({ windowed: true });
+        const onto = drifts.group(frame.x, frame.z, 1, { turn: frame.turn });
+        onto(geometry, 'painted', [0, 0, 0], undefined, WALL.snowy);
     }
 
     function pumpkin([x, base, z]: Point, size: number, turn = 0, glows = true): void {
@@ -267,6 +275,7 @@ export function createDecor({ uniforms }: Pick<Site, 'uniforms'>, seed: number, 
     function build(): Group {
         const group = new Group();
         if (pieceCount) group.add(pieces.build(uniforms));
+        if (drifts) group.add(drifts.build(uniforms));
         if (places.length)
             group.add(createGlow(places, tints, { size: 0.15, strength: 0.85 }, uniforms));
         return group;

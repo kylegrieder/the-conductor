@@ -57,11 +57,23 @@ export const around = (count: number, draw: (angle: number, i: number) => void):
 };
 
 // Patterns that light every face of a shape, not only the upright ones.
-const WHOLE: ReadonlySet<number> = new Set([WALL.neon, WALL.icy]);
+const WHOLE: ReadonlySet<number> = new Set([WALL.neon, WALL.icy, WALL.tiles, WALL.snowy]);
+
+// Measures a round wall along its curve, so that its courses of stone or tiles run on unbroken.
+export function alongRound(shape: BufferGeometry, radius: number): BufferGeometry {
+    const uv = shape.getAttribute('uv');
+    const along = Float32Array.from(
+        { length: uv.count },
+        (_, i) => uv.getX(i) * Math.PI * 2 * radius,
+    );
+    return shape.setAttribute('along', new BufferAttribute(along, 1));
+}
 
 // The wall shader needs each point's place along its wall, its pattern and which windows are lit.
 function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: number): void {
-    const [position, normal] = ['position', 'normal'].map((name) => geometry.getAttribute(name));
+    const [position, normal, round] = ['position', 'normal', 'along'].map((name) =>
+        geometry.getAttribute(name),
+    );
     if (!position || !normal) return;
     const rooms = typeof windows === 'object' ? windows : undefined;
     const mark = typeof windows === 'object' ? WALL.rooms + (windows.hours ?? 0) : windows;
@@ -73,7 +85,7 @@ function addWindows(geometry: BufferGeometry, windows: number | Rooms, seed: num
     for (let i = 0; i < position.count; i++) {
         const upright = Math.abs(normal.getY(i)) < 0.5 || WHOLE.has(pattern);
         const across = Math.abs(normal.getX(i)) > Math.abs(normal.getZ(i));
-        const along = across ? position.getZ(i) : position.getX(i);
+        const along = round?.getX(i) ?? (across ? position.getZ(i) : position.getX(i));
         const place = rooms ? (along - (across ? north : west)) / bay : along;
         walls.set([place, upright && pattern ? mark : 0, seed + (rooms?.storey ?? 0)], i * 3);
     }
@@ -121,6 +133,7 @@ export function createPieces({ windowed = false, rooted = false } = {}) {
                 if (colour !== 'painted') coloured(geometry, colour);
                 geometry.applyMatrix4(piece.matrix);
                 if (windowed) addWindows(geometry, windows, geometries.length % 50);
+                geometry.deleteAttribute('along');
                 geometries.push(geometry.applyMatrix4(place));
             };
         },

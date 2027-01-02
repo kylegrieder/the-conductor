@@ -366,7 +366,7 @@ function addThatch(put: Put): void {
 function addBattlements(group: (x: number, z: number, turn?: number) => Put): void {
     const [tan, grey] = [
         ['#b9a27e', '#c2ac90'],
-        ['#7d8795', '#cfc6b4'],
+        ['#788291', '#8c9097', WALL.stone],
     ] as const;
     const walls = [
         {
@@ -403,17 +403,17 @@ function addBattlements(group: (x: number, z: number, turn?: number) => Put): vo
 function addBattlement(
     group: (x: number, z: number, turn?: number) => Put,
     corners: readonly (readonly [x: number, z: number])[],
-    [colour, coping]: readonly [string, string],
+    [colour, coping, pattern]: readonly [string, string, pattern?: number],
 ): void {
     corners.slice(1).forEach(([x1, z1], i) => {
         const [x0, z0] = corners[i] ?? [x1, z1];
         const length = Math.hypot(x1 - x0, z1 - z0);
         const put = group((x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(z0 - z1, x1 - x0));
-        put(new BoxGeometry(length, 1.05, 0.08), colour, [0, 0.525, 0]);
+        put(new BoxGeometry(length, 1.05, 0.08), colour, [0, 0.525, 0], undefined, pattern);
         const teeth = Math.round(length / 0.22);
         for (let j = 0; j < teeth; j++) {
             const x = ((j + 0.5) / teeth - 0.5) * length;
-            put(new BoxGeometry(0.11, 0.1, 0.08), coping, [x, 1.1, 0]);
+            put(new BoxGeometry(0.11, 0.1, 0.08), coping, [x, 1.1, 0], undefined, pattern);
         }
     });
 }

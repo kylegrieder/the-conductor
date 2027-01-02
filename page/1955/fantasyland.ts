@@ -99,7 +99,8 @@ export interface OldFantasyland {
 // Grey stone under slate-blue roofs: the pinks, the lilacs and the bright blue came long afterwards.
 const OLD_CASTLE = {
     ...{ '#e3a3a2': '#c4bdb5', '#ebcfd0': '#d0cac1', '#c9b8d4': '#b5b1ae' },
-    ...{ '#6a7d94': '#96979a', '#5a6c84': '#83858a', '#2450a8': '#46648c', '#7f9fce': '#8a9bb0' },
+    ...{ '#788291': '#96979a', '#687382': '#83858a', '#8c9097': '#a3a2a0', '#b9ab97': '#bdb5a6' },
+    ...{ '#2a51a3': '#46648c', '#5d82c4': '#8a9bb0' },
 };
 
 export const OLD_COLOURS = [OLD_CANVAS, OLD_ELEPHANTS, OLD_CUPS, OLD_CASTLE] as const;

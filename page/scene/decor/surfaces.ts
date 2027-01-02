@@ -1,10 +1,11 @@
-import { Box3, BufferGeometry, InstancedMesh, Mesh, Vector3, type Object3D } from 'three';
+import { Box3, BufferGeometry, Color, InstancedMesh, Mesh, Vector3, type Object3D } from 'three';
 
 import type { Point } from '../timber';
 
 // Part of the park, by its lowest and highest corners.
 export type Region = readonly [low: Point, high: Point];
 export type Corners = readonly [a: Vector3, b: Vector3, c: Vector3];
+export type Tile = Corners & { readonly tint: Color };
 
 const boxOf = ([low, high]: Region) => new Box3(new Vector3(...low), new Vector3(...high));
 
@@ -15,15 +16,15 @@ export function roofsIn(
     region: Region,
     steepest = 0.24,
     faces: 'up' | 'either' = 'up',
-): Corners[] {
+): Tile[] {
     const box = boxOf(region);
-    const found: Corners[] = [];
+    const found: Tile[] = [];
     const bounds = new Box3();
     const visit = (part: Object3D) => {
         if (!(part instanceof Mesh) || part instanceof InstancedMesh) return;
         const geometry: BufferGeometry = part.geometry;
         const { index } = geometry;
-        const [position, normal] = ['position', 'normal'].map((name) =>
+        const [position, normal, colour] = ['position', 'normal', 'color'].map((name) =>
             geometry.getAttribute(name),
         );
         if (!position || !normal) return;
@@ -44,7 +45,10 @@ export function roofsIn(
                 new Vector3()
                     .fromBufferAttribute(position, corner(i + j))
                     .applyMatrix4(part.matrixWorld);
-            found.push([at(0), at(1), at(2)]);
+            const corners: Corners = [at(0), at(1), at(2)];
+            const tint = new Color();
+            if (colour) tint.fromBufferAttribute(colour, corner(i));
+            found.push(Object.assign(corners, { tint }));
         }
     };
     sources.forEach((source) => source.traverse(visit));
