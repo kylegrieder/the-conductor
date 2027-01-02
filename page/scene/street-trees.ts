@@ -1,6 +1,7 @@
 import { CylinderGeometry } from 'three';
 
 import type { Flat } from '../map/types';
+import { BAYOU_TREES } from './bayou-trees';
 import { POOL } from './circle-fountain';
 import { circle } from './outline';
 import type { Pieces } from './pieces';
@@ -69,6 +70,9 @@ const BOULEVARD: readonly StreetTree[] = [
 
 // Trees that photographs show but the map leaves out.
 export const STREET_TREES: readonly StreetTree[] = [
+    ...BAYOU_TREES.map(
+        ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.55 + size * 0.5 }) as const,
+    ),
     ...ISLAND,
     ...PAIRS,
     ...PALMS,
