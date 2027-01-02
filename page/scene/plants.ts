@@ -8,6 +8,7 @@ import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
 import { MALL_BEDS } from './mall-gardens';
 import { FOOT } from './matterhorn-rock';
+import { GRIZZLY_PINES } from './grizzly-pines';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
 import { between, createRandom, type Random } from './random';
@@ -254,6 +255,7 @@ const VIEWS = [
 ] as const;
 // The tall pines and cedars round Mickey's Toontown and Fantasyland, in metres by the survey.
 const PINES = [
+    ...GRIZZLY_PINES,
     [0.35, -66.05, 23],
     [2.05, -65.35, 24],
     [3.9, -65.45, 24],
