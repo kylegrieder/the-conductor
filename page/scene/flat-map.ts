@@ -2,14 +2,18 @@ import type { Orbit } from './camera';
 import { overlaps, type Area } from './label-places';
 
 // How near and far the one-hand map goes, in which every ride keeps its wait.
-export const FLAT_ZOOM = { nearest: 16, furthest: 40 } as const;
+export const FLAT_ZOOM = { nearest: 18, furthest: 42 } as const;
 const FLAT_TILT = 1.1;
 const USUAL_TILT = 0.6;
+// From further than this the whole resort is in view, which the flat map cannot show.
+const WHOLE = 100;
+const MIDDLE = { x: 0, z: -36 } as const;
 const FULL_TURN = 2 * Math.PI;
 
 // The same place seen from nearly overhead, with north up.
 export const flattened = (orbit: Orbit): Orbit => ({
     ...orbit,
+    ...(orbit.distance > WHOLE && MIDDLE),
     y: 0,
     // The nearest north, so that the camera never spins around to get there.
     turn: Math.round(orbit.turn / FULL_TURN) * FULL_TURN,
@@ -50,6 +54,7 @@ const ASIDES = [0, 1, 2, 3].flatMap((ring) =>
 const NAME_LETTER = 6.2;
 const NAME_WIDTH = 112;
 const NAME_LINE = 13;
+const NAME_GAP = 3;
 
 const areaAt = (x: number, y: number, width: number): Area => ({
     left: x - width / 2,
@@ -66,8 +71,8 @@ function nameArea({ name }: Chip, x: number, bottom: number): Area {
     return {
         left: x - width / 2,
         right: x + width / 2,
-        top: bottom + 1,
-        bottom: bottom + 1 + lines * NAME_LINE,
+        top: bottom + NAME_GAP,
+        bottom: bottom + NAME_GAP + lines * NAME_LINE,
     };
 }
 
@@ -96,7 +101,10 @@ export function placeChips(
             const [x, y] = [chip.x + step.across * chip.width, chip.y + step.down * HIGH];
             return [{ chip, x, y, aside, area: areaAt(x, y, chip.width) }];
         });
-        const place = places.find(({ area }) => isClear(area, waits)) ?? places[0];
+        const place =
+            places.find(
+                ({ area }) => isSeen(area) && isClear(area, waits) && isClear(area, keepClear),
+            ) ?? places[0];
         if (!place) continue;
         waits.push(place.area);
         placed.set(chip.id, place);

@@ -36,6 +36,10 @@ describe('the one-hand map', () => {
         for (const view of views) expect(flattened(view)).toMatchObject({ x: view.x, z: view.z });
     });
 
+    it('starts over the middle of Disneyland when the whole resort was in view', () => {
+        expect(flattened(WHOLE_RESORT)).toMatchObject({ x: 0, z: -36 });
+    });
+
     it('leans the camera back over when it is turned off', () => {
         const flat = flattened(WHOLE_RESORT);
         expect(unflattened(flat).tilt).toBeLessThan(flat.tilt - 0.3);
@@ -70,6 +74,17 @@ describe('placeChips', () => {
         const words = [{ left: 0, top: 0, right: 390, bottom: 60 }];
         const chips = [chip('off', -80, 300), chip('under', 200, 50), chip('seen', 200, 300)];
         expect([...placeChips(chips, SCREEN, new Map(), words).keys()]).toEqual(['seen']);
+    });
+
+    it('never moves a wait aside to behind the words or off the screen', () => {
+        const words = [{ left: 0, top: 0, right: 390, bottom: 60 }];
+        const chips = Array.from({ length: 5 }, (_, i) => chip(`${i}`, 30 + i, 86 + i));
+        const placed = [...placeChips(chips, SCREEN, new Map(), words).values()];
+        expect(placed).toHaveLength(5);
+        for (const { area } of placed) {
+            expect(area.top).toBeGreaterThanOrEqual(60);
+            expect(area.left).toBeGreaterThanOrEqual(0);
+        }
     });
 
     it('leaves a wait where it stood while it still fits there', () => {

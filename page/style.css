@@ -1442,7 +1442,7 @@ button[aria-disabled='true'] {
 /* Hidden this way, a name is still read aloud. */
 #labels.flat span {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 3px);
     left: 50%;
     width: max-content;
     max-width: 112px;
