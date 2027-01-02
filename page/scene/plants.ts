@@ -2,6 +2,7 @@ import type { Vector2 } from 'three';
 
 import type { GreenKind, ResortMap } from '../map/types';
 import { crownRoom } from './crown-room';
+import { HOLLYWOOD_TREES, inBacklotGrove } from './hollywood-trees';
 import { onHubBrick } from './hub-paving';
 import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
@@ -10,8 +11,9 @@ import { MALL_BEDS } from './mall-gardens';
 import { FOOT } from './matterhorn-rock';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
+import { toontownWoods } from './toontown-woods';
 import { between, createRandom, type Random } from './random';
-import { STREET_TREES, takenByStreetTree } from './street-trees';
+import { STREET_TREES, takenByStreetTree, underShadeTree } from './street-trees';
 import { createZones, type Zone, type Zones } from './zones';
 
 export interface Plant {
@@ -161,13 +163,28 @@ const inPalmRow = (x: number, z: number) =>
 // The leafy western side of Paradise Gardens and the forest of Grizzly Peak, where the aerial
 // photograph shows hardly a palm.
 const inGroves = (x: number, z: number) =>
-    x > -45 && z < 40 && (x < -26 ? z > 24.4 : x < -5 && z > 8 && z < 28);
+    x > -45 && z < 40 && (x < -26 ? z > 24.4 : inBacklotGrove(x, z) || (x < -5 && z > 8 && z < 28));
 // The north and the middle of Tom Sawyer Island and the jungle, which are unbroken canopies.
 const THICK = [
     { west: -13.1, east: -3.9, north: -31, south: -17, times: 1.4 },
     { west: -30.5, east: -25, north: -48.4, south: -41, times: 1.5 },
     { west: -23, east: -18, north: -38, south: -33.6, times: 1.4 },
 ] as const;
+// The jungle of the Jungle Cruise, whose crowns all but meet over its river.
+const JUNGLE = { west: -13, east: -3.8, north: -24.6, south: -12.5, gap: 0.62 } as const;
+
+function jungleTrees(map: ResortMap, dice: Random): readonly Plant[] {
+    const { west, east, north, south, gap } = JUNGLE;
+    const banks = map.green.map(({ outline }) => points(outline));
+    const [wide, deep] = [Math.ceil((east - west) / gap), Math.ceil((south - north) / gap)];
+    return Array.from({ length: wide * deep }, (_, i): Plant => {
+        const x = west + ((i % wide) + between(dice, 0.1, 0.9)) * gap;
+        const z = north + (Math.floor(i / wide) + between(dice, 0.1, 0.9)) * gap;
+        const kind = dice() < 0.14 ? 'palm' : 'round';
+        return { kind, x, z, size: between(dice, 0.8, 1.2) };
+    }).filter(({ x, z }) => banks.some((bank) => contains(bank, x, z)));
+}
+
 // Half the width that a parade needs, and how much of a tree's size its crown reaches out.
 const [FLOAT_ROOM, CROWN] = [0.24, 0.66];
 // Trees beside the parades' ways are kept small enough for the floats to pass, or left out.
@@ -195,6 +212,15 @@ const VIEWS = [
     [3.8, -29.7, 0.15],
     [3.4, -29, 0.15],
     [4, -28.6, 0.15],
+    // CASEY JR and STORYBOOK LAND, spelled in flowers
+    [-3.5, -51.95, 0.6],
+    [-2.85, -52.02, 0.6],
+    [-2.3, -52.3, 0.6],
+    [-1.85, -52.72, 0.6],
+    [4.85, -50.82, 0.6],
+    [5.6, -50.98, 0.6],
+    [6.1, -51.42, 0.6],
+    [6.4, -52, 0.6],
     // The ways in to Snow White's and Pinocchio's rides
     [-0.55, -45.05, 0.5],
     [-0.95, -46.1, 0.5],
@@ -444,6 +470,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     const clear = ({ x, z }: Plant) =>
         !onBank(x, z) &&
         !takenByStreetTree(x, z) &&
+        !underShadeTree(x, z) &&
         !onHubBrick(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
         !inside(x, z);
@@ -455,14 +482,17 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         });
     // Rolled apart from the rest, so that a new survey changes no tree that already stands
     const dice = createRandom(71);
-    const surveyed = points(map.surveyedTrees).map((at) => planted(at, dice));
+    const surveyed = [
+        ...points(map.surveyedTrees).map((at) => planted(at, dice)),
+        ...toontownWoods(map, createRandom(1993)),
+    ];
     const pines = PINES.map(([x, z, metres]): Plant => ({
         kind: 'conifer',
         x,
         z,
         size: metres * PINE_SIZE,
     }));
-    const hand = MALL_TREES.flatMap(([x, z, size]): readonly Plant[] => {
+    const hand = [...MALL_TREES, ...HOLLYWOOD_TREES].flatMap(([x, z, size]): readonly Plant[] => {
         const planter = MALL_BEDS.some((bed) => contains(points(bed), x, z));
         const fits = inside(x, z) && !planter ? undefined : fitted({ kind: 'round', x, z, size });
         const passed = fits && besideParade(fits);
@@ -473,6 +503,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
             ...growing(surveyed),
             ...growing(pines),
+            ...growing(jungleTrees(map, createRandom(23))),
         ],
         hand,
     );

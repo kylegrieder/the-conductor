@@ -15,6 +15,7 @@ import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { QUEUE_BRIDGE, raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
 import { HALL_SPOTS } from '../page/scene/ride-hall-roofs';
+import { SQUARE_BEDS } from '../page/scene/town-square';
 import { RESORT } from './map-fixture';
 import { insideAny } from './sweep';
 
@@ -153,8 +154,12 @@ describe('what stands around the new models', () => {
     const solids = coveredGround(RESORT).map(points);
 
     it('is no tree inside them', () => {
-        // The planters of the mall are there for trees
-        const inside = insideAny(coveredGround(RESORT).filter((bed) => !MALL_BEDS.includes(bed)));
+        // The planters of the mall and of Town Square are there for trees
+        const inside = insideAny(
+            coveredGround(RESORT).filter(
+                (bed) => !MALL_BEDS.includes(bed) && !SQUARE_BEDS.includes(bed),
+            ),
+        );
         const growing = plants(RESORT, createRandom(7)).filter(({ x, z }) => inside(x, z));
         expect(growing).toEqual([]);
     });

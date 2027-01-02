@@ -13,8 +13,8 @@ import { QUEUE_BRIDGE } from './raised-ways';
 import { band, prow, slopes, wedge } from './shapes';
 import { addBeam } from './treehouse';
 
-const THATCH = '#857a62';
-const DARK_THATCH = '#726853';
+const THATCH = '#9c8664';
+const DARK_THATCH = '#85714f';
 const BAMBOO = '#b0935a';
 const BOARDS = '#8a4a3a';
 const WOOD = '#5f4a35';
@@ -289,14 +289,7 @@ export function queueBridge(put: Put): void {
     }
 }
 
-// A white dome on the Bazaar's roof, and the arched way in below it.
-export function bazaarDome(put: Put, size: number): void {
-    const dome = new SphereGeometry(size, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    put(new CylinderGeometry(size, size, 0.08, 9), '#d8bf94', [0, 0.04, 0]);
-    put(dome.scale(1, 1.1, 1), '#efe4cc', [0, 0.08, 0]);
-    put(new ConeGeometry(0.018, 0.12, 5), '#a9784e', [0, 0.12 + size * 1.1, 0]);
-}
-
+// The arched way in to the Bazaar.
 export function bazaarGate(put: Put): void {
     put(new BoxGeometry(0.62, 0.86, 0.16), '#e2cda6', [0, 0.43, 0]);
     put(new BoxGeometry(0.7, 0.05, 0.22), '#a9784e', [0, 0.87, 0]);

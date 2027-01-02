@@ -6,6 +6,7 @@ import { buenaFootprints, buenaRoofs } from './buena-vista';
 import { carsFootprints, carsRoofs } from './cars-land';
 import { standingOn } from './cleared';
 import { decorFootprints } from './decor/places';
+import { grillFootprints } from './galactic-grill';
 import { mansionFootprint } from './haunted-mansion';
 import { HUB } from './hub-paving';
 import { onHollywood } from './hollywood-ground';
@@ -22,6 +23,7 @@ import { riverFootprints, riverRocks, riverRoofs } from './river-lands';
 import { smallWorldFootprints } from './small-world-grounds';
 import { spaceFootprints } from './space-entrance';
 import { storybookFootprints } from './storybook';
+import { SQUARE_BEDS } from './town-square';
 import { waterfrontFootprints, waterfrontRoofs } from './waterfront-lands';
 
 // The posts of the monorail's beam where guests walk among them.
@@ -33,6 +35,7 @@ const beamFootprints = (map: ResortMap): readonly Flat[] =>
 const allFootprints = (map: ResortMap): readonly Flat[] => [
     ...decorFootprints(),
     circle(HUB.x, HUB.z, 0.2),
+    ...SQUARE_BEDS,
     ...newOrleansFootprints(),
     ...adventurelandFootprints(),
     ...riverFootprints(map),
@@ -42,6 +45,7 @@ const allFootprints = (map: ResortMap): readonly Flat[] => [
     ...autopiaFootprints(),
     ...storybookFootprints(),
     ...spaceFootprints(),
+    ...grillFootprints(),
     ...waterfrontFootprints(map),
     ...carsFootprints(map),
     ...buenaFootprints(),

@@ -8,6 +8,7 @@ import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
 import { plants } from '../page/scene/plants';
 import { createRandom } from '../page/scene/random';
+import { SQUARE_TREES } from '../page/scene/town-square';
 import { RESORT } from './map-fixture';
 
 const over = (x: number, z: number) =>
@@ -105,8 +106,11 @@ describe('backstage', () => {
 });
 
 describe('the flower bed at the entrance', () => {
-    it('has no trees growing through it', () => {
-        const growing = plants(RESORT, createRandom(7)).filter(({ x, z }) => onBank(x, z));
+    it('has no trees growing through it but the two that frame it', () => {
+        const growing = plants(RESORT, createRandom(7)).filter(
+            ({ x, z }) =>
+                onBank(x, z) && !SQUARE_TREES.some((tree) => tree[0] === x && tree[1] === z),
+        );
         expect(growing).toEqual([]);
     });
 });

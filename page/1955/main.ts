@@ -8,11 +8,15 @@ import mapUrl from '../map/1955.json?url';
 import { unpackMap } from '../map/packed-map';
 import { cardsOf } from '../then/card';
 import { loadMap, openPage } from '../then/open-page';
-import { showEffects } from './effects';
+import { effectsOf } from '../then/effects';
 import { FACTS } from './facts';
-import { clockAt, momentAt, OPENING_MINUTE } from './last-day';
+import { clockAt, crowdAt, momentAt, OPENING_MINUTE } from './last-day';
 import type { OldPark } from './old-park';
 import { priceText, ticketText } from './tickets';
+
+const showEffects = effectsOf({
+    ...{ key: 'conductor:1955-in-colour', filmedFirst: true, songs: 'MAIN_STREET_1955', crowdAt },
+});
 
 openPage({
     ...{ year: 1955, openingMinute: OPENING_MINUTE, momentAt, clockAt, showEffects },

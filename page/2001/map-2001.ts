@@ -101,7 +101,7 @@ export function oldRiver(outline: Flat): Flat {
 
 const LATER_PROPS: ReadonlySet<PropKind> = new Set([
     ...(['falcon', 'xwing', 'awing', 'echelon', 'courthouse', 'cone', 'tirestack'] as const),
-    ...(['quonset', 'geodesic', 'carthay', 'swings'] as const),
+    ...(['quonset', 'geodesic', 'carthay', 'swings', 'rotunda'] as const),
 ]);
 
 // Guests' cars stood on what had been part of Disneyland's own car park.
@@ -115,6 +115,8 @@ const WOODS: readonly Flat[] = [
         -10.6, -61.4, -16, -63.4, -27, -63.6, -37, -60.4, -41.6, -56,
     ],
     [-19.4, -54.6, -15.8, -54.6, -15.8, -51.2, -18.8, -50.8],
+    // Between the farm and the guests' cars
+    [2.8, 27.3, 19.8, 27.3, 19.8, 28.4, 2.8, 28.4],
 ];
 // Sunshine Plaza and the way to it from the gates.
 const PLAZAS: readonly Flat[] = [
@@ -123,7 +125,7 @@ const PLAZAS: readonly Flat[] = [
         20.6, -4.6, 15.6, -2.8, 13.4, -2.8, 10.6, -7.4, 10.4,
     ],
     // Before the farm and the film theatre
-    [-1, 21, 4, 19.4, 12, 20.4, 12.6, 22.4, 5, 23.4, -1.6, 25.6],
+    [-1, 21, 4, 19.4, 12.8, 20.4, 13, 27.2, 4.9, 27.2, 4.9, 24, -1.6, 25.6],
 ];
 const FIELDS: readonly Flat[] = [
     [5.2, 24, 11.4, 23.2, 11.6, 25.6, 5.4, 26.6],

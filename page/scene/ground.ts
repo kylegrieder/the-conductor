@@ -57,11 +57,14 @@ const [CLEAR, RIVER, CREEK, SHADED, BAY, STAGE] = [
 const inBay = (x: number, z: number) => x > -36 && x < -8 && z > 32 && z < 48.5;
 
 // Fantasyland's lagoon and storybook canal lie dark under their trees, as the rivers do.
+const MURKY = { r: 0.04, g: 0.075, b: 0.035 };
 function tintOf(shore: readonly Vector2[]) {
     const { x0, x1, z0, z1 } = extent(shore);
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
     if (x > -13.5 && x < -9 && z > -43 && z < -40) return CREEK;
     if (inBay(x, z)) return BAY;
+    // The Jungle Cruise's river is dyed a murky green, which hides its rails
+    if (x > -13 && x < -3 && z > -28 && z < -10) return MURKY;
     // The rapids run in the shade of the pines
     if (x > -22 && x < -4 && z > 13 && z < 27) return SHADED;
     if (x > 0 && x < 15 && z > -55 && z < -51) return SHADED;

@@ -108,7 +108,7 @@ const FRONTS: readonly Front[] = [
 ];
 
 // Fluted towers with stepped corners and dark glass, like cinemas of the 1930s.
-const TOWERS = [
+export const TOWERS = [
     { x: -37.6, z: -1.72, wide: 0.44, high: 2.05, turn: -0.3 },
     { x: -34.55, z: -0.28, wide: 0.42, high: 1.95, turn: 0.25 },
     { x: -38.58, z: 0.63, wide: 0.4, high: 1.75, turn: 0 },

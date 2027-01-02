@@ -4,7 +4,7 @@ import { addBox, type Span } from './boxes';
 import { alongWall, type Spot } from './downtown-fronts';
 import type { Pieces } from './pieces';
 
-interface Sign {
+export interface Sign {
     readonly words: string;
     // The wall it hangs on, with the street on the right-hand side.
     readonly from: Spot;
@@ -68,7 +68,7 @@ const SIGNS: readonly Sign[] = [
     },
 ];
 
-function addSign(pieces: Pieces, sign: Sign): void {
+export function addSign(pieces: Pieces, sign: Sign): void {
     const { words, from, to, across = 0, out, base, gap, height, colour, board, unlit } = sign;
     const { put } = alongWall(pieces, from, to);
     if (board) {
@@ -92,8 +92,8 @@ export const FESTOONS: readonly (readonly [from: Spot, to: Spot, y: number, out:
     [[-55, 9.05], [-57.1, 9.05], 0.967, 0.05],
 ];
 
-export function addDowntownSigns(pieces: Pieces): void {
-    SIGNS.forEach((sign) => addSign(pieces, sign));
+export function addDowntownSigns(pieces: Pieces, signs = SIGNS): void {
+    signs.forEach((sign) => addSign(pieces, sign));
     for (const [from, to, y, out] of FESTOONS) {
         const { put, half } = alongWall(pieces, from, to);
         addBox(put, '#2b2622', [-half, half], [y + 0.008, y + 0.016], [out - 0.004, out + 0.004]);

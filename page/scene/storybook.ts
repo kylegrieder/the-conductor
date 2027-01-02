@@ -18,6 +18,7 @@ import { addButte, addCaveMouth, type RockPaint } from './rock-shapes';
 import { wedge } from './shapes';
 import { sweep } from './sweep';
 import type { Point } from './timber';
+import { addNameBeds, addQuilt } from './storybook-beds';
 
 const [CREAM, STONE, BRASS, DARK] = ['#f1eadb', '#a79c90', '#c99a3a', '#3c4146'];
 
@@ -245,27 +246,6 @@ function addTunnels(pieces: Pieces): void {
     }
 }
 
-// The patchwork quilt, a hillside of square flower beds between the tracks.
-const QUILT = [
-    '#b8443a',
-    '#e0b84a',
-    '#7a9a3f',
-    '#d8823a',
-    '#8f5a9a',
-    '#e8dcb0',
-    '#4f7a3a',
-] as const;
-function addQuilt(put: Put): void {
-    [-55.05, -54.5, -54.36].forEach((z, row) => {
-        for (let i = 0; i < 17; i++) {
-            const x = -1.45 + i * 0.235 + (row % 2) * 0.08;
-            const high = 0.035 + ((i + row) % 3) * 0.008;
-            const bed = new BoxGeometry(0.2, high, 0.11);
-            put(bed, QUILT[(i * 3 + row * 2) % 7] ?? QUILT[0], [x, high / 2, z]);
-        }
-    });
-}
-
 // The booth beside the landing is a small banded beacon.
 const BEACON = { x: 4.05, z: -49.98, radius: 0.13 } as const;
 function addBeacon(put: Put): void {
@@ -306,6 +286,7 @@ export function addStorybook(pieces: Pieces): void {
     }
     addBeacon(pieces.group(BEACON.x, BEACON.z));
     addQuilt(put);
+    addNameBeds(pieces);
     addTunnels(pieces);
     addMonstro(pieces);
     addTentPeaks(put);
