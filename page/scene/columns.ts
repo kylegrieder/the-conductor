@@ -15,6 +15,8 @@ import {
     type BufferGeometry,
     type Material,
     type Object3D,
+    type PerspectiveCamera,
+    type Vector3,
 } from 'three';
 
 import { RIDES } from '../../shared/rides';
@@ -50,6 +52,14 @@ const KEEPS_SIZE = 0.85;
 const heightOf = (minutes: number) => minutes * 0.105 + 0.35;
 
 export const columnScale = (distance: number): number => (distance / USUAL_DISTANCE) ** KEEPS_SIZE;
+
+const TOUCHED_RADIUS = 0.62;
+// How many pixels to each side of a tower still count as on it.
+export function columnPixels(camera: PerspectiveCamera, foot: Vector3, tall: number): number {
+    const away = foot.distanceTo(camera.position);
+    const scale = (camera.projectionMatrix.elements[5] * tall) / 2;
+    return (TOUCHED_RADIUS * columnScale(away) * scale) / away;
+}
 
 export function columnShape(look: RideLook, land: string): ColumnShape | null {
     const colour = landColour(land) ?? UNMAPPED_LAND;

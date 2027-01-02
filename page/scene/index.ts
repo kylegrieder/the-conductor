@@ -371,15 +371,17 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
     };
     const names = createAreaNames(options.places, flyToArea, toPark);
     // Choosing a ride ends Claude's answer, so while it is open a near miss must not count.
+    const asking = () => store.get().panel === 'ask';
+    const areaAt = (point: Point) => names.pick(point, viewer.camera, columns.topOf, asking());
     const rideAt = (point: Point) =>
         // From further away only the lands and their towers are there to be touched.
         namesShown(store.get()) === 'rides'
-            ? labels.pick(point, viewer.camera, columns.topOf, store.get().panel === 'ask')
+            ? labels.pick(point, viewer.camera, columns.topOf, asking())
             : undefined;
     const stopTaps = listenForTaps(canvas, (point) => {
         // Until the first picture the camera is nowhere, and any ride could seem to be hit.
         if (!frames) return;
-        const area = names.pick(point);
+        const area = areaAt(point);
         const ride = area ? undefined : rideAt(point);
         if (area) flyToArea(area);
         else if (ride) choose(ride);
@@ -760,7 +762,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         ({ pointerType, buttons, clientX: x, clientY: y }) => {
             if (pointerType !== 'mouse' || buttons) return;
             canvas.style.cursor =
-                !shown.bare && (names.pick({ x, y }) ?? rideAt({ x, y })) ? 'pointer' : '';
+                !shown.bare && (areaAt({ x, y }) ?? rideAt({ x, y })) ? 'pointer' : '';
         },
         { signal },
     );
