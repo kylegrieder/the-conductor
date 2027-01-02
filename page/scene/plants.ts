@@ -1,6 +1,7 @@
 import type { Vector2 } from 'three';
 
 import type { GreenKind, ResortMap } from '../map/types';
+import { CARS_TREES } from './cars-trees';
 import { crownRoom } from './crown-room';
 import { onHubBrick } from './hub-paving';
 import { onBank } from './embankment';
@@ -430,6 +431,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             return [{ kind: 'shrub', x, z, size: between(random, 0.16, 0.42) }];
         });
     });
+    const shade = CARS_TREES.map(([x, z, size]): Plant => ({ kind: 'round', x, z, size }));
     const canopies = map.buildings.filter(({ style }) => style === 'canopy');
     const solids = [
         ...[...map.mesas, ...canopies].map(({ outline }) => outline),
@@ -470,7 +472,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     });
     return spread(
         [
-            ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
+            ...shuffled([...growing([...mapped, ...scattered, ...shade]), ...STREET_TREES], random),
             ...growing(surveyed),
             ...growing(pines),
         ],

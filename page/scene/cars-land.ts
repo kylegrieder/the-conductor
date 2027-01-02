@@ -3,6 +3,7 @@ import type { Mesh } from 'three';
 import type { Flat, PropKind, ResortMap } from '../map/types';
 import { addCadillacRange, rangeFootprints } from './cadillac-range';
 import { addCarsRides, carsRidesFootprints } from './cars-rides';
+import { addCarsRoofs } from './cars-roofs';
 import { addCarsSigns, carsSignFootprints } from './cars-signs';
 import { addFlosCafe, flosFootprints, flosRoofs } from './flos-cafe';
 import type { Uniforms } from './materials';
@@ -20,6 +21,7 @@ import { addShowBuildingRoof } from './racers-show-building';
 export function createCarsLand(uniforms: Uniforms): Mesh {
     const pieces = createPieces({ windowed: true, rooted: true });
     const put = pieces.group(0, 0);
+    addCarsRoofs(put);
     addRacersTrack(put);
     addCadillacRange(put);
     addOrnamentValley(put);
