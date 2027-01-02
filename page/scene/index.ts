@@ -438,6 +438,7 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
             overrides.pixelRatio?.() ??
             renderRatio({ width, height }, window.devicePixelRatio || 1, settings);
         park.setDetail(settings);
+        uniforms.fine.value = settings.fine ? 1 : 0;
         uniforms.coarse.value = renderer.resize(width, height, pixelRatio, settings) ? 1 : 0;
         pixelsHigh = height * pixelRatio;
         viewer.resize(width / height);

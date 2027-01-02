@@ -124,6 +124,7 @@ function createPicture(
         canvas.dataset.quality = level;
         const ratio = renderRatio({ width, height }, window.devicePixelRatio || 1, settings);
         land.setDetail(settings);
+        uniforms.fine.value = settings.fine ? 1 : 0;
         uniforms.coarse.value = renderer.resize(width, height, ratio, settings) ? 1 : 0;
         reshape(width / height);
         uniforms.pointSize.value = (height * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360));

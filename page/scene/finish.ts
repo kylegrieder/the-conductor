@@ -1,16 +1,27 @@
 // Turns light into the colours of the screen, which is the dearest work done for each pixel.
 const TONES = `
 varying vec2 vUv;
-uniform sampler2D source, glow;
+uniform sampler2D source, glow, shade;
+uniform vec2 shadeTexel;
 uniform float exposure, night;
+uniform bool shaded;
 vec3 halo;
+float kept = 1.;
 vec3 aces(vec3 x) {
     return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
 }
 vec3 seen(vec2 uv) {
-    return pow(aces((texture2D(source, uv).rgb + halo) * exposure), vec3(1. / 2.2));
+    return pow(aces((texture2D(source, uv).rgb * kept + halo) * exposure), vec3(1. / 2.2));
 }
-void findHalo() { halo = texture2D(glow, vUv).rgb * mix(.35, .8, night); }`;
+void findHalo() {
+    halo = texture2D(glow, vUv).rgb * mix(.35, .8, night);
+    if (!shaded) return;
+    // The shade is grainy, and this many neighbours hold every direction that it was looked for in
+    float sum = 0.;
+    for (int i = 0; i < 4; i++)
+        sum += texture2D(shade, vUv + (vec2(i & 1, i >> 1) * 2. - 1.) * shadeTexel).r;
+    kept = mix(sum * .25, 1., .45 * night);
+}`;
 
 // Keeps each pixel's brightness beside its colour, for the edges to be found by.
 export const TONED = `${TONES}
