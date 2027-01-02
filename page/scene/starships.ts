@@ -109,13 +109,13 @@ export function falcon(put: Put): void {
 const PAPER = '#b9b7b0';
 const BLUE = '#4f7fb5';
 
-// A blue-striped starfighter with its wings shut.
-export function xwing(put: Put): void {
+// A striped starfighter with its wings shut.
+function fighter(put: Put, hull: string, stripe: string): void {
     const y = 0.3;
-    put(lying(0.035, 0.1, 0.72, 6), PAPER, [0, y, 0.34]);
-    put(lying(0.037, 0.05, 0.1, 6), BLUE, [0, y, 0.66]);
-    put(new BoxGeometry(0.2, 0.17, 0.56), PAPER, [0, y, -0.28]);
-    put(new BoxGeometry(0.06, 0.012, 0.5), BLUE, [0, y + 0.09, -0.32]);
+    put(lying(0.035, 0.1, 0.72, 6), hull, [0, y, 0.34]);
+    put(lying(0.037, 0.05, 0.1, 6), stripe, [0, y, 0.66]);
+    put(new BoxGeometry(0.2, 0.17, 0.56), hull, [0, y, -0.28]);
+    put(new BoxGeometry(0.06, 0.012, 0.5), stripe, [0, y + 0.09, -0.32]);
     put(new BoxGeometry(0.1, 0.07, 0.2), DARK, [0, y + 0.1, 0]);
     for (const [x, z] of [
         [0, 0.24],
@@ -132,14 +132,17 @@ export function xwing(put: Put): void {
             [side * 0.62, -0.4],
             [side * 0.1, -0.48],
         ] as const;
-        put(prism(wing, [y + 0.02, y + 0.06]), PAPER, [0, 0, 0]);
-        put(new BoxGeometry(0.07, 0.012, 0.32), BLUE, [side * 0.42, y + 0.064, -0.26]);
-        put(new BoxGeometry(0.05, 0.012, 0.28), BLUE, [side * 0.55, y + 0.064, -0.27]);
-        put(lying(0.085, 0.07, 0.42, 10), PAPER, [side * 0.17, y + 0.05, -0.3]);
+        put(prism(wing, [y + 0.02, y + 0.06]), hull, [0, 0, 0]);
+        put(new BoxGeometry(0.07, 0.012, 0.32), stripe, [side * 0.42, y + 0.064, -0.26]);
+        put(new BoxGeometry(0.05, 0.012, 0.28), stripe, [side * 0.55, y + 0.064, -0.27]);
+        put(lying(0.085, 0.07, 0.42, 10), hull, [side * 0.17, y + 0.05, -0.3]);
         put(lying(0.07, 0.07, 0.02, 10), DARK, [side * 0.17, y + 0.05, -0.085]);
         put(lying(0.01, 0.02, 0.62, 5), WORKS, [side * 0.63, y + 0.04, -0.06]);
     }
 }
+
+export const xwing = (put: Put): void => fighter(put, PAPER, BLUE);
+export const orangexwing = (put: Put): void => fighter(put, '#70594a', '#d4662c');
 
 // A small red and white wedge with two upright fins.
 export function awing(put: Put): void {

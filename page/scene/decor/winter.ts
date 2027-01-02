@@ -1,4 +1,4 @@
-import { CylinderGeometry, Group, type Object3D } from 'three';
+import { CylinderGeometry, Group, OctahedronGeometry, type Object3D } from 'three';
 
 import { createBreather } from '../breather';
 import { LAMPS as BUENA_LAMPS, PLANTER } from '../buena-furniture';
@@ -32,6 +32,14 @@ const GATES: Region = [
     [-6.2, 0.4, -8.4],
     [6.2, 1.2, -5],
 ];
+// The battlements that are wreathed: where, how far out, how high, and from which angle to which.
+const ROUND_TOWERS = [
+    [-0.16, -40.21, 0.26, 1.27, -1.5, 1.5],
+    [0.96, -40.21, 0.26, 1.27, -1.5, 1.5],
+    [1.52, -40.5, 0.3, 1.2, -1.5, 1.5],
+    [0.74, -40.99, 0.24, 2.4, -Math.PI, Math.PI],
+    [0.74, -40.99, 0.2, 2.88, -Math.PI, Math.PI],
+] as const;
 const ICE = '#a9c8ff';
 const GIFTS = [
     [RED, GOLD],
@@ -76,9 +84,43 @@ function addMainStreet(decor: Decor, { sources }: Site): void {
     }
 }
 
+const JEWELS = [SILVER, '#3f6fc4', GOLD, '#7a3f9c', RED] as const;
+// Ropes of greenery hung with baubles, and a great wreath over the gate.
+function addGarlands(decor: Decor): void {
+    const rope = (from: Point, to: Point, sag: number) => {
+        decor.swag(from, to, sag, { bulbs: [WARM, ICE], thick: 0.032, bows: false });
+        const count = Math.round(Math.hypot(to[0] - from[0], to[2] - from[2]) / 0.045);
+        for (let i = 1; i < count; i++) {
+            const share = i / count;
+            const [x, , z] = from.map((start, j) => start + ((to[j] ?? start) - start) * share);
+            const y = from[1] - sag * 4 * share * (1 - share) + (i % 2 ? 0.014 : -0.014);
+            const bauble = new OctahedronGeometry(0.018);
+            decor.put(bauble, JEWELS[i % JEWELS.length] ?? RED, [x ?? 0, y, (z ?? 0) + 0.02]);
+        }
+    };
+    for (const [x, z, radius, y, from, to] of ROUND_TOWERS) {
+        const steps = Math.round((to - from) / 1.05);
+        const at = (i: number): Point => {
+            const angle = from + ((to - from) * i) / steps;
+            return [x + Math.sin(angle) * radius, y, z + Math.cos(angle) * radius];
+        };
+        for (let i = 0; i < steps; i++) rope(at(i), at(i + 1), 0.05);
+    }
+    for (const side of [-1, 1]) {
+        rope([0.4 + side * 0.36, 1.3, -40.02], [0.4 + side * 0.12, 1.28, -40.02], 0.05);
+        rope([0.4 + side * 0.33, 1.6, -40.28], [0.4 + side * 0.1, 1.6, -40.28], 0.05);
+    }
+    decor.wreath([0.4, 1.27, -40], 0.12, 0);
+    around(14, (angle, i) => {
+        const at: Point = [0.4 + Math.sin(angle) * 0.12, 1.27 + Math.cos(angle) * 0.12, -39.96];
+        decor.put(new OctahedronGeometry(0.024), JEWELS[i % JEWELS.length] ?? RED, at);
+    });
+}
+
 function addCastle(decor: Decor, { sources }: Site): void {
-    // Its spires are so steep that they face hardly upwards at all.
-    const roofs = roofsIn(sources, CASTLE, 0.05);
+    addGarlands(decor);
+    // Steep enough for its spires, but not for the gilded finials on top of them.
+    const roofs = roofsIn(sources, CASTLE, 0.15);
     decor.snow(roofs);
     const eaves = eavesOf(roofs, 0.04);
     for (const { x, y, z } of alongEdges(eaves, 0.08)) {
@@ -95,7 +137,7 @@ function addCastle(decor: Decor, { sources }: Site): void {
 
 function addEntrance(decor: Decor, { sources }: Site): void {
     const roofs = roofsIn(sources, GATES, 0.24, 'either');
-    decor.snow(roofs, 0.01);
+    decor.snow(roofs, 0.01, 0);
     for (const { x, y, z } of alongEdges(eavesOf(roofs, 0.15), 0.2))
         decor.bulb([x, y + 0.03, z], '#dff4ff', 0.7);
 }

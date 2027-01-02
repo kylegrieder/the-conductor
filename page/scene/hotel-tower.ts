@@ -18,6 +18,8 @@ export interface Tower {
     readonly roof?: string;
     // Beams that run across an open roof, and stand in for its lift housing.
     readonly beams?: number;
+    // What stands on the roof, where it is known.
+    readonly top?: (put: Put, height: number) => void;
 }
 
 const END = 0.16;
@@ -59,6 +61,7 @@ export function addTower(pieces: Pieces, tower: Tower): Put {
     const roof = tower.roof ?? ROOF;
     addBox(put, roof, [-rooms, rooms], [height + 0.06, height + 0.1], [-face + 0.06, face - 0.06]);
     if (tower.beams) addBeams(put, tower, tower.beams);
+    else if (tower.top) tower.top(put, height);
     else addHousings(put, tower);
     return put;
 }

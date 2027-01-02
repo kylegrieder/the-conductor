@@ -42,7 +42,7 @@ export interface Mesa {
 export const PROP_KINDS = [
     'falcon',
     'xwing',
-    'awing',
+    'orangexwing',
     'echelon',
     'plane',
     'rocket',

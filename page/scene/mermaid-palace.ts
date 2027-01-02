@@ -68,6 +68,18 @@ function addShowBuilding(put: Put): void {
         high: 7.6 * METRE + 0.27,
         units: { patch: [[-20.85, 29.55, 0.9, 0.3, 0.05]] },
     });
+    // The hall across the path to the river ride
+    addRoofPlan(put, {
+        high: 0.875,
+        units: {
+            patch: [[-16.33, 30.05, 0.05, 3.2, 0.03]],
+            plant: [
+                [-15.65, 28.95, 0.4, 0.6, 0.1],
+                [-16.9, 31.5, 0.2, 0.2, 0.1],
+                [-16.25, 31.5, 0.2, 0.2, 0.1],
+            ],
+        },
+    });
 }
 
 const HIP_TOWERS = [

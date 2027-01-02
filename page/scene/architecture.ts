@@ -24,6 +24,9 @@ export const WALL = {
     neon: 16,
     panels: 17,
     icy: 18,
+    stone: 19,
+    tiles: 20,
+    snowy: 21,
 } as const;
 
 // Added to a wall's pattern to say when its lights go out: at bedtime, or as its store closes.

@@ -1,6 +1,7 @@
 import type { Vector2 } from 'three';
 
 import type { GreenKind, ResortMap } from '../map/types';
+import { CARS_TREES } from './cars-trees';
 import { crownRoom } from './crown-room';
 import { HOLLYWOOD_TREES, inBacklotGrove } from './hollywood-trees';
 import { onHubBrick } from './hub-paving';
@@ -8,7 +9,9 @@ import { onBank } from './embankment';
 import { filedBoxes } from './filed-boxes';
 import { coveredGround } from './land-footprints';
 import { MALL_BEDS } from './mall-gardens';
+import { crowdsLoop, LOOP_PLANTS } from './pier-plants';
 import { FOOT } from './matterhorn-rock';
+import { GRIZZLY_PINES } from './grizzly-pines';
 import { contains, extent, points } from './outline';
 import { PARADE_WAY } from './parade-route';
 import { toontownWoods } from './toontown-woods';
@@ -286,6 +289,7 @@ const VIEWS = [
 ] as const;
 // The tall pines and cedars round Mickey's Toontown and Fantasyland, in metres by the survey.
 const PINES = [
+    ...GRIZZLY_PINES,
     [0.35, -66.05, 23],
     [2.05, -65.35, 24],
     [3.9, -65.45, 24],
@@ -442,7 +446,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         }
         return tree(x, z, between(dice, 0.6, 1.15) * (trim?.share ?? 1), dice);
     };
-    const mapped = points(map.trees).map((at) => planted(at, random));
+    const mapped = [...points(map.trees).map((at) => planted(at, random)), ...LOOP_PLANTS];
     const scattered = map.green.flatMap(({ kind, outline }) => {
         const corners = points(outline);
         const { x0, x1, z0, z1 } = extent(corners);
@@ -462,6 +466,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
             return [{ kind: 'shrub', x, z, size: between(random, 0.16, 0.42) }];
         });
     });
+    const shade = CARS_TREES.map(([x, z, size]): Plant => ({ kind: 'round', x, z, size }));
     const canopies = map.buildings.filter(({ style }) => style === 'canopy');
     const solids = [
         ...[...map.mesas, ...canopies].map(({ outline }) => outline),
@@ -479,6 +484,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
         !underShadeTree(x, z) &&
         !onHubBrick(x, z) &&
         !VIEWS.some(([vx, vz, radius]) => Math.hypot(x - vx, z - vz) < radius) &&
+        !crowdsLoop(x, z) &&
         !inside(x, z);
     const fitted = crownRoom(map);
     const growing = (all: readonly Plant[]) =>
@@ -506,7 +512,7 @@ export function plants(map: ResortMap, random: Random): readonly Plant[] {
     });
     return spread(
         [
-            ...shuffled([...growing([...mapped, ...scattered]), ...STREET_TREES], random),
+            ...shuffled([...growing([...mapped, ...scattered, ...shade]), ...STREET_TREES], random),
             ...growing(surveyed),
             ...growing(pines),
             ...growing(jungleTrees(map, createRandom(23))),

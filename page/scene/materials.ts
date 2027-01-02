@@ -114,6 +114,30 @@ if (pattern == 14) {
     totalEmissiveRadiance += lamp * pane * lit * mix(.55, 1., drawn) * (.55 + .6 * fract(tone * 7.)) * lightsOn(hours, floor(room) + floor(vWall.z), detail) * night * 1.5;
 }`;
 
+// Rough blocks of grey, rose and blue, then rounded tiles, which snow covers but for a few islands.
+const MASONRY = `
+    bool stone = pattern == 19;
+    vec2 size = stone ? vec2(.115, .062) : vec2(.046, .05);
+    vec2 course = vec2(vWall.x, vWorld.y) / size;
+    vec2 w = fwidth(course) + 1e-4;
+    course.x += .5 * mod(floor(course.y), 2.);
+    vec2 f = fract(course);
+    float detail = 1. - smoothstep(.35, .9, max(w.x, w.y));
+    float chance = hash(floor(course)), hue = hash(floor(course).yx + 3.1);
+    if (stone) {
+        float joint = max(1. - smoothstep(.0, .06 + w.x, min(f.x, 1. - f.x)), 1. - smoothstep(.0, .1 + w.y, min(f.y, 1. - f.y)));
+        vec3 blush = hue < .3 ? vec3(1.14, .97, .94) : hue > .72 ? vec3(.92, .99, 1.12) : vec3(1.);
+        diffuseColor.rgb *= mix(vec3(.96), blush * (.84 + .32 * chance) * (1. - .3 * joint), detail);
+    } else {
+        float lap = 1. - .38 * (1. - smoothstep(.0, .3, f.y - .5 * (f.x - .5) * (f.x - .5)));
+        diffuseColor.rgb *= mix(.92, (.82 + .36 * chance) * lap, detail);
+    }
+    if (pattern == 21) {
+        vec2 drift = vWorld.xz * 9. + vWorld.y * vec2(5., -4.);
+        float thin = .8 * noise(drift) + .2 * noise(drift * 2.7 + 4.);
+        diffuseColor.rgb = mix(vec3(.84, .9, .97), diffuseColor.rgb, smoothstep(.66, .71, thin) * .85);
+    }`;
+
 // Numbered by WALL in architecture.ts. Detail fades to an average tone in the distance,
 // where it would otherwise shimmer.
 const WALL = `
@@ -130,6 +154,8 @@ if (pattern == 16) {
     float up = smoothstep(.6, 4.2, vWorld.y);
     vec3 cold = mix(vec3(.04, .17, .75), vec3(.22, .46, 1.), up);
     totalEmissiveRadiance += diffuseColor.rgb * cold * night * sqrt(up) * (.12 + .88 * on) * 1.35;
+} else if (pattern > 18) {
+    ${MASONRY}
 } else if (pattern > 13) {
     ${LIT_GLASS}
 } else if (pattern > 0) {

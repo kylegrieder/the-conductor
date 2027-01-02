@@ -5,6 +5,7 @@ import { circle } from './outline';
 import { around, type Pieces, type Put } from './pieces';
 import { addBlock } from './rock-shapes';
 import { RUIN } from './black-spire-rocks';
+import { awing } from './starships';
 import { addTimber } from './timber';
 
 const [GREY, BLUE, BLACK, STEEL] = ['#b4b0a4', '#4f7fb5', '#26262a', '#6d6a63'];
@@ -58,10 +59,67 @@ function addGantry(put: Put): void {
     });
 }
 
+// Parked beside the plaza, with its nose towards it.
+export const A_WING = { x: -36.24, z: -50.72 } as const;
+
+// Resistance Supply, sold from two clusters of carts under green canopies, each by its own plan.
+export const CARTS = [
+    {
+        x: -35.84,
+        z: -53.78,
+        turn: 1.085,
+        canopies: [
+            [0, -0.17, 0.3, 0.27],
+            [0.01, 0.18, 0.28, 0.25],
+            [-0.28, 0.03, 0.2, 0.14],
+            [0.27, -0.03, 0.17, 0.15],
+        ],
+    },
+    {
+        x: -35.11,
+        z: -54.01,
+        turn: 0.785,
+        canopies: [
+            [-0.17, 0, 0.28, 0.28],
+            [0.17, 0, 0.28, 0.28],
+            [0, -0.29, 0.15, 0.17],
+            [0, 0.3, 0.16, 0.27],
+        ],
+    },
+] as const;
+
+function addCarts(pieces: Pieces): void {
+    for (const { x, z, turn, canopies } of CARTS) {
+        const put = pieces.group(x, z, 1, { turn });
+        canopies.forEach(([at, back, wide, deep], i) => {
+            const high = 0.33 - i * 0.012;
+            put(new BoxGeometry(wide, 0.022, deep), '#5d8a74', [at, high, back]);
+            for (const edge of [-0.5, 0, 0.5]) {
+                const rib = [at + edge * (wide - 0.02), high + 0.014, back] as const;
+                put(new BoxGeometry(0.014, 0.014, deep - 0.01), '#86ae99', rib);
+            }
+            for (const [across, along] of [
+                [-0.42, -0.42],
+                [0.42, 0.42],
+            ] as const) {
+                const post = [at + across * wide, high / 2, back + along * deep] as const;
+                put(new BoxGeometry(0.018, high, 0.018), STEEL, post);
+            }
+            const stall = [at, 0.06, back] as const;
+            put(
+                new BoxGeometry(wide * 0.6, 0.12, deep * 0.5),
+                i % 2 ? '#8a6f4e' : '#7d7a64',
+                stall,
+            );
+        });
+    }
+}
+
 // The packed earth under each fighter.
 export const PADS = [
     { x: -35.1, z: -52.2, radius: 0.82 },
     { x: -37.3, z: -55.6, radius: 0.62 },
+    { ...A_WING, radius: 0.48 },
 ] as const;
 const RUINS = [
     { at: [-34.35, -51.55], size: [0.5, 0.34], top: 0.42 },
@@ -81,6 +139,8 @@ export function addResistanceForest(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addTurret(pieces.group(TURRET.x, TURRET.z, 1, { turn: 0.9 }));
     addGantry(put);
+    addCarts(pieces);
+    awing(pieces.group(A_WING.x, A_WING.z, 1, { turn: 3.07 }));
     for (const { x, z, radius } of PADS) {
         put(new CylinderGeometry(radius, radius + 0.05, 0.03, 14), '#b08a62', [x, 0.015, z]);
     }
@@ -94,6 +154,7 @@ export const forestFootprints = (): readonly Flat[] => [
     circle(TURRET.x, TURRET.z, TURRET.radius + 0.02),
     circle(DISH.x, DISH.z, 0.14),
     ...PADS.map(({ x, z, radius }) => circle(x, z, radius - 0.1)),
+    ...CARTS.map(({ x, z }) => circle(x, z, 0.38)),
     ...RUINS.map(({ at: [x, z], size: [wide, deep] }) => circle(x, z, Math.max(wide, deep) * 0.6)),
     ...CRATES.map(([x, z, size]) => circle(x, z, size * 0.7)),
 ];
