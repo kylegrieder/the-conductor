@@ -16,19 +16,48 @@ const [BRICK, ROOF, RED, BLUE] = ['#8e4638', '#cdc8ba', '#b02c30', '#2e5aa8'];
 const [IRON, STEEL] = ['#7a3a32', '#8e979c'];
 export const LOW_ROOF = 0.72;
 
+// The plans of the four roofs, from the lowest to the loft over the works.
+const HALL: Block['outline'] = [
+    [2.13, 20.88],
+    [3.6, 21.54],
+    [5.7, 23.64],
+    [3, 26.38],
+    [0.5, 25.13],
+    [-0.1, 24.5],
+    [-0.64, 23.74],
+    [0.48, 22.24],
+];
+const THEATRE: Block['outline'] = [
+    [3.6, 21.62],
+    [5.3, 23.32],
+    [3.1, 25.2],
+    [1.5, 23.5],
+];
+const WORKS: Block['outline'] = [
+    [5.68, 23.66],
+    [5.86, 23.54],
+    [6.22, 23.92],
+    [6.46, 24.54],
+    [5.02, 25.92],
+    [5.4, 26.42],
+    [5.22, 27.92],
+    [4.5, 27.98],
+    [3.14, 27.76],
+    [2.4, 26.9],
+    [2.98, 26.36],
+];
+const LOFT: Block['outline'] = [
+    [3.4, 26.3],
+    [4.6, 25.2],
+    [4.95, 25.95],
+    [4.9, 26.9],
+    [3.9, 27.3],
+];
+
 const BLOCKS: readonly Block[] = [
     // The ride's broad hall
     {
-        outline: [
-            [2.13, 20.88],
-            [3.6, 21.54],
-            [5.7, 23.64],
-            [3, 26.38],
-            [0.5, 25.13],
-            [-0.1, 24.5],
-            [-0.64, 23.74],
-            [0.48, 22.24],
-        ],
+        outline: HALL,
         high: LOW_ROOF,
         wall: '#b9a98e',
         roof: '#a3a4a0',
@@ -36,12 +65,7 @@ const BLOCKS: readonly Block[] = [
     },
     // The old theatre's hall, which stands over the rest of it
     {
-        outline: [
-            [3.6, 21.62],
-            [5.3, 23.32],
-            [3.1, 25.2],
-            [1.5, 23.5],
-        ],
+        outline: THEATRE,
         from: LOW_ROOF,
         high: 1.2,
         wall: '#b9a98e',
@@ -50,19 +74,7 @@ const BLOCKS: readonly Block[] = [
     },
     // The brick works in front of it
     {
-        outline: [
-            [5.68, 23.66],
-            [5.86, 23.54],
-            [6.22, 23.92],
-            [6.46, 24.54],
-            [5.02, 25.92],
-            [5.4, 26.42],
-            [5.22, 27.92],
-            [4.5, 27.98],
-            [3.14, 27.76],
-            [2.4, 26.9],
-            [2.98, 26.36],
-        ],
+        outline: WORKS,
         high: 0.82,
         wall: BRICK,
         roof: '#b3ada2',
@@ -70,13 +82,7 @@ const BLOCKS: readonly Block[] = [
         rim: '#6f5148',
     },
     {
-        outline: [
-            [3.4, 26.3],
-            [4.6, 25.2],
-            [4.95, 25.95],
-            [4.9, 26.9],
-            [3.9, 27.3],
-        ],
+        outline: LOFT,
         from: 0.8,
         high: 1.02,
         wall: '#7d8388',
@@ -104,22 +110,65 @@ const BLOCKS: readonly Block[] = [
     },
 ];
 
-// In rows beside the raised hall, as they lie in the aerial photograph.
-const MACHINES: RoofPlan = {
-    high: LOW_ROOF,
-    turn: Math.PI / 4,
-    units: {
-        patch: [
-            [4.62, 24.25, 1, 0.16, 0.12],
-            [3.75, 25.12, 0.8, 0.16, 0.12],
-            [1.75, 21.9, 1, 0.2, 0.1],
-        ],
-        white: [
-            [0.3, 23.5, 0.4, 0.3, 0.14],
-            [2.4, 25.75, 0.3, 0.22, 0.12],
-        ],
+const PLANT_TURN = Math.PI / 4;
+// What stands on each roof in the aerial photograph, and the taller walls that it keeps clear of.
+export const WORKSHOP_ROOFS: readonly {
+    readonly plan: RoofPlan;
+    readonly on: Flat;
+    readonly clear: readonly Flat[];
+}[] = [
+    {
+        plan: {
+            high: LOW_ROOF,
+            turn: PLANT_TURN,
+            units: {
+                white: [
+                    [1.83, 22, 1.7, 0.55, 0.12],
+                    [0.3, 23.5, 0.4, 0.3, 0.14],
+                    [2.4, 25.6, 0.3, 0.22, 0.12],
+                ],
+                tan: [
+                    [4.72, 24.2, 0.36, 0.28, 0.24],
+                    [5.12, 23.8, 0.36, 0.28, 0.2],
+                ],
+                patch: [[3.75, 25.12, 0.8, 0.16, 0.12]],
+                plant: [
+                    [0.68, 24.2, 0.45, 0.45, 0.16],
+                    [1.35, 24.55, 0.2, 0.5, 0.12],
+                ],
+            },
+        },
+        on: flatOf(HALL),
+        clear: [flatOf(THEATRE), flatOf(WORKS)],
     },
-};
+    {
+        plan: {
+            high: 0.82,
+            turn: PLANT_TURN,
+            units: {
+                patch: [[5.56, 24.78, 1, 0.26, 0.12]],
+                white: [[3.15, 26.75, 0.3, 0.22, 0.14]],
+                plant: [[4.9, 27.25, 0.4, 0.3, 0.14]],
+            },
+        },
+        on: flatOf(WORKS),
+        clear: [flatOf(LOFT)],
+    },
+    {
+        plan: {
+            high: 1.02,
+            turn: PLANT_TURN,
+            units: {
+                white: [[3.95, 26.15, 0.34, 0.26, 0.12]],
+                glass: [[3.7, 26.4, 0.2, 0.26, 0.05]],
+                plant: [[4.5, 25.75, 0.4, 0.2, 0.14]],
+                patch: [[4.25, 26.65, 0.7, 0.16, 0.08]],
+            },
+        },
+        on: flatOf(LOFT),
+        clear: [],
+    },
+];
 
 // Three white roofs of flat facets over the queue, one above the other where they overlap.
 const SAILS: readonly Sail[] = [
@@ -249,7 +298,7 @@ function addPlant(put: Put): void {
 
 // Boxes on the roof, and what stands at the corner by the avenue.
 function addCorner(put: Put): void {
-    addRoofPlan(put, MACHINES);
+    for (const { plan } of WORKSHOP_ROOFS) addRoofPlan(put, plan);
     // A red wall that leans out at the corner by the avenue
     put(
         prism(
