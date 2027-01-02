@@ -5,7 +5,9 @@ import { FANTASYLAND_TREES } from '../page/scene/fantasyland-trees';
 import { createUniforms } from '../page/scene/materials';
 import { contains, ring } from '../page/scene/outline';
 import { createPieces } from '../page/scene/pieces';
+import { plants } from '../page/scene/plants';
 import { roadPoints } from '../page/scene/racers-road';
+import { createRandom } from '../page/scene/random';
 import { LITTLE_LINE } from '../page/scene/storybook';
 import { addNameBeds, addQuilt, NAME_BEDS, QUILT_STRIPS } from '../page/scene/storybook-beds';
 import { RESORT } from './map-fixture';
@@ -36,6 +38,21 @@ describe('the quilt of Storybook Land', () => {
 });
 
 describe('the names planted in flowers', () => {
+    it.each([1, 2, 3, 5, 7, 11, 1955])('are never hidden by a bush, scattered as %i', (seed) => {
+        const spots = NAME_BEDS.flatMap(({ line: [...at] }) =>
+            at.slice(1).flatMap(([x, z], i) => {
+                const [fromX, fromZ] = at[i] ?? [x, z];
+                return [0, 0.25, 0.5, 0.75, 1].map(
+                    (share) => [fromX + (x - fromX) * share, fromZ + (z - fromZ) * share] as const,
+                );
+            }),
+        );
+        const over = plants(RESORT, createRandom(seed)).filter(({ x, z, size }) =>
+            spots.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 0.14 + size * 0.66),
+        );
+        expect(over).toEqual([]);
+    });
+
     it('lie flat on their beds', () => {
         const pieces = createPieces({ windowed: true, rooted: true });
         addNameBeds(pieces);
