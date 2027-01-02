@@ -3,7 +3,7 @@ import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three';
 import { WALL } from './architecture';
 import type { Flat, ResortMap } from '../map/types';
 import { TOON_RISE } from './embankment';
-import { circle } from './outline';
+import { circle, placed } from './outline';
 import { type Pieces, type Put } from './pieces';
 import { railroadCurve } from './railroad-line';
 import { climb, DEPOT_PLATFORM } from './raised-ways';
@@ -370,12 +370,16 @@ export function toonRailwayFootprints(map: RailroadMap): readonly Flat[] {
             strip(between(line, west, open === west ? east : open), 0.32, -0.32),
         ];
     });
-    const { x, z } = DEPOT;
     return [
         ...solid,
         strip(spaced(between(line, MOUND.west, MOUND.east), 0.42), 0.9, -0.95),
         ...piers.map(([px, , pz]) => circle(px, pz, 0.14)),
-        [x - 0.58, z - 0.3, x + 0.52, z - 0.05, x + 0.58, z + 0.3, x - 0.52, z + 0.05],
+        placed(DEPOT, [
+            [-0.57, -0.17],
+            [0.57, -0.17],
+            [0.57, 0.17],
+            [-0.57, 0.17],
+        ]),
     ];
 }
 export const toonRailwayRoofs = (map: RailroadMap): readonly Flat[] => [

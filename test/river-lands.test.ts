@@ -16,6 +16,7 @@ import { queueLines } from '../page/scene/queue-lines';
 import { LONGEST_QUEUE, queueSpots } from '../page/scene/queue-spots';
 import { raisedAt } from '../page/scene/raised-ways';
 import { createRandom } from '../page/scene/random';
+import { withoutBarns } from '../page/scene/redrawn';
 import { bankFootprints, raisedSections } from '../page/scene/railroad-trestles';
 import { createRiverLands, riverFootprints } from '../page/scene/river-lands';
 import { TIANA } from '../page/scene/tiana';
@@ -213,7 +214,7 @@ describe('what stands in these lands', () => {
     });
 
     it('is not buried in the buildings beside it', () => {
-        const built = insideAny(RESORT.buildings.map(({ outline }) => outline));
+        const built = insideAny(RESORT.buildings.map(({ outline }) => withoutBarns(outline)));
         const buried = alone.flatMap((outline) => {
             const { x0, x1, z0, z1 } = extent(outline);
             const spots = Array.from({ length: 400 }, (_, i) => [

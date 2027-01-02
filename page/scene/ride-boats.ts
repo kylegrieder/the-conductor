@@ -25,6 +25,7 @@ import {
     submarine,
 } from './boat-shapes';
 import { face } from './facing';
+import { beehive } from './pooh-track';
 import type { Uniforms } from './materials';
 import { isIdle } from './ride-hours';
 import { createPieces, type Put } from './pieces';
@@ -165,6 +166,15 @@ export const FLEETS: readonly Fleet[] = [
         reach: 0.24,
         berth: 0.7,
     },
+    {
+        name: 'beehives',
+        ride: 'Winnie the Pooh',
+        course: chartCourse(ROUTES.hives),
+        boats: 5,
+        draw: beehive,
+        reach: 0.14,
+        berth: 0.55,
+    },
 ];
 
 // Where a ride runs through a building, a hill or a cave, and its boats are out of sight.
@@ -188,6 +198,11 @@ const HIDDEN: readonly (readonly [x: number, z: number, radius: number])[] = [
     [-32.05, -32.75, 0.68],
     [-32.38, -33.76, 0.6],
     [-32, -34.6, 0.45],
+    // Winnie the Pooh's hall and both of its barns
+    [-38.7, -39.9, 1.6],
+    [-36.95, -38.6, 0.55],
+    [-40, -38.3, 0.8],
+    [-39.75, -37.3, 0.64],
 ];
 export const INDOORS = (x: number, z: number): boolean =>
     HIDDEN.some(([hx, hz, radius]) => Math.hypot(x - hx, z - hz) < radius);
@@ -296,8 +311,8 @@ export interface RideBoats {
     show(looks: readonly RideLook[]): void;
 }
 
-export function createRideBoats(uniforms: Uniforms, without?: string): RideBoats {
-    const fleets = FLEETS.filter(({ name }) => name !== without).map((fleet) => {
+export function createRideBoats(uniforms: Uniforms, without: readonly string[] = []): RideBoats {
+    const fleets = FLEETS.filter(({ name }) => !without.includes(name)).map((fleet) => {
         const id = RIDES.find(({ name }) => name === fleet.ride)?.id;
         const wheel = fleet.wheel && meshOf(paddlewheel, fleet, uniforms);
         return { fleet, id, meshes: meshesOf(fleet, uniforms), wheel, idle: false };
