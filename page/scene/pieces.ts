@@ -137,6 +137,8 @@ export function createPieces({ windowed = false, rooted = false } = {}) {
                 geometries.push(geometry.applyMatrix4(place));
             };
         },
+        // Everything put so far as one shape, for a mesh with a material of its own.
+        merged: () => (geometries.length ? mergeGeometries(geometries) : undefined),
         build(uniforms: Uniforms): Mesh {
             const surface = windowed ? 'wall' : 'plain';
             const material = litMaterial(uniforms, { surface, vertexColors: true });

@@ -351,9 +351,11 @@ export async function startPark(options: ParkOptions): Promise<Stage> {
         const opacity = dark.toFixed(2);
         if (options.tunnel.style.opacity !== opacity) options.tunnel.style.opacity = opacity;
     };
-    const rideAlong = createRideAlong(options.map, viewer, canvas, dim, () =>
-        store.set({ bare: false, riding: undefined }),
-    );
+    const rideAlong = createRideAlong(options.map, scene, viewer, canvas, {
+        dim,
+        onRoom: lighting.setIndoors,
+        onMissing: () => store.set({ bare: false, riding: undefined }),
+    });
     const mickey = createMickey(options.spot, stillness.wake);
     const film = createFilm(calm);
     const choose = (ride: string) => {

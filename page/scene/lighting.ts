@@ -87,6 +87,8 @@ export interface Lighting {
     setShadowSize(size: number): void;
     // Off while the park is drawn as lines, which would cast shadows like wire.
     setShadows(on: boolean): void;
+    // Evens the light out for the ride vehicles while the camera is in a room of a ride.
+    setIndoors(on: boolean): void;
     update(
         ms: number,
         sky: Pick<Weather, 'cloud' | 'rain'>,
@@ -95,6 +97,8 @@ export interface Lighting {
     ): { readonly exposure: number; readonly night: number };
 }
 
+const INDOORS = { exposure: 1, night: 1 } as const;
+
 export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
     const sun = createSun();
     const fill = new HemisphereLight();
@@ -102,6 +106,7 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
     const dome = createSkyDome(uniforms);
     const shadowsFrom = new Vector3();
     let shadows = true;
+    let indoors = false;
     scene.fog = fog;
     // After all that is solid, which hides most of it, but before the town's ground at 1.
     dome.object.renderOrder = 0.5;
@@ -119,6 +124,9 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             shadows = on;
             if (on) sun.shadow.needsUpdate = true;
         },
+        setIndoors(on) {
+            indoors = on;
+        },
         update(ms, { cloud, rain }, pullBack, hurried) {
             const sky = skyAt(ms);
             const light = lightAt(sky.sun.altitude);
@@ -127,7 +135,7 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             sun.intensity = strength * (1 - 0.6 * rain);
             sun.position.copy(sun.target.position).addScaledVector(direction, 200);
             const turned = shadowsFrom.distanceTo(direction);
-            if (shadows && turned > (hurried ? HURRIED_SHADOW_STEP : SHADOW_STEP)) {
+            if (shadows && !indoors && turned > (hurried ? HURRIED_SHADOW_STEP : SHADOW_STEP)) {
                 shadowsFrom.copy(direction);
                 sun.shadow.needsUpdate = true;
             }
@@ -147,6 +155,13 @@ export function createLighting(scene: Scene, uniforms: Uniforms): Lighting {
             fog.far = FOG_TO * pullBack * (1 - 0.35 * rain);
             fog.color.copy(uniforms.horizon.value).lerp(uniforms.zenith.value, 0.25);
             dome.show(sky, light, 1 - cloud);
+            if (indoors) {
+                sun.intensity = 0;
+                fill.color.set('#ffe2bd');
+                fill.groundColor.set('#5a4636');
+                fill.intensity = 0.7;
+                return INDOORS;
+            }
             return { exposure: light.exposure, night: light.night };
         },
     };

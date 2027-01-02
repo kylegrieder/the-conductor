@@ -1,16 +1,25 @@
-import { Vector3 } from 'three';
+import { Vector3, type Object3D, type Scene } from 'three';
 
 import type { ResortMap } from '../map/types';
 import type { RideAlongKey } from '../ride-alongs';
 import { createRideLook } from './ride-look';
 import type { Pose, RidePath } from './ride-path';
+import type { Rooms } from './ride-rooms';
 import type { Viewer } from './viewer';
 
 // Close enough to show the seats around, but no closer, or far-off paving starts to flicker.
 const [NEAR, WIDE, TALL] = [0.05, 64, 80];
 const BLINK_S = 0.7;
 const UP = new Vector3(0, 1, 0);
-const LOAD = async () => (await import('./ride-path')).ridePath;
+// What is drawn in the rooms of a ride, which is its vehicles and the room alone.
+export const INDOORS = 1;
+const LOAD = async () => {
+    const [{ ridePath }, { createRooms }] = await Promise.all([
+        import('./ride-path'),
+        import('./ride-rooms'),
+    ]);
+    return { ridePath, createRooms };
+};
 
 export interface RideAlong {
     // Boards a ride, changes to another, or gets off.
@@ -20,14 +29,23 @@ export interface RideAlong {
     stop(): void;
 }
 
+interface Calls {
+    // Darkens the whole picture, from 0 to 1.
+    dim(dark: number): void;
+    // Tells when the guest goes into a room of the ride or comes out again.
+    onRoom(inside: boolean): void;
+    // The way that a ride goes could not be fetched.
+    onMissing(): void;
+}
+
+const showIndoors = (part: Object3D) => part.layers.enable(INDOORS);
+
 export function createRideAlong(
     map: ResortMap,
+    scene: Scene,
     { camera, rest }: Viewer,
     canvas: HTMLCanvasElement,
-    // Darkens the whole picture, from 0 to 1.
-    dim: (dark: number) => void,
-    // Called when the way that a ride goes could not be fetched.
-    onMissing: () => void,
+    { dim, onRoom, onMissing }: Calls,
 ): RideAlong {
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -35,6 +53,8 @@ export function createRideAlong(
     const [side, facing, target] = [new Vector3(), new Vector3(), new Vector3()];
     const usual = { near: camera.near, fov: camera.fov };
     let path: RidePath | undefined;
+    let rooms: Rooms | undefined;
+    let inside = false;
     let wanted: RideAlongKey | undefined;
     let blink = 0;
     const look = createRideLook(canvas, () => path !== undefined, signal);
@@ -45,20 +65,43 @@ export function createRideAlong(
         camera.updateProjectionMatrix();
     }
 
+    function enter(into: boolean): void {
+        if (inside === into) return;
+        inside = into;
+        camera.layers.set(into ? INDOORS : 0);
+        onRoom(into);
+    }
+
+    function leaveRooms(): void {
+        enter(false);
+        if (rooms) scene.remove(rooms.object);
+        rooms?.dispose();
+        rooms = undefined;
+    }
+
     function getOff(): void {
         rest(false);
         if (!path) return;
         path = undefined;
+        leaveRooms();
         setLens(usual);
         camera.up.copy(UP);
         dim(0);
     }
 
     async function getOn(key: RideAlongKey): Promise<void> {
-        const ridePath = await LOAD();
+        const { ridePath, createRooms } = await LOAD();
         // The visitor may have got off or changed rides while this was fetched.
         if (wanted !== key || signal.aborted) return;
         path = ridePath(key, map);
+        leaveRooms();
+        rooms = createRooms(path.rooms);
+        scene.add(rooms.object);
+        rooms.object.traverse((part) => part.layers.set(INDOORS));
+        scene.traverse((part) => {
+            const lights = 'isLight' in part;
+            if (lights || part.name === 'trains') part.traverse(showIndoors);
+        });
         look.face(path.turn);
         blink = 1;
     }
@@ -78,7 +121,9 @@ export function createRideAlong(
             // An upright phone would otherwise see little more than the track.
             setLens({ near: NEAR, fov: camera.aspect < 1 ? TALL : WIDE });
             const { turn, tilt } = look.move(step);
-            const { eye, ahead, up, dark } = path.poseAt(seconds, pose);
+            const { eye, ahead, up, dark, room } = path.poseAt(seconds, pose);
+            enter(room !== undefined);
+            rooms?.show(pose);
             side.crossVectors(ahead, up).normalize().applyAxisAngle(up, turn);
             facing.copy(ahead).applyAxisAngle(up, turn).applyAxisAngle(side, tilt);
             camera.position.copy(eye);
@@ -91,6 +136,7 @@ export function createRideAlong(
         stop() {
             listeners.abort();
             path = undefined;
+            leaveRooms();
             dim(0);
         },
     };

@@ -1,9 +1,11 @@
+import { Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RideAlongKey } from '../page/ride-alongs';
 import { createRideAlong } from '../page/scene/ride-along';
 // Fetched ahead of time, because a busy machine can take longer over it than a test may wait.
 import '../page/scene/ride-path';
+import '../page/scene/ride-rooms';
 import { createViewer } from '../page/scene/viewer';
 import { RESORT } from './map-fixture';
 
@@ -28,8 +30,14 @@ function setUp() {
         () => false,
     );
     viewer.resize(1.5);
+    const scene = new Scene();
+    const onRoom = vi.fn<(inside: boolean) => void>();
     const dim = vi.fn<(dark: number) => void>();
-    const along = createRideAlong(RESORT, viewer, canvas, dim, () => undefined);
+    const along = createRideAlong(RESORT, scene, viewer, canvas, {
+        dim,
+        onRoom,
+        onMissing: () => undefined,
+    });
     const move = (frames: number, at = OPEN) => {
         for (let i = 0; i < frames; i++) {
             viewer.move(FRAME);
@@ -61,7 +69,7 @@ function setUp() {
         const [, , , , , , , , x = 0, y = 0, z = 0] = viewer.camera.matrixWorld.elements;
         return [-x, -y, -z] as const;
     };
-    return { viewer, along, dim, move, board, point, press, wheel, facing };
+    return { viewer, along, scene, onRoom, dim, move, board, point, press, wheel, facing };
 }
 
 const apart = (a: readonly number[], b: readonly number[]) =>
