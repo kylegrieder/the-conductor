@@ -2,6 +2,7 @@ import { CylinderGeometry } from 'three';
 
 import { FANTASYLAND_TREES } from './fantasyland-trees';
 import type { Flat } from '../map/types';
+import { BAYOU_TREES } from './bayou-trees';
 import { POOL } from './circle-fountain';
 import { FRONTIER_TREES } from './frontier-trees';
 import { RESISTANCE_TREES } from './resistance-trees';
@@ -90,6 +91,9 @@ export const underShadeTree = (x: number, z: number): boolean =>
 
 // Trees that photographs show but the map leaves out.
 export const STREET_TREES: readonly StreetTree[] = [
+    ...BAYOU_TREES.map(
+        ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.55 + size * 0.5 }) as const,
+    ),
     ...ISLAND,
     ...SHADE,
     ...PAIRS,

@@ -126,7 +126,7 @@ export const createRivers2001 = (map: ResortMap, uniforms: Uniforms): Mesh =>
         addBigThunder(old);
         // The water tower with a tiara, the barn and the sign came with the princess
         addTiana(borrowed(pieces, { without: isPrincess, colours: BRIAR }));
-        addBayouCountry(old);
+        addBayouCountry(old, { pooh: false });
         addRailroadTrestles(pieces.group(0, 0), map, oldCurve(map));
         addFrontierland(old);
         addRanch2001(pieces);

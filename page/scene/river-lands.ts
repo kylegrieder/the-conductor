@@ -1,7 +1,7 @@
 import type { Mesh } from 'three';
 
 import type { Flat, MesaKind, ResortMap } from '../map/types';
-import { addBayouCountry, bayouFootprints } from './bayou-country';
+import { addBayouCountry, bayouFootprints, bayouRoofs } from './bayou-country';
 import { addBigThunder, stationRoofs, thunderFootprints } from './big-thunder';
 import { addFrontierland, frontierlandFootprints, frontierlandRoofs } from './frontierland';
 import type { Uniforms } from './materials';
@@ -50,6 +50,7 @@ export const riverRocks = ({ mesas }: ResortMap): readonly Flat[] =>
 // Roofs on posts, which guests walk under but nothing grows through.
 export const riverRoofs = (): readonly Flat[] => [
     ...stationRoofs(),
+    ...bayouRoofs(),
     ...frontierlandRoofs(),
     ...islandRoofs(),
 ];

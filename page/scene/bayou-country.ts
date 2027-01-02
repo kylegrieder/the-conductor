@@ -1,14 +1,32 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Vector2 } from 'three';
+import {
+    BoxGeometry,
+    ConeGeometry,
+    CylinderGeometry,
+    Vector2,
+    type BufferGeometry,
+    type Object3D,
+} from 'three';
 
 import type { Flat } from '../map/types';
 import { WALL } from './architecture';
-import { placed } from './outline';
-import type { Pieces, Put } from './pieces';
+import { addBayouRoofs } from './bayou-roofs';
+import { circle, placed } from './outline';
+import { around, type Pieces, type Put } from './pieces';
 import { toEdge } from './plain-walls';
+import { addPoohTrack, poohFootprints, poohRoofs } from './pooh-track';
 import { climb, HUNGRY_BEAR_BRIDGE } from './raised-ways';
 import { rockStack } from './rock-shapes';
 import { slopes, wedge } from './shapes';
-import { addBents, addFence, addPlanks, addTimber, beside, spaced, type Line } from './timber';
+import {
+    addBents,
+    addFence,
+    addPlanks,
+    addTimber,
+    beside,
+    spaced,
+    type Line,
+    type Point,
+} from './timber';
 import { addUmbrella } from './umbrellas';
 
 // The Hungry Bear's lodge, facing the river, with x running along the bank to the north-west.
@@ -16,7 +34,8 @@ export const LODGE = { x: -32.7, z: -39.9, turn: 2.2 } as const;
 const DECK = 0.36;
 const [SHINGLE, GABLE, SAGE] = ['#9a7a5c', '#8e9a7e', '#8a8e74'];
 const [PLANK, POST, STONE] = ['#6e6254', '#5a4a3c', '#9a968c'];
-const UPPER = { west: -1.5, east: 1.15, back: -0.72, front: 0.62 } as const;
+const STRIPES = ['#d9cfa8', '#79a070', '#d9cfa8', '#b8705a'] as const;
+const UPPER = { west: -1.1, east: 1.15, back: -0.72, front: 0.62 } as const;
 const NORTH = { west: 1.5, east: 2.85, back: 0.3, front: 0.86 } as const;
 
 type Deck = Readonly<Record<'west' | 'east' | 'back' | 'front', number>>;
@@ -29,7 +48,7 @@ const cornersOf = ({ west, east, back, front }: Deck) =>
     ] as const;
 
 // A floor on posts with a rail round it.
-function addRaisedDeck(put: Put, deck: Deck, high: number): void {
+function addRaisedDeck(put: Put, deck: Deck, high: number, openWest = false): void {
     const { west, east, back, front } = deck;
     const [wide, deep] = [east - west, front - back];
     const [x, z] = [(west + east) / 2, (back + front) / 2];
@@ -46,8 +65,8 @@ function addRaisedDeck(put: Put, deck: Deck, high: number): void {
         }
     }
     const rail: Line = [
-        [west, high, back],
-        [west, high, front],
+        ...(openWest ? [] : ([[west, high, back]] as const)),
+        [openWest ? west + 0.3 : west, high, front],
         [east, high, front],
         [east, high, back],
     ];
@@ -56,11 +75,11 @@ function addRaisedDeck(put: Put, deck: Deck, high: number): void {
 
 function addRoofs(put: Put): void {
     const eaves = DECK + 0.32;
-    put(slopes(1.95, 0.46, 1.08, 0.42), SHINGLE, [-0.22, eaves + 0.23, -0.1]);
+    put(slopes(1.6, 0.46, 1.08, 0.42), SHINGLE, [0.02, eaves + 0.23, -0.1]);
     // Two gables towards the river, one with a white window
     for (const [x, wide, high] of [
-        [-0.62, 0.72, 0.42],
-        [0.24, 0.5, 0.3],
+        [-0.38, 0.62, 0.4],
+        [0.28, 0.46, 0.3],
     ] as const) {
         put(wedge(wide, high, 0.74), SHINGLE, [x, eaves, 0.14]);
         put(wedge(wide * 0.86, high * 0.84, 0.02), GABLE, [x, eaves, 0.515]);
@@ -83,35 +102,59 @@ function addRoofs(put: Put): void {
     put(new ConeGeometry(0.105, 0.13, 8), '#8f8a80', [-0.3, eaves + 0.72, -0.1]);
 }
 
+// Striped canvas that slopes down towards the river.
+function addAwning(
+    put: Put,
+    [west, east]: readonly [number, number],
+    [back, front]: readonly [number, number],
+    high: number,
+): void {
+    const count = Math.round((east - west) / 0.1);
+    const wide = (east - west) / count;
+    for (let i = 0; i < count; i++) {
+        const at = [west + (i + 0.5) * wide, high, (back + front) / 2] as const;
+        put(
+            new BoxGeometry(wide, 0.014, front - back),
+            STRIPES[i % STRIPES.length] ?? PLANK,
+            at,
+            (canvas) => {
+                canvas.rotation.x = 0.16;
+            },
+        );
+    }
+}
+
+// Three awnings that step back from the river one after another.
+function addNorthAwnings(put: Put): void {
+    const wide = (NORTH.east - NORTH.west) / 3;
+    for (let i = 0; i < 3; i++) {
+        const west = NORTH.west + i * wide;
+        const [back, front] = [NORTH.back - 0.02 - i * 0.06, NORTH.front + 0.1 - i * 0.06];
+        addAwning(put, [west, west + wide], [back, front], 0.56);
+        for (const x of [west + 0.03, west + wide - 0.03])
+            for (const z of [NORTH.back + 0.04, NORTH.front - 0.1])
+                put(new BoxGeometry(0.03, 0.36, 0.03), SAGE, [x, 0.38, z]);
+    }
+}
+
 function addLodge(put: Put): void {
-    addRaisedDeck(put, UPPER, DECK);
-    const eaves = DECK + 0.32;
+    addRaisedDeck(put, UPPER, DECK, true);
     // The kitchen, and the dark dining room below it
+    put(new BoxGeometry(1.4, 0.32, 0.5), GABLE, [0.04, DECK + 0.16, -0.36], undefined, WALL.planks);
     put(
-        new BoxGeometry(1.7, 0.32, 0.5),
-        GABLE,
-        [-0.22, DECK + 0.16, -0.36],
-        undefined,
-        WALL.planks,
-    );
-    put(
-        new BoxGeometry(2.3, DECK - 0.05, 0.6),
+        new BoxGeometry(1.8, DECK - 0.05, 0.6),
         '#5b5042',
-        [-0.2, DECK / 2 - 0.02, -0.34],
+        [0.1, DECK / 2 - 0.02, -0.34],
         undefined,
         WALL.planks,
     );
-    for (const x of [-1.15, -0.65, -0.15, 0.35, 0.72, 1.08]) {
+    for (const x of [-0.6, -0.15, 0.35, 0.72, 1.08]) {
         put(new BoxGeometry(0.035, 0.32, 0.035), SAGE, [x, DECK + 0.16, 0.44]);
     }
     addRoofs(put);
-    // Canvas over the edge of the deck
-    for (const x of [-1.2, -0.62, 0.24]) {
-        put(new BoxGeometry(0.42, 0.012, 0.2), '#e4dcc4', [x, eaves - 0.03, 0.56], (canvas) => {
-            canvas.rotation.x = 0.16;
-        });
-    }
+    addAwning(put, [-0.68, UPPER.east], [0.43, 0.84], DECK + 0.3);
     addRaisedDeck(put, NORTH, 0.22);
+    addNorthAwnings(put);
     // The walk between the two decks
     addPlanks(
         put,
@@ -125,16 +168,48 @@ function addLodge(put: Put): void {
     );
 }
 
-function addNorthDeck(pieces: Pieces): void {
-    const [sin, cos] = [Math.sin(LODGE.turn), Math.cos(LODGE.turn)];
-    const put = pieces.group(0, 0, 1, { base: 0.22 });
-    for (const [x, z] of [
-        [1.75, 0.5],
-        [2.15, 0.66],
-        [2.55, 0.5],
-    ] as const) {
-        addUmbrella(put, LODGE.x + x * cos + z * sin, LODGE.z - x * sin + z * cos, '#cdb488', 0.16);
+// The six-sided pavilion at the restaurant's river corner, as it is mapped.
+export const PAVILION = { x: -31.97, z: -38.87, radius: 0.62, turn: 0.53 } as const;
+const COPPER = '#92705a';
+const OPEN_SIDES: ReadonlySet<number> = new Set([2, 3, 4]);
+
+// A tent of six folds, whose edge draws in between its corners.
+function foldedRoof(radius: number, top: number, high: number): BufferGeometry {
+    const roof = new CylinderGeometry(top, radius, high, 12, 1, true);
+    const position = roof.getAttribute('position');
+    for (let i = 0; i < position.count; i++) {
+        const fold = Math.round((Math.atan2(position.getX(i), position.getZ(i)) * 6) / Math.PI);
+        if (position.getY(i) > 0 || fold % 2 === 0) continue;
+        position.setXYZ(i, position.getX(i) * 0.7, position.getY(i) + 0.05, position.getZ(i) * 0.7);
     }
+    const facets = roof.toNonIndexed();
+    facets.computeVertexNormals();
+    return facets;
+}
+
+function addPavilion(put: Put): void {
+    const { radius, turn } = PAVILION;
+    const facing = (piece: Object3D) => {
+        piece.rotation.y = turn;
+    };
+    const floor = new CylinderGeometry(radius, radius, 0.05, 6);
+    put(floor, PLANK, [0, DECK - 0.021, 0], facing);
+    const corner = (i: number, high: number, out = radius - 0.03): Point => {
+        const angle = turn + (i * Math.PI) / 3;
+        return [Math.sin(angle) * out, high, Math.cos(angle) * out];
+    };
+    around(6, (_, i) => {
+        const [x, , z] = corner(i, 0);
+        put(new CylinderGeometry(0.03, 0.036, 0.72, 7), POST, [x, 0.36, z]);
+        addTimber(put, SAGE, corner(i, 0.68), corner(i + 1, 0.68), 0.035);
+        // Open towards the lodge, and where the bridge arrives
+        if (OPEN_SIDES.has(i)) return;
+        const rail = { colour: SAGE, height: 0.12, bars: 3, gap: 0.15, thick: 0.013 };
+        addFence(put, [corner(i, DECK), corner(i + 1, DECK)], rail);
+    });
+    put(foldedRoof(radius + 0.14, 0.2, 0.27), COPPER, [0, 0.815, 0], facing);
+    put(new CylinderGeometry(0.17, 0.17, 0.07, 6), POST, [0, 0.97, 0], facing);
+    put(new ConeGeometry(0.27, 0.15, 6), COPPER, [0, 1.07, 0], facing);
 }
 
 // The bridge that winds up to the lodge between green pickets.
@@ -228,8 +303,18 @@ export const CANOE_DOCK = {
     out: [0.546, -0.838],
 } as const;
 
+// Where people wait for the canoes.
+export const PARASOLS = [
+    [-29.42, -38.02, '#a8825a'],
+    [-29.12, -37.82, '#a8825a'],
+    [-29.62, -38.22, '#a8825a'],
+    [-29.72, -37.76, '#5fb0a2'],
+    [-30, -37.64, '#5fb0a2'],
+] as const;
+
 function addCanoeLanding(pieces: Pieces): void {
     const put = pieces.group(0, 0);
+    for (const [x, z, colour] of PARASOLS) addUmbrella(put, x, z, colour, 0.17);
     const { from, to, out } = CANOE_DOCK;
     const line = (away: number, high: number): Line => [
         [from[0] + out[0] * away, high, from[1] + out[1] * away],
@@ -251,45 +336,29 @@ function addCanoeLanding(pieces: Pieces): void {
     }
 }
 
-// The storybook house where the way in to Winnie the Pooh begins.
-export const POOH = { x: -38.05, z: -37.85, turn: 0.32 } as const;
-
-function addPooh(put: Put): void {
-    const [red, cream] = ['#8e3e30', '#f0ead8'];
-    put(new BoxGeometry(0.7, 0.62, 0.34), red, [-0.3, 0.31, 0], undefined, WALL.planks);
-    put(wedge(0.84, 0.34, 0.46), SHINGLE, [-0.3, 0.62, 0]);
-    put(wedge(0.68, 0.27, 0.02), red, [-0.3, 0.62, 0.182], undefined, WALL.planks);
-    put(new BoxGeometry(0.62, 0.03, 0.16), cream, [-0.3, 0.33, 0.24]);
-    put(new BoxGeometry(0.62, 0.09, 0.014), cream, [-0.3, 0.39, 0.32]);
-    for (const x of [-0.58, -0.02]) {
-        put(new BoxGeometry(0.025, 0.33, 0.025), cream, [x, 0.165, 0.31]);
-    }
-    put(new BoxGeometry(0.16, 0.24, 0.02), '#3b2a22', [-0.3, 0.12, 0.175]);
-    put(new BoxGeometry(0.6, 0.44, 0.3), '#c9a872', [0.38, 0.22, -0.02], undefined, WALL.planks);
-    put(
-        wedge(0.74, 0.3, 0.42)
-            .rotateY(Math.PI / 2)
-            .scale(1.6, 1, 0.6),
-        '#7d8a55',
-        [0.38, 0.44, -0.02],
-    );
-    put(new BoxGeometry(0.44, 0.09, 0.02), '#e0b040', [0.38, 0.38, 0.14]);
-}
-
-export function addBayouCountry(pieces: Pieces): void {
+export function addBayouCountry(pieces: Pieces, { pooh = true } = {}): void {
     const put = pieces.group(0, 0);
     addLodge(pieces.group(LODGE.x, LODGE.z, 1, { turn: LODGE.turn }));
-    addNorthDeck(pieces);
     addEntryBridge(put);
     addUpperWalk(put);
     addCanoeLanding(pieces);
-    addPooh(pieces.group(POOH.x, POOH.z, 1, { turn: POOH.turn }));
+    addBayouRoofs(put);
+    addPavilion(pieces.group(PAVILION.x, PAVILION.z));
+    if (pooh) addPoohTrack(pieces);
 }
 
 export function bayouFootprints(): readonly Flat[] {
     return [
         placed(LODGE, cornersOf(UPPER)),
         placed(LODGE, cornersOf(NORTH)),
-        placed(POOH, cornersOf({ west: -0.68, east: 0.7, back: -0.2, front: 0.2 })),
+        circle(PAVILION.x, PAVILION.z, PAVILION.radius),
+        ...PARASOLS.map(([x, z]) => circle(x, z, 0.07)),
+        ...poohFootprints(),
     ];
 }
+
+export const bayouRoofs = (): readonly Flat[] => [
+    circle(PAVILION.x, PAVILION.z, PAVILION.radius + 0.14),
+    ...PARASOLS.map(([x, z]) => circle(x, z, 0.17)),
+    ...poohRoofs(),
+];

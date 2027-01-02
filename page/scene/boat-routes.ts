@@ -1,5 +1,6 @@
 import { WATER, type Buoy, type Route } from './boat-course';
 import { AQUEDUCT, FROG_JUMP, HIGH_RIVER, LIFT, LOW_RIVER } from './grizzly-rapids';
+import { HIVE_WAY } from './pooh-track';
 import { TIANA } from './tiana';
 import type { Line } from './timber';
 
@@ -419,5 +420,6 @@ export const ROUTES = {
     },
     lagoon: { line: LAGOON, pace: 0.13, lap: 192, beam: 0.3 },
     rapids: { line: RAPIDS, pace: 0.24, lap: 330, beam: 0.16, halts: [] },
+    hives: { line: HIVE_WAY, pace: 0.1, lap: 135, beam: 0.1 },
     bayou: { line: BAYOU, pace: 0.5, lap: 45, beam: 0.12, halts: [] },
 } satisfies Readonly<Record<string, Route>>;

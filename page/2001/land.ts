@@ -143,8 +143,8 @@ export async function buildLand(
     const whirls = createWhirls([...OLD_WHIRLS, ORANGE_RIDE, MALIBOOMER_RIDE], uniforms);
     const moving = [
         createTracks(map, uniforms, { railroad, streets: false, pier: SCREAMIN }),
-        // The submarines had been tied up out of sight since 1998
-        createRideBoats(uniforms, 'submarines'),
+        // The submarines had been tied up since 1998, and Winnie the Pooh opened in 2003
+        createRideBoats(uniforms, ['submarines', 'beehives']),
         whirls,
         createWheel(uniforms),
         createRockets(map, uniforms),

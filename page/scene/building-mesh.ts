@@ -5,7 +5,7 @@ import { kitFor, KITS, WALL, type Kit, type Palette } from './architecture';
 import { mesaTriangles, type Hill } from './mesa-mesh';
 import { edgeDistance, extent, ring, ringArea, ringCentre, triangles, type Ring } from './outline';
 import { between, createRandom, pick, type Random } from './random';
-import { isRedrawn } from './redrawn';
+import { isRedrawn, withoutBarns } from './redrawn';
 import { exposedWalls, type Exposed } from './repeated-walls';
 import { addLid, addRoof, addSlope, hasSlopedRoof, shade } from './roofs';
 import { SHOP_DEPTH } from './storefronts';
@@ -175,7 +175,8 @@ function stacked(all: readonly Standing[]): readonly Standing[] {
 
 // The buildings that no model stands in for.
 function standing(map: ResortMap, zoneAt: ReturnType<typeof createZones>['zoneAt']): Standing[] {
-    return map.buildings.flatMap((building) => {
+    return map.buildings.flatMap((mapped) => {
+        const building = { ...mapped, outline: withoutBarns(mapped.outline) };
         const { outline, style } = building;
         if (style === 'drawn' || isRedrawn(outline)) return [];
         const corners = ring(outline);
