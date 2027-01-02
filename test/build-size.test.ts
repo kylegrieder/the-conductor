@@ -10,14 +10,14 @@ const ASSETS = 'dist/assets';
 const LIMIT = 672_000;
 // What only some visits fetch, by the day or the hour that the park shows.
 const OCCASIONAL =
-    /^(winter|christmas|navidad|small-world|halloween|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color|rainfall|firework-bursts)[-.]/;
+    /^(winter|christmas|navidad|small-world|halloween|lunar-new-year|mansion|frightful|magic-happens|mulan|kit|surfaces|street-fleet|parade|castle-lights|wash|audience|watchers|fantasmic-show|world-of-color|rainfall|firework-bursts)[-.]/;
 // The parts of those that belong to one season, of which a visitor only ever sees one.
 const SEASONS = [
     /^(winter|christmas|navidad|small-world)[-.]/,
     /^(halloween|mansion|frightful)[-.]/,
-    /^(magic-happens|mulan)[-.]/,
+    /^(magic-happens|mulan|lunar-new-year)[-.]/,
 ];
-const OCCASIONAL_LIMIT = 43_000;
+const OCCASIONAL_LIMIT = 45_000;
 // What is fetched once a visitor opens or boards a ride, opens the calendar, the record book or the site engineering specs, asks Mickey for a fact or an answer, or turns on the sound.
 const OPENED =
     /^(ride-facts|ride-panel|mickey-bubble|guide-panel|crowd-panel|crowd-days|record-panel|change-log-panel|ride-path|hood-rows|songs|hearing)[-.]/;

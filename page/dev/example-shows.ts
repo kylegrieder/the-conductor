@@ -23,14 +23,17 @@ const TYPICAL: Readonly<Record<Season, readonly Listed[]>> = {
         { name: 'Halloween Screams', park: 'dl', kind: 'fireworks', hours: [21.5] },
         ...NIGHTLY,
     ],
-    none: [
-        { name: 'Magic Happens', park: 'dl', kind: 'parade', hours: [15.5, 18] },
+    lunar: [
         {
             name: 'Mulan’s Lunar New Year Procession',
             park: 'dca',
             kind: 'parade',
             hours: [11.5, 13.5],
         },
+        ...NIGHTLY,
+    ],
+    none: [
+        { name: 'Magic Happens', park: 'dl', kind: 'parade', hours: [15.5, 18] },
         { name: 'Remember... Dreams Come True', park: 'dl', kind: 'fireworks', hours: [21.5] },
         ...NIGHTLY,
     ],

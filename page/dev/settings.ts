@@ -19,7 +19,7 @@ export function switchedBy({ off, film }: { off?: readonly Switch[]; film?: bool
     return { ...(switches as Record<Switch, boolean>), film: film === true };
 }
 
-export const SEASONS = ['none', 'winter', 'halloween'] as const;
+export const SEASONS = ['none', 'winter', 'halloween', 'lunar'] as const;
 
 export type Waits =
     | { readonly kind: 'all'; readonly minutes: number }
@@ -188,7 +188,7 @@ function tunedRides(waits: Waits): readonly RideLook[] {
 export function tunedDress(usual: Dress, { season }: DevSettings): Dress {
     if (!season) return usual;
     if (season === 'none') return { season: undefined, mansion: false, smallWorld: false };
-    return { season, mansion: true, smallWorld: season === 'winter' };
+    return { season, mansion: season !== 'lunar', smallWorld: season === 'winter' };
 }
 
 export function tunedPark(now: ParkNow, settings: DevSettings): ParkNow {

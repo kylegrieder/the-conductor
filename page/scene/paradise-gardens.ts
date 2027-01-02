@@ -2,6 +2,7 @@ import { BoxGeometry, ConeGeometry } from 'three';
 
 import type { Flat } from '../map/types';
 import { addGardenDining, diningFootprints, diningRoofs } from './garden-dining';
+import { addGateways, gatewayFootprints, gatewayRoofs } from './garden-gateways';
 import { addJellyfish, jellyFootprints, jellyRoofs } from './jumpin-jellyfish';
 import { addMermaidPalace, palaceFootprints, palaceRoofs } from './mermaid-palace';
 import { circle, placed } from './outline';
@@ -60,6 +61,7 @@ export function addParadiseGardens(pieces: Pieces): void {
     const put = pieces.group(0, 0);
     addMermaidPalace(pieces);
     addGardenDining(pieces);
+    addGateways(pieces);
     addJellyfish(pieces);
     addSkySchool(pieces);
     addCastleTower(pieces);
@@ -83,6 +85,7 @@ export const gardensFootprints = (): readonly Flat[] => [
     ...palaceFootprints(),
     ...jellyFootprints(),
     ...diningFootprints(),
+    ...gatewayFootprints(),
     ...skySchoolFootprints(),
     ...VIEWPOINTS.map(([x, z]) => square({ x, z }, 0.42, 0.42)),
 ];
@@ -91,6 +94,7 @@ export const gardensFootprints = (): readonly Flat[] => [
 export const gardensRoofs = (): readonly Flat[] => [
     ...palaceRoofs(),
     ...diningRoofs(),
+    ...gatewayRoofs(),
     ...skySchoolRoofs(),
     ...swingsRoofs(),
     ...jellyRoofs(),

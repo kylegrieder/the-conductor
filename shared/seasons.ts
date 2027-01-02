@@ -1,4 +1,4 @@
-export type Season = 'winter' | 'halloween';
+export type Season = 'winter' | 'halloween' | 'lunar';
 
 export interface Dress {
     readonly season: Season | undefined;
@@ -35,11 +35,16 @@ function fridayFrom(year: number, month: number, day: number): number {
 // Announced last days that were not January 6, by the year that the holidays began.
 const LAST_DAYS: Readonly<Record<number, number>> = { 2025: 7 };
 
+// Disney has opened this festival on a Friday and run it for a month since 2025.
+const FESTIVAL_DAYS = 30;
+
 interface Year {
+    readonly lunar: readonly [first: number, last: number];
     readonly halloween: readonly [first: number, last: number];
     readonly winter: readonly [first: number, last: number];
 }
 const seasonsOf = (year: number): Year => ({
+    lunar: [fridayFrom(year, 1, 17), fridayFrom(year, 1, 17) + FESTIVAL_DAYS],
     halloween: [fridayFrom(year, 8, 18), dayNumber(year, 10, 31)],
     winter: [fridayFrom(year, 11, 10), dayNumber(year + 1, 1, LAST_DAYS[year] ?? 6)],
 });
@@ -58,9 +63,10 @@ export function dressAt(ms: number): Dress {
     const years = [seasonsOf(year - 1), seasonsOf(year)];
     const some = (test: (dates: Year) => boolean) => years.some(test);
     const winter = some((dates) => within(...dates.winter));
+    const lunar = some((dates) => within(...dates.lunar));
     const halloween = some((dates) => within(...dates.halloween));
     return {
-        season: winter ? 'winter' : halloween ? 'halloween' : undefined,
+        season: winter ? 'winter' : halloween ? 'halloween' : lunar ? 'lunar' : undefined,
         mansion: some((dates) => within(dates.halloween[0], sundayAfter(dates.winter[1]))),
         smallWorld: some((dates) => within(dates.winter[0], dates.winter[1] + SMALL_WORLD_STAYS)),
     };
