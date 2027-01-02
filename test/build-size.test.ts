@@ -27,6 +27,8 @@ const OPENED_LIMIT = 40_000;
 // The tiny park that other pages embed, which the park itself never fetches.
 const MINI = /^mini[-.]/;
 const MINI_LIMIT = 30_000;
+// Room for the lands as they are redrawn one by one from aerial photographs.
+const LANDS_LIMIT = 6_000;
 // What only an earlier year fetches, on top of the code that it shares with today's.
 const THEN = /^(1955|2001|era-\d+|last-day|old-scene|street-fleet)[-.]/;
 const YEAR_LIMITS = { 1955: 60_000, 2001: 25_000 } as const;
@@ -49,7 +51,7 @@ describe.skipIf(!process.env.CHECK_BUILD)('the built page', () => {
         expect(occasional.length).toBeGreaterThan(3);
         expect(opened.length).toBe(12);
         expect(always.length).toBeGreaterThan(1);
-        expect(sizeOf(always)).toBeLessThan(LIMIT);
+        expect(sizeOf(always)).toBeLessThan(LIMIT + LANDS_LIMIT);
         for (const season of SEASONS) {
             const others = SEASONS.filter((each) => each !== season);
             const fetched = occasional.filter((file) => !others.some((each) => each.test(file)));

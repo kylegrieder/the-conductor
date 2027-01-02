@@ -1,5 +1,6 @@
 import { CylinderGeometry } from 'three';
 
+import { FANTASYLAND_TREES } from './fantasyland-trees';
 import type { Flat } from '../map/types';
 import { POOL } from './circle-fountain';
 import { circle } from './outline';
@@ -74,6 +75,9 @@ export const STREET_TREES: readonly StreetTree[] = [
     ...PAIRS,
     ...PALMS,
     ...BOULEVARD,
+    ...FANTASYLAND_TREES.map(
+        ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.5 + size * 0.5 }) as const,
+    ),
     ...MAIN_STREET,
     ...[...SQUARE_TREES, ...BACKSTAGE_TREES].map(
         ([x, z, size]) => ({ kind: 'round', x, z, size, up: 0.36 + size * 0.42 }) as const,
