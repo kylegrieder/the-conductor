@@ -136,7 +136,7 @@ export function createRailroad(park: OldPark, uniforms: Uniforms, signs: Signs):
     ];
     const object: Object3D = new Group().add(
         createRailroadBed(curve, uniforms),
-        createEmbankment(uniforms),
+        createEmbankment(uniforms, true),
         windowed.build(uniforms),
         plain.build(uniforms),
         ...trains.map((train) => train.object),

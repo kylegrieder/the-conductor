@@ -1,5 +1,6 @@
 import { BoxGeometry, CylinderGeometry, type Mesh } from 'three';
 
+import { addPipe } from './boxes';
 import type { Uniforms } from './materials';
 import { createPieces, type Put } from './pieces';
 import { wedge } from './storefronts';
@@ -13,7 +14,7 @@ const RAMP = 3.4;
 const TUNNELS = [-2.6, 3.4] as const;
 const TUNNEL_WIDTH = 0.8;
 
-const [GRASS, BRICK, STONE] = ['#4d7436', '#8a4a42', '#b3ada2'];
+const [GRASS, BRICK, STONE] = ['#45692f', '#8a4a42', '#b3ada2'];
 
 export const onBank = (x: number, z: number): boolean =>
     x > TUNNELS[0] && x < TUNNELS[1] && z > -10.5 && z < -7.6;
@@ -52,8 +53,14 @@ export function trackHeight(x: number, z: number): number {
     return TRACK + RISE * share * share * (3 - 2 * share);
 }
 
+const CURLS = [
+    [0.68, 0.5, 0.17, '#d88a78', 1],
+    [1.02, 0.28, 0.15, '#e6b0a4', -1],
+    [1.34, 0.52, 0.15, '#d88a78', -1],
+] as const;
+
 // The flower portrait that greets everyone at the gates.
-function addFloralMickey(put: Put): void {
+function addFloralMickey(put: Put, hasCurls: boolean): void {
     const slope = Math.atan2(RISE, 0.8);
     // Each layer lies a little above the last, so that they never flicker through each other.
     let layer = 0;
@@ -68,6 +75,25 @@ function addFloralMickey(put: Put): void {
             bed.rotation.x = slope;
         });
     };
+    // Curls of flowers on both sides of the portrait
+    const onSlope = (x: number, up: number) =>
+        [
+            x,
+            up * Math.sin(slope) + 0.02 * Math.cos(slope),
+            0.4 - up * Math.cos(slope) + 0.02 * Math.sin(slope),
+        ] as const;
+    for (const side of hasCurls ? [-1, 1] : [])
+        for (const [x, up, size, colour, way] of CURLS) {
+            const line = Array.from({ length: 15 }, (_, i) => {
+                const angle = (i / 14) * 4.6 * way;
+                const radius = size * (1 - i / 19);
+                return onSlope(
+                    side * (x + Math.cos(angle) * radius),
+                    up + Math.sin(angle) * radius,
+                );
+            });
+            addPipe(put, colour, line, 0.036, 5);
+        }
     disc(0, 0.42, 0.42, '#f1e6c8');
     disc(0, 0.4, 0.24, '#2b2a28');
     disc(-0.21, 0.64, 0.12, '#2b2a28');
@@ -85,7 +111,7 @@ function addTunnel(put: Put): void {
     }
 }
 
-export function createEmbankment(uniforms: Uniforms): Mesh {
+export function createEmbankment(uniforms: Uniforms, isFirstYear = false): Mesh {
     const pieces = createPieces();
     const [westTunnel, eastTunnel] = TUNNELS;
     const [west, east] = [westTunnel + TUNNEL_WIDTH / 2, eastTunnel - TUNNEL_WIDTH / 2];
@@ -94,8 +120,8 @@ export function createEmbankment(uniforms: Uniforms): Mesh {
     const bank = pieces.group(middle, -9.45);
     bank(new BoxGeometry(width, RISE, 1.75), BRICK, [0, RISE / 2, 0]);
     bank(new BoxGeometry(width, 0.03, 1.75), STONE, [0, RISE + 0.015, 0]);
-    // Two flights of steps lead down to Town Square.
-    for (const side of [-1, 1]) {
+    // In 1955 two plain flights of steps lead down to Town Square.
+    for (const side of isFirstYear ? [-1, 1] : []) {
         for (let step = 0; step < 5; step++) {
             const height = (RISE * (5 - step)) / 6;
             const at = [side * 1.1, height / 2, -0.92 - step * 0.09] as const;
@@ -105,7 +131,7 @@ export function createEmbankment(uniforms: Uniforms): Mesh {
     // A wedge half buried in the ground makes a lawn that slopes towards the gates.
     const lawn = pieces.group(middle, -8.57);
     lawn(wedge(1.6, RISE, width).rotateY(Math.PI / 2), GRASS, [0, 0, 0]);
-    addFloralMickey(pieces.group(middle, -8.57 + 0.4));
+    addFloralMickey(pieces.group(middle, -8.57 + 0.4), !isFirstYear);
     TUNNELS.forEach((x) => addTunnel(pieces.group(x, -9)));
     for (const [from, direction] of [
         [westTunnel - TUNNEL_WIDTH / 2, -1],
